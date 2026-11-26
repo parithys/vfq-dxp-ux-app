@@ -2,7 +2,8 @@ name: CI
 
 # Lint, type-check, the automated test suite and the production build, on every push and pull request to main.
 # The design-system library is not a listed dependency: `npm run lib:install` installs it (scripts/install-library.mjs), here from GitHub Packages.
-# Auth uses the same pattern as dxp-ui-library-app: NODE_AUTH_TOKEN=${{ secrets.GITHUB_TOKEN }} (packages:read).
+# The library package is private to dxp-ui-library-app, and GITHUB_TOKEN cannot read it from this repository (403). The install step uses the
+# secret DXP_UI_TOKEN: a classic token with read:packages (the same one dxp-ui-library-app uses). Add it under this repo's Actions secrets.
 # A library release can still trigger a run (repository_dispatch: dxp-ui-released).
 
 on:
@@ -44,12 +45,12 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The design-system library, from GitHub Packages (the registry, with the token above). Locally, lib:install packs ../dxp-ui-library-app instead.
+      # The design-system library, from GitHub Packages. Locally, lib:install packs ../dxp-ui-library-app instead.
       - name: Install the design-system library
         run: npm run lib:install
         env:
           DXP_UI_SOURCE: npm:@vfq-it-stack/dxp-ui@^0.1.3
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.DXP_UI_TOKEN }}
 
       # oxlint: fails on errors. The app still has react-hooks warnings (set-state-in-effect, refs), so warnings do not fail the run yet;
       # switch to `npx oxlint --deny-warnings` once they are cleared.
