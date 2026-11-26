@@ -1,0 +1,76 @@
+name: CI
+
+# Lint, type-check, the automated test suite and the production build, on every push and pull request to main.
+# The design-system library is not a listed dependency: `npm run lib:install` installs it (scripts/install-library.mjs), here from GitHub Packages.
+# Auth uses the same pattern as dxp-ui-library-app: NODE_AUTH_TOKEN=${{ secrets.GITHUB_TOKEN }} (packages:read).
+# A library release can still trigger a run (repository_dispatch: dxp-ui-released).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [dxp-ui-released]
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@vfq-it-stack'
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The design-system library, from GitHub Packages (the registry, with the token above). Locally, lib:install packs ../dxp-ui-library-app instead.
+      - name: Install the design-system library
+        run: npm run lib:install
+        env:
+          DXP_UI_SOURCE: npm:@vfq-it-stack/dxp-ui@^0.1.3
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # oxlint: fails on errors. The app still has react-hooks warnings (set-state-in-effect, refs), so warnings do not fail the run yet;
+      # switch to `npx oxlint --deny-warnings` once they are cleared.
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc -b
+
+      # tests/customerInventorySync.test.mjs runs the Python generator/verifier (reference/scripts), which needs these three packages.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies for the test suite
+        run: pip install lxml openpyxl pyyaml
+
+      # node:test over tests/*.test.mjs (no browser).
+      - name: Test
+        run: npm test
+
+      # prebuild refreshes the sign-in news with --soft: it keeps the committed snapshot if vodafone.qa cannot be reached.
+      - name: Build
+        run: npm run build
