@@ -32,7 +32,7 @@ import { currentAgentId } from '../../../stores/currentAgent';
 import { orderInProgressForKid, type ExistingConnection, type ExistingService } from '../../../engines/kidInUse';
 import type { EntityOps } from '../../../services/types';
 import { listEntities } from '../../../services/entityOps';
-import { activationModeOf, validatedDevices } from './activationMode';
+import { activationModeOf, serviceTypeOfOrder, validatedDevices } from './activationMode';
 
 /** The team that decides an order replacing a connection on a KID in use (the job title the approval queue knows it by). */
 const FULFILMENT_TEAM_ROLE = 'Back Office Fulfilment';
@@ -78,7 +78,8 @@ export async function submitFixedActivationOrder(
   const rfsCheck = values.rfsCheck as { kid?: string; kidInUse?: ExistingService } | undefined;
   const kidInUse = rfsCheck?.kid && rfsCheck.kidInUse ? rfsCheck.kidInUse : undefined;
   // Judged again at submission (another order may have been submitted for the KID since Check RFS): a KID with an order in progress takes no second one, whoever it is for.
-  const blocking = orderInProgressForKid(await listEntities<{ orderId: string; kid?: string; status?: string }>('orders'), rfsCheck?.kid);
+  // FWA Indoor is not stopped by it (as on Check RFS, where Activate Now / Activate Later are offered for it whatever order the KID holds).
+  const blocking = serviceTypeOfOrder(values) === 'fwa-indoor' ? undefined : orderInProgressForKid(await listEntities<{ orderId: string; kid?: string; status?: string }>('orders'), rfsCheck?.kid);
   if (blocking) throw new Error(`Order ${blocking.orderId} is already in progress for ${rfsCheck?.kid}. A new order cannot be placed on this KID until it is decided.`);
   const pendingApproval = manualIdEntry || isB2B2COrder(contact, customerType) || Boolean(eligibility?.requiresHrnAdvance) || approvalChecks.length > 0 || Boolean(kidInUse);
 

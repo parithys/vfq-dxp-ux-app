@@ -1,11 +1,11 @@
-import { Badge, Button, EmptyState, Icon, TabStrip, SearchField, OptionToggle, Select, CHEVRON_RIGHT, DATA_ICON, LAYERS_ICON } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, EmptyState, Icon, TabStrip, SearchField, Select, CHEVRON_RIGHT, DATA_ICON, LAYERS_ICON } from '@vfq-it-stack/dxp-ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { IptvStbTerms } from '../../engines/homeIptv';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick, SelectedCardTexture } from '../../components/primitives/offerCardParts';
 import { ADDON_FOCUS_EVENT, addonCardId } from '../../lib/addonFocus';
 import { MULTI_SIM_MAX, multiSimCountOf, multiSimsRequested } from '../../engines/multiSim';
 import { isAddonEligible, type AddonEligibilityContext, type AddonEligibilityRule } from '../../engines/addonEligibility';
-import { ADDON_CATEGORIES, FREQUENTLY_USED_TAB, isFrequentlyUsed, type FrequentlyUsedRule, isFreeAddon, addonCategoryOf, selectedPerCategory, type AddonPricingModel, type AddonBillingFrequency, type AddonBillingOption, type AddonTermOption, addonPriceDisplay, addonChargeType, addonWithBillingChoice, isAddonAvailable } from '../../engines/addonCategories';
+import { ADDON_CATEGORIES, orderedBillingOptions, defaultBilling, FREQUENTLY_USED_TAB, isFrequentlyUsed, representativePerCategory, type FrequentlyUsedRule, isFreeAddon, addonCategoryOf, selectedPerCategory, type AddonPricingModel, type AddonBillingFrequency, type AddonBillingOption, type AddonTermOption, addonPriceDisplay, addonChargeType, addonWithBillingChoice, isAddonAvailable, defaultedFree, freePeriodLabel, type FreePeriod } from '../../engines/addonCategories';
 import { appliedDiscountFor, discountedAddon, type AddonDiscount, type AppliedAddonDiscounts } from '../../engines/addonDiscounts';
 import { formatAmount } from '../../lib/format';
 import { listEntities } from '../../services/entityOps';
@@ -22,6 +22,12 @@ export interface AddonProduct {
   /** The add-on's category on the Add-ons page (see addonCategories.ts). */
   /** The add-on's category on the Add-ons page (see addonCategories.ts). */
   addonCategory?: string;
+  /** The record says the OSN App comes with this IPTV bundle. */
+  osnAppIncluded?: boolean;
+  /** Of several free alternatives in an exclusive group, the one that is on the order by default. */
+  defaultSelected?: boolean;
+  /** How long a free add-on is free for: the lifetime of the service, or a limited period. */
+  freeFor?: FreePeriod;
   /** The Multi-SIMs this add-on provides, as stated on its record (see engines/multiSim.ts). */
   /** The Multi-SIMs this add-on provides, as stated on its record (see engines/multiSim.ts). */
   multiSimCount?: number;
@@ -59,11 +65,30 @@ export interface AddonProduct {
   extender?: boolean;
 }
 
+/** Each home add-on category's own tag colour on Frequently Used, so a product is told apart by its category at a glance. A category with no entry keeps the neutral tag. */
+const CATEGORY_TAG: Record<string, string> = {
+  IPTV: 'badge-tag-violet',
+  Mesh: 'badge-tag-blue',
+  'Speed Booster': 'badge-tag-amber',
+  Voice: 'badge-tag-green',
+  'Local Data': 'badge-tag-blue',
+  'Local Minutes': 'badge-tag-green',
+  International: 'badge-tag-violet',
+  Roaming: 'badge-tag-amber',
+  Combo: 'badge-tag-red',
+};
+
 /** What a page puts around one tab's add-on lists: before them, after them, or in place of them (the home IPTV tab: its enable switch, its set-top box questions). */
 export interface AddonTabSlot {
   before?: ReactNode;
   after?: ReactNode;
   hideList?: boolean;
+  /** Content shown inside a selected add-on's own card, under its row (the home IPTV bundle's set-top box choices). */
+  cardExtra?: (addon: AddonProduct) => ReactNode;
+  /** The one-time charge (QAR) a selected add-on's own choices add - the set-top boxes of an IPTV bundle: shown on its card beside (or in place of "Free" for) its own price. */
+  /** Content shown first in the Free column (the Mesh tab's Wi-Fi Extenders: free units included with the plan); counted in the column's number. */
+  freeFirst?: ReactNode;
+  cardCharge?: (addon: AddonProduct) => number | undefined;
   /** Add-ons the page shows its own way, left out of the list. */
   hide?: (addon: AddonProduct) => boolean;
 }
@@ -122,6 +147,8 @@ interface AddonsPickerProps {
   categorized?: boolean;
   /** Opt-in own category tabs (the home Add-ons page: IPTV, Mesh, Speed Booster, Voice) in place of the postpaid ones; an add-on sits under the tab its record's `addonCategory` names, and Paid / Free read plainly. Frequently Used is always last. */
   homeTabs?: readonly string[];
+  /** With homeTabs: categories that do not apply to this plan - their add-ons are not listed anywhere (not under their tab, not under Frequently Used) and the tab is left out of homeTabs by the caller. */
+  hiddenCategories?: readonly string[];
   /** With homeTabs: what the page adds around a tab's lists. */
   tabSlot?: (tab: string, addons: AddonProduct[]) => AddonTabSlot | undefined;
   /** The add-on discounts the agent has applied (add-on product id -> discount id): an add-on shows its discounted charge and the discount. Omitted: no add-on discounts on this page. */
@@ -135,13 +162,33 @@ interface AddonsPickerProps {
   multiSimWanted?: Record<string, number>;
   /** With homeTabs: items a tab holds that are not cards in it (the Wi-Fi Extenders' units on Mesh, set by quantity), added to that tab's count. */
   tabExtraCounts?: Record<string, number>;
+  /** With source 'plan': add-ons whose record names one of these scenarios (`journeyScenario`: migration, upgrade) are left out - New Home Connection is a new activation. */
+  excludeScenarios?: string[];
   /** With homeTabs: the plan's free add-ons are selected for the agent once per plan (`doneFor` is the plan already done; `onDone` records it), and stay the agent's to deselect. */
-  freeByDefault?: { doneFor: string | undefined; onDone: (planId: string) => void };
+  freeByDefault?: { doneFor: string | undefined; onDone: (planId: string) => void; /** The plan includes IPTV (Triple Play): its free IPTV add-ons are defaulted too. Otherwise IPTV is switched on first, so none is. */ iptvIncluded?: boolean };
 }
 
 // "Plan & Add-ons" (reference flow step 5) - optional, non-gating multi-select
 // of catalogue products where type === 'Add-on', alongside the mandatory
 // single-select Plan above it in ProductPlanStep.
+
+
+/** The choices inside an add-on's card (how it is billed): each a bordered box with a radio mark, the chosen one in the selected-card red and wash. Spans the card under its divider. */
+function BillingChoices<K extends string>({ label, items, active, onChange }: { label: string; items: { key: K; label: string }[]; active: K | undefined; onChange: (key: K) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="addon-choice-group">
+      {items.map((item) => {
+        const chosen = item.key === active;
+        return (
+          <button key={item.key} type="button" role="radio" aria-checked={chosen} onClick={() => onChange(item.key)} className={`addon-choice-box ${chosen ? 'addon-choice-box-chosen' : ''}`}>
+            <span aria-hidden className="addon-choice-dot" />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** What a selected add-on's card says about its follow-up, and whether that is complete (green) or still needed (amber). */
 export interface AddonStatus {
@@ -151,7 +198,7 @@ export interface AddonStatus {
   lines?: string[];
 }
 
-export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, selectedTerms = {}, onTermChange, onBillingChange, hideHeader, eligibilityContext, emptyMessage, layout = 'cards', mandatoryProducts = false, source = 'catalogue', categorized = false, homeTabs, tabSlot, appliedDiscounts, addonStatus, onOpenMultiSim, multiSimWanted, tabExtraCounts, freeByDefault }: AddonsPickerProps) {
+export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, selectedTerms = {}, onTermChange, onBillingChange, hideHeader, eligibilityContext, emptyMessage, layout = 'cards', mandatoryProducts = false, source = 'catalogue', categorized = false, homeTabs, hiddenCategories, tabSlot, appliedDiscounts, addonStatus, onOpenMultiSim, multiSimWanted, tabExtraCounts, freeByDefault, excludeScenarios }: AddonsPickerProps) {
   const [discountRecords, setDiscountRecords] = useState<AddonDiscount[]>([]);
   const wantsDiscounts = appliedDiscounts !== undefined;
   useEffect(() => {
@@ -169,7 +216,7 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
   // Eligibility is evaluated BEFORE anything renders: an add-on the customer is not
   // eligible for is not in the list at all, so it can be neither seen nor selected.
   const eligibleAddons = eligibilityContext ? allAddons.filter((a) => isAddonEligible(a, eligibilityContext)) : allAddons;
-  const addons = eligibleAddons.filter(isAddonAvailable);
+  const addons = eligibleAddons.filter(isAddonAvailable).filter((a) => !a.addonCategory || !hiddenCategories?.includes(a.addonCategory));
   const firstFilledCategory = (homeTabs ?? ADDON_CATEGORIES).find((c) => addons.some((a) => categoryOf(a) === c));
   useEffect(() => {
     if (!categorized || categoryPicked.current || !firstFilledCategory) return;
@@ -188,11 +235,13 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
     let cancelled = false;
     const load: Promise<AddonProduct[]> =
       source === 'prepaid' || source === 'plan'
-        ? listEntities<{ addonDiscountId: string; name: string; addonType: string; price: number; category: string; description?: string; planId?: string; isMandatory?: boolean; addonCategory?: string; frequentlyUsedFor?: FrequentlyUsedRule; exclusiveGroup?: string; stb?: IptvStbTerms; extraStbPriceQAR?: number; lockInMonths?: number; billingOptions?: AddonBillingOption[]; termOptions?: AddonTermOption[]; extender?: boolean }>('addons-discounts')
+        ? listEntities<{ addonDiscountId: string; name: string; addonType: string; price: number; category: string; description?: string; planId?: string; isMandatory?: boolean; addonCategory?: string; frequentlyUsedFor?: FrequentlyUsedRule; exclusiveGroup?: string; defaultSelected?: boolean; freeFor?: FreePeriod; stb?: IptvStbTerms; extraStbPriceQAR?: number; osnAppIncluded?: boolean; journeyScenario?: string; lockInMonths?: number; billingOptions?: AddonBillingOption[]; termOptions?: AddonTermOption[]; extender?: boolean }>('addons-discounts')
             .then((all) =>
               all
                 .filter((d) => d.category === 'Paid Add-on' && d.planId === eligibilityContext?.planId)
-                .map((d) => ({ productId: d.addonDiscountId, name: d.name, type: d.addonType, mrcQAR: d.price, description: d.description, addonCategory: d.addonCategory, mandatory: mandatoryProducts && d.isMandatory === true, ...(homeTabs ? { frequentlyUsedFor: d.frequentlyUsedFor, exclusiveGroup: d.exclusiveGroup, stb: d.stb, extraStbPriceQAR: d.extraStbPriceQAR, lockInMonths: d.lockInMonths, billingOptions: d.billingOptions, termOptions: d.termOptions, extender: d.extender } : {}) }))
+                // A bundle made for another scenario (a migration or an upgrade of an existing service) is not offered to a journey that does not name it.
+                .filter((d) => !d.journeyScenario || !excludeScenarios?.includes(d.journeyScenario))
+                .map((d) => ({ productId: d.addonDiscountId, name: d.name, type: d.addonType, mrcQAR: d.price, description: d.description, addonCategory: d.addonCategory, mandatory: mandatoryProducts && d.isMandatory === true, ...(homeTabs ? { frequentlyUsedFor: d.frequentlyUsedFor, exclusiveGroup: d.exclusiveGroup, defaultSelected: d.defaultSelected, freeFor: d.freeFor, stb: d.stb, extraStbPriceQAR: d.extraStbPriceQAR, osnAppIncluded: d.osnAppIncluded, lockInMonths: d.lockInMonths, billingOptions: d.billingOptions, termOptions: d.termOptions, extender: d.extender } : {}) }))
             )
         : listEntities<AddonProduct>('products').then((all) => all.filter((p) => p.type === 'Add-on'));
     load
@@ -208,12 +257,14 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, source, mandatoryProducts, eligibilityContext?.planId]);
 
-  // The plan's free add-ons are on the order from the start (once per plan, so one the agent takes off stays off). An add-on that is one of several alternatives (an exclusive group - the IPTV bundles) is
-  // the agent's choice, not defaulted; nor is IPTV, which is switched on first.
+  // The plan's free add-ons are on the order from the start (once per plan, so one the agent takes off stays off): all of them, but IPTV unless the plan includes it (otherwise it is switched on first),
+  // and one only of an exclusive group's alternatives (the IPTV bundles).
   const planKey = eligibilityContext?.planId;
   useEffect(() => {
     if (!freeByDefault || !homeTabs || status !== 'ready' || !planKey || freeByDefault.doneFor === planKey) return;
-    const free = addons.filter((a) => isFreeAddon(a) && !a.exclusiveGroup && a.addonCategory !== 'IPTV' && !selectedIds.includes(a.productId)).map((a) => a.productId);
+    // One of an exclusive group's alternatives at most; and none when the agent already holds one of that group.
+    const heldGroups = new Set(addons.filter((a) => a.exclusiveGroup && selectedIds.includes(a.productId)).map((a) => a.exclusiveGroup));
+    const free = defaultedFree(addons.filter((a) => isFreeAddon(a) && !selectedIds.includes(a.productId) && !(a.exclusiveGroup && heldGroups.has(a.exclusiveGroup))), freeByDefault.iptvIncluded === true).map((a) => a.productId);
     if (free.length > 0) onChange([...selectedIds, ...free]);
     freeByDefault.onDone(planKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -289,17 +340,25 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
   const matchesSearch = (a: AddonProduct) =>
     !q || [a.name, a.description, addonPriceDisplay(a)?.primary, addonPriceDisplay(a)?.secondary, a.priceLabel, String(a.mrcQAR)].some((t) => t?.toLowerCase().includes(q));
   // Frequently Used: the add-ons whose record says they suit this customer's plan and nationality. The tab is always there; with no match it says so.
-  const frequent = eligibilityContext ? addons.filter((a) => isFrequentlyUsed(a, eligibilityContext)) : [];
-  const tabs: string[] = [...(homeTabs ?? ADDON_CATEGORIES), FREQUENTLY_USED_TAB];
+  // On the home page the tab holds paid add-ons only (a free one is the plan's own and is under its category); elsewhere it is as it was.
+  // The tab spans every category with one representative each (a free add-on is the plan's own, found under its category): paid add-ons only.
+  const frequent = eligibilityContext ? representativePerCategory(addons.filter((a) => isFrequentlyUsed(a, eligibilityContext) && !isFreeAddon(a)), categoryOf) : [];
+  // The home page lists only the categories the plan has add-ons in (a Mesh tab for a plan with no Mesh add-on would be an empty promise); Frequently Used is always there.
+  const tabs: string[] = [...(homeTabs ? homeTabs.filter((c) => addons.some((a) => categoryOf(a) === c)) : ADDON_CATEGORIES), FREQUENTLY_USED_TAB];
   const activeTab: string = category;
   const slot = homeTabs && tabSlot ? tabSlot(activeTab, addons) : undefined;
   const inTab = (pricing: 'free' | 'paid') =>
     activeTab === FREQUENTLY_USED_TAB
       ? frequent.filter((a) => isFreeAddon(a) === (pricing === 'free'))
       : addons.filter((a) => categoryOf(a) === activeTab && isFreeAddon(a) === (pricing === 'free'));
+  // The Free column's own first item stays unless a search for something else hides it.
+  const freeFirst = slot?.freeFirst && (!q || /extender|wi-?fi|mesh/.test(q)) ? slot.freeFirst : undefined;
   const shownHere = (a: AddonProduct) => !slot?.hide?.(a);
   const paid = useTabs ? inTab('paid').filter(matchesSearch).filter(shownHere) : [];
-  const free = useTabs ? inTab('free').filter(matchesSearch).filter(shownHere) : [];
+  // Frequently Used is an aggregated view of the paid add-ons that suit the plan: a free add-on is the plan's own (on the order from the start) and is found under its category.
+  // Every Add-ons page with tabs (home and postpaid) shows this view, one add-on per category.
+  const aggregated = activeTab === FREQUENTLY_USED_TAB;
+  const free = useTabs && !aggregated ? inTab('free').filter(matchesSearch).filter(shownHere) : [];
   const shown = useTabs ? [...paid, ...free] : addons;
   const perCategory: Record<string, number> = homeTabs
     ? Object.fromEntries(homeTabs.map((c) => [c, addons.filter((a) => categoryOf(a) === c && selectedIds.includes(a.productId)).length + (tabExtraCounts?.[c] ?? 0)]))
@@ -319,6 +378,11 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
     const group = !removing ? candidate?.exclusiveGroup : undefined;
     const rivals = group ? addons.filter((x) => x.exclusiveGroup === group && x.productId !== id && selectedIds.includes(x.productId)).map((x) => x.productId) : [];
     onChange(removing ? selectedIds.filter((i) => i !== id) : [...selectedIds.filter((i) => !rivals.includes(i)), id]);
+    // A card with several ways to be billed opens on Monthly (as it shows) when it is taken, so what is recorded is what is on the card.
+    if (!removing && onBillingChange && !selectedBilling[id] && (candidate?.billingOptions?.length ?? 0) > 1) {
+      const opening = candidate && defaultBilling(candidate);
+      if (opening) onBillingChange({ ...selectedBilling, [id]: opening });
+    }
     if (removing && selectedBilling[id] && onBillingChange) {
       const { [id]: _removed, ...rest } = selectedBilling;
       onBillingChange(rest);
@@ -334,9 +398,13 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
     const a: AddonProduct = term ? { ...listed, billingOptions: [...(listed.billingOptions ?? []).filter((o) => o.frequency !== 'one-time'), { frequency: 'one-time', priceQAR: term.priceQAR }] } : listed;
     const selected = selectedIds.includes(a.productId);
     // The selector only appears where the host journey records the choice (onBillingChange); elsewhere the catalogue default is what is priced.
-    const options = onBillingChange ? (a.billingOptions ?? []) : [];
-    const billing = selectedBilling[a.productId] ?? a.billingFrequency ?? options[0]?.frequency;
+    const options = onBillingChange ? orderedBillingOptions(a.billingOptions) : [];
+    const billing = selectedBilling[a.productId] ?? (options.length > 1 ? defaultBilling(a) : a.billingFrequency ?? options[0]?.frequency);
     const blocked = multiSimBlocked(a);
+    // Content the page puts inside the selected card (a bundle's set-top box choices).
+    const extra = selected ? slot?.cardExtra?.(a) : undefined;
+    const oneTime = selected ? slot?.cardCharge?.(a) ?? 0 : 0;
+    const ownControls = options.length > 1 || Boolean(extra);
     // The add-on as charged after its applied discount (the price, and the choice of billing frequency, are shown on it).
     const discount = appliedDiscountFor(discountRecords, appliedDiscounts, a);
     const priced = discountedAddon(a, discount);
@@ -345,36 +413,97 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
       if (!selected) onChange([...selectedIds, a.productId]);
       onBillingChange?.({ ...selectedBilling, [a.productId]: frequency });
     };
+    // A choice inside the card (billing frequency, fixed term) moves the charge line and the price under the title, above the choices.
+    const choice = options.length > 1;
+    const metaNode = (
+      <>
+                  {!(homeTabs && isFreeAddon(a)) && addonChargeType(a, source === 'prepaid' ? 'prepaid' : 'catalogue', billing) && <p className="mt-1 caption-muted">{addonChargeType(a, source === 'prepaid' ? 'prepaid' : 'catalogue', billing)}</p>}
+                  {/* A free add-on says how long it is free for: its lifetime, or a limited period. */}
+                  {homeTabs && isFreeAddon(a) && freePeriodLabel(a.freeFor) && <p className="mt-1 caption-muted">{freePeriodLabel(a.freeFor)}</p>}
+                  {homeTabs && !isFreeAddon(a) && a.addonCategory !== 'Voice' && a.lockInMonths !== undefined && addonWithBillingChoice(a, billing).billingFrequency !== 'one-time' && <p className="caption-muted">{a.lockInMonths > 0 ? `${a.lockInMonths}-month lock-in` : 'No lock-in'}</p>}
+      </>
+    );
+    const priceNode = (
+      <>
+                  {addonPriceDisplay(priced, billing) ? (
+                    <>
+                      <p className="title title-xl leading-none whitespace-nowrap">{addonPriceDisplay(priced, billing)!.primary}</p>
+                      {addonPriceDisplay(priced, billing)!.secondary && <p className="mt-2 caption-note">{addonPriceDisplay(priced, billing)!.secondary}</p>}
+                      {oneTime > 0 && <p className="mt-2 caption-note">+ QAR {formatAmount(oneTime)} one-time</p>}
+                      {discount && <p className="mt-2 caption-note text-[var(--success)]">{discount.name}: {discount.percent}% off</p>}
+                    </>
+                  ) : a.pricing === 'free' || (!a.pricing && a.mrcQAR === 0) ? (
+                    // Free by itself; once its set-top box choice carries a charge, that is what is payable.
+                    oneTime > 0 ? (
+                      <>
+                        <p className="title title-xl leading-none whitespace-nowrap">QAR {formatAmount(oneTime)}</p>
+                        <p className="mt-2 caption-note">one-time</p>
+                      </>
+                    ) : (
+                      <p className="title title-xl">Free</p>
+                    )
+                  ) : a.priceLabel && /QR\s*\d/.test(a.priceLabel) ? (
+                    // Only wording that states a QAR amount ("QR 50 per additional SIM") is shown; open prices (TBC, Plan-based, Plan-dependent) are not displayed.
+                    <p className="title title-sm max-w-48">{a.priceLabel}</p>
+                  ) : a.priceLabel ? null : (
+                    <p className="text-fg">
+                      <span className="text-[length:var(--fs-caption)]">QAR </span>
+                      <span className="text-[length:var(--fs-h4)] font-bold">{formatAmount(homeTabs ? addonWithBillingChoice(priced, billing).mrcQAR : a.mrcQAR)}</span>
+                      <span className="caption-secondary">{source === 'prepaid' || (homeTabs && addonWithBillingChoice(priced, billing).billingFrequency === 'one-time') ? (homeTabs ? ' one-time' : ' one-off') : ' /mo'}</span>
+                    </p>
+                  )}
+      </>
+    );
     return (
               <div
                 key={a.productId}
                 id={addonCardId(a.productId)}
-                role={options.length > 1 ? undefined : 'button'}
-                tabIndex={options.length > 1 ? undefined : 0}
-                aria-pressed={options.length > 1 ? undefined : selected}
+                role={ownControls ? undefined : 'button'}
+                tabIndex={ownControls ? undefined : 0}
+                aria-pressed={ownControls ? undefined : selected}
                 aria-disabled={blocked || a.mandatory || undefined}
-                onClick={options.length > 1 ? undefined : () => press(a)}
+                onClick={ownControls ? undefined : () => press(a)}
                 onKeyDown={(e) => {
-                  if (options.length <= 1 && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  if (!ownControls && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault();
                     press(a);
                   }
                 }}
-                className={`relative card-option ${blocked ? 'cursor-not-allowed opacity-60' : a.mandatory ? 'cursor-default' : options.length > 1 ? '' : 'cursor-pointer'} ${
+                className={`relative card-option ${blocked ? 'cursor-not-allowed opacity-60' : a.mandatory ? 'cursor-default' : 'cursor-pointer'} ${
                   selected ? CARD_SELECTED : CARD_IDLE
                 }`}
               >
                 {selected && <SelectedTick />}
-                <div className="row option-row">
+                {/* With its own controls inside (a billing-frequency toggle, the IPTV bundle's set-top box choices) the card is not one button: its row is, so the controls are not nested in it - and a selected card can always be taken off by pressing its row. */}
+                <div
+                  className="row option-row"
+                  {...(ownControls
+                    ? {
+                        role: 'button',
+                        tabIndex: 0,
+                        'aria-pressed': selected,
+                        onClick: () => press(a),
+                        onKeyDown: (e: React.KeyboardEvent) => {
+                          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            press(a);
+                          }
+                        },
+                      }
+                    : {})}
+                >
                 <span className={`option-glyph option-glyph-lg ${selected ? 'glyph-chosen' : ''}`}>
-                  <Icon path={DATA_ICON} className="size-5 " />
+                  <Icon path={DATA_ICON} className="size-7" />
                 </span>
                 <div className="min-w-0 flex-1">
+                  {/* Frequently Used gathers add-ons of every category: each says which one it is in, so similar products are not mistaken for each other. */}
+                  {aggregated && categoryOf(a) && <span className={`badge ${CATEGORY_TAG[categoryOf(a)] ?? 'badge-filled-neutral'} mb-1`}>{categoryOf(a)}</span>}
                   {/* The Add-ons page names an add-on by what it gives ("2.5 GB full-speed data"); elsewhere the name leads and the description follows. */}
                   <p className="title title-md font-semibold leading-snug">{namedByContent ? a.description ?? a.name : a.name}</p>
                   {!namedByContent && a.description && <p className="caption-secondary">{a.description}</p>}
-                  {addonChargeType(a, source === 'prepaid' ? 'prepaid' : 'catalogue', billing) && <p className="mt-1 caption-muted">{addonChargeType(a, source === 'prepaid' ? 'prepaid' : 'catalogue', billing)}</p>}
-                  {homeTabs && a.lockInMonths !== undefined && addonWithBillingChoice(a, billing).billingFrequency !== 'one-time' && <p className="caption-muted">{a.lockInMonths > 0 ? `${a.lockInMonths}-month lock-in` : 'No lock-in'}</p>}
+                  {/* A bundle whose record says the OSN App comes with it (the Triple Play Lite Pack Free): it is not a choice, so it is said here, not offered. */}
+                  {homeTabs && a.osnAppIncluded === true && <span className="badge badge-success mt-1">OSN App Included</span>}
+                  {!choice && metaNode}
                   {selected && addonStatus?.[a.productId] && (
                     <div className="mt-2 stack gap-1 items-start">
                       {/* Complete: just each SIM's line. Not yet: what is still needed, then the SIMs already in. */}
@@ -387,35 +516,23 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
                   )}
                   {a.mandatory && <p className="mt-1 caption-note">Mandatory: included with this pack and cannot be removed.</p>}
                   {blocked && <p role="status" className="mt-1 caption-note">Not available: with the plan and the add-ons already selected it would exceed the maximum of {MULTI_SIM_MAX} Multi-SIMs.</p>}
-                </div>
-                <div className="aside-value">
-                  {addonPriceDisplay(priced, billing) ? (
-                    <>
-                      <p className="title title-xl leading-none whitespace-nowrap">{addonPriceDisplay(priced, billing)!.primary}</p>
-                      {addonPriceDisplay(priced, billing)!.secondary && <p className="mt-2 caption-note">{addonPriceDisplay(priced, billing)!.secondary}</p>}
-                      {discount && <p className="mt-2 caption-note text-[var(--success)]">{discount.name}: {discount.percent}% off</p>}
-                    </>
-                  ) : a.pricing === 'free' || (!a.pricing && a.mrcQAR === 0) ? (
-                    <p className="title title-xl">Free</p>
-                  ) : a.priceLabel && /QR\s*\d/.test(a.priceLabel) ? (
-                    // Only wording that states a QAR amount ("QR 50 per additional SIM") is shown; open prices (TBC, Plan-based, Plan-dependent) are not displayed.
-                    <p className="title title-sm max-w-48">{a.priceLabel}</p>
-                  ) : a.priceLabel ? null : (
-                    <p className="text-fg">
-                      <span className="text-[length:var(--fs-caption)]">QAR </span>
-                      <span className="text-[length:var(--fs-h4)] font-bold">{formatAmount(homeTabs ? addonWithBillingChoice(priced, billing).mrcQAR : a.mrcQAR)}</span>
-                      <span className="caption-secondary">{source === 'prepaid' || (homeTabs && addonWithBillingChoice(priced, billing).billingFrequency === 'one-time') ? (homeTabs ? ' one-time' : ' one-off') : ' /mo'}</span>
-                    </p>
+                  {/* An add-on with a choice inside it (how it is billed, a fixed term): what it is charged as and its price share a row under the text, then the choices span the card. */}
+                  {choice && (
+                    <div className="split-nowrap items-start">
+                      <div className="min-w-0">{metaNode}</div>
+                      <div className="aside-value self-end">{priceNode}</div>
+                    </div>
                   )}
                 </div>
+                {!choice && <div className="aside-value">{priceNode}</div>}
                 </div>
                 {options.length > 1 && homeTabs && listed.termOptions && (
-                  // Home Speed Booster: Lifetime (the ongoing monthly charge), or a fixed term chosen from the list (charged once).
-                  <div className="divider-top p-3 row gap-3">
-                    <OptionToggle
+                  // Home Speed Booster: Recurring (the ongoing monthly charge), or a fixed term chosen from the list (charged once).
+                  <div className="divider-top addon-choice-row">
+                    <BillingChoices
                       label={`Billing for ${a.name}`}
-                      items={[{ key: 'monthly', label: `Lifetime · QAR ${formatAmount(options.find((o) => o.frequency === 'monthly')?.priceQAR ?? a.mrcQAR)}` }]}
-                      active={billing === 'monthly' ? 'monthly' : undefined}
+                      items={[{ key: 'monthly', label: `Recurring · QAR ${formatAmount(options.find((o) => o.frequency === 'monthly')?.priceQAR ?? a.mrcQAR)}` }]}
+                      active={selected && billing === 'monthly' ? 'monthly' : undefined}
                       onChange={() => {
                         const { [a.productId]: _dropped, ...rest } = selectedTerms;
                         onTermChange?.(rest);
@@ -423,7 +540,7 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
                       }}
                     />
                     {/* The Select has no watermark of its own (LIBRARY_GAPS.md): the label shows inside the field, dull, until a term is chosen. */}
-                    <div className="relative">
+                    <div className="relative min-w-44">
                       <Select
                         aria-label={`Fixed term for ${a.name}`}
                         options={listed.termOptions.map((t) => ({ value: String(t.months), label: `${t.months} ${t.months === 1 ? 'Month' : 'Months'}` }))}
@@ -438,18 +555,19 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
                   </div>
                 )}
                 {options.length > 1 && !(homeTabs && listed.termOptions) && (
-                  <div className={homeTabs ? 'divider-top option-row-aside' : 'divider-top p-3'}>
-                    <OptionToggle
+                  <div className="divider-top addon-choice-row">
+                    <BillingChoices
                       label={`Billing frequency for ${a.description ?? a.name}`}
-                      items={priced.billingOptions!.map((option) => ({
+                      items={orderedBillingOptions(priced.billingOptions).map((option) => ({
                         key: option.frequency,
                         label: `${option.frequency === 'weekly' ? 'Weekly' : option.frequency === 'monthly' ? (homeTabs ? 'Recurring' : 'Monthly') : 'One-Time'} · QAR ${formatAmount(option.priceQAR)}`,
                       }))}
-                      active={billing}
+                      active={selected ? billing : undefined}
                       onChange={chooseBilling}
                     />
                   </div>
                 )}
+                {extra && <div onClick={(e) => e.stopPropagation()}>{extra}</div>}
               </div>
     );
   };
@@ -502,7 +620,7 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
       {/* Add-on cards share the plan cards' standard (shared idle / selected states, selected texture, tick).
           Multi-select: each card toggles only itself, so choosing one never clears another. */}
       {useTabs && slot?.hideList ? null : useTabs ? (
-        paid.length === 0 && free.length === 0 ? (
+        paid.length === 0 && free.length === 0 && !freeFirst ? (
           <EmptyState
             icon={LAYERS_ICON}
             title={q ? `No ${activeTab.toLocaleLowerCase()} add-ons match your search` : activeTab === FREQUENTLY_USED_TAB ? 'No frequently used add-ons for this customer' : `No ${activeTab.toLocaleLowerCase()} add-ons available`}
@@ -523,16 +641,17 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
             className="min-h-80 border-y border-border-soft"
           />
         ) : (
-        <div className="fields gap-6 md:grid-cols-2">
-          {([[homeTabs ? 'Paid' : 'Paid Addons', paid, 'paid'], [homeTabs ? 'Free' : 'Free Addons', free, 'free']] as const).map(([title, list, kind]) => (
+        <div className={aggregated ? 'stack' : 'fields gap-6 md:grid-cols-2'}>
+          {([[homeTabs ? 'Paid' : 'Paid Addons', paid, 'paid'], [homeTabs ? 'Free' : 'Free Addons', free, 'free']] as const).filter(([, , kind]) => kind === 'paid' || !aggregated).map(([title, list, kind]) => (
             <section key={kind} aria-label={title} className="space-y-4 min-w-0">
-              <div className={`row gap-2 label-caps font-semibold ${kind === 'free' ? 'text-[var(--success)]' : 'text-fg-2'}`}>
+              {!aggregated && (<div className={`row gap-2 label-caps font-semibold ${kind === 'free' ? 'text-[var(--success)]' : 'text-fg-2'}`}>
                 <h4>{title}</h4>
                 <span className={`count-pill ${kind === 'free' ? 'bg-tone-success text-[var(--success)]' : 'bg-surface text-fg-2'}`}>
-                  {list.length}
+                  {list.length + (kind === 'free' && freeFirst ? 1 : 0)}
                 </span>
-              </div>
-              {list.length === 0 ? <EmptyState compact message={q ? `No ${kind} add-ons in ${activeTab} match that search.` : `No ${kind} add-ons in ${activeTab}.`} /> : <div className="stack gap-4">{list.map((a) => rowCard(a))}</div>}
+              </div>)}
+              {kind === 'free' && freeFirst}
+              {list.length === 0 ? (kind === 'free' && freeFirst ? null : <EmptyState compact message={q ? `No ${kind} add-ons in ${activeTab} match that search.` : `No ${kind} add-ons in ${activeTab}.`} />) : <div className={aggregated ? 'fields-sm md:grid-cols-2' : 'stack gap-4'}>{list.map((a) => rowCard(a))}</div>}
             </section>
           ))}
         </div>

@@ -22,3 +22,5 @@ Also: the Check RFS result verdicts (the supplied layout) call for four glyphs `
 Also: `dxp-ui`'s `.toggle-group` (OptionToggle) is full width with equal segments, while its filter tabs (`.tab-strip-filter`) are as wide as their tabs. The application overrides it to content width and a compact 36px height (14px text) in `src/app-components.css` (`.toggle-group`, `.toggle-option`); the library's own default should become that, and the override can then go.
 
 Also: `dxp-ui` has no thumbs-up icon. Check RFS's Interested icon button on a unit card shows the library's `STAR` until a `THUMBS_UP` is added to the library's `actions` icons (the app may not define an icon path of its own).
+
+Also: the library (0.1.3) lacks three things the home journey was built against: a `THUMBS_UP` icon (Check RFS's Interested button shows `STAR`), `DateInput`'s opt-in `hideOutOfRange` (the Book Appointment calendar proxy shows days outside min / max, disabled, instead of leaving them out), and `'plan'` in `WizardStep['addonsTray']` (the home add-ons step casts it; the app's tray already handles it). Add them to the library, then drop the fallbacks.
