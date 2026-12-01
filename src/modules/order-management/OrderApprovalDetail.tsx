@@ -19,6 +19,7 @@ import { applyMissingInformation, emptyMissingInformationRequest, isMissingInfor
 import { evaluateRule } from '../../engines/ruleEngine';
 import { Link } from '../../lib/router';
 import { AttachmentPreview } from './AttachmentPreview';
+import { OrderDocumentCompare } from './OrderDocumentCompare';
 import type { OrderAttachment } from './attachmentModel';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { useSubmitGuard } from '../../hooks/useSubmit';
@@ -529,7 +530,7 @@ function AttachmentsPanel({ attachments, order }: { attachments: OrderAttachment
 
 // Order Details tab (2026-10-10): everything the order record holds, in sections - was Product + MSISDN only. Plan,
 // add-on and discount ids resolve to their catalogue names; a row is omitted when the order has no value for it.
-function OrderDetailsPanel({ order, lastUpdatedMs }: { order: Order; lastUpdatedMs?: number }) {
+function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: Order; lastUpdatedMs?: number; compact?: boolean }) {
   const [products, setProducts] = useState<{ productId: string; name: string; mrcQAR?: number }[]>([]);
   const [agents, setAgents] = useState<{ userId: string; alias?: string; firstName: string; lastName: string }[]>([]);
   const [customer, setCustomer] = useState<{ nationality?: string; segment?: string; activePostpaidLines?: number; activePrepaidLines?: number } | undefined>();
@@ -565,7 +566,7 @@ function OrderDetailsPanel({ order, lastUpdatedMs }: { order: Order; lastUpdated
   const qar = (v: number | undefined) => (v !== undefined ? formatQar(v) : undefined);
 
   return (
-    <div className="two-col-top">
+    <div className={compact ? 'space-y-4' : 'two-col-top'}>
       <div className="space-y-4 min-w-0">
         <DetailSection title="Order Information">
           <DetailRow label="Order Type" value={order.orderType} />
@@ -922,10 +923,20 @@ export function OrderApprovalDetail() {
       key: 'order-details',
       label: 'Order Details',
       content: (
-        <>
-          <OrderDetailsPanel order={order} lastUpdatedMs={lastUpdatedMs} />
-          <ApprovalSummary order={order} requiredRole={authority.requiredRole} reasonLabel={(code) => reasons.find((r) => r.reasonCode === code)?.reasonLabel ?? code} />
-        </>
+        <OrderDocumentCompare
+          // Keyed by order: moving to another order starts it closed or open by that order's own status, not by the last one's.
+          key={order.orderId}
+          order={order}
+          attachments={order.attachments ?? []}
+          // An order awaiting a decision opens with the documents beside the details: that is when the approver checks one against the other.
+          defaultOpen={order.status === ORDER_AWAITING_DECISION}
+          renderDetails={(compact) => (
+            <>
+              <OrderDetailsPanel order={order} lastUpdatedMs={lastUpdatedMs} compact={compact} />
+              <ApprovalSummary order={order} requiredRole={authority.requiredRole} reasonLabel={(code) => reasons.find((r) => r.reasonCode === code)?.reasonLabel ?? code} />
+            </>
+          )}
+        />
       ),
     },
     {

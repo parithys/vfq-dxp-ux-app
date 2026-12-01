@@ -138,7 +138,7 @@ export function deviceScanStep(): WizardStep {
       <div className="row">
         <ActivateLaterAction setValue={setValue} goNext={goNext} />
         <Button disabled={!isDeviceScanComplete(values)} onClick={goNext}>
-          Activate Now
+          Instant Activation
           <Icon path={CHEVRON_RIGHT} className="size-4" />
         </Button>
       </div>

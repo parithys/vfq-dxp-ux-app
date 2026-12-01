@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, ICON_CARD, ICON_SPEED, ICON_TV, Icon, Pagination, TabStrip } from '@vfq-it-stack/dxp-ui';
+import { ICON_CARD, ICON_SPEED, ICON_TV, Icon, Pagination, TabStrip } from '@vfq-it-stack/dxp-ui';
 import { CreditCheckPanel } from '../domain/CreditCheckPanel';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../primitives/offerCardParts';
 import { ConnectionTypeTag } from '../primitives/ConnectionTypeTag';
@@ -45,7 +45,7 @@ interface SpecialDiscountRow {
   planId?: string;
 }
 
-// Plan & Add-ons: the same card as the Postpaid plan selection (name, price per month, feature rows, Select plan),
+// Plan & Add-ons: the same card as the Postpaid plan selection (name, price per month, feature rows; the whole card is the control),
 // over the fixed-line plans, with the fibre credit check once a plan is chosen.
 /**
  * The plan step of the fixed-line / fibre / FWA journeys: the same card as a postpaid plan (type tag, name, price, allowance rows, Select
@@ -53,7 +53,7 @@ interface SpecialDiscountRow {
  * check once a plan is chosen. Mounted through PlanSelection kind 'fixed'.
  */
 
-// Plan & Add-ons: the same card as the Postpaid plan selection (name, price per month, feature rows, Select plan),
+// Plan & Add-ons: the same card as the Postpaid plan selection (name, price per month, feature rows; the whole card is the control),
 // over the fixed-line plans, with the fibre credit check once a plan is chosen.
 /**
  * The plan step of the fixed-line / fibre / FWA journeys: the same card as a postpaid plan (type tag, name, price, allowance rows, Select
@@ -179,11 +179,6 @@ export function FixedPlanStep({ values, setValue, specialDiscountType }: { value
                     </li>
                   ))}
                 </ul>
-              </div>
-              <div className="row justify-end pt-1">
-                <Button variant={selected ? 'default' : 'secondary'} tabIndex={-1} aria-hidden className="pointer-events-none">
-                  {selected ? 'Selected' : 'Select plan'}
-                </Button>
               </div>
             </div>
           );

@@ -37,11 +37,13 @@ test('the home journey\'s pass-through Recommended Offers page is not drawn whil
 
 test('a New Home offer moves on only once its plan\'s credit check is read, so the journey passes over Add-ons to the step after them', () => {
   const sel = read('src/modules/new-connection/steps/ProductSelection.tsx');
-  assert.match(sel, /const waitsForOfferPlan = homeJourney && crossSales\?\.decision === 'accepted' && \(!values\.productId \|\| values\.creditCheckPass === undefined\);/);
+  assert.match(sel, /const waitsForOfferPlan = homeJourney && crossSales\?\.decision === 'accepted' && offerFitsRfs && \(!values\.productId \|\| values\.creditCheckPass === undefined\);/);
+  // An offer that does not fit the service Check RFS found (a fibre offer carried into 5G Home) settles no plan, so the page does not sit blank for the whole fallback waiting for one.
+  assert.match(sel, /const offerFitsRfs = !rfs \|\| crossSales\?\.journey === offerJourneyOfRfs\(rfs\.service\);/);
   assert.doesNotMatch(sel, /waitsForOfferPlan = [^;]*offerCarried/, 'an offer chosen on this page (Check RFS start) waits for its credit check too, not only a carried one: otherwise Offers & Plans opens once, then is skipped on Back and re-select');
   assert.match(sel, /Boolean\(product\) && \(!waitsForOfferPlan || waitedForPlan\) &&/);
   // The Add-ons page is passed over unless "Customise Add-ons" was pressed on a Standard Plan; that button is the plan step's.
-  assert.match(read('src/capabilities/AddonsSelection/step.tsx'), /key: 'planExtras'[\s\S]*autoPass: \(values\) => !values\.customiseAddons/);
+  assert.match(read('src/capabilities/AddonsSelection/step.tsx'), /key: 'planExtras'[\s\S]*autoPass: \(values\) => !values\.customiseAddons \|\| values\.selectionSource === 'OFFER'/);
   assert.match(read('src/capabilities/PlanSelection/step.tsx'), /export function fixedPlanSelectionStep[\s\S]*<CustomiseAddonsAction productId=\{values\.productId as string \| undefined\} preBundled=\{values\.selectionSource === 'OFFER'\}/);
 });
 

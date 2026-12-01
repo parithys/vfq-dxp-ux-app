@@ -57,4 +57,6 @@ test('Select Offer on the New Connection offers page moves the wizard on - also 
   assert.match(ps, /onContinue=\{\(\) => \{\s*setValue\('advanceOnApproval', true\);\s*setValue\('productPreselected', true\);\s*\}\}/);
   assert.match(ps, /values\.advanceOnApproval === true \? productEligibilityClear\(values/);
   assert.match(ps, /setValue\('advanceOnApproval', false\);\s*goNext\(\);/, 'the flag is cleared as it fires, so Back never skips the page again');
+  const step = read('src/modules/new-connection/steps/productStep.tsx');
+  assert.doesNotMatch(step, /Continue<\/Button>/, 'Recommended Offers has no Continue: Select Offer goes straight on');
 });

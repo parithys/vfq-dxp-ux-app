@@ -142,7 +142,8 @@ export function buildConnectionSteps(ctx: ConnectionStepContext): WizardStep[] {
         return contact?.moiResult?.isNewCustomer ? undefined : { idNumber: contact?.idNumber, nationality: contact?.moiResult?.nationality };
       },
       }),
-      skip: (values) => values.product === 'prepaid',
+      // Fixed Line has its own Installation Address (below): showing this one as well would put two Address pages in one flow.
+      skip: (values) => values.product === 'prepaid' || values.product === 'fixed-line',
     },
     otherBilling,
     productStep(ctx),

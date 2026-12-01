@@ -71,7 +71,7 @@ test('before a product is chosen the journey is Customer Verification, Address a
 test('every product continues the same wizard: identification, address, billing profile (where the product has one), product selection, then that product\'s own steps', () => {
   assert.deepEqual(activeKeys({ product: 'postpaid' }), ['contact', 'address', 'product', 'plan', 'planExtras', 'number', 'simType', 'billingAccount', 'checkout', 'caf', 'payment'], 'New Postpaid: SIM Selection -> Billing -> Order Summary (the add-ons are reviewed on the Addons page)');
   assert.deepEqual(activeKeys({ product: 'prepaid' }), ['contact', 'product', 'plan', 'planExtras', 'simType', 'number', 'checkout', 'caf', 'payment'], 'New Prepaid has no Address and no Billing, and SIM Selection comes before Number Selection (Mobile Prepaid BRSD)');
-  assert.deepEqual(activeKeys({ product: 'fixed-line' }), ['contact', 'address', 'billingAccount', 'product', 'homeKind', 'installation', 'plan', 'planExtras', 'number', 'appointment', 'checkout', 'caf', 'payment']);
+  assert.deepEqual(activeKeys({ product: 'fixed-line' }), ['contact', 'billingAccount', 'product', 'homeKind', 'installation', 'plan', 'planExtras', 'number', 'appointment', 'checkout', 'caf', 'payment']);
   assert.deepEqual(activeKeys({ product: 'mnp', mnpType: 'postpaid' }), ['contact', 'address', 'billingAccount', 'product', 'mnpType', 'sim', 'plan', 'planExtras', 'donor-details', 'checkout', 'donor-attachment', 'caf', 'payment']);
   assert.deepEqual(activeKeys({ product: 'mnp', mnpType: 'prepaid' }), ['contact', 'address', 'product', 'mnpType', 'sim', 'plan', 'planExtras', 'donor-details', 'checkout', 'donor-attachment', 'caf', 'payment']);
 });

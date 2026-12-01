@@ -10,7 +10,7 @@ import { canUseFeature } from '../../engines/personaEngine';
 import { canScanDevices } from '../../engines/agentPrivilegeEngine';
 import { COMMON_CONTACT_FEATURE } from '../../engines/navigationEngine';
 import { serviceStart } from './serviceJourneys';
-import { fwaServiceTypeOf, homeStartOf, rfsDraftValues } from '../new-connection/rfsStart';
+import { fwaServiceTypeOf, homeStartOf, offerJourneyOfRfs, rfsDraftValues } from '../new-connection/rfsStart';
 import type { RfsHandOff } from '../new-connection/rfsStart';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { notificationActions } from '../../stores/notificationSlice';
@@ -257,6 +257,10 @@ export function ServiceAvailability() {
         : { to: '/start-connection', state: { startFresh: true, startValues: { pendingHome: rfsDraftValues({ ...handOff, activation: mode }) } } }
       : undefined;
   const startTarget = startTargetFor('field');
+  // An offer chosen on Recommended Offers is for one service (fibre or 5G Home). A location that offers the other cannot take it, and the journey must not show Recommended Offers a second time, so the connection does not start
+  // from here: the agent goes Back to choose another offer, or starts New Home from Start Another Journey (which carries no offer).
+  const carriedOffer = homeStart?.values.crossSales as { decision?: string; journey?: string; offerName?: string } | undefined;
+  const offerMismatch = result && (proceed === 'fibre' || proceed === 'fwa') && carriedOffer?.decision === 'accepted' && carriedOffer.journey !== offerJourneyOfRfs(proceed) ? carriedOffer : undefined;
 
   // The way forward for the outcome sits in the floating bar at the bottom of the screen (Back, where the agent came from another page, on its left): Start New Home Connection for a sellable
   // location, Continue to Mobile Postpaid Activation where neither fibre nor 5G Home is sold (RFA, not found, an EBU building).
@@ -320,18 +324,20 @@ export function ServiceAvailability() {
   const unitForActivation = currentUnit ?? (result?.single ? result.units?.[0] : undefined);
   // ...and only for a role that scans (`device-scan`): any other role goes the Field Engineer way.
   const instantTarget = startTargetFor('instant');
-  const canActivate = Boolean(instantTarget && instantActivationOffered && !blockingOrder && !inUse && unitForActivation && deviceReuseOf(unitForActivation).status === 'zero-touch' && canScanDevices(personaId));
+  const canActivate = Boolean(instantTarget && instantActivationOffered && !blockingOrder && !inUse && !offerMismatch && unitForActivation && deviceReuseOf(unitForActivation).status === 'zero-touch' && canScanDevices(personaId));
   // Activate Now goes straight to the journey, which opens on its own Device Scanning page (the ONT / CPE serial is captured there).
   const activate = () => instantTarget && navigate(instantTarget.to, { state: instantTarget.state });
   let action: ReactNode = null;
   if (result && (proceed === 'fibre' || proceed === 'fwa') && blockingOrder) {
     action = <Button size="lg" disabled>Order In Progress For This KID</Button>;
+  } else if (result && offerMismatch) {
+    action = <Button size="lg" disabled>Offer Does Not Fit This Location</Button>;
   } else if (result && (proceed === 'fibre' || proceed === 'fwa')) {
     const startAction = startTarget ? (
-      // Beside Activate Now it is the quieter, left-hand choice; on its own (Activate Now not offered) it is the way on.
-      <Link to={startTarget.to} state={startTarget.state} className={`btn btn-lg ${canActivate ? 'btn-secondary' : 'btn-primary'}`}>
-        Activate Later
-        {!canActivate && <Icon path={ARROW_RIGHT} className="size-5" />}
+      // The way on, whether or not Instant Activation is offered beside it (which is then the quieter, left-hand choice).
+      <Link to={startTarget.to} state={startTarget.state} className="btn btn-lg btn-primary">
+        Continue
+        <Icon path={ARROW_RIGHT} className="size-5" />
       </Link>
     ) : (
       <Button size="lg" disabled>{!start ? 'Not available' : !allowed ? 'Not available to your role' : proceed === 'fwa' ? 'Select a 5G Home type first' : 'Select a unit first'}</Button>
@@ -581,6 +587,12 @@ export function ServiceAvailability() {
                 <Textarea label="Address Description" rows={2} placeholder="e.g. Near City Center Mall, opposite Al Rayyan Park" value={addressDescription} onChange={(e) => setAddressDescription(e.target.value)} />
               </div>
             )}
+            {offerMismatch && (
+              <div role="alert" className="mt-6 notice-warning pad-row stack gap-2">
+                <h4 className="title-inherit title-md font-bold">The offer you chose does not fit this location</h4>
+                <p>{offerMismatch.offerName ?? 'The offer'} is for {offerMismatch.journey === 'new-fwa' ? '5G Home' : 'fibre'}, and this location offers {proceed === 'fwa' ? '5G Home' : 'fibre'}. Go Back to choose another offer, or start New Home from Start Another Journey.</p>
+              </div>
+            )}
             {currentUnit && blockingOrder && (
               <div role="alert" className="mt-6 notice-danger pad-row stack gap-2">
                 <h4 className="title-inherit title-md font-bold">Order In Progress For This KID</h4>
@@ -691,13 +703,12 @@ export function ServiceAvailability() {
               </Button>
             ) : <span />}
             <div className="cluster gap-3">
-              {action}
               {canActivate && (
-                <Button size="lg" onClick={activate}>
-                  Activate Now
-                  <Icon path={ARROW_RIGHT} className="size-5" />
+                <Button size="lg" variant="secondary" onClick={activate}>
+                  Instant Activation
                 </Button>
               )}
+              {action}
             </div>
           </div>
         </div>

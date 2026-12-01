@@ -226,7 +226,8 @@ export function homeAddonsStep(opts: { deviceSerials?: (values: Record<string, u
     subheading: 'Choose optional services for the plan.',
     // The Selected Add-Ons tray, as on the postpaid page: the plan's add-ons (and its Extenders), charged monthly unless chosen one-time.
     addonsTray: 'plan',
-    autoPass: (values) => !values.customiseAddons,
+    // An Offers-tab plan is pre-bundled and takes no add-ons: the page is passed over whatever flag a Customise Add-ons press left behind.
+    autoPass: (values) => !values.customiseAddons || values.selectionSource === 'OFFER',
     // The plan's free add-ons are on the order even when this page is passed over.
     headless: ({ values, setValue }) => <HomeFreeAddonsApplier values={values} setValue={setValue} />,
     render: ({ values, setValue }) => (

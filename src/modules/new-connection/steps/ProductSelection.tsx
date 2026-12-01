@@ -94,7 +94,9 @@ export function ProductSelection({
   // Any accepted New Home offer - one carried in from New Connection, or one chosen on this page (Check RFS) - has its plan settled in the background (its credit check) while this page passes through: moving on before that is read would land on a page that is skipped a moment later (Offers & Plans, once the
   // check passes), and the journey would then open on Add-ons - which are passed over - instead of the step after them.
   // It never waits for good: an offer whose plan is not settled here (nothing to check) moves on after a moment, so Select Offer is never left doing nothing.
-  const waitsForOfferPlan = homeJourney && crossSales?.decision === 'accepted' && (!values.productId || values.creditCheckPass === undefined);
+  // An offer that does not fit the service Check RFS found (a fibre offer carried into a 5G Home connection) never settles a plan here, so there is nothing to wait for: waiting would only hold the page blank for the full fallback.
+  const offerFitsRfs = !rfs || crossSales?.journey === offerJourneyOfRfs(rfs.service);
+  const waitsForOfferPlan = homeJourney && crossSales?.decision === 'accepted' && offerFitsRfs && (!values.productId || values.creditCheckPass === undefined);
   const [waitedForPlan, setWaitedForPlan] = useState(false);
   useEffect(() => {
     if (!waitsForOfferPlan) return;
