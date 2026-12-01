@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Button, Card, Modal, type Column, Icon, Input, PhoneNumberInput, Select, Textarea, Tooltip, FILE, ARROW_RIGHT, BARCODE_ICON, BOLT, BUILDING, CHEVRON_LEFT, HASH, HOUSE, INSTALLATION_WIFI, LAYERS_ICON, PIN, SEARCH, SIGNAL_TOWER, STAR, WARNING_ALT, WIFI } from '@vfq-it-stack/dxp-ui';
+import { Button, Card, Modal, type Column, Icon, Input, PhoneNumberInput, Select, Textarea, Tooltip, FILE, ARROW_RIGHT, BARCODE_ICON, BOLT, BUILDING, CHEVRON_LEFT, HASH, HOUSE, INSTALLATION_WIFI, LAYERS_ICON, PIN, SEARCH, SIGNAL_TOWER, THUMBS_UP, WARNING_ALT, WIFI } from '@vfq-it-stack/dxp-ui';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { AVAILABILITY_STATUS, MBB_OFFERS, type AvailabilityBuilding, type AvailabilityStatusKey, type AvailabilityUnit } from '../../data/reference/serviceAvailabilityData';
 import { Link, useLocation, useNavigate } from '../../lib/router';
@@ -86,7 +86,7 @@ function UnitBody({ unit, selectable, selected, onInterested, busy }: { unit: Av
           <span className="ml-auto">
             <Tooltip content="Create Lead" placement="top">
               <Button variant="secondary" size="icon" className="btn-icon-bordered btn-icon-interested text-fg size-9" aria-label={`Create Lead: interested in ${label}`} disabled={busy} onClick={(e) => { e.stopPropagation(); onInterested(); }} onKeyDown={(e) => e.stopPropagation()}>
-                <Icon path={STAR} className="size-5" />
+                <Icon path={THUMBS_UP} className="size-5" />
               </Button>
             </Tooltip>
           </span>

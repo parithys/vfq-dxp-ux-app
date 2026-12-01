@@ -130,8 +130,7 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
               min={earliest}
               max={addDaysIso(today, MAX_DAYS_AHEAD)}
               isDateDisabled={(d) => !isWorkingDay(d)}
-              // Opt-in hideOutOfRange arrives with the library (LIBRARY_GAPS.md); spread so the installed typings accept it until then.
-              {...{ hideOutOfRange: true }}
+              hideOutOfRange
               value={date ?? ''}
               onChange={(e) => {
                 const picked = e.target.value;
