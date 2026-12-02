@@ -1,3 +1,4 @@
+import { formatQar } from '../../../lib/format';
 import { HOME_ADDRESS_LABEL, NUMBER_SELECTION_LABEL, SERVICE_ADDRESS_LABEL } from '../../../data/stepLabels';
 import { simTypeStep, addressSummary, billingStep, cafSignatureStep, checkoutSummaryStep, fixedPlanSelectionStep, homeAddonsStep, paymentStep } from '../../../capabilities';
 import { FixedNumberAllocator, InstallationAddressForm, InstallationAddressStep, NumberDevicesStep } from './FixedStepViews';
@@ -78,6 +79,8 @@ export function fixedNumberStep(): WizardStep {
     label: NUMBER_SELECTION_LABEL,
     summary: [
       { key: 'msisdn', label: 'Fixed Line Number', type: 'text', value: (v) => at(v, 'msisdn') },
+      // A Star number's price, when the agent swapped the allocated Free number for one.
+      { key: 'starPrice', label: 'Star Number Price', type: 'text', optional: true, value: (v) => (typeof at(v, 'numberPriceQAR') === 'number' ? formatQar(at(v, 'numberPriceQAR') as number) : undefined) },
       { key: 'devices', label: 'Devices', type: 'text', optional: true, value: (v) => ((at(v, 'devices') as FixedDevice[] | undefined) ?? []).map((d) => d.name).join(', ') || undefined },
     ],
     render: ({ values, setValue, goNext }) => <NumberDevicesStep values={values} setValue={setValue} goNext={goNext} />,

@@ -15,7 +15,7 @@ import { draftNeedsSaving } from '../stores/workflowSlice';
 import { sidebarActions } from '../stores/sidebarSlice';
 
 import { personaActions } from '../stores/personaSlice';
-import { canSeeQnomyTicketNumber } from '../engines/agentPrivilegeEngine';
+import { canSeeQnomyTicketNumber, canViewBellNotifications } from '../engines/agentPrivilegeEngine';
 import { GlobalSearch } from './GlobalSearch';
 import { SessionReferenceNumbers } from './SessionReferenceNumbers';
 import { HeaderContextChips } from './HeaderContextChips';
@@ -225,6 +225,7 @@ export function PersonaSwitcher() {
           </Tooltip>
         )}
 
+        {canViewBellNotifications(activePersonaId) && (
         <div className="relative">
           <Tooltip content="Notifications" placement="bottom">
             <button type="button"
@@ -278,6 +279,7 @@ export function PersonaSwitcher() {
             </div>
           )}
         </div>
+        )}
 
         <div className="relative">
           <button type="button"

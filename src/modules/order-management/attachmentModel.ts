@@ -7,6 +7,8 @@ export interface OrderAttachment {
   /** The name the file is stored under (an identity scan: type, side, number, day). */
   fileName?: string;
   previewUrl?: string;
+  /** The id the document's content is stored under (engines/orderFiles): the approver opens the file itself from it. */
+  fileId?: string;
 }
 
 /** The order facts a preview draws on. */

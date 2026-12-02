@@ -15,9 +15,13 @@ import { formatQar } from '../../engines/postpaidPricing';
 import { applyCreditLimitChange, creditLimitChangeOf } from '../../workspace/customer360/creditLimitChange';
 import { applyLineChange, lineChangeOf } from '../mobile-service-changes/applyServiceChange';
 
-import { applyMissingInformation, emptyMissingInformationRequest, isMissingInformationRequestMade, mayResubmitOrder, ORDER_AWAITING_DECISION, ORDER_MISSING_INFORMATION, orderApprovalAuthority, type MissingInformationRequest } from '../../engines/approvalAuthority';
+import { applyMissingInformation, approvalTeamOf, emptyMissingInformationRequest, isMissingInformationRequestMade, mayResubmitOrder, ORDER_AWAITING_DECISION, ORDER_MISSING_INFORMATION, orderApprovalAuthority, type MissingInformationRequest } from '../../engines/approvalAuthority';
 import { evaluateRule } from '../../engines/ruleEngine';
 import { Link } from '../../lib/router';
+import { fulfilOrder, releaseOrder, type OutcomeOps, type OutcomeOrder } from '../../engines/orderOutcome';
+import { canUseFeature } from '../../engines/personaEngine';
+import { withoutHiddenDrafts } from './draftVisibility';
+import { missingInformationTask, openMissingInformationTasks } from './missingInformationTask';
 import { AttachmentPreview } from './AttachmentPreview';
 import { OrderDocumentCompare } from './OrderDocumentCompare';
 import type { OrderAttachment } from './attachmentModel';
@@ -557,8 +561,15 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
 
   const planIds = order.productId ? [order.productId] : (order.productIds ?? []);
   const nameOf = (id: string) => products.find((p) => p.productId === id)?.name;
+  // A home order's location: its KID and the installation address that goes with it (updated when the KID is changed).
+  const home = order as unknown as { kid?: string; installationAddress?: { buildingName?: string; zone?: string; streetNo?: string; buildingNo?: string; aptFlatUnit?: string; area?: string } };
+  const ia = home.installationAddress;
+  const homeLocation = {
+    kid: home.kid,
+    address: ia ? [ia.buildingName, ia.aptFlatUnit ? `Unit ${ia.aptFlatUnit}` : '', ia.zone && ia.streetNo && ia.buildingNo ? `Zone ${ia.zone}, Street ${ia.streetNo}, Building ${ia.buildingNo}` : '', ia.area].filter(Boolean).join(', ') || undefined : undefined,
+  };
   const planNames = planIds.map((id) => nameOf(id) ?? id);
-  const addonNames = (order.addonIds ?? []).map((id) => nameOf(id) ?? id);
+  const addonNames = (order.addonIds ?? []).map((id) => nameOf(id) ?? discounts.find((d) => d.addonDiscountId === id)?.name ?? id);
   const discountName = order.discountId ? (discounts.find((d) => d.addonDiscountId === order.discountId)?.name ?? order.discountId) : undefined;
   const monthly = order.monthlyRecurringQAR ?? order.mrcTotalQAR;
 
@@ -573,6 +584,8 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
           <DetailRow label="Sub-Type" value={order.orderSubType} />
           <DetailRow label="Source Channel" value={order.sourceChannel} />
           <DetailRow label="Status" value={order.status} />
+          {/* Who decides it: the role the order was routed to, else the one the approval matrix requires for this kind of order. */}
+          <DetailRow label={order.status === ORDER_AWAITING_DECISION || order.status === ORDER_MISSING_INFORMATION ? 'Approval Required From' : 'Approver Role'} value={approvalTeamOf(order)} />
           <DetailRow label="Created" value={order.createdAt ? formatDateTime(order.createdAt) : undefined} />
           <DetailRow label="Created By" value={createdByName} />
           <DetailRow label="Last Updated" value={lastUpdatedMs ? formatDateTime(lastUpdatedMs) : undefined} />
@@ -610,6 +623,8 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
             label={planIds.length > 1 ? 'Products' : 'Plan'}
             value={planNames.length > 0 ? planNames.map((n, i) => <div key={planIds[i]}>{n} <span className="text-muted">({planIds[i]})</span></div>) : undefined}
           />
+          <DetailRow label="KID" value={homeLocation.kid} />
+          <DetailRow label="Installation Address" value={homeLocation.address} />
           <DetailRow label="MSISDN" value={order.msisdn} />
           <DetailRow label="SIM Type" value={order.simType} />
           <DetailRow label="Add-Ons" value={addonNames.length > 0 ? addonNames.join(', ') : undefined} />
@@ -715,6 +730,18 @@ export function OrderApprovalDetail() {
     );
   }
 
+  // A role holding none of the order screens, or one that cannot see Drafts opening a Draft, is turned away however it got here (a typed or shared link).
+  const ownOrder = Boolean(currentAgentId) && order.createdBy === currentAgentId;
+  const mayOpenOrders = ownOrder || ['orders.my-sales-orders', 'orders.approval-queue', 'orders.approval-detail', 'orders.all-sales-orders'].some((k) => canUseFeature(activePersonaId, k));
+  if (!mayOpenOrders || withoutHiddenDrafts([order], activePersonaId).length === 0) {
+    return (
+      <div className="p-8 text-fg-2" role="alert">
+        <p className="text-fg font-medium mb-1">No Access</p>
+        <p>Your role does not have access to this order.</p>
+      </div>
+    );
+  }
+
   // AAV-00 clause (b): "if the task is not assigned or accessible to the
   // agent, access is denied." Unassigned orders (assignedApproverId is null)
   // are still open queue items anyone eligible can claim, so they remain
@@ -722,7 +749,8 @@ export function OrderApprovalDetail() {
   // matching the same isVisibleToAgent rule the queue itself already
   // enforces (OrderApprovalQueue.tsx), so a direct URL can no longer bypass
   // the queue's own visibility rule.
-  if (!isVisibleToAgent(order.assignedApproverId, currentAgentId)) {
+  // The agent who created the order may always open it (it is in their My Orders), even while it is assigned to an approver.
+  if (!ownOrder && !isVisibleToAgent(order.assignedApproverId, currentAgentId)) {
     return (
       <div className="p-8 text-fg-2">
         <p className="text-fg font-medium mb-1">Access denied.</p>
@@ -785,13 +813,22 @@ export function OrderApprovalDetail() {
     return a ? `${a.firstName} ${a.lastName}${a.jobTitle ? ` (${a.jobTitle})` : ''}` : entry.addedBy;
   };
 
+  // The reads and writes the order outcome needs, through the API layer.
+  const outcomeOps: OutcomeOps = {
+    list: (kind) => listEntities(kind as never) as unknown as Promise<Record<string, unknown>[]>,
+    update: (kind, idField, id, patch) => updateRecord(kind as never, idField, id, patch as never),
+    create: (kind, record) => createRecord(kind as never, record as never),
+  };
+
   const approve = async () => {
     // The buttons are only offered to an eligible approver; the handler checks the same authority so it cannot be reached another way.
     if (!authority.mayDecide || submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const nextStatus = order.nextStatusOnApproval ?? 'Complete';
+      // The held order's lines come into being now, as they would have at submission had nothing held it (an MNP request goes on to NPAS, so that order is not Complete yet).
+      const fulfilled = await fulfilOrder(order as unknown as OutcomeOrder, outcomeOps);
+      const nextStatus = order.nextStatusOnApproval ?? fulfilled.nextStatus ?? 'Complete';
       await updateRecord('orders', 'orderId', order.orderId, { status: nextStatus, approvalStatus: 'Approved' });
       // A held plan or pack change takes effect on approval: the line moves to the plan the order records (the same step that runs at submit when nothing is held).
       const lineChange = nextStatus === 'Complete' ? lineChangeOf(order as unknown as Record<string, unknown>) : undefined;
@@ -806,7 +843,7 @@ export function OrderApprovalDetail() {
         await updateRecord('orders', 'orderId', order.orderId, { existingConnection: { ...replaced, state: 'Disconnected', releasedInventory: [...RELEASED_INVENTORY] } });
         await logActivity('Existing Connection Disconnected', `Service ${replaced.fln} on ${replaced.kid} (${replaced.pon}) was disconnected on approval; released: ${RELEASED_INVENTORY.join(', ')}.`);
       }
-      await logActivity('Approved', '');
+      await logActivity('Approved', fulfilled.notes.join(' '));
       pushToast(
         'success',
         nextStatus === 'Complete'
@@ -835,7 +872,9 @@ export function OrderApprovalDetail() {
         approvalStatus: 'Rejected',
         rejectComment: rejectComment.trim(),
       });
-      await logActivity('Rejected', rejectComment.trim());
+      // What the order held is let go: Multi-SIM lines, the reserved SIM, the port request, the installation appointment.
+      const released = await releaseOrder(order as unknown as OutcomeOrder, outcomeOps, rejectComment.trim());
+      await logActivity('Rejected', [rejectComment.trim(), ...released].join(' '));
       pushToast('warning', `Order ${order.orderId} rejected.`, { detail: 'The agent who submitted it is notified with your reason.' });
       setModal(null);
       navigate('/order-management');
@@ -860,6 +899,8 @@ export function OrderApprovalDetail() {
         assignedApproverId: order.createdBy ?? null,
       });
       const requested = requestSummary(missingRequest, order.attachments ?? []);
+      // The agent's work item: a task in their Tasks list until they answer and resubmit.
+      await createRecord('tasks', missingInformationTask(order, missingComment.trim(), requested) as never);
       await logActivity('Missing Information', requested ? `${missingComment.trim()} (Requested: ${requested})` : missingComment.trim());
       pushToast('warning', `Order ${order.orderId} marked Missing Information.`, { detail: 'The agent who submitted it is notified and can add the documents and resubmit.' });
       setModal(null);
@@ -875,6 +916,11 @@ export function OrderApprovalDetail() {
   // goes back to the queue of the role it was routed to (unassigned, so any eligible approver can pick it up), and the
   // resubmission is logged like every other decision so the approver sees what was corrected.
   const mayResubmit = mayResubmitOrder(order, currentAgentId);
+  // Answering the request finishes the agent's task.
+  const closeMissingInformationTasks = async () => {
+    const tasks = (await listEntities('tasks' as never)) as unknown as { taskId: string; taskType?: string; taskStatus?: string; relatedOrderId?: string }[];
+    for (const t of openMissingInformationTasks(tasks, order.orderId)) await updateRecord('tasks', 'taskId', t.taskId, { taskStatus: 'Closed', updatedAt: new Date().toISOString() });
+  };
   const resubmit = async () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -886,6 +932,7 @@ export function OrderApprovalDetail() {
         assignedApproverId: null,
         resubmitComment,
       });
+      await closeMissingInformationTasks();
       await logActivity('Resubmitted', resubmitComment);
       pushToast('success', `Order ${order.orderId} resubmitted - back in the approval queue.`);
       setModal(null);
@@ -910,6 +957,7 @@ export function OrderApprovalDetail() {
         attachments: applyMissingInformation(order.attachments ?? [], order.missingInfoRequest, answer),
         missingInfoRequest: null,
       });
+      await closeMissingInformationTasks();
       await logActivity('Resubmitted', `${comment} (Provided: ${requestSummary(order.missingInfoRequest, order.attachments ?? [])})`);
       pushToast('success', `Order ${order.orderId} resubmitted - back in the approval queue.`);
     } finally {

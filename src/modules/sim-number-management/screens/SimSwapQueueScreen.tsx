@@ -7,6 +7,7 @@ import { notificationActions } from '../../../stores/notificationSlice';
 
 import { ORDER_AWAITING_DECISION, approvalBlockMessage, isSimSwapAwaitingDecision, simSwapDecisionAuthority } from '../../../engines/approvalAuthority';
 import { useAction, useAppSelector } from '../../../stores/hooks';
+import { emptyListMessage, useListFilters } from '../../../workspace/shared/useListFilters';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 import { listEntities } from '../../../services/entityOps';
 
@@ -51,13 +52,20 @@ export function SimSwapQueueScreen() {
     listEntities<RejectReason>('reject-reasons').then(setReasons);
   }, []);
 
+  const pending = orders.filter((o) => isSimSwapAwaitingDecision(o.status));
+  const list = useListFilters(pending, {
+    searchText: (o) => [o.simSwapOrderId, o.msisdn, o.simSwapReason, o.status].filter(Boolean).join(' '),
+    placeholder: 'Search by order # or MSISDN',
+    filters: [{ key: 'reason', label: 'Reason', value: (o) => o.simSwapReason }],
+  });
+
   if (!orderId) {
-    const pending = orders.filter((o) => isSimSwapAwaitingDecision(o.status));
     const canWorkQueue = simSwapDecisionAuthority({ personaId: activePersonaId, status: ORDER_AWAITING_DECISION }).mayDecide;
     return (
       <div className="p-8">
         <PageHeader title={<>SIM Swap Queue</>} description={<>Order tasks tab - tasks awaiting SIM Swap approval.</>} />
         <ErrorBanner message={loadError} />
+        {list.toolbar}
         <DataTable<SimSwapOrder>
           columns={[
             { key: 'simSwapOrderId', header: 'Order #' },
@@ -74,9 +82,9 @@ export function SimSwapQueueScreen() {
               ),
             },
           ]}
-          rows={pending}
+          rows={list.rows}
           rowKey={(r) => r.simSwapOrderId}
-          emptyMessage="No SIM Swap requests awaiting approval."
+          emptyMessage={emptyListMessage(list.narrowed, 'No SIM Swap requests awaiting approval.')}
           loading={loading}
         />
       </div>

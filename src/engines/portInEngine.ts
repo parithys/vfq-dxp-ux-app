@@ -257,6 +257,47 @@ export function cancelPortIn(r: PortInRecord, now: Date = new Date()): PortInCha
   };
 }
 
+/** A request held for the manager's approval (B2B2C or a line-limit approval): Submitted, not yet sent to NPAS. */
+export const isHeldForApproval = (r: Pick<PortInRecord, 'orderStatus'>): boolean => r.orderStatus === 'Submitted';
+
+/**
+ * The manager approved a held request: it goes to NPAS now, exactly as an unheld one does at submission - Pending NPAS Approval, the NPAS reference and deadline issued, and the SIM stays reserved.
+ */
+export function submitHeldPortInToNpas(r: PortInRecord, now: Date = new Date()): PortInChange | undefined {
+  if (!isHeldForApproval(r) || !canMoveOrder('Submitted', 'Pending NPAS Approval')) return undefined;
+  const at = iso(now);
+  return {
+    orderStatus: 'Pending NPAS Approval',
+    patch: {
+      orderStatus: 'Pending NPAS Approval',
+      portStatus: 'Pending Approval',
+      trackingStatus: 'In Progress',
+      npasReference: r.npasReference ?? `NPAS-${r.id.replace(/^MNP-/, '')}`,
+      npasDeadline: npasDeadline(now),
+      notifications: notify(r, 'Submission', `Your request to port ${r.portInNumber} was approved and forwarded to NPAS (order ${r.orderId}). We will update you once the donor operator responds.`, at),
+      history: [...r.history, { status: 'Pending NPAS Approval', at, note: 'Approved by the manager and forwarded to NPAS; nothing is activated until NPAS responds.' }],
+    },
+  };
+}
+
+/** The manager rejected a held request: it is cancelled before NPAS ever saw it, the tracking record is cancelled and the reserved SIM goes back in stock (BR-MNP-025). */
+export function cancelHeldPortIn(r: PortInRecord, reason: string, now: Date = new Date()): PortInChange | undefined {
+  if (!isHeldForApproval(r) || !canMoveOrder('Submitted', 'Cancelled')) return undefined;
+  const at = iso(now);
+  return {
+    orderStatus: 'Cancelled',
+    simRelease: simRelease(r),
+    patch: {
+      orderStatus: 'Cancelled',
+      portStatus: 'Rejected',
+      trackingStatus: 'Cancelled',
+      simStatus: r.simSerial ? 'Released' : r.simStatus,
+      notifications: notify(r, 'Cancellation', `Your request to port ${r.portInNumber} was not approved and has been cancelled.`, at),
+      history: [...r.history, { status: 'Cancelled', at, note: `Rejected by the manager before NPAS: ${reason}` }],
+    },
+  };
+}
+
 /** A Quick Draft can start from a cancelled order: one cancelled outright, or closed after NPAS rejected it (BR-MNP-026). */
 export const canQuickDraft = (r: Pick<PortInRecord, 'orderStatus' | 'portStatus' | 'trackingStatus'>): boolean =>
   r.orderStatus === 'Cancelled' || (r.orderStatus === 'Closed' && r.portStatus === 'Rejected' && r.trackingStatus === 'Cancelled');

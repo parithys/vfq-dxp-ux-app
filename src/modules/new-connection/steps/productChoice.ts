@@ -98,7 +98,8 @@ export function handOverToJourney(ctx: ProductStepContext, route: string, custom
   // The draft and the customer hold are released once the other journey's page has replaced this one (releaseWhenLeft), not before: clearing first would redraw this journey's first page meanwhile.
   const release = releaseWhenLeft(ctx.wizardId);
   // `back` names the page to return to (the screen it opens shows a Back bar for it), with the customer so that page opens for them again.
-  ctx.navigate(route, customer || back ? { state: { ...(customer ? { launch: customer } : {}), ...(back ? { returnTo: { ...back, launch: customer } } : {}) } } : undefined);
+  // Opened for the identified customer it starts fresh, as it does from Customer 360 and Check RFS: an older draft of that journey is not resumed under a different customer.
+  ctx.navigate(route, customer || back ? { state: { ...(customer ? { launch: customer, startFresh: true } : {}), ...(back ? { returnTo: { ...back, launch: customer } } : {}) } } : undefined);
   release();
 }
 

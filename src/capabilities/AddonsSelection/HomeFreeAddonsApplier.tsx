@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { listEntities } from '../../services/entityOps';
 import { isFreeAddon, isAddonAvailable, defaultedFree } from '../../engines/addonCategories';
-import { homePlayOf } from '../../components/patterns/homePlanModel';
+import { homeBundleOf } from '../../components/patterns/homePlanModel';
 
 type Values = Record<string, unknown>;
 
@@ -21,7 +21,7 @@ export function HomeFreeAddonsApplier({ values, setValue }: { values: Values; se
       listEntities<{ productId: string; type?: string; iptvIncluded?: boolean }>('products'),
     ]).then(([all, products]) => {
       if (cancelled) return;
-      const iptvIncluded = homePlayOf(products.find((p) => p.productId === planId)) === 'triple';
+      const iptvIncluded = homeBundleOf(products.find((p) => p.productId === planId)) === 'triple';
       const free = defaultedFree(
         all
           .filter((d) => d.category === 'Paid Add-on' && d.planId === planId)

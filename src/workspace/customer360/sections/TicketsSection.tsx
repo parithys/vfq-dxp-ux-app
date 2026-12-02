@@ -1,4 +1,5 @@
 import { badgeVariantFor } from '../../../lib/statusTone';
+import { emptyListMessage, recordText, recordValue, useListFilters } from '../../shared/useListFilters';
 import { useState } from 'react';
 import { useNavigate } from '../../../lib/router';
 import { DataTable, Badge, Button } from '@vfq-it-stack/dxp-ui';
@@ -32,6 +33,15 @@ export function TicketsSection({
   const navigate = useNavigate();
   const createRecord = useEntityOps().createRecord;
   const [modalOpen, setModalOpen] = useState(false);
+  const list = useListFilters(data.tickets as Record<string, unknown>[], {
+    searchText: (r) => recordText(r, ['ticketId', 'category', 'actualIssue', 'priority', 'status']),
+    placeholder: 'Search by ticket #, category or issue',
+    filters: [
+      { key: 'category', label: 'Category', value: (r) => recordValue(r, 'category') },
+      { key: 'status', label: 'Status', value: (r) => recordValue(r, 'status') },
+      { key: 'priority', label: 'Priority', value: (r) => recordValue(r, 'priority') },
+    ],
+  });
 
   const createTicket = async (value: NewTicketValue) => {
     const ticketId = `TT-${Date.now().toString().slice(-6)}`;
@@ -49,10 +59,11 @@ export function TicketsSection({
           Create Ticket
         </Button>
       </div>
+      {list.toolbar}
       <DataTable
-        rows={data.tickets}
+        rows={list.rows}
         rowKey={(r) => String(r.ticketId)}
-        emptyMessage="No tickets on file for this customer."
+        emptyMessage={emptyListMessage(list.narrowed, 'No tickets on file for this customer.')}
         onRowClick={(r) => navigate(`/trouble-ticketing-complaints/ticket-homepage?id=${r.ticketId}`)}
         columns={[
           { key: 'ticketId', header: 'Ticket #' },

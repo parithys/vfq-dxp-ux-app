@@ -1,6 +1,6 @@
 import { IS_DEV } from '../lib/buildEnv';
 import { getPersona } from './configEngine';
-import { canUseFeature } from './personaEngine';
+import { canPerformFeature, canUseFeature } from './personaEngine';
 import {
   NAV_BY_KEY,
   NAV_MAX_TOP_LEVEL,
@@ -67,17 +67,19 @@ export function resolveNavFor(personaId: string | undefined): NavItem[] {
   const items = keys
     .map((key) => NAV_BY_KEY.get(key))
     .filter((item): item is NavItem => Boolean(item))
-    .filter((item) => !item.requiresFeature || (personaId ? canUseFeature(personaId, item.requiresFeature) : false));
+    .filter((item) => !item.requiresFeature || (personaId ? canUseFeature(personaId, item.requiresFeature) : false))
+    // A workspace the role holds no grant for is not in its rail (the route would answer "No Access").
+    .filter((item) => !item.shownWithFeature || (personaId ? canUseFeature(personaId, item.shownWithFeature) : false));
 
   // Items gated by a feature grant are appended rather than dropped from the
   // ordering, so Administration lands last for the roles that hold it instead
   // of needing a slot in all four approach arrays.
   const extras = [...NAV_BY_KEY.values()].filter(
     (item) =>
-      item.requiresFeature
-      && !keys.includes(item.key)
+      !keys.includes(item.key)
       && personaId
-      && canUseFeature(personaId, item.requiresFeature)
+      && ((item.requiresFeature && canUseFeature(personaId, item.requiresFeature))
+        || (item.requiresGrant && canPerformFeature(personaId, item.requiresGrant.feature, item.requiresGrant.level)))
   );
 
   // Product lines: restrict the sub-menu to the categories this role can

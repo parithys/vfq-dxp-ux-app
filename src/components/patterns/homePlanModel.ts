@@ -12,3 +12,10 @@ export type HomePlay = 'double' | 'triple';
 export const homePlayOf = (plan: { type?: string; iptvIncluded?: boolean } | undefined): HomePlay | undefined =>
   plan?.type === 'Fixed Line Plan' ? (plan.iptvIncluded ? 'triple' : 'double') : undefined;
 export const HOME_PLAY_ROW: Record<HomePlay, string> = { double: 'Dual Play: Internet + Fixed Voice', triple: 'Triple Play: Internet + Fixed Voice + IPTV' };
+
+/**
+ * Dual Play or Triple Play for ANY home plan - fibre or 5G Home (FWA): Triple Play carries IPTV (`iptvIncluded`), Dual Play does not. `homePlayOf` above is the fibre plan page's: it leaves a 5G Home plan
+ * out (its Standard Plans are 5G Indoor / Outdoor cards, not Dual / Triple Play). This one answers what bundle a plan IS, for what an order includes and what it may be switched to.
+ */
+export const homeBundleOf = (plan: { type?: string; iptvIncluded?: boolean } | undefined): HomePlay | undefined =>
+  plan?.type === 'Fixed Line Plan' || plan?.type === 'FWA 5G Home Plan' ? (plan.iptvIncluded ? 'triple' : 'double') : undefined;

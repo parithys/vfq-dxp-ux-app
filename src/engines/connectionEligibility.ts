@@ -42,13 +42,14 @@ function connectionTypeOfService(name: string | undefined): ConnectionType | und
 /** An order type that adds a line (an activation or a port-in); plan, pack and add-on changes add none. Its connection is read by the same definition as a service's. */
 const ADDS_A_LINE = /^(new|mnp) /i;
 const FWA = /\bfwa\b/i;
-function connectionTypeOfOrder(orderType: string | undefined): ConnectionType | undefined {
+export function connectionTypeOfOrder(orderType: string | undefined): ConnectionType | undefined {
   const t = orderType ?? '';
   if (!ADDS_A_LINE.test(t)) return undefined;
   return FWA.test(t) ? 'FIXED_FWA' : connectionTypeOfService(t);
 }
 
-const HELD_ORDER_STATUS = 'Submitted for Approval';
+/** An order that still holds its line while it waits on a decision: submitted, or sent back to the agent for missing information (the line is not free until the order is decided). */
+const HELD_ORDER_STATUSES: ReadonlySet<string> = new Set(['Submitted for Approval', 'Missing Information']);
 
 const ageOn = (dob: string, now: Date): number | undefined => {
   const d = new Date(dob);
@@ -111,7 +112,7 @@ async function buildRequest(input: ConnectionEligibilityInput): Promise<{ reques
       if (status) existingLines.push({ lineId: asset.installedAssetId ?? asset.serviceId ?? `${asset.accountId}:${existingLines.length}`, type, status });
     }
     for (const order of orders) {
-      const type = order.customerId === input.customerId && order.status === HELD_ORDER_STATUS ? connectionTypeOfOrder(order.orderType) : undefined;
+      const type = order.customerId === input.customerId && HELD_ORDER_STATUSES.has(order.status ?? '') ? connectionTypeOfOrder(order.orderType) : undefined;
       if (type) pendingOrders.push({ orderId: order.orderId, type });
     }
   }

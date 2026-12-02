@@ -26,10 +26,12 @@ test('choosing a plan card (Offers, Standard Plans, Special Offers) only selects
   assert.ok(!fs.existsSync('src/capabilities/PlanSelection/AdvanceOnOfferChosen.tsx'));
 });
 
-test('a home offer that does not fit the service Check RFS found stops at Check RFS: Recommended Offers is never shown a second time and Offers & Plans is only for Start Another Journey', () => {
+test('a home offer that does not fit the service Check RFS found starts like Start Another Journey: no warning, the offer is dropped and the result decides the service', () => {
   const rfs = fs.readFileSync('src/modules/check-rfs/ServiceAvailability.tsx', 'utf8');
   assert.match(rfs, /carriedOffer\?\.decision === 'accepted' && carriedOffer\.journey !== offerJourneyOfRfs\(proceed\)/);
-  assert.match(rfs, /else if \(result && offerMismatch\) \{\s*action = <Button size="lg" disabled>Offer Does Not Fit This Location<\/Button>;/, 'no Activate Now / Activate Later for it');
+  assert.doesNotMatch(rfs, /Offer Does Not Fit This Location|does not fit this location/);
+  assert.ok(rfs.indexOf('const offerMismatch') < rfs.indexOf("const startTarget = startTargetFor('field')"), 'offerMismatch is declared before startTargetFor first runs (a closure reading it earlier fails at runtime, not in tsc)');
+  assert.match(rfs, /offerMismatch \? \{ \.\.\.homeStart\?\.values, crossSales: undefined, serviceJourney: undefined \}/, 'the mismatched offer is not carried');
   const sel = fs.readFileSync('src/modules/new-connection/steps/ProductSelection.tsx', 'utf8');
   assert.doesNotMatch(sel, /applyCrossSales\(setValue, \{ decision: 'declined' \}\);\s*setValue\('productPreselected', false\)/, 'the offers page does not re-open itself for a carried offer');
 });

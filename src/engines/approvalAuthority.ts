@@ -164,9 +164,9 @@ export interface MissingInformationRequest {
 
 export interface MissingInformationAnswer {
   /** Attachment position -> the file that replaces it. */
-  reuploaded: Record<number, { fileName: string; previewUrl?: string }>;
+  reuploaded: Record<number, { fileName: string; previewUrl?: string; fileId?: string }>;
   signatureDataUrl?: string;
-  supporting: { label: string; fileName: string }[];
+  supporting: { label: string; fileName: string; fileId?: string }[];
 }
 
 export const emptyMissingInformationRequest = (): MissingInformationRequest => ({ attachmentIndexes: [], resignCaf: false, supportingDocuments: false });
@@ -186,6 +186,8 @@ export interface AttachmentRecord {
   detail?: string;
   fileName?: string;
   previewUrl?: string;
+  /** The id the document's content is stored under (see engines/orderFiles). */
+  fileId?: string;
 }
 
 /**
@@ -196,7 +198,7 @@ export interface AttachmentRecord {
 export function applyMissingInformation(attachments: AttachmentRecord[], request: MissingInformationRequest, answer: MissingInformationAnswer): AttachmentRecord[] {
   const out = attachments.map((a, i) => {
     const r = request.attachmentIndexes.includes(i) ? answer.reuploaded[i] : undefined;
-    return r ? { ...a, detail: `Re-uploaded: ${r.fileName}`, fileName: r.fileName, previewUrl: r.previewUrl } : a;
+    return r ? { ...a, detail: `Re-uploaded: ${r.fileName}`, fileName: r.fileName, previewUrl: r.previewUrl, fileId: r.fileId } : a;
   });
   if (request.resignCaf && answer.signatureDataUrl) {
     const at = out.findIndex((a) => a.label === 'Signed CAF');
@@ -204,7 +206,7 @@ export function applyMissingInformation(attachments: AttachmentRecord[], request
     if (at >= 0) out[at] = signed;
     else out.push(signed);
   }
-  if (request.supportingDocuments) for (const d of answer.supporting) out.push({ label: d.label, detail: d.fileName });
+  if (request.supportingDocuments) for (const d of answer.supporting) out.push({ label: d.label, detail: d.fileName, ...(d.fileId ? { fileId: d.fileId } : {}) });
   return out;
 }
 

@@ -7,6 +7,7 @@ import { hrnAdvanceQar } from '../../../engines/hrnConfiguration';
 
 import { postpaidManagerRoute } from '../../../data/approvalRouting';
 import { idScanAttachments } from '../../new-connection/idScanAttachments';
+import { cafAttachmentsOf } from '../../new-connection/cafAttachments';
 import { newActivityId } from '../../../engines/activityEngine';
 import type { ActivityInput } from '../../../engines/activityEngine';
 import { COLLECTION_TEAM_ROLE, emailVerification, maskEmail, persistBillingAccount } from '../../../capabilities';
@@ -113,7 +114,7 @@ export async function submitPreToPostOrder(
     // A new customer's National Address as the NAS returned it: kept with the order, unchanged; the address the customer gave is `address`.
     nationalAddress: contact.moiResult?.nationalAddress,
     // The identity document captured at Customer Verification, as scanned or uploaded.
-    attachments: idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }),
+    attachments: [...idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }), ...cafAttachmentsOf(values)],
     msisdn,
     installedAssetId: line.installedAssetId,
     previousProductId: line.productId,

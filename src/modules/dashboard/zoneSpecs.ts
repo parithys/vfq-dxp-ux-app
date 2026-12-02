@@ -66,14 +66,14 @@ export function customerOpsSpec(
     actions: opts.compact
       ? [
           { label: 'New Connection', path: '/start-connection' },
-          { label: 'Create Ticket', path: '/support' },
+          { label: 'Create Ticket', path: '/support', requires: { feature: 'tickets.dashboard', level: 'Create' } },
         ]
       : [
           { label: 'New Connection', path: '/start-connection' },
           { label: 'New Postpaid Connection', path: '/start-connection' },
           { label: 'New Fixed Line', screenId: 'SCR-043' },
-          { label: 'Start a Lead', path: '/sales' },
-          { label: 'Create Ticket', path: '/support' },
+          { label: 'Start a Lead', path: '/sales', requires: { feature: 'leads.list-views', level: 'Create' } },
+          { label: 'Create Ticket', path: '/support', requires: { feature: 'tickets.dashboard', level: 'Create' } },
         ],
     listTitle: opts.compact ? undefined : 'Recently viewed customers',
     listEmpty: 'Customers you look up will show up here for quick return access.',

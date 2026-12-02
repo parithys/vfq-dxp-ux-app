@@ -1,6 +1,7 @@
 import { demoContentColumn, matchesOrderFilters, orderMatchesQuery, type OrderFilters } from './demoContentColumn';
+import { emptyListMessage, useListFilters } from '../../workspace/shared/useListFilters';
+import { canUseFeature } from '../../engines/personaEngine';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
-import { RestrictedRowsNotice } from '../../components/patterns/RestrictedRowsNotice';
 import { useNavigate } from '../../lib/router';
 import { DataTable, Button, ErrorBanner } from '@vfq-it-stack/dxp-ui';
 
@@ -78,7 +79,7 @@ export function OrderApprovalQueue({ padded = true, query = '', filters }: Order
 
   // Orders of a protected-segment customer this role may not see are left out of the queue (and counted), never drawn; nothing is listed until
   // customers are known. Counted among the orders that WOULD be in this queue, so the notice matches the list.
-  const { visible, hiddenCount } = guard.filter(
+  const { visible } = guard.filter(
     orders
       .filter((o) => o.status === 'Submitted for Approval')
       .filter((o) => isVisibleToAgent(o.assignedApproverId, currentAgentId))
@@ -87,6 +88,15 @@ export function OrderApprovalQueue({ padded = true, query = '', filters }: Order
   );
   // Orders this viewer can decide come first; the rest stay visible (with who they need) below them.
   const pending = [...visible].sort((a, b) => Number(isEligible(b)) - Number(isEligible(a)));
+  // Search and filters, as on every list: by order, customer, type or scenario; by order type and by the role the order waits on.
+  const list = useListFilters(pending, {
+    searchText: (o) => [o.orderId, o.customerName, o.orderType, o.demoTitle, o.demoDetail, o.approverRole].filter(Boolean).join(' '),
+    placeholder: 'Search by order #, customer, order type or scenario',
+    filters: [
+      { key: 'type', label: 'Order Type', value: (o) => o.orderType },
+      { key: 'role', label: 'Requires', value: (o) => o.approverRole ?? getRequiredApproverRole(o.orderType) },
+    ],
+  });
 
   const assignToMe = (order: Order) => {
     if (order.assignedApproverId !== currentAgentId) {
@@ -95,10 +105,13 @@ export function OrderApprovalQueue({ padded = true, query = '', filters }: Order
     navigate(`/order-management/order-approval-detail-attachments-order-details-activities-a?id=${order.orderId}`);
   };
 
+  // The queue is for the roles that hold it; any other role is shown nothing of it, however it got here.
+  if (!canUseFeature(activePersonaId, 'orders.approval-queue')) return <p className="p-8 text-fg-2" role="alert">Your role does not have access to the approval queue.</p>;
+
   return (
     <div className={padded ? 'p-8' : ''}>
       <ErrorBanner message={loadError} />
-      <RestrictedRowsNotice count={hiddenCount} />
+      {list.toolbar}
       <DataTable<Order>
         fixedLayout
         columns={[
@@ -124,9 +137,9 @@ export function OrderApprovalQueue({ padded = true, query = '', filters }: Order
               ),
           },
         ]}
-        rows={pending}
+        rows={list.rows}
         rowKey={(r) => r.orderId}
-        emptyMessage={query.trim() || (filters && (filters.orderType !== 'all' || filters.status !== 'all')) ? 'No orders awaiting approval match your search or filters.' : 'No orders awaiting approval.'}
+        emptyMessage={emptyListMessage(list.narrowed || Boolean(query.trim()) || Boolean(filters && (filters.orderType !== 'all' || filters.status !== 'all')), 'No orders awaiting approval.')}
         loading={loading || !guard.ready}
       />
     </div>

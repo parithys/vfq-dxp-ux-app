@@ -1,11 +1,11 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
-import { RestrictedRowsNotice } from '../../../components/patterns/RestrictedRowsNotice';
 import { useNavigate } from '../../../lib/router';
 import { Badge, Button, DataTable, ErrorBanner, PageHeader } from '@vfq-it-stack/dxp-ui';
 
 import { isVisibleToAgent } from '../../../engines/agentTaskEngine';
 import { TICKET_APPROVAL_ELIGIBLE_JOB_TITLES } from '../../../data/reference/ticketReferenceData';
 import { useAppSelector } from '../../../stores/hooks';
+import { emptyListMessage, useListFilters } from '../../../workspace/shared/useListFilters';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
 interface Ticket {
@@ -44,10 +44,19 @@ export function TicketApprovalQueue({ padded = true }: TicketApprovalQueueProps)
 
   // Tickets of a protected-segment customer this role may not see are left out of the queue (and counted), never drawn; nothing is listed until
   // customers are known. Counted among the tickets that WOULD be in this queue, so the notice matches the list.
-  const { visible: pending, hiddenCount } = guard.filter(
+  const { visible: pending } = guard.filter(
     tickets.filter((t) => t.status === 'Pending Approval').filter((t) => isVisibleToAgent(t.assignedApproverId, currentAgentId)),
     (t) => t.customerId
   );
+
+  const list = useListFilters(pending, {
+    searchText: (t) => [t.ticketId, t.customerId, t.category, t.priority].filter(Boolean).join(' '),
+    placeholder: 'Search by ticket #, customer or category',
+    filters: [
+      { key: 'category', label: 'Category', value: (t) => t.category },
+      { key: 'priority', label: 'Priority', value: (t) => t.priority },
+    ],
+  });
 
   const isEligible = () => TICKET_APPROVAL_ELIGIBLE_JOB_TITLES.includes(currentJobTitle ?? '');
 
@@ -62,7 +71,7 @@ export function TicketApprovalQueue({ padded = true }: TicketApprovalQueueProps)
     <div className={padded ? 'p-8' : ''}>
       <PageHeader title={<>Ticket Approval Queue</>} description={<>Trouble tickets awaiting an approval decision.</>} bleed={padded} level={padded ? 1 : 2} />
       <ErrorBanner message={loadError} />
-      <RestrictedRowsNotice count={hiddenCount} />
+      {list.toolbar}
       <DataTable<Ticket>
         columns={[
           { key: 'ticketId', header: 'Ticket #' },
@@ -85,9 +94,9 @@ export function TicketApprovalQueue({ padded = true }: TicketApprovalQueueProps)
               ),
           },
         ]}
-        rows={pending}
+        rows={list.rows}
         rowKey={(r) => r.ticketId}
-        emptyMessage="No tickets awaiting approval."
+        emptyMessage={emptyListMessage(list.narrowed, 'No tickets awaiting approval.')}
         loading={loading || !guard.ready}
       />
     </div>

@@ -1,4 +1,5 @@
 import { getPersona } from './configEngine';
+import { canPerformFeature } from './personaEngine';
 import type { PersonaCapability } from '../types/config';
 import { restrictedSegmentOf } from '../data/customerSegments';
 
@@ -72,7 +73,8 @@ export function isInternalAgentPersona(personaId: string | undefined): boolean {
  * may be performed only by agents authorised under the VFQ-approved role and
  * approval matrix." */
 export function canEditCustomerRecords(personaId: string | undefined): boolean {
-  return has(personaId, 'edit-customer-records');
+  // The capability says the role maintains customer records; its Customer 360 grant must also be Edit or above (a View grant reads the record, it does not change it).
+  return has(personaId, 'edit-customer-records') && Boolean(personaId) && canPerformFeature(personaId as string, 'workspace.customer360-view', 'Edit');
 }
 
 /** BIN-01, BNT-04, BR-03: "designated Backoffice or privileged staff" who may
@@ -81,12 +83,12 @@ export function isBackofficeOrPrivilegedPersona(personaId: string | undefined): 
   return has(personaId, 'backoffice-config');
 }
 
-/** Qnomy Ticket Number: in-store queue context, plus oversight roles who need
- * visibility across their agents' tickets. */
+/** Qnomy Ticket Number and the walk-in queue controls (Next Customer, Customers Served, the waiting count): only a role that serves walk-in customers - its context card is the queue. An
+ * oversight role (Supervisor, Manager/Approver) has no queue of its own to work, so it is not shown one. */
 export function canSeeQnomyTicketNumber(personaId: string | undefined): boolean {
   const persona = personaId ? getPersona(personaId) : undefined;
   if (!persona) return false;
-  return persona.contextCard === 'Queue Number + Ticket Number' || has(personaId, 'agent-oversight');
+  return persona.contextCard === 'Queue Number + Ticket Number';
 }
 
 /** CTI Reference Number - the customer's active interaction reference,
@@ -133,4 +135,14 @@ export function canUseInvoiceActions(personaId: string | undefined): boolean {
 /** BIN-04: sees the customer-level bell notification banner. */
 export function canViewBellNotifications(personaId: string | undefined): boolean {
   return has(personaId, 'view-bell-notifications');
+}
+
+/** Settling a customer's bills (Pay Now / Add Payment on Customer 360's Billing tab): the Statement of Account at Edit or above. */
+export function canSettleBills(personaId: string | undefined): boolean {
+  return Boolean(personaId) && canPerformFeature(personaId as string, 'billing.statement-of-account', 'Edit');
+}
+
+/** Raising a ticket or logging an interaction from a customer's page: the Tickets dashboard at Create or above. */
+export function canRaiseTickets(personaId: string | undefined): boolean {
+  return Boolean(personaId) && canPerformFeature(personaId as string, 'tickets.dashboard', 'Create');
 }

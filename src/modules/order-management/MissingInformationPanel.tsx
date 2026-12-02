@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AdditionalDocumentsUpload, DocumentCaptureActions, UPLOAD_RULES, uploadFileProblem, type AdditionalDocument } from '../../capabilities';
 import { Badge, Button, readFileAsDataUrl, SignatureCapture, Textarea } from '@vfq-it-stack/dxp-ui';
 import { isMissingInformationComplete, type MissingInformationAnswer, type MissingInformationRequest } from '../../engines/approvalAuthority';
+import { keepOrderFile } from '../../engines/orderFiles';
 import type { OrderAttachment } from './attachmentModel';
 
 // What the agent who submitted an order does when the approver marked it Missing Information: only what was asked for - a document captured
@@ -32,7 +33,7 @@ export function MissingInformationPanel({
   const [comment, setComment] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
-  const answer: MissingInformationAnswer = { reuploaded, signatureDataUrl, supporting: documents.map((d) => ({ label: d.label, fileName: d.fileName })) };
+  const answer: MissingInformationAnswer = { reuploaded, signatureDataUrl, supporting: documents.map((d) => ({ label: d.label, fileName: d.fileName, fileId: d.id })) };
   const complete = isMissingInformationComplete(request, answer);
   const outstanding =
     request.attachmentIndexes.filter((i) => !reuploaded[i]).length + (request.resignCaf && !signatureDataUrl ? 1 : 0) + (request.supportingDocuments && documents.length === 0 ? 1 : 0);
@@ -41,8 +42,9 @@ export function MissingInformationPanel({
     const issue = uploadFileProblem(file, UPLOAD_RULES.supporting);
     if (issue) return setProblem(issue);
     setProblem(null);
-    const previewUrl = /^image\//.test(file.type) ? await readFileAsDataUrl(file) : undefined;
-    setReuploaded((r) => ({ ...r, [i]: { fileName: file.name, previewUrl } }));
+    // Any file type is kept (a PDF too), so the approver opens the file itself; an image also previews inline.
+    const dataUrl = await readFileAsDataUrl(file);
+    setReuploaded((r) => ({ ...r, [i]: { fileName: file.name, previewUrl: /^image\//.test(file.type) ? dataUrl : undefined, fileId: keepOrderFile(dataUrl) } }));
   };
 
   return (

@@ -1,5 +1,4 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
-import { RestrictedRowsNotice } from '../../../components/patterns/RestrictedRowsNotice';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
 import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, Select, TabStrip } from '@vfq-it-stack/dxp-ui';
 import { useNavigate, useSearchParams } from '../../../lib/router';
@@ -11,7 +10,8 @@ import { TicketCreationModal } from '../../../components/patterns/TicketCreation
 import type { NewTicketValue } from '../../../components/patterns/TicketCreationModal';
 import { TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
-import { useAction } from '../../../stores/hooks';
+import { useAction, useAppSelector } from '../../../stores/hooks';
+import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
@@ -68,7 +68,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
   const guard = useRestrictedCustomers();
-  const { visible: tickets, hiddenCount } = guard.filter(allTickets, (t) => t.customerId);
+  const { visible: tickets } = guard.filter(allTickets, (t) => t.customerId);
   const loading = useKindPending('trouble-tickets'); // true until the list has arrived, so the table never flashes "empty" first
   const loadError = useEntityError('trouble-tickets');
   const createRecord = useEntityOps().createRecord;
@@ -85,6 +85,10 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [queueFilter, setQueueFilter] = useState('');
   const [view, setView] = useState<'all' | 'mine' | 'escalated'>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // What the role's Tickets dashboard grant allows: a ticket is raised at Create, changed in bulk at Edit; below that the lists are read-only.
+  const dashboardPersona = useAppSelector((s) => s.persona.activePersonaId);
+  const canCreateTicket = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Create');
+  const canBulkChange = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Edit');
   useTicketSlaEscalationSweep();
 
   const counts = tickets.reduce<Record<string, number>>((acc, t) => {
@@ -207,9 +211,11 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         title="Tickets Dashboard"
         description="Trouble tickets and complaints across all queues."
         actions={
-          <Button onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>
-            New Ticket
-          </Button>
+          canCreateTicket ? (
+            <Button onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>
+              New Ticket
+            </Button>
+          ) : undefined
         }
       />
 
@@ -284,7 +290,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         </div>
       </div>
 
-      {selectedIds.size > 0 && (
+      {canBulkChange && selectedIds.size > 0 && (
         <Card className="row mb-3 p-3">
           <span className="body-text">{selectedIds.size} selected</span>
           <Button variant="secondary" size="sm" onClick={bulkAssign}>Bulk Assign to Me</Button>
@@ -294,7 +300,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       )}
 
       <ErrorBanner message={loadError} />
-      <RestrictedRowsNotice count={hiddenCount} />
       <DataTable<Ticket>
         columns={[
           {

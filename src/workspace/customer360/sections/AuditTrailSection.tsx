@@ -1,4 +1,5 @@
 import { DataTable } from '@vfq-it-stack/dxp-ui';
+import { emptyListMessage, recordText, recordValue, useListFilters } from '../../shared/useListFilters';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import { OrdersSection } from './OrdersSection';
 import { TicketsSection } from './TicketsSection';
@@ -23,14 +24,24 @@ export function AuditTrailSection({
   onTicketCreated: (ticket: Record<string, unknown>) => void;
   onInteractionLogged: (record: Record<string, unknown>) => void;
 }) {
+  const log = useListFilters(data.auditTrail as Record<string, unknown>[], {
+    searchText: (r) => recordText(r, ['recordType', 'recordId', 'fieldModified', 'oldValue', 'newValue', 'changeBasis', 'employeeUser']),
+    placeholder: 'Search the change log by record, field, value or user',
+    filters: [
+      { key: 'record', label: 'Record', value: (r) => recordValue(r, 'recordType') },
+      { key: 'field', label: 'Field', value: (r) => recordValue(r, 'fieldModified') },
+      { key: 'by', label: 'Changed By', value: (r) => recordValue(r, 'employeeUser') },
+    ],
+  });
   return (
     <div className="space-y-8">
       <section>
         <SectionTitle>Field Change Log</SectionTitle>
+        {log.toolbar}
         <DataTable
-          rows={data.auditTrail}
+          rows={log.rows}
           rowKey={(r) => String(r.auditId)}
-          emptyMessage="No field changes on file for this customer's accounts or contacts."
+          emptyMessage={emptyListMessage(log.narrowed, "No field changes on file for this customer's accounts or contacts.")}
           columns={[
             { key: 'timestamp', header: 'When' },
             { key: 'recordType', header: 'Record' },

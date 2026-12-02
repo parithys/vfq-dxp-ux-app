@@ -1,6 +1,7 @@
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
 import { Badge, DataTable, ErrorBanner, PageHeader } from '@vfq-it-stack/dxp-ui';
+import { emptyListMessage, useListFilters } from '../../../workspace/shared/useListFilters';
 import { useEntityError, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
 interface BulkJob {
@@ -23,11 +24,20 @@ export function BulkJobsDashboard() {
   const jobs = (useEntityRecords('bulk-activation-orders') ?? []) as unknown as BulkJob[];
   const loading = useKindPending('bulk-activation-orders'); // true until the list has arrived, so the table never flashes "empty" first
   const loadError = useEntityError('bulk-activation-orders');
+  const list = useListFilters(jobs, {
+    searchText: (j) => [j.bulkOrderId, j.jobType, j.method, j.msisdn, j.orderIdReference, j.promotionId, j.overallStatus].filter(Boolean).join(' '),
+    placeholder: 'Search by job #, MSISDN, reference or promotion',
+    filters: [
+      { key: 'type', label: 'Job Type', value: (j) => j.jobType ?? j.method },
+      { key: 'status', label: 'Status', value: (j) => j.overallStatus },
+    ],
+  });
 
   return (
     <div className="p-8">
       <PageHeader title={<>Bulk Jobs</>} description={<>TM Bulk Batch List Applet - backend bulk processing job status.</>} />
       <ErrorBanner message={loadError} />
+      {list.toolbar}
       <DataTable<BulkJob>
         columns={[
           { key: 'bulkOrderId', header: 'Job #' },
@@ -37,9 +47,9 @@ export function BulkJobsDashboard() {
           { key: 'overallStatus', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.overallStatus)}>{r.overallStatus}</Badge> },
           { key: 'updatedAt', header: 'Updated', render: (r) => (r.updatedAt ? formatDateTime(r.updatedAt) : '-') },
         ]}
-        rows={jobs}
+        rows={list.rows}
         rowKey={(r) => r.bulkOrderId}
-        emptyMessage="No bulk jobs."
+        emptyMessage={emptyListMessage(list.narrowed, 'No bulk jobs.')}
         loading={loading}
       />
     </div>

@@ -9,6 +9,7 @@ import { screenDisplayName } from '../lib/screenName';
 import { store } from '../stores/store';
 import { useAppSelector } from '../stores/hooks';
 import { listEntities } from '../services/entityOps';
+import { withoutHiddenDrafts } from '../modules/order-management/draftVisibility';
 
 interface RecordResult {
   key: string;
@@ -87,13 +88,10 @@ export function GlobalSearch() {
               || c.name.toLowerCase().includes(q)
               || (c.msisdn ?? '').includes(q)
             )
+            // A customer in a protected segment the signed-in role may not see is not a result: no hit, no notice that one exists.
+            .filter((c) => canViewCustomerSegment(store.getState().persona.activePersonaId, c.segment))
             .slice(0, 3)
-            .map((c) =>
-              // A protected segment the signed-in role may not see: the hit says so and carries no name, ID or segment.
-              canViewCustomerSegment(store.getState().persona.activePersonaId, c.segment)
-                ? { key: `customer-${c.customerId}`, kind: 'Customer', label: c.name, sub: `${c.customerId} · ${c.segment}`, path: `/customer/${c.customerId}` }
-                : { key: `customer-${c.customerId}`, kind: 'Customer', label: 'Restricted Customer', sub: 'Access restricted for your role', path: `/customer/${c.customerId}` }
-            ),
+            .map((c) => ({ key: `customer-${c.customerId}`, kind: 'Customer', label: c.name, sub: `${c.customerId} · ${c.segment}`, path: `/customer/${c.customerId}` })),
         leads: async () =>
           (await listEntities<LeadRecord>('leads'))
             .filter((l) => l.leadId.toLowerCase().includes(q) || l.serviceNeeded.toLowerCase().includes(q))
@@ -117,7 +115,7 @@ export function GlobalSearch() {
               path: `/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${t.ticketId}`,
             })),
         orders: async () =>
-          (await listEntities<OrderRecord>('orders'))
+          withoutHiddenDrafts(await listEntities<OrderRecord>('orders'), activePersonaId)
             .filter((o) => o.orderId.toLowerCase().includes(q) || o.orderType.toLowerCase().includes(q))
             .slice(0, 3)
             .map((o) => ({

@@ -7,6 +7,8 @@ import { computeBillingSummary, withinBillHistoryWindow, type Customer360Data } 
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { GridTable, IconTile, KpiGrid, KpiTile, Panel, Pill, StatusPill, TabPage, type GridCol } from './C360Kit';
 import { IC, fmtDate, qar } from './c360KitModel';
+import { useAppSelector } from '../../../stores/hooks';
+import { canSettleBills } from '../../../engines/agentPrivilegeEngine';
 import { Dv } from '../demoValues';
 import { formatDate } from '../../../lib/format';
 
@@ -67,6 +69,8 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
   const [showAllBills, setShowAllBills] = useState(false);
   // What the open payment dialog settles: every profile's unpaid invoices ('all', from the Total Outstanding tile) or those in view ('view', from Add Payment).
   const [paying, setPaying] = useState<'all' | 'view' | false>(false);
+  // Settling bills is for a role with the Statement of Account at Edit: any other reads the balance without Pay Now / Add Payment.
+  const canPay = canSettleBills(useAppSelector((s) => s.persona.activePersonaId));
 
   const profiles = data.billingProfiles as Rec[];
   const selected = profiles.find((p) => p.billingProfileId === profileId);
@@ -156,7 +160,7 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
           value={<span className="text-accent">{qar(summary.outstanding)}</span>}
           // Always the aggregate of all billing profiles, whichever profile is selected below. Pay Now settles all of it.
           caption={
-            summary.outstanding > 0 ? (
+            canPay && summary.outstanding > 0 ? (
             <Button size="sm" onClick={() => setPaying('all')}>
               Pay Now
             </Button>
@@ -233,7 +237,7 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
             <IconTile icon={IC.wallet} tone="red" />
             <span className="title title-lg break-words min-w-0">{selected ? (str(selected.name) ?? DASH) : 'All billing profiles'}</span>
             {selected && str(selected.collectionStatus) && <StatusPill status={String(selected.collectionStatus)} />}
-            <span className="ml-auto">
+            {canPay && (<span className="ml-auto">
               {/* Add Payment is enabled whenever there is an outstanding amount to pay: for a selected billing profile it pays that profile's own invoices, for All Billing Profiles every unpaid invoice. */}
               <Button
                 size="sm"
@@ -243,7 +247,7 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
               >
                 {outstanding > 0 ? `Pay ${qar(outstanding)}` : 'Add Payment'}
               </Button>
-            </span>
+            </span>)}
           </div>
 
           <div className="fields @lg:grid-cols-2 items-stretch">

@@ -1,6 +1,6 @@
 import { badgeVariantFor } from '../../lib/statusTone';
+import { emptyListMessage, useListFilters } from '../shared/useListFilters';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
-import { RestrictedRowsNotice } from '../../components/patterns/RestrictedRowsNotice';
 import { useMemo, useState } from 'react';
 
 import { mobileMatches, purposeOfVisit } from '../../engines/qnomyQueueEngine';
@@ -121,7 +121,7 @@ export function QnomyTicketHistory() {
   // A ticket whose customer is in a protected segment this role may not see is left out (and counted), never drawn: nothing is shown until the
   // customers are known.
   const guard = useRestrictedCustomers();
-  const { visible: myHistory, hiddenCount } = useMemo(() => guard.filter(mine, (t) => t.customerLinkId), [guard, mine]);
+  const { visible: myHistory } = useMemo(() => guard.filter(mine, (t) => t.customerLinkId), [guard, mine]);
 
   const [now] = useState(() => new Date());
   const todayRows = useMemo(
@@ -136,6 +136,16 @@ export function QnomyTicketHistory() {
     () => myHistory.filter((t) => now.getTime() - new Date(t.releasedAt!).getTime() <= THIRTY_DAYS_MS),
     [myHistory, now]
   );
+
+  // Search and filters over the period that is open.
+  const list = useListFilters(view === 'today' ? todayRows : last30Rows, {
+    searchText: (t) => [t.qTicketId, t.customerName, purposeOfVisit(t), t.status, t.queueName].filter(Boolean).join(' '),
+    placeholder: 'Search by ticket number, customer or task type',
+    filters: [
+      { key: 'task', label: 'Task Type', value: (t) => purposeOfVisit(t) },
+      { key: 'status', label: 'Ticket Status', value: (t) => t.status },
+    ],
+  });
 
   const columns: Column<DisplayRow>[] = [
     { key: 'qTicketId', header: 'Ticket Number' },
@@ -184,10 +194,10 @@ export function QnomyTicketHistory() {
         fuller record.
       </>} />
       <ErrorBanner message={loadError} />
-      <RestrictedRowsNotice count={hiddenCount} />
       <TabStrip variant="filter" items={views} active={view} onChange={setView} label="Ticket Period" />
       <div className="pt-4">
-        {view === 'today' ? table(todayRows, 'No tickets handled today yet.') : table(last30Rows, 'No tickets handled in the last 30 days.')}
+        {list.toolbar}
+        {table(list.rows, emptyListMessage(list.narrowed, view === 'today' ? 'No tickets handled today yet.' : 'No tickets handled in the last 30 days.'))}
       </div>
     </div>
   );

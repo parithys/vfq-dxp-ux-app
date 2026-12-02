@@ -353,5 +353,61 @@
     "priceQAR": 0,
     "blockedByTeam": "Direct Sales",
     "blockedReason": "Pending customer request"
+  },
+  {
+    "msisdn": "+97444111111",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 5000,
+    "valueTier": "Platinum"
+  },
+  {
+    "msisdn": "+97444888888",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 4500,
+    "valueTier": "Platinum"
+  },
+  {
+    "msisdn": "+97444555555",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 4500,
+    "valueTier": "Platinum"
+  },
+  {
+    "msisdn": "+97444123456",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 2500,
+    "valueTier": "Gold"
+  },
+  {
+    "msisdn": "+97444667788",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 2000,
+    "valueTier": "Gold"
+  },
+  {
+    "msisdn": "+97444112211",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 1800,
+    "valueTier": "Silver"
+  },
+  {
+    "msisdn": "+97444987654",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 1500,
+    "valueTier": "Silver"
+  },
+  {
+    "msisdn": "+97444000100",
+    "category": "Star",
+    "status": "AVAILABLE",
+    "priceQAR": 1500,
+    "valueTier": "Silver"
   }
 ]

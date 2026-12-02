@@ -10,6 +10,8 @@ import { IC, fmtDate } from './c360KitModel';
 import type { Tone } from './c360KitModel';
 import { Dv } from '../demoValues';
 import { listEntities } from '../../../services/entityOps';
+import { useEntityRecords } from '../../../services/entityHooks';
+import { isOpenAppointment } from '../../../engines/connectionRequests';
 
 const TICKET_DETAIL_ROUTE = '/trouble-ticketing-complaints/ticket-homepage';
 
@@ -20,6 +22,9 @@ interface Appointment {
   status?: string;
   appointmentDate?: string;
   timeSlot?: string;
+  cluster?: string;
+  rescheduledFrom?: string;
+  rescheduledAt?: string;
 }
 interface WfmActivity {
   id: string;
@@ -73,15 +78,14 @@ export function C360AddressService({
   const navigate = useNavigate();
   const [addresses, setAddresses] = useState<AddressRecord[]>(() => data.addresses as unknown as AddressRecord[]);
   const [editing, setEditing] = useState<AddressRecord | null>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  // Reactive: an installation booked or rescheduled from the Connection Requests panel shows here at once.
+  const appointments = (useEntityRecords('appointments') ?? []) as unknown as Appointment[];
   const [wfm, setWfm] = useState<WfmActivity[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([listEntities<Appointment>('appointments'), listEntities<WfmActivity>('wfm-activities')]).then(([a, w]) => {
-      if (cancelled) return;
-      setAppointments(a);
-      setWfm(w);
+    void listEntities<WfmActivity>('wfm-activities').then((w) => {
+      if (!cancelled) setWfm(w);
     });
     return () => {
       cancelled = true;
@@ -96,7 +100,7 @@ export function C360AddressService({
   const installs = wfm.filter((w) => /install/i.test(String(w.activityType)) && String(w.customerDetails ?? '').toLowerCase().includes(customerName));
   const lastInstall = [...installs].sort((a, b) => String(b.startTime).localeCompare(String(a.startTime)))[0];
   const nextAppointment = appointments
-    .filter((a) => a.orderId && orderIds.has(a.orderId) && !/(complete|cancel)/i.test(String(a.status)))
+    .filter((a) => a.orderId && orderIds.has(a.orderId) && isOpenAppointment(a))
     .sort((a, b) => String(a.appointmentDate).localeCompare(String(b.appointmentDate)))[0];
   const latestOpenTicket = [...data.tickets].filter((t) => !isClosedTicket(t.status)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
   const installedServices = services.filter((s) => s.tab !== 'mobile').map((s) => s.label);
@@ -192,7 +196,9 @@ export function C360AddressService({
               { label: 'Installed Services', value: installedServices.length > 0 ? installedServices.join(', ') : '-' },
               { label: 'Installation Status', value: lastInstall?.activityStatus ? <StatusPill status={String(lastInstall.activityStatus)} /> : '-' },
               { label: 'Technician Reference', value: lastInstall?.resourceId ?? nextAppointment?.technicianId ?? '-' },
-              { label: 'Next Appointment', value: nextAppointment ? `${fmtDate(nextAppointment.appointmentDate) ?? ''}${nextAppointment.timeSlot ? ` | ${nextAppointment.timeSlot}` : ''}`.trim() : '-' },
+              { label: 'Next Appointment', value: nextAppointment ? `${fmtDate(nextAppointment.appointmentDate) ?? ''}${nextAppointment.timeSlot ? ` | ${nextAppointment.timeSlot}` : ''}${nextAppointment.cluster ? ` | ${nextAppointment.cluster}` : ''}`.trim() : '-' },
+              ...(nextAppointment?.orderId ? [{ label: 'Appointment For', value: nextAppointment.orderId }] : []),
+              ...(nextAppointment?.rescheduledFrom ? [{ label: 'Rescheduled', value: `From ${nextAppointment.rescheduledFrom}${nextAppointment.rescheduledAt ? ` on ${fmtDate(nextAppointment.rescheduledAt) ?? ''}` : ''}` }] : []),
               {
                 label: 'Related Ticket',
                 value: latestOpenTicket ? (

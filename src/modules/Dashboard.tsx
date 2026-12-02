@@ -133,6 +133,8 @@ export function Dashboard() {
             <p className="text-on-dark text-[length:var(--fs-caption)]">{today}</p>
             <h1 className="mt-1 hero-title">{layout.heading}</h1>
           </div>
+          {/* The queue figures are for a role that serves walk-in customers; any other has no queue to report. */}
+          {canSeeQnomyTicketNumber(activePersonaId) && (
           <dl className="wrap-loose">
             {[
               { value: waiting === null ? '-' : String(waiting), label: 'Customers in Queue' },
@@ -145,6 +147,7 @@ export function Dashboard() {
               </div>
             ))}
           </dl>
+          )}
         </div>
       </header>
 

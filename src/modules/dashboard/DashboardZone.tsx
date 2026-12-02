@@ -4,7 +4,8 @@ import { customerContextActions } from '../../stores/customerContextSlice';
 import { Icon, Badge, Button, ALERT_ICON, CHECK_CIRCLE, FIBRE_HOME, FORM, ICONS_HEADSET, ICONS_MOBILE, ICONS_TAG, ICONS_USERS, ICON_DATA, OPEN_ARROW, REFRESH_ICON_PATH, SIM_CARD, TICKET, TREND_UP, USER_SMALL, Card } from '@vfq-it-stack/dxp-ui';
 import type { ZoneSize } from './dashboardLayout';
 import type { PillTone } from './heroFigures';
-import { useAction } from '../../stores/hooks';
+import { useAction, useAppSelector } from '../../stores/hooks';
+import { featureAllowedAt, kindAllowedFor, pathAllowedFor, screenAllowedFor } from '../../navigation/routeFeatures';
 
 const PILL_TONES: Record<PillTone, string> = {
   neutral: 'icon-tint',
@@ -52,6 +53,8 @@ export interface ZoneCard {
 
 export interface ZoneAction {
   label: string;
+  /** The grant at a level the action needs (it creates something): without it the shortcut is not offered. */
+  requires?: { feature: string; level: 'View' | 'Create' | 'Edit' | 'Approve' | 'Full' };
   screenId?: string;
   path?: string;
 }
@@ -97,7 +100,7 @@ function gridCols(size: ZoneSize, full: string, half: string) {
 }
 
 export function DashboardZone({
-  spec,
+  spec: fullSpec,
   size,
   readOnly,
   loading,
@@ -114,6 +117,13 @@ export function DashboardZone({
 }) {
   const navigate = useNavigate();
   const clearActiveCustomer = useAction(customerContextActions.clearActiveCustomer);
+  const personaId = useAppSelector((s) => s.persona.activePersonaId);
+  // A metric over records the role may not open, or a tile leading somewhere it may not go, is not shown (the grid counts are taken from what remains).
+  const spec: ZoneSpec = {
+    ...fullSpec,
+    tiles: fullSpec.tiles.filter((t) => kindAllowedFor(personaId, t.loadingKind) && (!t.to || pathAllowedFor(personaId, t.to))),
+    cards: fullSpec.cards.filter((c) => kindAllowedFor(personaId, c.loadingKind)),
+  };
 
   // A collapsed zone still renders its heading so the Focus control's effect is
   // legible - you can see what you de-emphasised rather than it vanishing.
@@ -130,6 +140,9 @@ export function DashboardZone({
       </section>
     );
   }
+
+  // A shortcut to something the role holds no grant for is not offered (it would only open "No Access").
+  const actions = spec.actions.filter((a) => (a.requires ? featureAllowedAt(personaId, a.requires.feature, a.requires.level) : true) && (a.path ? pathAllowedFor(personaId, a.path) : a.screenId ? screenAllowedFor(personaId, a.screenId) : true));
 
   const launch = (action: ZoneAction) => {
     if (action.path) {
@@ -217,10 +230,10 @@ export function DashboardZone({
 
       {/* Quick actions are suppressed entirely for a read-only role rather than
           rendered disabled - a row of dead buttons is worse than their absence. */}
-      {!readOnly && spec.actions.length > 0 && (
+      {!readOnly && actions.length > 0 && (
         <>
           <div className="wrap-loose mb-6">
-            {spec.actions.map((action, i) => (
+            {actions.map((action, i) => (
               // The palette's soft pink fill (2026-09-27), standardised across
               // every secondary/clickable button in the app - see
               // ProductLinePage.tsx's category chips, the first place this

@@ -11,7 +11,7 @@ export function toneFor(status: string): Tone {
   const s = status.toLowerCase();
   if (/^(active|completed|complete|resolved|paid|eligible|yes|enabled|verified|whitelisted|clear|allowed|closed - won|default|solved|closed|available|done|accepted|processed|lead converted|converted)$/.test(s)) return 'green';
   if (/(suspend|cancel|reject|overdue|unpaid|critical|high|lost|failed|not eligible|blocked|blacklisted|breach|error)/.test(s)) return 'red';
-  if (/(progress|pending|medium|at risk|warning|expir|stage|draft|submitted|escalate|not solved|abandon|partial|processing|offered)/.test(s)) return 'amber';
+  if (/(progress|pending|medium|at risk|warning|expir|stage|draft|submitted|escalate|not solved|abandon|partial|processing|offered|missing information|returned|resubmitted)/.test(s)) return 'amber';
   if (/(open|low|new|info|assigned)/.test(s)) return 'blue';
   return 'grey';
 }

@@ -43,7 +43,7 @@ test('Select Offer on an upgrade opens its journey at once for the identified cu
   assert.match(card, /continuesHere\(o\.serviceJourney, journey\)\) \{\s*if \(!selected\) toggle\(\);\s*setAdvanceFor\(o\.offerId\);\s*return;/);
   assert.match(card, /This offer does not name a journey to continue in/);
   const choice = read('src/modules/new-connection/steps/productChoice.ts');
-  assert.match(choice, /export function handOverToJourney[\s\S]*releaseWhenLeft\(ctx\.wizardId\)[\s\S]*\{ launch: customer \}[\s\S]*release\(\)/);
+  assert.match(choice, /export function handOverToJourney[\s\S]*releaseWhenLeft\(ctx\.wizardId\)[\s\S]*\{ launch: customer, startFresh: true \}[\s\S]*release\(\)/);
   // The release itself: the held customer and the draft go once the URL has changed, never before (clearing first redraws the first page).
   const release = read('src/components/patterns/wizard/releaseWhenLeft.ts');
   assert.match(release, /markDraftSaved[\s\S]*window\.location\.pathname[\s\S]*endJourney\(wizardId\)[\s\S]*clearDraft\(wizardId\)/);

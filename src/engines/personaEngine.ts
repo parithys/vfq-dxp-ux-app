@@ -48,6 +48,12 @@ export function canPerformAction(personaId: string, screenId: string, minLevel: 
 /** Feature-key equivalents of the screen functions above, for the workspace
  * surfaces that are routed directly in router.tsx and so carry no SCR- id
  * (dashboard, customer search, tasks, agent profile, administration). */
+/** Whether the role holds this feature at `minLevel` or above (View < Create < Edit < Approve < Full): reading a screen is one thing, acting in it another. */
+export function canPerformFeature(personaId: string, featureKey: string, minLevel: PermissionLevel): boolean {
+  const level = getPersonaFeatureLevel(personaId, featureKey);
+  return level !== null && ACTION_LEVELS.indexOf(level) >= ACTION_LEVELS.indexOf(minLevel);
+}
+
 export function canUseFeature(personaId: string, featureKey: string): boolean {
   return getPersonaFeatureLevel(personaId, featureKey) !== null;
 }

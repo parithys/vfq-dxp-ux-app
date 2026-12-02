@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useEntityRecords } from '../../services/entityHooks';
-import { homePlayOf } from '../../components/patterns/homePlanModel';
+import { homeBundleOf } from '../../components/patterns/homePlanModel';
 import { AddonsPicker, type AddonProduct, type AddonTabSlot } from './AddonsPicker';
 import { IptvEnable, IptvStbChoices } from './HomeIptvPanels';
 import { HOME_ADDON_TABS } from '../../engines/addonCategories';
@@ -43,9 +43,9 @@ export function HomeAddonsStep({ planId, addonIds = [], onAddonsChange, addonBil
   const products = useEntityRecords<{ productId: string; type?: string; iptvIncluded?: boolean; freeExtenders?: number }>('products');
   const plan = products?.find((p) => p.productId === planId);
   // A Triple Play plan already includes IPTV: its bundles are listed straight away, with no switch. IPTV does not apply to a Dual Play plan: it has no IPTV tab and no IPTV add-on is offered.
-  const triple = homePlayOf(plan) === 'triple';
-  // A plan that does not include IPTV - Dual Play, or a 5G Home (FWA) plan - has no IPTV tab and no IPTV add-on.
-  const dual = homePlayOf(plan) === 'double' || plan?.type === 'FWA 5G Home Plan';
+  const triple = homeBundleOf(plan) === 'triple';
+  // A plan that does not include IPTV - Dual Play, fibre or 5G Home (FWA) - has no IPTV tab and no IPTV add-on.
+  const dual = homeBundleOf(plan) === 'double';
   const needsFlag = triple && (!iptv?.enabled || !iptv.planIncluded);
   useEffect(() => {
     if (needsFlag) onIptvChange?.({ ...iptv, enabled: true, planIncluded: true });

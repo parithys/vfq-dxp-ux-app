@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon, DOC } from '@vfq-it-stack/dxp-ui';
 import { ScannedIdPreview } from '../../components/domain/ScannedIdPreview';
 import type { SpecimenIdentity } from '../../components/domain/scannedIdModel';
@@ -6,6 +6,7 @@ import { formatDateTime } from '../../lib/format';
 import { attachmentShape } from './attachmentModel';
 import type { AttachmentOrder, OrderAttachment } from './attachmentModel';
 import { getEntity, listEntities } from '../../services/entityOps';
+import { orderFileOf } from '../../engines/orderFiles';
 
 const dmy = (iso?: string): string => {
   const m = iso?.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -66,6 +67,38 @@ function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   );
 }
 
+/** A data URL as an object URL (browsers do not open a data: URL as a page, but they open a blob), released when the view goes. */
+function useBlobUrl(dataUrl: string | undefined): string | undefined {
+  const url = useMemo(() => {
+    const m = dataUrl ? /^data:([^;,]*)(;base64)?,(.*)$/s.exec(dataUrl) : null;
+    if (!m) return undefined;
+    const bytes = m[2] ? Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[3]));
+    return URL.createObjectURL(new Blob([bytes], { type: m[1] || 'application/octet-stream' }));
+  }, [dataUrl]);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  return url;
+}
+
+/** The file the journey stored for this attachment, as it was scanned or uploaded: an image is shown, a PDF embedded, any other type offered to open. */
+function StoredFile({ doc, file }: { doc: OrderAttachment; file: { dataUrl: string; mime: string } }) {
+  const url = useBlobUrl(file.dataUrl);
+  const name = doc.fileName ?? doc.label;
+  return (
+    <div className="stack-center gap-3 w-full">
+      {file.mime.startsWith('image/') ? (
+        <img src={file.dataUrl} alt={doc.label} className="max-h-full max-w-full object-contain" />
+      ) : file.mime === 'application/pdf' && url ? (
+        <object data={url} type="application/pdf" aria-label={doc.label} className="w-full aspect-[3/4]">
+          <a href={url} target="_blank" rel="noreferrer" className="link">Open {name}</a>
+        </object>
+      ) : url ? (
+        <a href={url} download={name} className="link">Download {name}</a>
+      ) : null}
+      <p className="caption-secondary">{doc.label}{doc.detail ? ` - ${doc.detail}` : ''}</p>
+    </div>
+  );
+}
+
 /** The preview pane of the Attachments tab: the document itself where there is one to draw, never a "no preview" notice. */
 
 /** The preview pane of the Attachments tab: the document itself where there is one to draw, never a "no preview" notice. */
@@ -73,6 +106,9 @@ export function AttachmentPreview({ doc, order }: { doc: OrderAttachment; order:
   const identity = useOrderIdentity(order);
   const shape = attachmentShape(doc);
   const created = order.createdAt ? formatDateTime(order.createdAt) : undefined;
+  // The file the journey kept comes first: what was scanned or uploaded is what the approver reviews, not a specimen of it.
+  const stored = orderFileOf(doc.fileId);
+  if (stored) return <StoredFile doc={doc} file={stored} />;
 
   if (shape.kind === 'id-scan' && shape.documentType) {
     return (
@@ -112,8 +148,7 @@ export function AttachmentPreview({ doc, order }: { doc: OrderAttachment; order:
       </Sheet>
     );
   }
-  // Any other document (an "Other ID", a supporting or additional document): its recorded details on a sheet. The uploaded
-  // file itself is not held by this app, so what is drawn is what the order recorded about it.
+  // A document with no stored file (one recorded before files were kept, or one the session no longer holds): its recorded details on a sheet.
   return (
     <Sheet title={doc.label}>
       <Row label="Customer" value={order.customerName} />

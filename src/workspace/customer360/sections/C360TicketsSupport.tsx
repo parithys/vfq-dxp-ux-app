@@ -1,4 +1,6 @@
 import { isClosedTicket } from '../../../lib/statusTone';
+import { useAppSelector } from '../../../stores/hooks';
+import { canRaiseTickets } from '../../../engines/agentPrivilegeEngine';
 import { Button, Icon, str } from '@vfq-it-stack/dxp-ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from '../../../lib/router';
@@ -115,6 +117,8 @@ export function C360TicketsSupport({
   onTicketCreated?: (ticket: Record<string, unknown>) => void;
 }) {
   const navigate = useNavigate();
+  // Raising a ticket is for a role with the Tickets dashboard at Create; any other reads the customer's tickets only.
+  const canCreate = canRaiseTickets(useAppSelector((s) => s.persona.activePersonaId));
   const createRecord = useEntityOps().createRecord;
   const [modalOpen, setModalOpen] = useState(false);
   const [now] = useState(() => Date.now());
@@ -220,11 +224,11 @@ export function C360TicketsSupport({
       title="Tickets & Support"
       subtitle="View and manage all customer support tickets, service requests and related cases"
       actions={
-        <>
+        canCreate ? (
           <ActionButton primary icon={IC.plus} onClick={startNewTicket ?? (() => setModalOpen(true))}>
             Create Ticket
           </ActionButton>
-        </>
+        ) : undefined
       }
     >
       {/* Counts double as filters: click one to list only those tickets (click the same one again for all). */}

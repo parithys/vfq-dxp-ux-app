@@ -37,6 +37,6 @@ test('the zone shows exactly My Orders, Drafts, Leads and Queue, and none of the
 
 test('My Orders counts the agent\'s own submitted orders (drafts are Drafts), and Leads the agent\'s own leads', () => {
   const src = fs.readFileSync('src/modules/dashboard/useZoneMetrics.ts', 'utf8');
-  assert.match(src, /o\.createdBy === currentAgentId && o\.status !== 'Draft'/);
+  assert.match(src, /myOrdersFor\(get<[^)]*>\('orders'\), personaId, currentAgentId\)\.filter\(\(o\) => o\.status !== 'Draft'\)/);
   assert.match(src, /l\.ownerId === currentAgentId/);
 });

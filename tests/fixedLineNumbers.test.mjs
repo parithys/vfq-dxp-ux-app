@@ -21,9 +21,15 @@ test('the Fixed Line Number pool is its own inventory of landline numbers, apart
   for (const n of pool) {
     assert.match(n.msisdn, /^\+9744\d{7}$/, 'a Qatar landline leads with 4');
     assert.ok(!mobile.has(n.msisdn), `${n.msisdn} is not a mobile number`);
-    assert.equal(n.category, 'Free');
-    assert.equal(n.priceQAR, 0, 'no Star numbers: every fixed line number is free');
+    assert.ok(['Free', 'Star'].includes(n.category), n.msisdn);
+    // A Free number costs nothing; a Star number is priced at or above the ceiling below which a number is free to the customer, and names its value tier.
+    if (n.category === 'Free') assert.equal(n.priceQAR, 0, 'a Free fixed line number is free');
+    else {
+      assert.ok(n.priceQAR >= 1500, `${n.msisdn}: a Star number is priced above the free ceiling`);
+      assert.ok(['Silver', 'Gold', 'Platinum'].includes(n.valueTier), n.msisdn);
+    }
   }
+  assert.ok(pool.filter((n) => n.category === 'Star' && n.status === 'AVAILABLE').length >= 3, 'Star numbers exist for the agent to choose');
   assert.equal(new Set(pool.map((n) => n.msisdn)).size, pool.length, 'no number twice');
 });
 
@@ -38,33 +44,34 @@ test('a held number names the customer it is reserved for, a blocked one the gro
 
 test('the first allocation is the lowest AVAILABLE Free number; a Reserved or Blocked number is never allocated', () => {
   const first = alloc.autoAllocatedFreeNumber(pool);
-  const expected = pool.filter((n) => n.status === 'AVAILABLE').map((n) => n.msisdn).sort()[0];
+  const expected = pool.filter((n) => n.status === 'AVAILABLE' && n.category === 'Free').map((n) => n.msisdn).sort()[0];
+  assert.equal(first.category, 'Free', 'the system allocates a Free number, never a Star one');
   assert.equal(first.msisdn, expected);
   assert.equal(alloc.autoAllocatedFreeNumber(pool.filter((n) => n.status !== 'AVAILABLE')), undefined);
 });
 
-test('the picker profile reads the Fixed Line Number pool and no role is ever offered the Star tab, lock-in or an entitlement', () => {
+test('the picker profile reads the Fixed Line Number pool; every role but Mass Market may swap the allocated number for a Star number (no lock-in, no entitlement)', () => {
   const p = model.FIXED_NUMBER_PICKER;
   assert.equal(p.pool, 'fixed-line-numbers');
   assert.equal(p.lockIn, false);
   assert.equal(p.planEntitlement, false);
   for (const role of personas) {
     const tabs = model.fixedNumberTabsFor(role.id);
-    assert.ok(!tabs.includes('Star'), role.id);
-    assert.ok(tabs.length > 0 && tabs.every((t) => ['Reserved', 'Free', 'Blocked'].includes(t)), role.id);
+    assert.equal(tabs.includes('Star'), role.id !== 'ROLE-05', role.id);
+    assert.ok(tabs.length > 0 && tabs.every((t) => ['Reserved', 'Star', 'Free', 'Blocked'].includes(t)), role.id);
   }
-  assert.deepEqual(model.fixedNumberTabsFor('ROLE-01'), ['Reserved', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberTabsFor('ROLE-01'), ['Reserved', 'Star', 'Free', 'Blocked']);
 });
 
-test('Number Selection is passed over for a system-allocated number, and coming back to change it offers no Reserved or Star tab', () => {
+test('Number Selection is passed over for a system-allocated number, and coming back to change it offers no Reserved tab but does offer Star', () => {
   assert.equal(model.isFixedNumberAutoAllocated({ msisdn: '+97444000001', msisdnSource: 'auto' }), true);
   assert.equal(model.isFixedNumberAutoAllocated({ msisdn: '+97444000001', msisdnSource: 'selected' }), false, 'a number the agent chose is not passed over');
   assert.equal(model.isFixedNumberAutoAllocated({ msisdnSource: 'auto' }), false, 'nothing allocated yet');
   assert.equal(model.isFixedNumberAutoAllocated({}), false, 'a customer with a reserved number has none allocated, so the page is shown');
-  assert.deepEqual(model.fixedNumberPicker(true).tabsFor('ROLE-01'), ['Reserved', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberPicker(true).tabsFor('ROLE-01'), ['Reserved', 'Star', 'Free', 'Blocked']);
   for (const role of personas) {
     const tabs = model.fixedNumberPicker(false).tabsFor(role.id);
-    assert.ok(tabs.length > 0 && !tabs.includes('Reserved') && !tabs.includes('Star'), role.id);
+    assert.ok(tabs.length > 0 && !tabs.includes('Reserved'), role.id);
   }
 });
 
@@ -85,7 +92,7 @@ test('the mobile pickers are unchanged: the pool defaults to the mobile numbers 
   assert.doesNotMatch(postpaid, /fixed-line-numbers|selectHeld/);
   assert.equal(model.fixedNumberPicker(false).selectHeld, false, 'opening the chooser to change a number does not replace it with a held one');
   assert.equal(model.fixedNumberPicker(true, false).selectHeld, false, 'coming back to change a number keeps its Reserved tab but does not swap the number');
-  assert.deepEqual(model.fixedNumberPicker(true, false).tabsFor('ROLE-01'), ['Reserved', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberPicker(true, false).tabsFor('ROLE-01'), ['Reserved', 'Star', 'Free', 'Blocked']);
   assert.equal(model.fixedNumberPicker(true).selectHeld, true, 'a number reserved for the customer is chosen for the agent when the step opens');
 });
 
@@ -138,4 +145,11 @@ test('the step passes itself over from a background allocator, never by drawing 
   const views = fs.readFileSync('src/modules/fixed-line-fibre/fixedActivation/FixedStepViews.tsx', 'utf8');
   assert.match(views, /export function FixedNumberAllocator/);
   assert.match(views, /if \(msisdn \|\| !idNumber\) return;/, 'only once the customer is identified and the order has no number');
+});
+
+test('choosing a Star number carries its price into the order (charged at checkout); a Free or cleared number carries none', () => {
+  const view = fs.readFileSync('src/modules/fixed-line-fibre/fixedActivation/FixedStepViews.tsx', 'utf8');
+  assert.match(view, /setValue\('numberPriceQAR', next && price !== undefined && price >= FREE_NUMBER_PRICE_CEILING_QAR \? price : undefined\)/);
+  assert.equal((view.match(/setValue\('numberPriceQAR', undefined\)/g) ?? []).length, 2, 'an allocated Free number clears the price in both allocators');
+  assert.match(fs.readFileSync('src/modules/fixed-line-fibre/fixedActivation/submitFixedActivationOrder.ts', 'utf8'), /numberPriceQAR: values\.numberPriceQAR/);
 });

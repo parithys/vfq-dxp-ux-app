@@ -92,7 +92,10 @@ function applyJournal(target: Store): void {
   for (const e of readJournal()) {
     const list = (target[e.kind] ??= []);
     if (e.op === 'create') {
-      if (!list.some((r) => r[e.field] === e.record[e.field])) list.push(e.record);
+      // A created record is skipped only when that very record is already there. Matching on the id field alone dropped a new record whose first `...Id` key is a foreign key it shares with an
+      // existing one (an activity or credit limit for an account that already has one), so it vanished on reload.
+      const asJson = JSON.stringify(e.record);
+      if (!list.some((r) => r === e.record || JSON.stringify(r) === asJson)) list.push(e.record);
     } else if (e.op === 'update') {
       const i = list.findIndex((r) => r[e.field] === e.id);
       if (i >= 0) list[i] = { ...list[i], ...e.patch };

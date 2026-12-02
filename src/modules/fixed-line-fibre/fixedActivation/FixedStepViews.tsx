@@ -5,6 +5,7 @@ import { CARD_SELECTED, NumberSelection, SelectedTick } from '../../../capabilit
 import { autoAllocatedFreeNumber, type MsisdnSource } from '../../../capabilities/NumberSelection/prepaidNumberAllocation';
 import { toLocalMsisdn, type MsisdnRecord } from '../../../components/domain/msisdnPickerModel';
 import { listEntities } from '../../../services/entityOps';
+import { FREE_NUMBER_PRICE_CEILING_QAR } from '../../../engines/postpaidPricing';
 import { BARCODE_ICON, Button, Icon, Input, CHECK, FIBER, FWA_INDOOR, FWA_OUTDOOR, INSTALLATION_WIFI } from '@vfq-it-stack/dxp-ui';
 import { ServiceAddress } from '../../../capabilities';
 import type { ZsbAddressValue } from '../../../components/patterns/ZsbAddressStep';
@@ -245,6 +246,7 @@ export function FixedNumberAllocator({ values, setValue }: { values: Values; set
       if (!n) return;
       setValue('msisdn', n.msisdn);
       setValue('msisdnSource', 'auto');
+      setValue('numberPriceQAR', undefined);
     });
     return () => {
       live = false;
@@ -299,6 +301,7 @@ export function NumberDevicesStep({ values, setValue, goNext }: { values: Values
         if (openedWithoutNumber.current) advanceOnAllocation.current = true;
         setValue('msisdn', n.msisdn);
         setValue('msisdnSource', 'auto');
+        setValue('numberPriceQAR', undefined);
         setPoolEmpty(false);
       } else setPoolEmpty(true);
     });
@@ -328,10 +331,12 @@ export function NumberDevicesStep({ values, setValue, goNext }: { values: Values
             value={msisdn}
             profile={fixedNumberPicker(heldForCustomer, openedFresh)}
             customerIdNumber={customerIdNumber}
-            onChange={(next) => {
+            onChange={(next, price) => {
               // Choosing the selected number again clears it: the Free pool allocates the next one, or - with a number reserved for the customer - the selection opens again.
               setValue('msisdn', next);
               setValue('msisdnSource', next ? 'selected' : undefined);
+              // A Star number carries its price (charged at checkout); a Free number, or none, carries none.
+              setValue('numberPriceQAR', next && price !== undefined && price >= FREE_NUMBER_PRICE_CEILING_QAR ? price : undefined);
             }}
           />
         )}

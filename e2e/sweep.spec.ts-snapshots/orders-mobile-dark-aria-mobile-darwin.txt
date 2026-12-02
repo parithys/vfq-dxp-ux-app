@@ -2,7 +2,7 @@
   - heading "Orders" [level=1]
   - tablist "Order Views":
     - tab "My Orders" [selected]
-    - tab "Approval Requested"
+    - tab "Pending Approval"
   - 'combobox "Order Type: All"':
     - text: "Order Type: All"
     - img

@@ -21,7 +21,6 @@ const KEEP_IN_APP = {
   'src/components/patterns/PostpaidPlanCard.tsx': 'a postpaid plan card',
   'src/components/patterns/PrepaidPackDetailsDrawer.tsx': 'prepaid pack details',
   'src/components/patterns/PrepaidPlanCard.tsx': 'a prepaid plan card',
-  'src/components/patterns/RestrictedRowsNotice.tsx': 'the restricted-customer notice: this product\'s access rule',
   'src/components/patterns/SimSwapFormStep.tsx': 'the SIM swap form step',
   'src/components/primitives/ConnectionTypeTag.tsx': 'keyed to this product\'s service categories (Postpaid, Prepaid, GigaHome ...)',
   'src/components/primitives/ServiceTypeTag.tsx': 'keyed to this product\'s service types (new-postpaid, mnp-prepaid ...)',

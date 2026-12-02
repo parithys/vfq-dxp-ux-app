@@ -20,6 +20,8 @@ import { formatQar } from '../../../lib/format';
 import { under18ApproverRole } from '../../../data/under18Exception';
 
 import { idScanAttachments } from '../../new-connection/idScanAttachments';
+import { cafAttachments } from '../../new-connection/cafAttachments';
+import type { PaperCopy } from '../../../engines/journeyDocuments';
 import { PREPAID_VAT_PERCENT } from '../../../data/prepaidActivation';
 import { store } from '../../../stores/store';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -138,11 +140,10 @@ export async function submitPrepaidOrder(
     .join(' | ');
 
   // The signed CAF, the ID scans and the agent's additional documents travel with the order.
-  const caf = values.caf as { cafType?: CafType; signatureDataUrl?: string; additionalDocuments?: AdditionalDocument[] } | undefined;
+  const caf = values.caf as { cafType?: CafType; signatureDataUrl?: string; paperPrimary?: PaperCopy | PaperCopy[]; paperSecondary?: PaperCopy | PaperCopy[]; additionalDocuments?: AdditionalDocument[] } | undefined;
   const attachments = [
     ...idScanAttachments(contact?.idType, contact?.qidScans, { idNumber: contact?.idNumber }),
-    ...(caf?.signatureDataUrl ? [{ label: 'Signed CAF', detail: `${caf.cafType ?? 'Digital'} signature`, previewUrl: caf.signatureDataUrl }] : []),
-    ...(caf?.additionalDocuments ?? []).map((d) => ({ label: d.label, detail: d.fileName })),
+    ...cafAttachments(caf, caf?.additionalDocuments ?? []),
   ];
 
   const orderId = `ORD-${Date.now().toString().slice(-6)}`;

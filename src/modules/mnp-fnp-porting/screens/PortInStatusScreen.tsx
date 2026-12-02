@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useAppSelector } from '../../../stores/hooks';
+import { canPerformFeature } from '../../../engines/personaEngine';
 import { Badge, type BadgeVariant, Button, DataTable, ErrorBanner, Modal, PageHeader, Select, WARNING } from '@vfq-it-stack/dxp-ui';
 import { Link, useNavigate, useSearchParams } from '../../../lib/router';
 import { SHOW_DEMO_CONTENT } from '../../../data/synthetic/syntheticMarker';
@@ -15,6 +17,7 @@ import { formatDateTime } from '../../../lib/format';
 import { workflowActions } from '../../../stores/workflowSlice';
 import { store } from '../../../stores/store';
 import { useAction } from '../../../stores/hooks';
+import { emptyListMessage, useListFilters } from '../../../workspace/shared/useListFilters';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
 const KIND = 'mnp-portin-orders';
@@ -64,6 +67,14 @@ export function PortInStatusScreen() {
   const navigate = useNavigate();
 
   const open = id ? records.find((r) => r.id === id || r.orderId === id) : undefined;
+  const list = useListFilters(records, {
+    searchText: (r) => [r.id, r.orderId, r.customerName, r.portInNumber, r.donorOperator, r.orderStatus].filter(Boolean).join(' '),
+    placeholder: 'Search by request, order, customer or number',
+    filters: [
+      { key: 'status', label: 'Status', value: (r) => r.orderStatus },
+      { key: 'donor', label: 'Donor Operator', value: (r) => r.donorOperator },
+    ],
+  });
 
   return (
     <div className="p-8">
@@ -80,6 +91,8 @@ export function PortInStatusScreen() {
           No port-in request <code>{id}</code> was found. <Link to={PORT_IN_STATUS_PATH} className="link font-medium">Back to all requests</Link>
         </p>
       ) : (
+        <>
+        {list.toolbar}
         <DataTable<PortInRecord>
           columns={[
             { key: 'id', header: 'Request' },
@@ -90,12 +103,13 @@ export function PortInStatusScreen() {
             { key: 'orderStatus', header: 'Status', render: (r) => <StatusBadge record={r} /> },
             { key: 'confirmed', header: 'Confirmed port-in', render: (r) => (r.confirmedPortIn ? `${r.confirmedPortIn.date} ${r.confirmedPortIn.start}-${r.confirmedPortIn.end}` : '-') },
           ]}
-          rows={records}
+          rows={list.rows}
           rowKey={(r) => r.id}
           onRowClick={(r) => navigate(`${PORT_IN_STATUS_PATH}?id=${r.id}`)}
-          emptyMessage="No port-in requests yet."
+          emptyMessage={emptyListMessage(list.narrowed, 'No port-in requests yet.')}
           loading={loading}
         />
+        </>
       )}
     </div>
   );
@@ -107,6 +121,8 @@ function PortInDetail({ record }: { record: PortInRecord }) {
   const navigate = useNavigate();
   const { guard, pending } = useSubmitGuard();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  // Cancelling a request changes it: the port-in status needs Edit; a role that only reads it sees the status.
+  const canChangePortIn = canPerformFeature(useAppSelector((s) => s.persona.activePersonaId), 'mnp.port-in-status', 'Edit');
   const [reasonCode, setReasonCode] = useState('');
   const waiting = isAwaitingNpas(record);
 
@@ -184,7 +200,7 @@ function PortInDetail({ record }: { record: PortInRecord }) {
         </div>
 
         <div className="cluster pt-4 divider-top">
-          {waiting && (
+          {waiting && canChangePortIn && (
             <Button variant="secondary" onClick={() => setConfirmCancel(true)} disabled={pending}>
               Cancel request
             </Button>

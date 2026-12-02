@@ -238,6 +238,10 @@ export function ServiceAvailability() {
         address: { zone: b.zone, streetNo: b.street, buildingNo: b.building, aptFlatUnit: currentUnit?.unit || undefined, city: areaNameOf(b), addressLine: addressDescription.trim() || undefined },
       }
     : undefined;
+  // An offer chosen on Recommended Offers is for one service (fibre or 5G Home). A location that offers the other cannot take it, so the connection starts as it does from Start Another Journey:
+  // the check's result decides the service and the offer is not carried on the order.
+  const carriedOffer = homeStart?.values.crossSales as { decision?: string; journey?: string; offerName?: string } | undefined;
+  const offerMismatch = result && (proceed === 'fibre' || proceed === 'fwa') && carriedOffer?.decision === 'accepted' && carriedOffer.journey !== offerJourneyOfRfs(proceed) ? carriedOffer : undefined;
   const canUseCommon = canUseFeature(personaId, COMMON_CONTACT_FEATURE);
   const allowed = Boolean(start?.journey.featureKey && canUseFeature(personaId, start.journey.featureKey));
   const startMbb = proceed === 'mbb' ? serviceStart('mbb') : undefined;
@@ -250,18 +254,13 @@ export function ServiceAvailability() {
       ? homeStart || !canUseCommon
         ? {
             to: startRoute ?? start.to,
-            state: { startFresh: true, navJourney: start.journey.id, startValues: { ...homeStart?.values, ...rfsDraftValues({ ...handOff, activation: mode }) }, ...(homeStart ? { startProgressTo: homeStart.progressTo } : {}) },
+            state: { startFresh: true, navJourney: start.journey.id, startValues: { ...(offerMismatch ? { ...homeStart?.values, crossSales: undefined, serviceJourney: undefined } : homeStart?.values), ...rfsDraftValues({ ...handOff, activation: mode }) }, ...(homeStart ? { startProgressTo: homeStart.progressTo } : {}) },
           }
         // Nobody is identified yet: the common Contact page does that (and the customer-level checks) first. The Check RFS result waits in its draft (`pendingHome`) until the agent chooses New Home
         // on Recommended Offers, which then opens the home journey without a second Check RFS.
         : { to: '/start-connection', state: { startFresh: true, startValues: { pendingHome: rfsDraftValues({ ...handOff, activation: mode }) } } }
       : undefined;
   const startTarget = startTargetFor('field');
-  // An offer chosen on Recommended Offers is for one service (fibre or 5G Home). A location that offers the other cannot take it, and the journey must not show Recommended Offers a second time, so the connection does not start
-  // from here: the agent goes Back to choose another offer, or starts New Home from Start Another Journey (which carries no offer).
-  const carriedOffer = homeStart?.values.crossSales as { decision?: string; journey?: string; offerName?: string } | undefined;
-  const offerMismatch = result && (proceed === 'fibre' || proceed === 'fwa') && carriedOffer?.decision === 'accepted' && carriedOffer.journey !== offerJourneyOfRfs(proceed) ? carriedOffer : undefined;
-
   // The way forward for the outcome sits in the floating bar at the bottom of the screen (Back, where the agent came from another page, on its left): Start New Home Connection for a sellable
   // location, Continue to Mobile Postpaid Activation where neither fibre nor 5G Home is sold (RFA, not found, an EBU building).
   // Interested on a unit card: a lead for that unit's location (what is on offer there is the service the check found), as Interested on a Recommended Offer raises one for the offer.
@@ -324,14 +323,12 @@ export function ServiceAvailability() {
   const unitForActivation = currentUnit ?? (result?.single ? result.units?.[0] : undefined);
   // ...and only for a role that scans (`device-scan`): any other role goes the Field Engineer way.
   const instantTarget = startTargetFor('instant');
-  const canActivate = Boolean(instantTarget && instantActivationOffered && !blockingOrder && !inUse && !offerMismatch && unitForActivation && deviceReuseOf(unitForActivation).status === 'zero-touch' && canScanDevices(personaId));
+  const canActivate = Boolean(instantTarget && instantActivationOffered && !blockingOrder && !inUse && unitForActivation && deviceReuseOf(unitForActivation).status === 'zero-touch' && canScanDevices(personaId));
   // Activate Now goes straight to the journey, which opens on its own Device Scanning page (the ONT / CPE serial is captured there).
   const activate = () => instantTarget && navigate(instantTarget.to, { state: instantTarget.state });
   let action: ReactNode = null;
   if (result && (proceed === 'fibre' || proceed === 'fwa') && blockingOrder) {
     action = <Button size="lg" disabled>Order In Progress For This KID</Button>;
-  } else if (result && offerMismatch) {
-    action = <Button size="lg" disabled>Offer Does Not Fit This Location</Button>;
   } else if (result && (proceed === 'fibre' || proceed === 'fwa')) {
     const startAction = startTarget ? (
       // The way on, whether or not Instant Activation is offered beside it (which is then the quieter, left-hand choice).
@@ -585,12 +582,6 @@ export function ServiceAvailability() {
             {status.sellable && currentUnit && !blockingOrder && (
               <div className="mt-6 max-w-3xl">
                 <Textarea label="Address Description" rows={2} placeholder="e.g. Near City Center Mall, opposite Al Rayyan Park" value={addressDescription} onChange={(e) => setAddressDescription(e.target.value)} />
-              </div>
-            )}
-            {offerMismatch && (
-              <div role="alert" className="mt-6 notice-warning pad-row stack gap-2">
-                <h4 className="title-inherit title-md font-bold">The offer you chose does not fit this location</h4>
-                <p>{offerMismatch.offerName ?? 'The offer'} is for {offerMismatch.journey === 'new-fwa' ? '5G Home' : 'fibre'}, and this location offers {proceed === 'fwa' ? '5G Home' : 'fibre'}. Go Back to choose another offer, or start New Home from Start Another Journey.</p>
               </div>
             )}
             {currentUnit && blockingOrder && (

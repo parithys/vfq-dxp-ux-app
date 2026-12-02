@@ -4,6 +4,7 @@ import { isVisibleToAgent } from '../../engines/agentTaskEngine';
 import { holdsApproveGrant, isSimSwapAwaitingDecision, ordersAwaitingDecisionBy } from '../../engines/approvalAuthority';
 import { isClosedTicket, orderBucket } from '../../lib/statusTone';
 import type { EntityKind } from '../../engines/mockDataEngine';
+import { canSeeDraftOrders, myOrdersFor, pendingApprovalOf } from '../order-management/draftVisibility';
 import { useAppSelector } from '../../stores/hooks';
 import { useEntityLists } from '../../services/entityHooks';
 
@@ -117,15 +118,17 @@ export function useZoneMetrics(scopeId: string): ZoneMetrics {
       { key: 'in-progress', label: 'In Progress Tasks', count: openTasks.filter((t) => t.taskStatus === 'In Progress').length },
       { key: 'payments', label: 'Pending Payments', count: openTasks.filter((t) => t.taskType === 'Payment').length },
       { key: 'priority', label: 'Priority Tasks', count: openTasks.filter((t) => t.priorityFlag).length },
-      { key: 'draft-orders', label: 'Draft Orders', count: openTasks.filter((t) => t.taskType === 'Draft Order').length },
+      // Drafts are for a role that creates connections: any other has no Draft Orders to count.
+      ...(canSeeDraftOrders(personaId) ? [{ key: 'draft-orders', label: 'Draft Orders', count: openTasks.filter((t) => t.taskType === 'Draft Order').length }] : []),
     ],
     openTickets: get<Ticket>('trouble-tickets').filter((t) => !isClosedTicket(t.status)).length,
-    ordersPendingApproval: get<Order>('orders').filter((o) => o.status === 'Submitted for Approval').length,
+    // Pending Approval: this agent's own orders awaiting another role's decision (the Orders screen's definition).
+    ordersPendingApproval: pendingApprovalOf(get<Order & { createdBy?: string }>('orders'), personaId, currentAgentId).length,
     ordersAwaitingMyDecision: holdsApproveGrant(personaId, 'SCR-061')
       ? ordersAwaitingDecisionBy(get<{ orderId: string; orderType: string; status: string; approverRole?: string; assignedApproverId?: string | null }>('orders'), { personaId, jobTitle: currentJobTitle, userId: currentAgentId }).length
       : undefined,
     totalLeads: get('leads').length,
-    myOrders: get<{ createdBy?: string; status: string }>('orders').filter((o) => o.createdBy === currentAgentId && o.status !== 'Draft').length,
+    myOrders: myOrdersFor(get<{ createdBy?: string; status: string }>('orders'), personaId, currentAgentId).filter((o) => o.status !== 'Draft').length,
     myLeads: get<{ ownerId?: string | null }>('leads').filter((l) => l.ownerId === currentAgentId).length,
     simSwapsPending: get<SimSwapOrder>('sim-swap-orders').filter((s) => isSimSwapAwaitingDecision(s.status)).length,
     customersOnFile: get('customers').length,

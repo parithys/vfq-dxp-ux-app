@@ -5,6 +5,8 @@ import { saveLinkedIdDocument } from '../../new-connection/saveLinkedIdDocument'
 import { contactIdentityOrderFields } from '../../new-connection/contactIdentityOrderFields';
 import { saveCustomerSalutation } from '../../new-connection/saveCustomerSalutation';
 import { idScanAttachments } from '../../new-connection/idScanAttachments';
+import { cafAttachmentsOf } from '../../new-connection/cafAttachments';
+import { fulfilOrder } from '../../../engines/orderOutcome';
 import { COLLECTION_TEAM_ROLE, emailVerification, maskEmail, persistBillingAccount } from '../../../capabilities';
 import { orderTerms, primaryContactMobile } from '../../../capabilities';
 import { decisionRecord, needsCreditControl } from '../../../engines/connectionEligibility';
@@ -125,7 +127,7 @@ export async function submitFixedActivationOrder(
     // A new customer's National Address as the NAS returned it: kept with the order, unchanged; the address the customer gave is `address`.
     nationalAddress: contact.moiResult?.nationalAddress,
     // The identity document captured at Customer Verification, as scanned or uploaded.
-    attachments: [...idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }), ...representativeAttachments(values)],
+    attachments: [...idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }), ...cafAttachmentsOf(values), ...representativeAttachments(values)],
     ...representativeOrderFields(values),
     // Which home product was sold (Fibre, Fixed-Line, FWA, 5G Home); the service type below is what the installation uses.
     homeProduct: homeProductLabel(values.homeProduct as HomeProduct | undefined),
@@ -139,6 +141,8 @@ export async function submitFixedActivationOrder(
     // The IPTV choice, when IPTV is on: the bundle (also in addonIds), the set-top box and the additional boxes.
     ...(values.iptv && (values.iptv as { enabled?: boolean }).enabled ? { iptv: values.iptv } : {}),
     msisdn: values.msisdn,
+    // The Star number's price when the agent swapped the allocated Free number for one (its charge is in the amount due today).
+    ...(typeof values.numberPriceQAR === 'number' ? { numberPriceQAR: values.numberPriceQAR } : {}),
     devices: values.devices,
     // Wi-Fi Extenders the customer asked for: the quantity, how many the plan included free, and the chargeable units with how they are billed.
     ...(extendersOf(values) ? { extenders: extendersOf(values) } : {}),
@@ -172,6 +176,17 @@ export async function submitFixedActivationOrder(
     createdBy: currentAgentId(),
     sourceChannel: 'Tablet',
   });
+  // Instant Activation that is not held: the service is live now, so the connection Customer 360 lists is written. A held order's is written on approval; a booked installation's when the engineer completes it.
+  if (!pendingApproval && activationMode === 'instant') {
+    await fulfilOrder(
+      { orderId, orderType: 'New Fixed Line Activation', billingProfileId, productId: values.productId, msisdn: values.msisdn, monthlyRecurringQAR: plan?.mrcQAR ?? 0, activationMode, kid: rfsCheck?.kid },
+      {
+        list: (kind) => listEntities(kind as never) as unknown as Promise<Record<string, unknown>[]>,
+        update: async (kind, idField, id, patch) => void (await updateRecord?.(kind as never, idField, id, patch as never)),
+        create: (kind, record) => createRecord(kind as never, record as never),
+      },
+    );
+  }
   if (appointment) {
     await createRecord('appointments', {
       appointmentId: `APT-${Date.now().toString().slice(-6)}`,

@@ -1,12 +1,14 @@
 import { badgeVariantFor } from '../../lib/statusTone';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
-import { RestrictedRowsNotice } from '../../components/patterns/RestrictedRowsNotice';
 import { useEffect, useState } from 'react';
 import { Badge, Button, DataTable, ErrorBanner, Icon, Modal, PageHeader, SearchField, STAR, TRASH, WARNING } from '@vfq-it-stack/dxp-ui';
 import { useSubmitGuard } from '../../hooks/useSubmit';
 import { notificationActions } from '../../stores/notificationSlice';
 import { Link, useNavigate, useSearchParams } from '../../lib/router';
 
+import { emptyListMessage, useListFilters } from '../shared/useListFilters';
+import { MISSING_INFORMATION_TASK, orderDetailPath } from '../../modules/order-management/missingInformationTask';
+import { canSeeDraftOrders } from '../../modules/order-management/draftVisibility';
 import { isVisibleToAgent } from '../../engines/agentTaskEngine';
 import { formatDateTime } from '../../lib/format';
 import { useAction, useAppSelector } from '../../stores/hooks';
@@ -76,6 +78,7 @@ export function TaskListView() {
   const loading = useEntityLoading('tasks');
   const loadError = useEntityError('tasks');
   const currentAgentId = useAppSelector((s) => s.auth.profile?.userId);
+  const personaId = useAppSelector((s) => s.persona.activePersonaId);
 
   // Orders too, so a Draft Order row knows where its journey resumes. Read
   // from the store the rest of this screen already uses rather than a separate
@@ -90,6 +93,8 @@ export function TaskListView() {
   // detail when the task carries no related order (TASK-70006 is a GigaHome draft with no seeded fixed-line order, and
   // sending it into a postpaid journey would resume something it is not about). The row and its Task ID link share it.
   const destinationOf = (t: AgentTask): { to: string; state?: { resumeOrderId: string } } => {
+    // A returned order (Missing Information) opens on its approval screen, where the agent answers the request.
+    if (t.taskType === MISSING_INFORMATION_TASK && t.relatedOrderId) return { to: orderDetailPath(t.relatedOrderId) };
     const order = t.relatedOrderId ? draftOrders[t.relatedOrderId] : undefined;
     // A draft saved before the common Contact page moved to /start-connection carries the old address (the redirect would drop the resume state): it resumes at the new one.
     return order?.draftResumePath ? { to: order.draftResumePath.replace(/^\/mobile\/start-connection/, '/start-connection'), state: { resumeOrderId: order.orderId } } : { to: `/tasks/${t.taskId}` };
@@ -134,7 +139,9 @@ export function TaskListView() {
   // consistent via the shared isVisibleToAgent() predicate.
   const openTasks = tasks
     .filter((t) => t.taskStatus !== 'Closed')
-    .filter((t) => isVisibleToAgent(t.assignedAgentId, currentAgentId));
+    .filter((t) => isVisibleToAgent(t.assignedAgentId, currentAgentId))
+    // A Draft Order task is a connection saved part-way: a role that cannot create connections has none to resume.
+    .filter((t) => t.taskType !== 'Draft Order' || canSeeDraftOrders(personaId));
   const unfiltered = {
     open: openTasks.filter((t) => t.taskStatus === 'Open'),
     'in-progress': openTasks.filter((t) => t.taskStatus === 'In Progress'),
@@ -145,7 +152,7 @@ export function TaskListView() {
   // A task about a customer in a protected segment this role may not see is left out (and counted): by the customer of its related order, or
   // a customer named in the task's own name. Nothing is listed until the customers are known.
   const guard = useRestrictedCustomers();
-  const { visible: guarded, hiddenCount } = guard.exclude(unfiltered, (t) => {
+  const { visible: guarded } = guard.exclude(unfiltered, (t) => {
     const customerId = t.customerId ?? (t.relatedOrderId ? orders.find((o) => o.orderId === t.relatedOrderId)?.customerId : undefined);
     return guard.isRestricted(customerId) || guard.mentionsRestricted(t.taskName);
   });
@@ -161,13 +168,22 @@ export function TaskListView() {
     const text = `${t.taskId} ${workOf(t)} ${customerOf(t) ?? ''}`.toLowerCase();
     return words.every((w) => text.includes(w));
   };
-  const filtered = isDrafts ? sorted.filter((t) => (journey === 'all' || workOf(t) === journey) && matchesSearch(t)) : sorted;
+  // Every other task list: search and filters like any list (the Draft Orders list keeps its own, by journey).
+  const generic = useListFilters(sorted, {
+    searchText: (t) => `${t.taskId} ${workOf(t)} ${customerOf(t) ?? ''} ${t.taskType} ${t.taskStatus}`,
+    placeholder: 'Search by Task #, task name or customer name',
+    filters: [
+      { key: 'type', label: 'Task Type', value: (t) => t.taskType },
+      { key: 'status', label: 'Status', value: (t) => t.taskStatus },
+    ],
+  });
+  const filtered = isDrafts ? sorted.filter((t) => (journey === 'all' || workOf(t) === journey) && matchesSearch(t)) : generic.rows;
 
   return (
     <div className="p-8">
       <PageHeader title={<>{FILTER_LABELS[filter] ?? 'My Tasks'}</>} description={<>{filtered.length} task(s).</>} />
       <ErrorBanner message={loadError} />
-      <RestrictedRowsNotice count={hiddenCount} />
+      {!isDrafts && generic.toolbar}
       {isDrafts && (
         <div className="actions-end gap-3 mb-4">
           <SearchField
@@ -259,7 +275,7 @@ export function TaskListView() {
           const { to, state } = destinationOf(t);
           navigate(to, state ? { state } : undefined);
         }}
-        emptyMessage={isDrafts && sorted.length > 0 ? 'No drafts match the filters.' : 'No tasks in this category.'}
+        emptyMessage={isDrafts && sorted.length > 0 ? 'No drafts match the filters.' : emptyListMessage(generic.narrowed, 'No tasks in this category.')}
         loading={loading || !guard.ready}
       />
       <Modal

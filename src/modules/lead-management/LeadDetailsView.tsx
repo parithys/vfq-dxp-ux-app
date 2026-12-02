@@ -7,7 +7,8 @@ import { notificationActions } from '../../stores/notificationSlice';
 import { Badge, Button, Card, DateInput, EntityMissing, Input, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../capabilities';
 import { useSubmitGuard } from '../../hooks/useSubmit';
-import { useAction } from '../../stores/hooks';
+import { useAction, useAppSelector } from '../../stores/hooks';
+import { canPerformFeature } from '../../engines/personaEngine';
 import { listEntities } from '../../services/entityOps';
 
 interface RejectReason {
@@ -32,6 +33,8 @@ const joinCallback = (date: string, time: string) => (date || time ? `${date}T${
 export function LeadDetailsView() {
   const [params] = useSearchParams();
   const leadId = params.get('id');
+  // Changing a lead (description, callback, owner, reject) needs `leads.detail-actions` at Edit; a role that only lists leads reads this page.
+  const canChangeLead = canPerformFeature(useAppSelector((s) => s.persona.activePersonaId), 'leads.detail-actions', 'Edit');
   // The lead comes from the API layer (RTK Query): this one lead, cached, with its own loading and error state. Never another lead -
   // acting on the wrong one (reject, reassign) is worse than an error.
   const { data: lead, isLoading, isError, error, refetch } = useGetLeadQuery(leadId ?? skipToken);
@@ -131,6 +134,7 @@ export function LeadDetailsView() {
         </div>
 
         <div className="split-pane-side">
+          {canChangeLead && (
           <Card className="p-5">
             <h2 className="title title-md mb-3">Actions</h2>
             <div className="stack gap-2">
@@ -159,6 +163,7 @@ export function LeadDetailsView() {
               </Button>
             </div>
           </Card>
+          )}
 
           <Card className="p-5">
             <h2 className="title title-md mb-3">Overview</h2>

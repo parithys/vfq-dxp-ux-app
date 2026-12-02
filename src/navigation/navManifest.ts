@@ -41,6 +41,7 @@ export type NavKey =
   | 'leads'
   | 'support'
   | 'orders'
+  | 'order-approvals'
   | 'bill-formatter'
   | 'administration';
 
@@ -89,6 +90,12 @@ export interface NavItem {
    * today only Administration. Everything else is IA: the label tells you the
    * platform has the area, the screens inside it are access-gated. */
   requiresFeature?: string;
+  /** The grant that opens this destination's workspace. The role's approach decides whether the item is in its rail; without this grant the item is left out (it would only
+   * land on "No Access"). Unlike `requiresFeature` it never adds the item to a rail the approach does not list. */
+  shownWithFeature?: string;
+  /** A destination for the roles that hold a grant at a level (the Order Approval Queue is for those that may decide orders: `orders.approval-queue` at Approve). The role's approach does not list it;
+   * holding the grant at that level adds it, as `requiresFeature` does for Administration. */
+  requiresGrant?: { feature: string; level: 'View' | 'Create' | 'Edit' | 'Approve' | 'Full' };
 }
 
 const ICONS = {
@@ -154,7 +161,7 @@ export const NAV_MANIFEST: readonly NavItem[] = [
     ],
   },
   { key: 'customer-search', label: 'Customer Search', to: '/customer-search', icon: ICONS.search, implemented: true },
-  { key: 'sales', label: 'Sales', to: '/sales', icon: ICONS.sales, implemented: true },
+  { key: 'sales', label: 'Sales', to: '/sales', icon: ICONS.sales, implemented: true, shownWithFeature: 'workspace.sales-launcher' },
   {
     key: 'operations',
     label: 'Operations',
@@ -178,9 +185,11 @@ export const NAV_MANIFEST: readonly NavItem[] = [
       ],
     },
   },
-  { key: 'leads', label: 'Leads', to: '/leads', icon: ICONS.leads, implemented: true },
-  { key: 'support', label: 'Support', to: '/support', icon: ICONS.support, implemented: true },
-  { key: 'orders', label: 'Orders', to: '/orders', icon: ICONS.orders, implemented: true },
+  { key: 'leads', label: 'Leads', to: '/leads', icon: ICONS.leads, implemented: true, shownWithFeature: 'leads.list-views' },
+  { key: 'support', label: 'Support', to: '/support', icon: ICONS.support, implemented: true, shownWithFeature: 'workspace.support-launcher' },
+  { key: 'orders', label: 'Orders', to: '/orders', icon: ICONS.orders, implemented: true, shownWithFeature: 'workspace.orders-launcher' },
+  // The queue of orders awaiting a decision, for the roles that decide them (Back Office Fulfilment, Credit Control, Supervisor, Manager/Approver). Orders > Pending Approval is the agent's OWN submitted orders; this is the approver's work.
+  { key: 'order-approvals', label: 'Order Approval Queue', to: '/order-approvals', icon: ICONS.orders, implemented: true, requiresGrant: { feature: 'orders.approval-queue', level: 'Approve' } },
   { key: 'bill-formatter', label: 'Bill Formatter', to: '/bill-formatter', icon: ICONS.billFormatter, implemented: true },
   {
     key: 'administration',
@@ -205,7 +214,7 @@ export const NAV_BY_KEY: ReadonlyMap<NavKey, NavItem> = new Map(
 /** Closed-set guard (INV-1). Growing the rail must be a deliberate edit here.
  * 20 = 11 top-level destinations (including the 2 product lines) + the 10
  * product-line journey categories. */
-export const NAV_MANIFEST_SIZE = 20;
+export const NAV_MANIFEST_SIZE = 21;
 /** Top-level cap per role (INV-2). 10 is the maximum reachable by
  * construction: the widest approach ordering is Hybrid at 10, plus
  * Administration for the roles that hold its feature grant. */

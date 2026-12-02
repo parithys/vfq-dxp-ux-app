@@ -7,6 +7,7 @@ import { saveLinkedIdDocument } from '../../new-connection/saveLinkedIdDocument'
 import { contactIdentityOrderFields } from '../../new-connection/contactIdentityOrderFields';
 import { saveCustomerSalutation } from '../../new-connection/saveCustomerSalutation';
 import { idScanAttachments } from '../../new-connection/idScanAttachments';
+import { cafAttachmentsOf } from '../../new-connection/cafAttachments';
 import { logActivity, newActivityId } from '../../../engines/activityEngine';
 import type { ActivityInput } from '../../../engines/activityEngine';
 import { COLLECTION_TEAM_ROLE, emailVerification, maskEmail, persistBillingAccount } from '../../../capabilities';
@@ -139,7 +140,7 @@ export async function submitMnpOrder(
     // A new customer's National Address as the NAS returned it: kept with the order, unchanged; the address the customer gave is `address`.
     nationalAddress: contact.moiResult?.nationalAddress,
     // The identity document captured at Customer Verification, as scanned or uploaded.
-    attachments: [...idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }), ...representativeAttachments(values)],
+    attachments: [...idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }), ...cafAttachmentsOf(values), ...representativeAttachments(values)],
     ...representativeOrderFields(values),
     productId: values.productId,
     msisdn: portInNumber,

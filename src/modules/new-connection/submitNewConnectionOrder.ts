@@ -2,7 +2,7 @@ import { DEFAULT_SERVICE_OPTIONS } from '../../components/patterns/serviceOption
 import type { ServiceOptions } from '../../components/patterns/serviceOptions';
 import { storedAddressLine } from '../../components/patterns/addressFromBilling';
 import { accountTypeForJourney } from '../../engines/creditLimit';
-import { scanFileName, specialDiscountDocumentLabel, withoutInapplicableVatDocument } from '../../engines/journeyDocuments';
+import { scanFileName, specialDiscountDocumentLabel, withoutInapplicableVatDocument, type PaperCopy } from '../../engines/journeyDocuments';
 import { saveLinkedIdDocument } from './saveLinkedIdDocument';
 import { contactIdentityOrderFields } from './contactIdentityOrderFields';
 import { saveCustomerSalutation } from './saveCustomerSalutation';
@@ -35,6 +35,9 @@ import type { ActivityInput } from '../../engines/activityEngine';
 
 import type { NewConnectionFlow, ConfirmedOrder } from './newConnectionModel';
 import { idScanAttachments } from './idScanAttachments';
+import { cafAttachments } from './cafAttachments';
+import { fulfilOrder } from '../../engines/orderOutcome';
+import { keepOrderFile, withFileId } from '../../engines/orderFiles';
 import { isB2B2COrder } from './approvalRouting';
 import { addonChargeNowQar, addonWithBillingChoice, type AddonBillingFrequency } from '../../engines/addonCategories';
 import { appliedDiscountFor, discountedAddon, type AddonDiscount, type AppliedAddonDiscounts } from '../../engines/addonDiscounts';
@@ -177,26 +180,27 @@ export async function submitNewConnectionOrder(
       // from Contact. Each entry only appears when the fact it names is
       // actually true.
       const caf = values.caf as
-        | { cafType?: CafType; signatureDataUrl?: string; additionalDocuments?: AdditionalDocument[] }
+        | { cafType?: CafType; signatureDataUrl?: string; paperPrimary?: PaperCopy | PaperCopy[]; paperSecondary?: PaperCopy | PaperCopy[]; additionalDocuments?: AdditionalDocument[] }
         | undefined;
       const attachments = [
         ...idScanAttachments(contact.idType, contact.qidScans, { idNumber: contact.idNumber }),
         ...(customerType?.officeId?.frontScanned && customerType.officeId.backScanned
-          ? [
-              {
-                // Named for what it is for: only a B2B2C customer's is an office ID card.
-                label: specialDiscountDocumentLabel(customerType.type),
-                fileName: scanFileName(specialDiscountDocumentLabel(customerType.type), customerType.officeId.combined ? 'Both-Sides' : 'Front', customerType.officeId.frontFile, new Date(), contact.idNumber),
-                detail: `${customerType.officeId.source === 'upload' ? 'Uploaded' : 'Scanned'} for ${customerType.type === 'b2b2c' ? 'B2B2C' : customerType.type === 'retired' ? 'Retired' : 'MADA'}`,
-              },
-            ]
+          ? (() => {
+              const label = specialDiscountDocumentLabel(customerType.type);
+              const office = customerType.officeId;
+              const detail = `${office.source === 'upload' ? 'Uploaded' : 'Scanned'} for ${customerType.type === 'b2b2c' ? 'B2B2C' : customerType.type === 'retired' ? 'Retired' : 'MADA'}`;
+              return [
+                // Named for what it is for: only a B2B2C customer's is an office ID card. One file holding both sides is one document; otherwise the back is its own.
+                withFileId({ label, fileName: scanFileName(label, office.combined ? 'Both-Sides' : 'Front', office.frontFile, new Date(), contact.idNumber), detail }, keepOrderFile(office.frontImage)),
+                ...(office.combined ? [] : [withFileId({ label: `${label} (Back)`, fileName: scanFileName(label, 'Back', office.backFile, new Date(), contact.idNumber), detail }, keepOrderFile(office.backImage))]),
+              ];
+            })()
           : []),
-        ...(caf?.signatureDataUrl ? [{ label: 'Signed CAF', detail: `${caf.cafType ?? 'Digital'} signature`, previewUrl: caf.signatureDataUrl }] : []),
-        ...withoutInapplicableVatDocument(values, caf?.additionalDocuments ?? []).map((d) => ({ label: d.label, detail: d.fileName })),
+        ...cafAttachments(caf, withoutInapplicableVatDocument(values, caf?.additionalDocuments ?? [])),
         // The Secondary Contact's own identity document, when they are someone other than the customer and it was scanned or uploaded.
         ...((v) => (isOtherUser(v) && v?.identity ? idScanAttachments(v.identity.idType, v.identity.qidScans, { idNumber: v.identity.idNumber }).map((a) => ({ ...a, label: `Secondary Contact: ${a.label}` })) : []))(values.actualUser as ActualUserValue | undefined),
         ...representativeAttachments(values),
-        ...(minorContactException ? [{ label: (values.actualUser as ActualUserValue).exception!.document.label, detail: `${(values.actualUser as ActualUserValue).exception!.document.fileName} - Secondary Contact under 18` }] : []),
+        ...(minorContactException ? [withFileId({ label: (values.actualUser as ActualUserValue).exception!.document.label, detail: `${(values.actualUser as ActualUserValue).exception!.document.fileName} - Secondary Contact under 18` }, (values.actualUser as ActualUserValue).exception!.document.id)] : []),
       ];
 
       // Billing Profile (2026-09-28) - whichever of the two mutually
@@ -371,6 +375,18 @@ export async function submitNewConnectionOrder(
           orderId,
           status: pendingApproval ? 'Submitted for Approval' : 'Active',
         });
+      }
+
+      // An order that is not held completes now: its line comes into being (the connection Customer 360 lists, the number and SIM it uses). A held order's lines come into being on approval.
+      if (!pendingApproval) {
+        await fulfilOrder(
+          { orderId, orderType: 'New Postpaid Activation', billingProfileId, msisdn: values.msisdn, productId: values.productId, monthlyRecurringQAR: monthlyRecurringQar, simSerial: simType?.simSerial, simType: simType?.simType, multiSimLineIds },
+          {
+            list: (kind) => listEntities(kind as never) as unknown as Promise<Record<string, unknown>[]>,
+            update: (kind, idField, id, patch) => Promise.resolve(updateRecord?.(kind as never, idField, id, patch as never)),
+            create: (kind, record) => createRecord(kind as never, record as never),
+          },
+        );
       }
 
       // Activities are created automatically (activityEngine): Completed, plus a workflow

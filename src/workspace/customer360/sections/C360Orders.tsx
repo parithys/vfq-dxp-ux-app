@@ -9,6 +9,8 @@ import { ActionButton, DetailRows, FilterSelect, GridTable, Panel, Pill, SearchB
 import { IC, fmtDate, fmtDateTime, usePaging } from './c360KitModel';
 import type { Tone } from './c360KitModel';
 import { Dv } from '../demoValues';
+import { useAppSelector } from '../../../stores/hooks';
+import { withoutHiddenDrafts } from '../../../modules/order-management/draftVisibility';
 import { isTonPending, orderBucket } from '../../../lib/statusTone';
 
 type Rec = Record<string, unknown>;
@@ -66,10 +68,11 @@ export function C360Orders({ data }: { data: Customer360Data; services: Customer
   const [range, setRange] = useState('all');
   const [now] = useState(() => Date.now());
   const [selectedId, setSelectedId] = useState<string | undefined>();
+  const personaId = useAppSelector((s) => s.persona.activePersonaId);
 
   const orders: OrderRow[] = useMemo(
     () =>
-      (data.orders as Rec[]).map((o) => {
+      withoutHiddenDrafts(data.orders as Rec[] as (Rec & { status: string })[], personaId).map((o) => {
         const status = str(o.status) ?? '-';
         const ids = Array.isArray(o.productIds) ? (o.productIds as unknown[]).map(String) : [];
         return {

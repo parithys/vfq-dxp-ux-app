@@ -6,6 +6,7 @@ import { Tooltip, Button } from '@vfq-it-stack/dxp-ui';
 import { appPath } from '../lib/basePath';
 import { useAction, useAppSelector } from '../stores/hooks';
 import { listEntities } from '../services/entityOps';
+import { canUseFeature } from '../engines/personaEngine';
 
 interface ChannelPerfRecord {
   scopeId: string;
@@ -32,7 +33,8 @@ export function HeaderContextChips() {
   const [syncedMinutesAgo, setSyncedMinutesAgo] = useState<number | null>(null);
 
   const approach = persona?.approach;
-  const showCatalogSync = approach === 'Product-First';
+  // The catalogue sync chip is for a Product-First role that works the catalogue (it holds the product and promotion grant), not every product-side role.
+  const showCatalogSync = approach === 'Product-First' && canUseFeature(activePersonaId, 'admin.product-promotions');
   // Only a role whose dashboard figures are actually region-scoped gets the
   // chip - the same `agent-oversight` test the dashboard uses. Keying it on
   // approach alone showed "REGION Doha Central" to a Retail Sales whose

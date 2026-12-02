@@ -11,6 +11,9 @@ import { Badge, Button, Card, EntityMissing, PageHeader, Select } from '@vfq-it-
 import { canAssignTasks } from '../../engines/agentPrivilegeEngine';
 import { notificationActions } from '../../stores/notificationSlice';
 import { useSubmitGuard } from '../../hooks/useSubmit';
+import { MISSING_INFORMATION_TASK, orderDetailPath } from '../../modules/order-management/missingInformationTask';
+import { isVisibleToAgent } from '../../engines/agentTaskEngine';
+import { canSeeDraftOrders } from '../../modules/order-management/draftVisibility';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { useEntityOps, useEntityRecords, useKindPending } from '../../services/entityHooks';
 import { listEntities } from '../../services/entityOps';
@@ -66,6 +69,7 @@ export function TaskDetailView() {
   const ordersPending = useKindPending('orders');
   const restricted = useRestrictedCustomers();
   const activePersonaId = useAppSelector((s) => s.persona.activePersonaId);
+  const currentAgentId = useAppSelector((s) => s.auth.profile?.userId);
   const isSupervisor = canAssignTasks(activePersonaId);
   const pushToast = useAction(notificationActions.pushToast);
   const { guard } = useSubmitGuard();
@@ -104,6 +108,16 @@ export function TaskDetailView() {
     return (
       <div className="p-8 max-w-2xl">
         <RestrictedCustomerNotice backTo="/tasks" backLabel="Back to my tasks" />
+      </div>
+    );
+  }
+
+  // A task assigned to another agent, or a Draft Order task for a role that cannot create connections, is not this role's to open, whatever link it came by (the list leaves it out too).
+  if (!isVisibleToAgent(task.assignedAgentId, currentAgentId) || (task.taskType === 'Draft Order' && !canSeeDraftOrders(activePersonaId))) {
+    return (
+      <div className="p-8 text-fg-2" role="alert">
+        <p className="text-fg font-medium mb-1">Access denied.</p>
+        <p>This task is not accessible from your account.</p>
       </div>
     );
   }
@@ -157,7 +171,23 @@ export function TaskDetailView() {
         <p className="body-text">{task.assignedAgentId ?? 'Unassigned'}</p>
       </Card>
 
-      {task.taskStatus !== 'Closed' && (
+      {/* A returned order: the work is done on the order itself (its documents, the CAF signature), and answering the request closes this task - it is not closed by hand. */}
+      {task.taskType === MISSING_INFORMATION_TASK && task.relatedOrderId && task.taskStatus !== 'Closed' && (
+        <div className="wrap-loose gap-2 mb-6">
+          <Button
+            onClick={() =>
+              guard(async () => {
+                if (task.taskStatus !== 'In Progress') await applyStatusTransition('In Progress', { taskStatus: 'In Progress' });
+                navigate(orderDetailPath(task.relatedOrderId!));
+              })
+            }
+          >
+            Open Order {task.relatedOrderId}
+          </Button>
+        </div>
+      )}
+
+      {task.taskType !== MISSING_INFORMATION_TASK && task.taskStatus !== 'Closed' && (
         <div className="wrap-loose gap-2 mb-6">
           {task.taskStatus !== 'In Progress' && (
             <Button variant="secondary" onClick={moveToInProgress}>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { emptyListMessage, recordText, recordValue, useListFilters } from '../../shared/useListFilters';
 import { EmptyState, DataTable, Badge, Button, Select, Input, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { notificationActions } from '../../../stores/notificationSlice';
@@ -74,6 +75,15 @@ export function InteractionsSection({
     pushToast('success', `Interaction ${interactionId} logged.`);
   };
 
+  const interactions = useListFilters(data.activities as Record<string, unknown>[], {
+    searchText: (r) => recordText(r, ['activityNumber', 'channel', 'topic', 'comments', 'status']),
+    placeholder: 'Search by interaction ID, topic or comments',
+    filters: [
+      { key: 'channel', label: 'Channel', value: (r) => recordValue(r, 'channel') },
+      { key: 'topic', label: 'Topic', value: (r) => recordValue(r, 'topic') },
+      { key: 'status', label: 'Status', value: (r) => recordValue(r, 'status') },
+    ],
+  });
   return (
     <div>
       <div className="row-between mb-3">
@@ -82,10 +92,11 @@ export function InteractionsSection({
           Log Interaction
         </Button>
       </div>
+      {interactions.toolbar}
       <DataTable
-        rows={data.activities}
+        rows={interactions.rows}
         rowKey={(r) => String(r.activityNumber)}
-        emptyMessage="No interaction history on file."
+        emptyMessage={emptyListMessage(interactions.narrowed, 'No interaction history on file.')}
         columns={[
           { key: 'activityNumber', header: 'Interaction ID' },
           { key: 'transactionDate', header: 'Date' },
@@ -133,11 +144,21 @@ export function InteractionsSection({
 // stays as-is for its own order-notification purpose; this is the general
 // "sent communications" view the requirement actually asks for.
 export function CommunicationsSection({ data }: { data: Customer360Data }) {
+  const list = useListFilters(data.communications as Record<string, unknown>[], {
+    searchText: (r) => recordText(r, ['channel', 'subject', 'messageText', 'deliveryState']),
+    placeholder: 'Search by subject or message',
+    filters: [
+      { key: 'channel', label: 'Channel', value: (r) => recordValue(r, 'channel') },
+      { key: 'state', label: 'Delivery State', value: (r) => recordValue(r, 'deliveryState') },
+    ],
+  });
   return (
+    <>
+    {list.toolbar}
     <DataTable
-      rows={data.communications}
+      rows={list.rows}
       rowKey={(r) => String(r.communicationId)}
-      emptyMessage="No sent communications on file for this customer."
+      emptyMessage={emptyListMessage(list.narrowed, 'No sent communications on file for this customer.')}
       columns={[
         { key: 'sentAt', header: 'Sent' },
         {
@@ -150,6 +171,7 @@ export function CommunicationsSection({ data }: { data: Customer360Data }) {
         { key: 'deliveryState', header: 'Delivery State' },
       ]}
     />
+    </>
   );
 }
 

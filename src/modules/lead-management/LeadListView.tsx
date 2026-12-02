@@ -1,4 +1,5 @@
 import { badgeVariantFor } from '../../lib/statusTone';
+import { emptyListMessage, useListFilters } from '../../workspace/shared/useListFilters';
 import { useNavigate } from '../../lib/router';
 import { useGetLeadsQuery } from '../../services/apiSlice';
 import { Badge, Button, DataTable, ErrorBanner, PageHeader } from '@vfq-it-stack/dxp-ui';
@@ -35,9 +36,19 @@ export function LeadListView({ scope }: { scope: LeadScope }) {
     return true; // team/all/contact scopes: no further evidenced filter distinct from "all" in this thin seed set
   });
 
+  const list = useListFilters(filtered, {
+    searchText: (l) => [l.leadId, l.serviceNeeded, l.status, l.ownerId].filter(Boolean).join(' '),
+    placeholder: 'Search by lead #, service, status or owner',
+    filters: [
+      { key: 'status', label: 'Status', value: (l) => l.status },
+      { key: 'service', label: 'Service', value: (l) => l.serviceNeeded },
+      { key: 'owner', label: 'Owner', value: (l) => l.ownerId ?? undefined },
+    ],
+  });
+
   return (
     <div className="p-8">
-      <PageHeader title={<>{SCOPE_TITLES[scope]}</>} description={<>{filtered.length} lead(s).</>} />
+      <PageHeader title={<>{SCOPE_TITLES[scope]}</>} description={<>{list.rows.length} lead(s).</>} />
       <ErrorBanner message={loadError} />
       {isError && (
         <div className="mb-4">
@@ -46,6 +57,7 @@ export function LeadListView({ scope }: { scope: LeadScope }) {
           </Button>
         </div>
       )}
+      {list.toolbar}
       <DataTable<Lead>
         columns={[
           { key: 'leadId', header: 'Lead #' },
@@ -58,10 +70,10 @@ export function LeadListView({ scope }: { scope: LeadScope }) {
           { key: 'ownerId', header: 'Owner' },
           { key: 'callbackDate', header: 'Callback Date' },
         ]}
-        rows={filtered}
+        rows={list.rows}
         rowKey={(row) => row.leadId}
         onRowClick={(row) => navigate(`/lead-management/lead-details-view?id=${row.leadId}`)}
-        emptyMessage="No leads in this view."
+        emptyMessage={emptyListMessage(list.narrowed, 'No leads in this view.')}
         loading={isLoading}
       />
     </div>

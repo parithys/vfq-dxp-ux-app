@@ -20,6 +20,8 @@ import type { Tone } from './c360KitModel';
 import { RevealValue } from '../fieldAccess';
 import { useFieldAccess } from '../fieldAccessContext';
 import { Dv } from '../demoValues';
+import { useAppSelector } from '../../../stores/hooks';
+import { canRaiseTickets } from '../../../engines/agentPrivilegeEngine';
 import { formatQar, formatQarAny } from '../../../lib/format';
 
 import { blacklistReasonText } from '../../../engines/blacklistReasons';
@@ -80,6 +82,7 @@ const TYPE_ICON: Record<CustomerService['category'], string> = {
 export function C360Overview({ data, services, goToTab, onTicketCreated, queryFocus, hasTab }: { data: Customer360Data; services: CustomerService[]; goToTab?: (key: string) => void; onTicketCreated?: (ticket: Record<string, unknown>) => void; queryFocus?: number; hasTab?: (key: string) => boolean }) {
   const go = (key: string) => (goToTab ? () => goToTab(key) : undefined);
   const [copied, setCopied] = useState(false);
+  const canCreateTicket = canRaiseTickets(useAppSelector((s) => s.persona.activePersonaId));
 
   const account = data.accounts[0];
   const { outstanding, latestBill, previousPayment } = computeBillingSummary(data);
@@ -164,7 +167,7 @@ export function C360Overview({ data, services, goToTab, onTicketCreated, queryFo
 
   return (
     <div className="space-y-4">
-      <QueryFlowCard data={data} services={services} onTicketCreated={onTicketCreated} focusSignal={queryFocus} goToTab={goToTab} hasTab={hasTab} />
+      {canCreateTicket && <QueryFlowCard data={data} services={services} onTicketCreated={onTicketCreated} focusSignal={queryFocus} goToTab={goToTab} hasTab={hasTab} />}
       <KpiGrid cols={3}>
         <KpiTile icon={IC.users} tone="blue" label="Total Connections" value={services.length} chevron onClick={goToTab ? () => goToTab('products-services') : undefined} />
         <KpiTile icon={IC.shieldCheck} tone="green" label="Active Services" value={services.filter(isActive).length} chevron onClick={goToTab ? () => goToTab('products-services') : undefined} />

@@ -10,6 +10,7 @@ import type { Customer360Data } from '../../../engines/customer360Engine';
 import { isActiveService } from '../../../engines/customerServicesEngine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { buildAssetsFieldResolver } from './assetsResolvers';
+import { ConnectionRequestsPanel } from './ConnectionRequestsPanel';
 import { ActionButton, FilterSelect, GridTable, IconTile, KpiTile, Panel, PrimaryTag, SearchBox, StatusPill, TabPage } from './C360Kit';
 import { fmtDate, fmtDateTime, IC, qar } from './c360KitModel';
 import type { GridCol } from './C360Kit';
@@ -227,6 +228,8 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
         </>
       }
     >
+      {/* The customer's Fibre / Fixed Line / FWA requests that are not installed yet, with their installation appointment (rescheduled here). */}
+      <div className="mb-4 empty:hidden"><ConnectionRequestsPanel data={data} /></div>
       {/* One card; its cells are divided by thin lines (same construction as KpiGrid). */}
       <Card className="overflow-hidden">
       <div className="collapsed-grid @4xl:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,3.2fr)]">

@@ -114,9 +114,9 @@ const withGrants = (grants, fn) => {
   }
 };
 
-test('Customer Search: an unauthorised role gets a restriction in place of each protected customer, with no name, ID, number or segment; an ordinary customer is unaffected', () => {
+test('Customer Search: an unauthorised role gets no row and no notice for a protected customer (nothing says one exists); an ordinary customer is unaffected', () => {
   const html = withGrants([], searchHtml);
-  assert.equal((html.match(/Access restricted/g) ?? []).length, 3, 'one restriction per protected customer');
+  assert.equal((html.match(/Access restricted/g) ?? []).length, 0, 'no restriction notice: the protected customers are simply not listed');
   for (const c of customers.filter((x) => CAP[x.segment])) for (const v of [c.name, c.customerId, c.qid, c.phone, c.segment]) assert.ok(!html.includes(v), `${v} leaked`);
   const ahmed = customers.find((c) => c.customerId === 'CUST-1001');
   assert.ok(html.includes(ahmed.name), 'an ordinary customer is still listed');
@@ -129,7 +129,7 @@ test('Customer Search: each protected customer is shown only to the role granted
   for (const [granted, cap] of Object.entries(CAP)) {
     const html = withGrants([cap], searchHtml);
     for (const c of protectedOnes) assert.equal(html.includes(c.name), c.segment === granted, `${granted} only: ${c.segment}`);
-    assert.equal((html.match(/Access restricted/g) ?? []).length, 2, `${granted} only: the other two are restricted`);
+    assert.equal((html.match(/Access restricted/g) ?? []).length, 0, `${granted} only: the other two are left out without a notice`);
   }
 });
 
@@ -148,5 +148,5 @@ test('the check runs before the customer is kept or drawn: in Customer 360, in t
   assert.match(fs.readFileSync('src/components/patterns/IdLookupStep.tsx', 'utf8'), /accessRestricted && <RestrictedCustomerNotice/);
   const global = fs.readFileSync('src/navigation/GlobalSearch.tsx', 'utf8');
   assert.match(global, /canViewCustomerSegment\(store\.getState\(\)\.persona\.activePersonaId, c\.segment\)/);
-  assert.match(global, /label: 'Restricted Customer'/);
+  assert.doesNotMatch(global, /Restricted Customer|Access restricted/, 'no hit or notice stands in for a protected customer');
 });

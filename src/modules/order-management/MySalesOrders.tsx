@@ -1,10 +1,11 @@
 import { badgeVariantFor } from '../../lib/statusTone';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
-import { RestrictedRowsNotice } from '../../components/patterns/RestrictedRowsNotice';
 import { formatDateTime } from '../../lib/format';
 import { useNavigate } from '../../lib/router';
 import { DataTable, Badge, ErrorBanner } from '@vfq-it-stack/dxp-ui';
 import { demoContentColumn, matchesOrderFilters, orderMatchesQuery, type OrderFilters } from './demoContentColumn';
+import { useAppSelector } from '../../stores/hooks';
+import { myOrdersFor, pendingApprovalOf } from './draftVisibility';
 import { useEntityError, useEntityLoading, useEntityRecords } from '../../services/entityHooks';
 
 interface Order {
@@ -13,6 +14,7 @@ interface Order {
   status: string;
   customerName?: string;
   customerId?: string;
+  createdBy?: string;
   msisdn?: string;
   createdAt?: string;
   demoTitle?: string;
@@ -47,11 +49,15 @@ interface MySalesOrdersProps {
   /** Order Type / Status filters from the Orders workspace. */
   /** Order Type / Status filters from the Orders workspace. */
   filters?: OrderFilters;
+  /** Pending Approval: only the agent's own orders still awaiting a decision from another role. */
+  pendingOnly?: boolean;
 }
 
-export function MySalesOrders({ padded = true, query = '', filters }: MySalesOrdersProps) {
+export function MySalesOrders({ padded = true, query = '', filters, pendingOnly = false }: MySalesOrdersProps) {
   const navigate = useNavigate();
-  const allOrders = (useEntityRecords('orders') ?? []) as unknown as Order[];
+  const personaId = useAppSelector((s) => s.persona.activePersonaId);
+  const userId = useAppSelector((s) => s.auth.profile?.userId);
+  const allOrders = (pendingOnly ? pendingApprovalOf : myOrdersFor)((useEntityRecords('orders') ?? []) as unknown as Order[], personaId, userId);
   const activities = (useEntityRecords('customer-activities') ?? []) as unknown as ActivityRow[];
   // Last updated = the newest approval-decision activity on the order, else when it was created. Most recent first;
   // orders with no timestamp go last. A header click still re-sorts.
@@ -65,14 +71,13 @@ export function MySalesOrders({ padded = true, query = '', filters }: MySalesOrd
     .sort((a, b) => (b.lastUpdatedMs ?? 0) - (a.lastUpdatedMs ?? 0));
   // Orders of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
   const guard = useRestrictedCustomers();
-  const { visible: orders, hiddenCount } = guard.filter(sortedOrders, (o) => o.customerId);
+  const { visible: orders } = guard.filter(sortedOrders, (o) => o.customerId);
   const loading = useEntityLoading('orders');
   const loadError = useEntityError('orders');
 
   return (
     <div className={padded ? 'p-8' : ''}>
       <ErrorBanner message={loadError} />
-      <RestrictedRowsNotice count={hiddenCount} />
       <DataTable<Order>
         fixedLayout
         columns={[
@@ -96,7 +101,7 @@ export function MySalesOrders({ padded = true, query = '', filters }: MySalesOrd
         // read-only where the identical list on a customer's own page
         // already opened the order.
         onRowClick={(r) => navigate(`/order-management/order-approval-detail-attachments-order-details-activities-a?id=${r.orderId}`)}
-        emptyMessage={query.trim() || (filters && (filters.orderType !== 'all' || filters.status !== 'all')) ? 'No orders match your search or filters.' : 'No orders submitted yet - build one via a New Fixed Line/FWA/Postpaid wizard first.'}
+        emptyMessage={query.trim() || (filters && (filters.orderType !== 'all' || filters.status !== 'all')) ? 'No orders match your search or filters.' : pendingOnly ? 'None of your orders is waiting for approval.' : 'No orders submitted yet - build one via a New Fixed Line/FWA/Postpaid wizard first.'}
         loading={loading || !guard.ready}
       />
     </div>

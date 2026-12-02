@@ -221,17 +221,6 @@
   "files": 11
  },
  {
-  "name": "RestrictedRowsNotice",
-  "category": "Alerts, notifications, badges and tags",
-  "layer": "Pattern",
-  "scope": "Shared",
-  "paths": [
-   "src/components/patterns/RestrictedRowsNotice.tsx"
-  ],
-  "area": "modules/order-management (2), modules/trouble-ticketing-complaints (2), workspace/tickets (1), workspace/tasks (1)",
-  "files": 6
- },
- {
   "name": "ScanFailureNotice",
   "category": "Alerts, notifications, badges and tags",
   "layer": "Domain component",

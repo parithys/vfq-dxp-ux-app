@@ -1,3 +1,4 @@
+import { keepOrderFile, withFileId } from '../../engines/orderFiles';
 import { idTypeLabel, type IdType } from '../../data/idTypes';
 
 /** The two sides of the document the scanner reports on (every ID type is captured front and back). */
@@ -9,6 +10,9 @@ export interface IdScanState {
   /** Upload: the file each side came from. */
   frontFile?: string;
   backFile?: string;
+  /** The captured or uploaded image of each side (a data URL): kept with the order so the approver sees the document itself. */
+  frontImage?: string;
+  backImage?: string;
   /** The documents uploaded with the typed details (Contact, after "Retake scan (5)"): they stand for the identity document, so the scan sides are not claimed beside them. */
   documents?: { name: string }[];
 }
@@ -41,7 +45,7 @@ export function idScanAttachments(
   idType: IdType | undefined,
   scans: IdScanState | undefined,
   context?: IdScanFileContext
-): { label: string; detail: string; fileName: string }[] {
+): { label: string; detail: string; fileName: string; fileId?: string }[] {
   const name = idTypeLabel(idType ?? 'QID');
   if (scans?.documents?.length) {
     const day = (context?.at ?? new Date()).toISOString().slice(0, 10);
@@ -53,7 +57,7 @@ export function idScanAttachments(
   }
   const detail = (file: string | undefined) => (scans?.source === 'upload' ? `Uploaded during Contact${file ? `: ${file}` : ''}` : 'Scanned during Contact');
   return [
-    ...(scans?.frontScanned ? [{ label: `${name} - Front`, detail: detail(scans.frontFile), fileName: idScanFileName(idType, 'Front', scans, context) }] : []),
-    ...(scans?.backScanned ? [{ label: `${name} - Back`, detail: detail(scans.backFile), fileName: idScanFileName(idType, 'Back', scans, context) }] : []),
+    ...(scans?.frontScanned ? [withFileId({ label: `${name} - Front`, detail: detail(scans.frontFile), fileName: idScanFileName(idType, 'Front', scans, context) }, keepOrderFile(scans.frontImage))] : []),
+    ...(scans?.backScanned ? [withFileId({ label: `${name} - Back`, detail: detail(scans.backFile), fileName: idScanFileName(idType, 'Back', scans, context) }, keepOrderFile(scans.backImage))] : []),
   ];
 }

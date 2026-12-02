@@ -24,7 +24,8 @@ export type TrackingStatus = 'New' | 'In Progress' | 'Resolved' | 'Closed' | 'Ca
 
 /** Permitted next status per order status (Annex_02). Only the statuses the agent journey drives are listed. */
 export const ORDER_NEXT: Partial<Record<PortInOrderStatus, PortInOrderStatus[]>> = {
-  Submitted: ['Pending NPAS Approval'],
+  // A request held for the manager's approval goes to NPAS once approved, or is cancelled when the manager rejects it.
+  Submitted: ['Pending NPAS Approval', 'Cancelled'],
   'Pending NPAS Approval': ['NPAS Approved', 'NPAS Rejected', 'Cancelled'],
   'NPAS Rejected': ['Completed Rejected', 'Cancelled'],
   'Completed Rejected': ['Closed'],

@@ -1,6 +1,8 @@
 import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
 import { REOPEN_WINDOW_DAYS } from '../../../data/reference/ticketReferenceData';
 import type { Activity, Ticket } from './ticketDetailModel';
+import { useAppSelector } from '../../../stores/hooks';
+import { canPerformFeature } from '../../../engines/personaEngine';
 import { SYNTHETIC_CLASS } from '../../../data/synthetic/syntheticMarker';
 
 interface Props {
@@ -30,6 +32,16 @@ export function TicketActionsCard({
   reassignQueue, setReassignQueue, setEscalateOpen, setResolveOpen, setRetentionCloseOpen, setCancelOpen, setReopenOpen,
   assignToMe, reassignQueueSubmit, complete, closeTicket, sendToApproval,
 }: Props) {
+  // Changing a ticket (assign, escalate, cancel, complete, close, reopen) needs the ticket detail at Create or above; a View grant reads it only.
+  const canAct = canPerformFeature(useAppSelector((s) => s.persona.activePersonaId), 'tickets.detail-view', 'Create');
+  if (!canAct) {
+    return (
+      <Card className="p-5">
+        <h2 className="title title-md mb-3">Actions</h2>
+        <p className="caption-muted">Your role can view this ticket but not change it.</p>
+      </Card>
+    );
+  }
   return (
     <Card className="p-5">
       <h2 className="title title-md mb-3">Actions</h2>

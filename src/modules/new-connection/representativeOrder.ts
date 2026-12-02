@@ -1,5 +1,6 @@
 import { customerRepresentativeOf, representativeName } from '../../capabilities/CustomerQualification/representative';
 import { idScanAttachments } from './idScanAttachments';
+import { withFileId } from '../../engines/orderFiles';
 
 /** An order placed by a Customer Representative on behalf of the actual customer (the order's customer): who they are. Nothing when it is not a representative order. */
 export function representativeOrderFields(values: Record<string, unknown>): Record<string, unknown> {
@@ -16,12 +17,12 @@ export const representativeConfirmation = (values: Record<string, unknown>): { a
 };
 
 /** What authorises them: the actual customer's ID document, the authorization documents and the representative's own ID scans. Empty when it is not a representative order. */
-export function representativeAttachments(values: Record<string, unknown>): { label: string; detail?: string; fileName?: string }[] {
+export function representativeAttachments(values: Record<string, unknown>): { label: string; detail?: string; fileName?: string; fileId?: string }[] {
   const r = customerRepresentativeOf(values);
   if (!r?.enabled) return [];
   return [
-    ...(r.actualIdDocuments ?? []).map((d) => ({ label: 'Actual Customer ID', detail: d.fileName })),
-    ...(r.authorizationDocuments ?? []).map((d) => ({ label: d.label, detail: d.fileName })),
+    ...(r.actualIdDocuments ?? []).map((d) => withFileId({ label: 'Actual Customer ID', detail: d.fileName }, d.id)),
+    ...(r.authorizationDocuments ?? []).map((d) => withFileId({ label: d.label, detail: d.fileName }, d.id)),
     ...idScanAttachments(r.identity?.idType, r.identity?.qidScans, { idNumber: r.identity?.idNumber }).map((a) => ({ ...a, label: `Representative: ${a.label}` })),
   ];
 }

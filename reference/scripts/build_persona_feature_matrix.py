@@ -352,8 +352,8 @@ def parse_navigation():
     problems = []
     if set(approach_nav) != {'Customer-First', 'Product-First', 'Hybrid', 'None'}:
         problems.append(f'APPROACH_NAV keys parsed as {sorted(approach_nav)}')
-    if len(items) != 20:
-        problems.append(f'navManifest parsed {len(items)} items, expected 20')
+    if len(items) != 21:
+        problems.append(f'navManifest parsed {len(items)} items, expected 21')
     if not gated:
         problems.append('no requiresFeature found in navManifest')
     for lk, cats in lines.items():
@@ -369,14 +369,27 @@ def parse_navigation():
 
 
 APPROACH_NAV, NAV_LABELS, (GATED_NAV_KEY, GATED_NAV_FEATURE), JOURNEY_LINES = parse_navigation()
+# Destinations the approach lists but that are left out of a role's rail without the workspace grant (navManifest `shownWithFeature`, applied by navigationEngine.resolveNavFor).
+SHOWN_WITH_FEATURE = dict(re.findall(r"key:\s*'([\w.-]+)',[^\n]*?shownWithFeature:\s*'([\w.-]+)'",
+                                     open(os.path.join(SRC, 'navigation', 'navManifest.ts')).read()))
+# Destinations a role gets by holding a grant at a level (navManifest `requiresGrant`, added by navigationEngine.resolveNavFor whatever its approach lists).
+REQUIRES_GRANT = {k: (f, lv) for k, f, lv in re.findall(r"key:\s*'([\w.-]+)',[^\n]*?requiresGrant:\s*\{\s*feature:\s*'([\w.-]+)',\s*level:\s*'(\w+)'", open(os.path.join(SRC, 'navigation', 'navManifest.ts')).read())}
+LEVELS = ['View', 'Create', 'Edit', 'Approve', 'Full']
+if not SHOWN_WITH_FEATURE:
+    raise SystemExit('no shownWithFeature found in navManifest (the navigation source no longer parses to the expected shape)')
 
 
 def nav_reach(persona):
     """Mirrors navigationEngine.resolveNavFor + reachableCategories."""
     keys = set(APPROACH_NAV.get(persona['approach'], []))
     granted = {g['key'] for g in persona['features']}
+    keys = {k for k in keys if k not in SHOWN_WITH_FEATURE or SHOWN_WITH_FEATURE[k] in granted}
     if GATED_NAV_FEATURE in granted:
         keys.add(GATED_NAV_KEY)
+    levels = {g['key']: g['level'] for g in persona['features']}
+    for k, (feat, lv) in REQUIRES_GRANT.items():
+        if feat in levels and LEVELS.index(levels[feat]) >= LEVELS.index(lv):
+            keys.add(k)
     reached = set(keys)
     for line_key, cats in JOURNEY_LINES.items():
         if line_key not in keys:
@@ -711,6 +724,10 @@ for _k in NAV_ORDER:
         # destinations.
         GOVERNED_BY[_k] = ('approach (group always shown); row expands only, does not navigate '
                            '(collapsed rail: hover flyout); categories gated by journey grants')
+    elif _k in REQUIRES_GRANT:
+        GOVERNED_BY[_k] = f'feature grant: {REQUIRES_GRANT[_k][0]} at {REQUIRES_GRANT[_k][1]} or above'
+    elif _k in SHOWN_WITH_FEATURE:
+        GOVERNED_BY[_k] = f'approach ordering, and the grant: {SHOWN_WITH_FEATURE[_k]}'
     else:
         GOVERNED_BY[_k] = 'approach ordering (IA only)'
 for i in range(5, 5 + len(NAV_ORDER)):

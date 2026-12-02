@@ -3,7 +3,6 @@ import { toActiveCustomerSummary, type CustomerSearchResult } from '../../engine
 import type { BusinessAccount } from '../../engines/businessAccountEngine';
 import { customerContextActions } from '../../stores/customerContextSlice';
 import { Badge } from '@vfq-it-stack/dxp-ui';
-import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCustomerNotice';
 import { canViewCustomerSegment } from '../../engines/agentPrivilegeEngine';
 import { useAction, useAppSelector } from '../../stores/hooks';
 
@@ -114,11 +113,9 @@ export function CustomerSearchResults({
           ))}
         {!searching &&
           results.map(({ customer, matchedOn, matchedDocumentNumber }) =>
-            // A customer in a protected segment the signed-in role may not see: nothing about them is drawn - no name, ID, number or segment - and
-            // the row cannot be opened. Decided here, on the same render that would have drawn the row, so it is never shown first.
-            !canViewCustomerSegment(personaId, customer.segment) ? (
-              <RestrictedCustomerNotice key={customer.customerId} compact />
-            ) : (
+            // A customer in a protected segment the signed-in role may not see is not in the results at all - no row, no notice that one exists. Decided here, on the same render that would
+            // have drawn the row, so it is never shown first.
+            !canViewCustomerSegment(personaId, customer.segment) ? null : (
             <Link
               key={customer.customerId}
               to={`/customer/${customer.customerId}`}

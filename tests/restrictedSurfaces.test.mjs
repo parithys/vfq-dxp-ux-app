@@ -129,7 +129,7 @@ test('every surface is wired to the check', () => {
   }
   for (const f of Object.keys(lists).filter((x) => !x.includes('OrdersWorkspace'))) {
     assert.match(read(f), /!guard\.ready/, `${f}: loading until the customers are known`);
-    assert.match(read(f), /RestrictedRowsNotice/, f);
+    assert.doesNotMatch(read(f), /RestrictedRowsNotice|hiddenCount/, `${f}: restricted entries are left out without a notice that they exist`);
   }
   const details = {
     'src/modules/order-management/OrderApprovalDetail.tsx': /restricted\.isRestricted\(order\.customerId\)/,
@@ -156,9 +156,7 @@ test('every surface is wired to the check', () => {
   assert.match(read('src/modules/identity-customer-management/screens/PassportOwnerCheck.tsx'), /canView\)/);
 });
 
-test('the refusal text for the lists carries no customer information', () => {
-  const notice = read('src/components/patterns/RestrictedRowsNotice.tsx');
-  assert.match(notice, /access restricted for your role/);
-  assert.ok(!/segment|Safwa|Royal/i.test(notice.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
+test('the refusal text for the detail pages carries no customer information', () => {
   assert.ok(!/Safwa|Royal/i.test(seg.RESTRICTED_CUSTOMER_MESSAGE));
+  assert.ok(!fs.existsSync('src/components/patterns/RestrictedRowsNotice.tsx'), 'no list notice: a list never says entries were held back');
 });
