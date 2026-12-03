@@ -58,8 +58,8 @@ function Field({ label, value }: { label: string; value: ReactNode | undefined |
   if (mode === 'hidden') return null;
   return (
     <div className="data-row">
-      <dt className="text-fg shrink-0">{label}</dt>
-      <dd className="value-end min-w-0">{mode === 'drill-down' ? <RevealValue>{dash(value)}</RevealValue> : dash(value)}</dd>
+      <dt className="caption-muted shrink-0">{label}</dt>
+      <dd className="value-end value-text min-w-0">{mode === 'drill-down' ? <RevealValue>{dash(value)}</RevealValue> : dash(value)}</dd>
     </div>
   );
 }

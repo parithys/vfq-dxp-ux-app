@@ -26,6 +26,9 @@ import { missingInformationTask, openMissingInformationTasks } from './missingIn
 import { AttachmentPreview } from './AttachmentPreview';
 import { OrderDocumentCompare } from './OrderDocumentCompare';
 import { OrderTasksPanel } from './OrderTasksPanel';
+import { useOrderAttachments } from './customerIdAttachments';
+import { DETAIL_CARD, DETAIL_CARD_TITLE, DetailRow, DetailSection, hasValue } from './OrderDetailParts';
+import { homeIdentityRows, homeServiceRows, isHomeOrder, useHomeAppointmentRows, useHomeBillingRows } from './HomeOrderCapture';
 import type { OrderAttachment } from './attachmentModel';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { useSubmitGuard } from '../../hooks/useSubmit';
@@ -226,37 +229,6 @@ const CUSTOMER_TYPE_LABEL: Record<string, string> = {
   retired: 'Retired',
   mada: 'MADA',
 };
-
-const hasValue = (v: unknown) => !(v === undefined || v === null || v === '' || v === false);
-
-const DETAIL_CARD = 'card p-5';
-const DETAIL_CARD_TITLE = 'title title-md font-semibold mb-4 divider-bottom pb-3';
-
-/** A titled card of DetailRows. Renders nothing when none of its rows has a value, so no heading stands over an empty card. */
-
-/** A titled card of DetailRows. Renders nothing when none of its rows has a value, so no heading stands over an empty card. */
-function DetailSection({ title, children }: { title: string; children: React.ReactElement<{ value?: unknown }>[] }) {
-  if (!children.some((row) => hasValue(row.props.value))) return null;
-  return (
-    <section className={DETAIL_CARD}>
-      <h3 className={DETAIL_CARD_TITLE}>{title}</h3>
-      <dl className={`cols-1-2 gap-x-6 gap-y-4 text-[length:var(--fs-body)]`}>{children}</dl>
-    </section>
-  );
-}
-
-/** One label/value pair. Renders nothing when the order does not carry the fact, so no row ever claims an empty one. */
-
-/** One label/value pair. Renders nothing when the order does not carry the fact, so no row ever claims an empty one. */
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
-  if (!hasValue(value)) return null;
-  return (
-    <div className="min-w-0">
-      <dt className="text-[length:var(--fs-caption)] text-fg">{label}</dt>
-      <dd className="text-fg break-words">{value}</dd>
-    </div>
-  );
-}
 
 /**
  * Splits the order's stored reason string into one entry per trigger, each with a heading and its explanation. The stored
@@ -564,7 +536,7 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
   const planIds = order.productId ? [order.productId] : (order.productIds ?? []);
   const nameOf = (id: string) => products.find((p) => p.productId === id)?.name;
   // A home order's location: its KID and the installation address that goes with it (updated when the KID is changed).
-  const home = order as unknown as { kid?: string; installationAddress?: { buildingName?: string; zone?: string; streetNo?: string; buildingNo?: string; aptFlatUnit?: string; area?: string } };
+  const home = order as unknown as { hrnAdvanceQAR?: number; paymentMethod?: string; paymentReference?: string; kid?: string; installationAddress?: { buildingName?: string; zone?: string; streetNo?: string; buildingNo?: string; aptFlatUnit?: string; area?: string } };
   const ia = home.installationAddress;
   const homeLocation = {
     kid: home.kid,
@@ -577,6 +549,16 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
 
   const hasCharges = [monthly, order.dueTodayQAR].some((v) => v !== undefined);
   const qar = (v: number | undefined) => (v !== undefined ? formatQar(v) : undefined);
+
+  // What a Home order captured across the journey's steps, as rows that join the cards below (identity with the customer, the service with the plan, the appointment with the installation, the billing account with the charges).
+  const raw = order as unknown as Record<string, unknown>;
+  const identityRows = homeIdentityRows(raw);
+  const serviceRows = homeServiceRows(raw, (id) => nameOf(id) ?? discounts.find((d) => d.addonDiscountId === id)?.name);
+  const appointmentRows = useHomeAppointmentRows(raw);
+  const billingRows = useHomeBillingRows(raw);
+  const billingShown = billingRows.some((r) => hasValue(r.props.value));
+  const showBilling = !isHomeOrder(order) ? Boolean(order.billingProfileId ?? order.newBillingProfileName ?? order.billCardLast4) : billingShown;
+  const showCharges = hasCharges || order.numberPriceQAR !== undefined || order.nrcTotalQAR !== undefined || order.totalQAR !== undefined || home.hrnAdvanceQAR !== undefined || Boolean(home.paymentMethod);
 
   return (
     <div className={compact ? 'space-y-4' : 'two-col-top'}>
@@ -592,6 +574,8 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
           <DetailRow label="Created By" value={createdByName} />
           <DetailRow label="Last Updated" value={lastUpdatedMs ? formatDateTime(lastUpdatedMs) : undefined} />
           <DetailRow label="Plan Source" value={order.planSource} />
+          <DetailRow label="Fulfilment Status" value={order.fulfillmentStatus ?? undefined} />
+          <DetailRow label="Hold Reason" value={order.holdReason ?? undefined} />
         </DetailSection>
 
         <DetailSection title="Customer">
@@ -605,38 +589,41 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
           <DetailRow label="Occupation" value={order.customerOccupation} />
           <DetailRow label="Nationality" value={customer?.nationality} />
           <DetailRow label="Segment" value={customer?.segment} />
+          {identityRows}
+          {/* Where the customer stands today: their line counts and the rule the order was judged by. */}
+          <DetailRow label="Active Postpaid Lines" value={customer?.activePostpaidLines} />
+          <DetailRow label="Active Prepaid Lines" value={customer?.activePrepaidLines} />
+          {lineApproval ? <DetailRow label="Line Approval" value={lineApproval} /> : <DetailRow label="Postpaid Line Limit" value={lineLimit} />}
           <DetailRow
             label="Customer 360"
             value={order.customerId ? <Link to={`/customer/${order.customerId}`} className="link font-medium">Open {order.customerId}</Link> : undefined}
           />
         </DetailSection>
-
-        <DetailSection title="Customer Standing">
-          <DetailRow label="Active Postpaid Lines" value={customer?.activePostpaidLines} />
-          <DetailRow label="Active Prepaid Lines" value={customer?.activePrepaidLines} />
-          {lineApproval ? <DetailRow label="Line Approval" value={lineApproval} /> : <DetailRow label="Postpaid Line Limit" value={lineLimit} />}
-        </DetailSection>
-
       </div>
 
       <div className="space-y-4 min-w-0">
-        <DetailSection title="Plan & Connection">
+        <DetailSection title="Plan & Service">
           <DetailRow
             label={planIds.length > 1 ? 'Products' : 'Plan'}
             value={planNames.length > 0 ? planNames.map((n, i) => <div key={planIds[i]}>{n} <span className="text-muted">({planIds[i]})</span></div>) : undefined}
           />
           <DetailRow label="KID" value={homeLocation.kid} />
-          <DetailRow label="Installation Address" value={homeLocation.address} />
           <DetailRow label="MSISDN" value={order.msisdn} />
           <DetailRow label="SIM Type" value={order.simType} />
+          <DetailRow label="SIM Serial" value={order.simSerial} />
           <DetailRow label="Add-Ons" value={addonNames.length > 0 ? addonNames.join(', ') : undefined} />
           <DetailRow label="Discount" value={discountName} />
-          <DetailRow label="SIM Serial" value={order.simSerial} />
+          {serviceRows}
         </DetailSection>
 
-        {(hasCharges || order.numberPriceQAR !== undefined || order.nrcTotalQAR !== undefined || order.totalQAR !== undefined) && (
+        <DetailSection title="Installation">
+          <DetailRow label="Installation Address" value={homeLocation.address} />
+          {appointmentRows}
+        </DetailSection>
+
+        {(showCharges || showBilling) && (
           <section className={DETAIL_CARD}>
-            <h3 className={DETAIL_CARD_TITLE}>Charges</h3>
+            <h3 className={DETAIL_CARD_TITLE}>Billing & Charges</h3>
             {hasCharges && (
               <div className="divided-pair mb-4">
                 <div className="pr-4">
@@ -653,20 +640,24 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
               <DetailRow label="Number Price" value={qar(order.numberPriceQAR)} />
               {order.numberWaiver && <DetailRow label="Additional Discount" value={`${qar(order.numberWaivedQAR) ?? '-'} waived of ${qar(order.numberUpfrontChargeQAR) ?? '-'}`} />}
               <DetailRow label="One-Time Charges" value={qar(order.nrcTotalQAR)} />
+              <DetailRow label="HRN Advance" value={qar(home.hrnAdvanceQAR)} />
               <DetailRow label="Order Total" value={qar(order.totalQAR)} />
+              <DetailRow label="Payment" value={home.paymentMethod ? `${home.paymentMethod}${home.paymentReference ? `, receipt ${home.paymentReference}` : ''}` : undefined} />
             </dl>
+            {showBilling && (
+              <dl className={`cols-1-2 gap-x-6 gap-y-4 text-[length:var(--fs-body)] ${showCharges ? 'detail-block-rule' : ''}`}>
+                {isHomeOrder(order) ? (
+                  billingRows
+                ) : (
+                  <>
+                    <DetailRow label="Billing Profile" value={order.billingProfileId ?? order.newBillingProfileName} />
+                    <DetailRow label="Card" value={order.billCardLast4 ? `Ending ${order.billCardLast4}` : undefined} />
+                  </>
+                )}
+              </dl>
+            )}
           </section>
         )}
-
-        <DetailSection title="Billing">
-          <DetailRow label="Billing Profile" value={order.billingProfileId ?? order.newBillingProfileName} />
-          <DetailRow label="Card" value={order.billCardLast4 ? `Ending ${order.billCardLast4}` : undefined} />
-        </DetailSection>
-
-        <DetailSection title="Status & Fulfilment">
-          <DetailRow label="Hold Reason" value={order.holdReason ?? undefined} />
-          <DetailRow label="Fulfilment Status" value={order.fulfillmentStatus ?? undefined} />
-        </DetailSection>
       </div>
     </div>
   );
@@ -719,6 +710,8 @@ export function OrderApprovalDetail() {
   const ordersPending = useKindPending('orders');
   const restricted = useRestrictedCustomers();
   const order = orders.find((o) => o.orderId === orderId);
+  // The documents the order lists: its own, or the customer's identity document on file when it recorded none.
+  const shownAttachments = useOrderAttachments(order);
   if (!order) {
     return <EntityMissing what="order" loading={ordersPending} backTo="/orders" backLabel="Back to orders" />;
   }
@@ -978,7 +971,7 @@ export function OrderApprovalDetail() {
           // Keyed by order: moving to another order starts it closed or open by that order's own status, not by the last one's.
           key={order.orderId}
           order={order}
-          attachments={order.attachments ?? []}
+          attachments={shownAttachments}
           // An order awaiting a decision opens with the documents beside the details: that is when the approver checks one against the other.
           defaultOpen={order.status === ORDER_AWAITING_DECISION}
           renderDetails={(compact) => (
@@ -993,7 +986,7 @@ export function OrderApprovalDetail() {
     {
       key: 'attachments',
       label: 'Attachments',
-      content: <AttachmentsPanel attachments={order.attachments ?? []} order={order} />,
+      content: <AttachmentsPanel attachments={shownAttachments} order={order} />,
     },
     // Order tasks belong to Home connection orders (Fibre, 5G Home, Fixed Line); no other order has any.
     ...(isHomeConnectionOrder(order.orderType) ? [{ key: 'tasks', label: 'Tasks', content: <OrderTasksPanel order={order} /> }] : []),

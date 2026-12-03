@@ -125,6 +125,16 @@ export async function submitFixedActivationOrder(
     customerSalutation: contact.salutation,
     ...contactIdentityOrderFields(contact),
     customerWorkEmail: contact.workEmail,
+    // What the agent confirmed at the Contact step and what was collected at checkout, kept with the order so the Order Details page can show every step of the journey.
+    customerIdType: contact.idType,
+    customerIdExpiry: contact.idExpiryDate,
+    customerDob: contact.dob ?? contact.moiResult?.dob,
+    customerGender: contact.gender ?? contact.moiResult?.gender,
+    customerMobile: primaryContactMobile(contact),
+    customerPreferredLanguage: contact.language ?? contact.moiResult?.preferredLanguage,
+    paymentMethod: payment?.method,
+    paymentReference: payment?.reference,
+    hrnAdvanceQAR: totals?.hrnAdvanceQar,
     // A new customer's National Address as the NAS returned it: kept with the order, unchanged; the address the customer gave is `address`.
     nationalAddress: contact.moiResult?.nationalAddress,
     // The identity document captured at Customer Verification, as scanned or uploaded.

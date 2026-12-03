@@ -39,20 +39,20 @@ export function CreditLimitCard({
   const rows = (
     <>
       <div className={row}>
-        <dt className="text-fg-2">Account Type</dt>
+        <dt className="caption-muted">Account Type</dt>
         <dd className="text-fg font-medium">{accountType.startsWith('Consumer') ? 'Consumer' : accountType}</dd>
       </div>
       <div className={row}>
-        <dt className="text-fg-2">Customer Segment</dt>
+        <dt className="caption-muted">Customer Segment</dt>
         <dd className="text-fg font-medium">{segment ?? '-'}</dd>
       </div>
       <div className={row}>
-        <dt className="text-fg-2">Customer Category</dt>
+        <dt className="caption-muted">Customer Category</dt>
         <dd className="text-fg font-medium">{category}</dd>
       </div>
       {/* The limit sits in the same row layout as the facts above: a dropdown for a customer who can choose, plain text for one who cannot (HRN: QAR 50). */}
       <div className={`${row} items-center`}>
-        <dt className="text-fg-2">Credit Limit (QAR)</dt>
+        <dt className="caption-muted">Credit Limit (QAR)</dt>
         <dd className="text-fg font-medium">
           {policy.editable ? (
             <div className="w-44">

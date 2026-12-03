@@ -274,8 +274,8 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
                   { label: 'eBill / Paperless', value: ebill ? <Pill tone={/email|ebill|e-bill|paperless/i.test(ebill) ? 'green' : 'grey'}>{/email|ebill|e-bill|paperless/i.test(ebill) ? 'Enabled' : 'Disabled'}</Pill> : DASH },
                 ].map((r) => (
                   <div key={r.label} className="data-row">
-                    <dt className="text-fg">{r.label}</dt>
-                    <dd className="value-end min-w-0">{r.value}</dd>
+                    <dt className="caption-muted">{r.label}</dt>
+                    <dd className="value-end value-text min-w-0">{r.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -295,8 +295,8 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
                   { label: 'Eligible for PTP', value: ptpEligible ? <Pill tone={ptpEligible === 'Yes' ? 'green' : 'grey'}>{ptpEligible}</Pill> : DASH },
                 ].map((r) => (
                   <div key={r.label} className="data-row">
-                    <dt className="text-fg">{r.label}</dt>
-                    <dd className="value-end min-w-0">{r.value}</dd>
+                    <dt className="caption-muted">{r.label}</dt>
+                    <dd className="value-end value-text min-w-0">{r.value}</dd>
                   </div>
                 ))}
               </dl>

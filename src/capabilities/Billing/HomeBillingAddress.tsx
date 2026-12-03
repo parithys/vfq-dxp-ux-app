@@ -44,16 +44,16 @@ export function HomeBillingAddress({
       {ticked && (
         <dl className="text-[length:var(--fs-body)]">
           <div className="spread items-baseline py-1.5 divider-bottom">
-            <dt className="text-fg-2">Billing Address</dt>
-            <dd className="value-end min-w-0">{billingAddressLine(installation) ?? 'No installation address on file yet.'}</dd>
+            <dt className="caption-muted">Billing Address</dt>
+            <dd className="value-end value-text min-w-0">{billingAddressLine(installation) ?? 'No installation address on file yet.'}</dd>
           </div>
         </dl>
       )}
       {!ticked && existing && !canEdit && (
         <dl className="text-[length:var(--fs-body)]">
           <div className="spread items-baseline py-1.5 divider-bottom">
-            <dt className="text-fg-2">Billing Address</dt>
-            <dd className="value-end min-w-0">{existing}</dd>
+            <dt className="caption-muted">Billing Address</dt>
+            <dd className="value-end value-text min-w-0">{existing}</dd>
           </div>
         </dl>
       )}

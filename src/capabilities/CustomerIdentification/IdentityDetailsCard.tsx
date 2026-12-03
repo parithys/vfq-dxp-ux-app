@@ -30,7 +30,7 @@ function FactRow({ facts, extra }: { facts: Fact[]; extra?: ReactNode }) {
         <div key={f.label} className={`row identity-cell ${i === 0 && !extra ? '@lg:pr-4' : '@lg:px-4'}`}>
           <Tile icon={f.icon} />
           <div className="min-w-0">
-            <dt className="text-fg text-[length:var(--fs-caption)] leading-tight">{f.label}</dt>
+            <dt className="caption-muted leading-tight">{f.label}</dt>
             <dd className="title title-sm font-semibold leading-snug break-words">{f.value || '-'}</dd>
           </div>
         </div>

@@ -72,7 +72,23 @@
     "customerName": "Layla Hassan Ibrahim Al-Naimi",
     "idNumber": "RES-7788221",
     "demoTitle": "FWA order (other journey)",
-    "demoDetail": "FWA 5G Outdoor order was approved and is waiting for the WFM appointment."
+    "demoDetail": "FWA 5G Outdoor order was approved and is waiting for the WFM appointment.",
+    "attachments": [
+      {
+        "label": "Other ID - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "Other-ID_Front_RES7788221_2026-09-07.jpg"
+      },
+      {
+        "label": "Other ID - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "Other-ID_Back_RES7788221_2026-09-07.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ]
   },
   {
     "orderId": "ORD-90004",
@@ -94,7 +110,23 @@
     "customerName": "Fatima Saud Hamad Al-Kuwari",
     "idNumber": "27798765432",
     "demoTitle": "Fixed line order (other journey)",
-    "demoDetail": "Triple Play order was completed through the Fixed Line journey."
+    "demoDetail": "Triple Play order was completed through the Fixed Line journey.",
+    "attachments": [
+      {
+        "label": "Qatar ID (QID) - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Front_27798765432_2026-09-10.jpg"
+      },
+      {
+        "label": "Qatar ID (QID) - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Back_27798765432_2026-09-10.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ]
   },
   {
     "orderId": "ORD-90005",
@@ -2522,7 +2554,31 @@
     "customerName": "Fatima Saud Hamad Al-Kuwari",
     "idNumber": "27798765432",
     "demoTitle": "Home order in progress on a KID",
-    "demoDetail": "A Fibre order already placed on KID-55830120-102 (Check RFS shows 'Order In Progress For This KID' for it)."
+    "demoDetail": "A Fibre order already placed on KID-55830120-102 (Check RFS shows 'Order In Progress For This KID' for it).",
+    "attachments": [
+      {
+        "label": "Qatar ID (QID) - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Front_27798765432_2026-11-20.jpg"
+      },
+      {
+        "label": "Qatar ID (QID) - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Back_27798765432_2026-11-20.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ],
+    "addonIds": [
+      "ADO-9702",
+      "ADO-9703",
+      "ADO-9705",
+      "ADO-10021",
+      "ADO-10448",
+      "ADO-10565"
+    ]
   },
   {
     "orderId": "ORD-90013",
@@ -2554,7 +2610,30 @@
       "buildingNo": "5",
       "aptFlatUnit": "Villa 5",
       "area": "Al Wakrah"
-    }
+    },
+    "attachments": [
+      {
+        "label": "Qatar ID (QID) - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Front_28409081800013_2026-12-03.jpg"
+      },
+      {
+        "label": "Qatar ID (QID) - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Back_28409081800013_2026-12-03.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ],
+    "addonIds": [
+      "ADO-9818",
+      "ADO-9819",
+      "ADO-9821",
+      "ADO-9974",
+      "ADO-10585"
+    ]
   },
   {
     "orderId": "ORD-90014",
@@ -2580,6 +2659,130 @@
     "idNumber": "28710014400014",
     "demoTitle": "FWA Indoor order in flight",
     "demoDetail": "An approved 5G Home (Indoor) order before network provisioning: the Connection Requests card on Customer 360 can reschedule it, change its plan or add-ons, or amend it to FWA Outdoor.",
+    "installationAddress": {
+      "zone": "72",
+      "streetNo": "120",
+      "buildingNo": "5",
+      "aptFlatUnit": "Villa 5",
+      "area": "Al Wakrah"
+    },
+    "attachments": [
+      {
+        "label": "Qatar ID (QID) - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Front_28710014400014_2026-12-03.jpg"
+      },
+      {
+        "label": "Qatar ID (QID) - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Back_28710014400014_2026-12-03.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ],
+    "addonIds": [
+      "ADO-9798",
+      "ADO-9799",
+      "ADO-9801",
+      "ADO-9946",
+      "ADO-10581"
+    ]
+  },
+  {
+    "orderId": "ORD-90091",
+    "orderType": "New Home Connection - Fibre",
+    "orderSubType": "Consumer",
+    "status": "Submitted for Approval",
+    "customerId": "CUST-3011",
+    "accountId": "ACC-5605",
+    "billingProfileId": "BILL-7105",
+    "productIds": [
+      "PROD-410"
+    ],
+    "productId": "PROD-410",
+    "totalQAR": 199,
+    "approvalStatus": "Pending",
+    "createdBy": "AGENT-HALEEMI",
+    "sourceChannel": "Retail Store (Tablet)",
+    "createdAt": "2026-12-03T10:00:00+03:00",
+    "customerName": "Rajesh Kumar Pillai",
+    "idNumber": "28508035600011",
+    "demoTitle": "Home order submitted for approval",
+    "demoDetail": "Always kept in the data for demos: a Home order waiting for approval, to show the approval queue, the order page and the Customer 360 request.",
+    "attachments": [
+      {
+        "label": "Qatar ID (QID) - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Front_28508035600011_2026-12-03.jpg"
+      },
+      {
+        "label": "Qatar ID (QID) - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Back_28508035600011_2026-12-03.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ],
+    "addonIds": [],
+    "serviceType": "Fiber",
+    "installationAddress": {
+      "zone": "55",
+      "streetNo": "830",
+      "buildingNo": "12",
+      "aptFlatUnit": "101",
+      "area": "Al Waab"
+    }
+  },
+  {
+    "orderId": "ORD-90092",
+    "orderType": "New FWA 5G Indoor Activation",
+    "orderSubType": "Consumer",
+    "status": "Submitted for Approval",
+    "customerId": "CUST-3012",
+    "accountId": "ACC-5606",
+    "billingProfileId": "BILL-7106",
+    "productIds": [
+      "PROD-440"
+    ],
+    "productId": "PROD-440",
+    "totalQAR": 199,
+    "approvalStatus": "Pending",
+    "createdBy": "AGENT-HALEEMI",
+    "sourceChannel": "Retail Store (Tablet)",
+    "createdAt": "2026-12-03T10:30:00+03:00",
+    "customerName": "Maria Cristina Santos Reyes",
+    "idNumber": "29112060800012",
+    "demoTitle": "Home order submitted for approval",
+    "demoDetail": "Always kept in the data for demos: a Home order waiting for approval, to show the approval queue, the order page and the Customer 360 request.",
+    "attachments": [
+      {
+        "label": "Qatar ID (QID) - Front",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Front_29112060800012_2026-12-03.jpg"
+      },
+      {
+        "label": "Qatar ID (QID) - Back",
+        "detail": "Scanned during Contact",
+        "fileName": "QID_Back_29112060800012_2026-12-03.jpg"
+      },
+      {
+        "label": "Signed CAF",
+        "detail": "Digital signature"
+      }
+    ],
+    "addonIds": [
+      "ADO-9798",
+      "ADO-9799",
+      "ADO-9801",
+      "ADO-9946",
+      "ADO-10581"
+    ],
+    "serviceType": "FWA Indoor",
+    "fwaType": "Indoor",
     "installationAddress": {
       "zone": "72",
       "streetNo": "120",

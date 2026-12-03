@@ -196,7 +196,7 @@ export function DetailRows({ rows, align = 'right' }: { rows: { label: string; v
     <dl>
       {shown.map((r) => (
         <div key={r.label} className="data-row">
-          <dt className="text-fg">{r.label}</dt>
+          <dt className="caption-muted">{r.label}</dt>
           <dd className={`value-cell ${r.strong === false ? '' : 'font-medium'} ${align === 'right' ? 'text-right' : ''}`}>
             {modeOf(r.label) === 'drill-down' ? <RevealValue>{r.value}</RevealValue> : r.value}
           </dd>

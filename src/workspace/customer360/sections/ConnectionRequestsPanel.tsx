@@ -12,6 +12,7 @@ import { ServiceAvailabilitySearch, type ServiceAvailabilityChoice } from '../..
 import { formatQar } from '../../../lib/format';
 import { logActivity } from '../../../engines/activityEngine';
 import { Link } from '../../../lib/router';
+import { defaultedFree, isAddonAvailable, isFreeAddon } from '../../../engines/addonCategories';
 import { listEntities } from '../../../services/entityOps';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
 import { notificationActions } from '../../../stores/notificationSlice';
@@ -213,10 +214,21 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
 
 
   // ---- Add-ons (Fibre or 5G Home, before network provisioning) ----
-  const openAddons = (r: ConnectionRequest) => {
+  const openAddons = async (r: ConnectionRequest) => {
     const o = r.order;
+    // An order that recorded no add-on list starts from what its plan includes at no charge (the rule the journey applies): they are selected, not left for the agent to find.
+    let ids = Array.isArray(o.addonIds) ? (o.addonIds as string[]) : undefined;
+    if (!ids) {
+      const planId = orderPlanId(o);
+      const all = await listEntities<{ addonDiscountId: string; category: string; planId?: string; price: number; addonCategory?: string; exclusiveGroup?: string; defaultSelected?: boolean; addonStatus?: string }>('addons-discounts');
+      const triple = playOfPlan(planById(planId)) === 'triple';
+      ids = defaultedFree(
+        all.filter((d) => d.category === 'Paid Add-on' && d.planId === planId).map((d) => ({ id: d.addonDiscountId, exclusiveGroup: d.exclusiveGroup, addonCategory: d.addonCategory, defaultSelected: d.defaultSelected, addon: { mrcQAR: d.price, addonStatus: d.addonStatus } })).filter(({ addon }) => isFreeAddon(addon) && isAddonAvailable(addon)),
+        triple
+      ).map(({ id }) => id);
+    }
     setAddonState({
-      addonIds: Array.isArray(o.addonIds) ? (o.addonIds as string[]) : [],
+      addonIds: ids,
       addonBilling: (o.addonBilling as Record<string, never> | undefined) ?? undefined,
       addonTerms: (o.addonTerms as Record<string, number> | undefined) ?? undefined,
       iptv: o.iptv,
@@ -459,7 +471,7 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
           const planOptions = [...(targetPlay === fromPlay && from ? [{ value: from.productId, label: `${from.name} - ${formatQar(from.mrcQAR ?? 0)}/month (current)` }] : []), ...modifyOptions.map((p) => ({ value: p.productId, label: `${p.name} - ${formatQar(p.mrcQAR ?? 0)}/month` }))];
           return (
             <>
-              <dl className="request-facts mb-4">
+              <dl className="request-facts divider-bottom mb-4 pb-4">
                 <div>
                   <dt>Current Plan</dt>
                   <dd>{from?.name ?? 'The selected plan'}</dd>

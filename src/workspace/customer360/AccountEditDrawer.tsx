@@ -163,11 +163,11 @@ export function AccountEditDrawer({
       <div className="space-y-4">
         <dl className="divide-y divide-border-soft text-[length:var(--fs-body)]">
           <div className="spread items-baseline py-1.5">
-            <dt className="text-fg-2">Account Type</dt>
+            <dt className="caption-muted">Account Type</dt>
             <dd className="text-fg font-medium">{account?.accountType ?? '-'}</dd>
           </div>
           <div className="spread items-baseline py-1.5">
-            <dt className="text-fg-2">Customer Segment</dt>
+            <dt className="caption-muted">Customer Segment</dt>
             <dd className="text-fg font-medium">{customer.segment}</dd>
           </div>
         </dl>
