@@ -1,4 +1,5 @@
 import { isHomeConnectionOrder } from './connectionRequests';
+import { closeOpenOrderTasks } from './orderTasks';
 import { cancelHeldPortIn, submitHeldPortInToNpas, type PortInRecord } from './portInEngine';
 
 // What a decision on a held order does to the records behind it - the one place it is written, so the direct path, an approval and a rejection agree.
@@ -134,6 +135,9 @@ export async function fulfilOrder(order: OutcomeOrder, ops: OutcomeOps, now: Dat
   if (type === FIXED && order.activationMode === 'instant') {
     const made = await writeConnection(order, ops, now, { productId: str(order.productId), msisdn: str(order.msisdn), price: typeof order.monthlyRecurringQAR === 'number' ? order.monthlyRecurringQAR : undefined, simSerial: str(order.simSerial), simType: str(order.simType) }, str(order.kid) ? { kid: order.kid } : {});
     if (made) notes.push('Home service activated on the customer\'s account.');
+    // An instant activation completes the order at once: the order tasks still open are closed with it.
+    const closed = await closeOpenOrderTasks(ops, order.orderId, 'Order completed', undefined, now);
+    if (closed) notes.push(`${closed} open order task${closed === 1 ? '' : 's'} closed.`);
   }
   return { notes };
 }
@@ -168,6 +172,8 @@ export async function releaseOrder(order: OutcomeOrder, ops: OutcomeOps, reason:
   }
 
   if (type === FIXED || isHomeConnectionOrder(type)) {
+    const closed = await closeOpenOrderTasks(ops, order.orderId, `Order ended: ${reason}`, undefined, now);
+    if (closed) notes.push(`${closed} open order task${closed === 1 ? '' : 's'} closed.`);
     for (const a of (await ops.list('appointments')).filter((x) => x.orderId === order.orderId && x.status !== 'cancelled')) {
       await ops.update('appointments', 'appointmentId', String(a.appointmentId), { status: 'cancelled' });
       notes.push(`Installation appointment ${a.appointmentId} cancelled.`);

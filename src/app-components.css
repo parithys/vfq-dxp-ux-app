@@ -326,7 +326,7 @@
     @apply rounded-[var(--radius-card)] border border-dashed border-border bg-light-neutral text-muted cursor-not-allowed;
   }
   .consent-panel {
-    @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] border-x-4 border-x-accent bg-surface-warm;
+    @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-surface-warm;
   }
   .promo-banner {
     @apply rounded-[var(--radius-card-lg)] border border-[var(--border-soft)] bg-[linear-gradient(135deg,var(--bg),var(--surface-subtle))];
@@ -359,6 +359,10 @@
   }
   .icon-tile-soft {
     @apply rounded-[var(--radius-card)];
+  }
+  /* A card that holds something in flight (open requests): a light blue fill, quieter than a notice. No coloured edge strip. */
+  .card-attention {
+    @apply bg-[var(--tone-blue-bg)];
   }
   .card-header-row {
     @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 pb-3;
@@ -864,7 +868,7 @@
   .note-box {
     @apply m-4 rounded-[var(--radius-button)] bg-surface p-3 text-[length:var(--fs-body)] break-words;
   }
-  /* A rule down the left of a quote: .quote-note is the muted italic aside, .quote-accent the red-ruled one. */
+  /* A rule down the left of a quote: .quote-note is the muted italic aside, .quote-accent the plain one (no coloured rule). */
   .quote-note,
 .quote-accent {
     @apply border-l-2 pl-3 text-[length:var(--fs-body)];
@@ -873,7 +877,7 @@
     @apply text-muted italic border-border-soft;
   }
   .quote-accent {
-    @apply border-accent;
+    @apply border-border-soft;
   }
   .status-disc-success {
     @apply w-5 h-5 rounded-[var(--radius-pill)] bg-success-solid text-on-dark flex shrink-0 items-center justify-center;
@@ -1402,8 +1406,13 @@
   .list-card-idle {
     @apply border-[var(--field-card-border)] bg-bg hover:bg-surface;
   }
+  /* A drawer whose content needs more than the usual half screen takes 70% of the viewport: the appointment date strip and slot grid, and the add-on card grids. Other drawers stay at half. */
+  .drawer-panel:has(.date-strip, [aria-label="Add-ons"]) {
+    @apply w-[70vw];
+  }
+  /* A date or time slot that cannot be picked: a grey fill darker than the page and the white available cards, a firmer border, and faded text (the spans carry their own text colour, hence the !). */
   .option-unavailable {
-    @apply border-border-soft bg-surface text-muted;
+    @apply border-[color-mix(in_oklab,var(--surface),var(--fg)_18%)] bg-[color-mix(in_oklab,var(--surface),var(--fg)_9%)] [&>span]:text-[var(--muted-2)]!;
   }
   .choice-tile {
     @apply relative flex flex-col items-center gap-2 rounded-[var(--radius-card)] border p-4;
@@ -1747,5 +1756,48 @@
   :lang(ar) .caf-terms-scroll p,
 :lang(ar) .caf-terms-scroll li {
     font-size: var(--fs-body);
+  }
+  /* Order Tasks table: the task cell is a gutter (chevron, elbow or blank) beside the task text; a sub-task is indented and hangs from its parent by an elbow. */
+  .task-cell {
+    @apply flex items-start gap-2;
+  }
+  .task-cell-sub {
+    @apply pl-8;
+  }
+  .task-gutter {
+    @apply inline-block size-8 shrink-0;
+  }
+  .task-elbow {
+    @apply inline-block size-4 shrink-0 border-b border-l;
+    border-color: var(--field-focus-border);
+  }
+  .task-sub-icon {
+    @apply size-4 shrink-0;
+    color: var(--field-focus-border);
+  }
+  /* Connection Requests: one request is the order on the left (title, facts, then its actions as a row of buttons) with the tasks summary beside it on the right. */
+  .request-layout {
+    @apply grid grid-cols-1 gap-4 md:grid-cols-[1fr_minmax(14rem,18rem)];
+  }
+  /* The request's facts (plan, KID, building, installation, cluster) as small label-over-value pairs that wrap to the width, instead of one run-on line. */
+  .request-facts {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-6 gap-y-3;
+  }
+  .request-facts dt {
+    @apply text-[length:var(--fs-caption)] text-muted;
+  }
+  .request-facts dd {
+    @apply text-[length:var(--fs-body)] text-fg font-medium break-words;
+  }
+  /* The tasks summary is a link to the order's Tasks tab: a card-like hover (fill and border), never a ring or shadow. */
+  .request-tasks {
+    @apply block rounded-[var(--radius-card)] border border-transparent bg-[var(--icon-tile-bg)] px-4 py-3 text-[length:var(--fs-caption)] text-fg-2 hover:bg-[var(--field-card-hover-bg)] hover:border-[var(--field-focus-border)];
+  }
+  /* Each line of the summary (heading, open count, next SLA, overdue) is set off from the one above by a hairline. */
+  .request-tasks > span + span {
+    @apply mt-2 border-t border-border-soft pt-2;
+  }
+  .request-actions {
+    @apply flex flex-wrap gap-2;
   }
 }

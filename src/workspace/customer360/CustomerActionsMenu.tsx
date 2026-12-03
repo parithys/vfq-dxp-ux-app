@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from '../../lib/router';
-import { Button, Drawer, Icon, CHEVRON_DOWN, PLUS_ICON } from '@vfq-it-stack/dxp-ui';
+import { Button, Icon, CHEVRON_DOWN, PLUS_ICON } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../../capabilities';
 import { IconTile } from './sections/C360Kit';
 import type { CustomerService } from '../../engines/customerServicesEngine';
 import { resolveNavFor } from '../../engines/navigationEngine';

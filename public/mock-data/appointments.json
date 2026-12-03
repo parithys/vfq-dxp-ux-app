@@ -34,5 +34,41 @@
     "channel": "Online Self-Care",
     "timeSlot": "09:00-11:00",
     "cluster": "Pearl Cluster"
+  },
+  {
+    "appointmentId": "APT-5504",
+    "appointmentNumber": "APT-NUM-991004",
+    "orderId": "ORD-90090",
+    "lineItemId": "LI-6005",
+    "technicianId": "TECH-2212",
+    "status": "pending",
+    "appointmentDate": "2026-12-20",
+    "channel": "Retail Store (Tablet)",
+    "timeSlot": "10:00-12:00",
+    "cluster": "West Bay Cluster"
+  },
+  {
+    "appointmentId": "APT-5513",
+    "appointmentNumber": "APT-NUM-991013",
+    "orderId": "ORD-90013",
+    "lineItemId": "LI-6013",
+    "technicianId": "TECH-2213",
+    "status": "pending",
+    "appointmentDate": "2026-12-22",
+    "channel": "Retail Store (Tablet)",
+    "timeSlot": "10:00-12:00",
+    "cluster": "Al Sadd Cluster"
+  },
+  {
+    "appointmentId": "APT-5514",
+    "appointmentNumber": "APT-NUM-991014",
+    "orderId": "ORD-90014",
+    "lineItemId": "LI-6014",
+    "technicianId": "TECH-2214",
+    "status": "pending",
+    "appointmentDate": "2026-12-23",
+    "channel": "Retail Store (Tablet)",
+    "timeSlot": "14:00-16:00",
+    "cluster": "West Bay Cluster"
   }
 ]

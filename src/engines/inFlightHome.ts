@@ -1,7 +1,7 @@
 import { AVAILABILITY_STATUS, type AvailabilityStatusKey } from '../data/reference/serviceAvailabilityData';
 import { buildingAt, unitOfKid } from '../modules/fixed-line-fibre/fixedActivation/installationAddress';
 import { fibrePlansAt, type PlanEligibility } from './kidChange';
-import { homeBundleOf } from '../components/patterns/homePlanModel';
+import { homeBundleOf, type HomePlay } from '../components/patterns/homePlanModel';
 import { isFibreOrder, otherFwaType, playOfPlan, type FwaType, type RequestOrder } from './connectionRequests';
 
 // What the agent may change on an in-flight Fibre or 5G Home (FWA) order from DXP, apart from the installation itself: the plan (within its category), the add-ons, and - for an FWA order - the FWA type (Outdoor to Indoor).
@@ -38,6 +38,12 @@ export function orderLocationOf(order: RequestOrder): OrderLocation {
   return { basis: 'ZSB', status: building?.status, buildingName: building?.name };
 }
 
+/** Whether the order's location can take FWA of the given type, from the RFS data: Indoor where it offers FWA Indoor (or both), Outdoor where it offers FWA Outdoor (or both). A location the data does not know can take neither (never assumed). */
+export function canAmendFwaTypeHere(order: RequestOrder, target: FwaType): boolean {
+  const status = orderLocationOf(order).status;
+  return status === 'FWA_BOTH' || status === (target === 'Indoor' ? 'FWA_INDOOR' : 'FWA_OUTDOOR');
+}
+
 /** FWA plans a location can take: Indoor plans where it offers FWA Indoor (or both), Outdoor plans where it offers FWA Outdoor (or both). */
 export function fwaPlansAt(plans: readonly PlanLike[], status: AvailabilityStatusKey): { eligible: PlanLike[]; ineligible: PlanEligibility[] } {
   const takes = (p: PlanLike) => (p.fwaType === 'indoor' ? status === 'FWA_INDOOR' || status === 'FWA_BOTH' : p.fwaType === 'outdoor' ? status === 'FWA_OUTDOOR' || status === 'FWA_BOTH' : false);
@@ -61,12 +67,15 @@ export function eligiblePlansForOrder(order: RequestOrder, plans: readonly PlanL
   return { basis: location.basis, known: true, ...judged };
 }
 
-/** The plans an order may be CHANGED to: its own category (Dual Play or Triple Play) and kind, the location can take, and not the plan it is on. */
-export function changeablePlansForOrder(order: RequestOrder, current: PlanLike | undefined, plans: readonly PlanLike[]): OrderPlanEligibility {
+/**
+ * The plans an order may be CHANGED to: of its kind (Fibre, or 5G Home of the same FWA type), in the play asked for - its own category by default, or the other one (Dual Play to Triple Play and back) - that the location can take,
+ * and not the plan it is on.
+ */
+export function changeablePlansForOrder(order: RequestOrder, current: PlanLike | undefined, plans: readonly PlanLike[], targetPlay?: HomePlay): OrderPlanEligibility {
   const all = eligiblePlansForOrder(order, plans);
-  const play = playOfPlan(current);
-  const sameCategory = (p: PlanLike) => Boolean(current) && p.productId !== current!.productId && p.type === current!.type && playOfPlan(p) === play && (p.fwaType ?? undefined) === (current!.fwaType ?? undefined);
-  return { ...all, eligible: all.eligible.filter(sameCategory), ineligible: all.ineligible.filter((i) => sameCategory(i.plan)) };
+  const play = targetPlay ?? playOfPlan(current);
+  const wanted = (p: PlanLike) => Boolean(current) && p.productId !== current!.productId && p.type === current!.type && playOfPlan(p) === play && (p.fwaType ?? undefined) === (current!.fwaType ?? undefined);
+  return { ...all, eligible: all.eligible.filter(wanted), ineligible: all.ineligible.filter((i) => wanted(i.plan)) };
 }
 
 // ---- Add-ons -------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -133,7 +142,7 @@ export function fwaTypePlanOptions(current: PlanLike | undefined, plans: readonl
  * What switching an FWA order to the other type writes: the FWA type and service type, the new plan and rental (the old plan's add-ons are cleared), and a history entry that says ZSB validation was not run - the
  * authorised agent overrode the service recommendation. The location, customer and documents stand.
  */
-export function fwaTypeChangePatch(order: RequestOrder, from: PlanLike | undefined, to: PlanLike, target: FwaType, by: string | undefined, at: string = new Date().toISOString()): Record<string, unknown> {
+export function fwaTypeChangePatch(order: RequestOrder, from: PlanLike | undefined, to: PlanLike, target: FwaType, by: string | undefined, at: string = new Date().toISOString(), validated: boolean = false): Record<string, unknown> {
   const history = Array.isArray(order.fwaTypeChanges) ? (order.fwaTypeChanges as unknown[]) : [];
   return {
     fwaType: target,
@@ -143,6 +152,6 @@ export function fwaTypeChangePatch(order: RequestOrder, from: PlanLike | undefin
     monthlyRecurringQAR: to.mrcQAR ?? 0,
     addonIds: [],
     iptv: undefined,
-    fwaTypeChanges: [...history, { from: otherFwaType(target), to: target, fromPlan: from?.name, toPlan: to.name, zsbValidation: 'Not run - authorised override of the service recommendation', at, by }],
+    fwaTypeChanges: [...history, { from: otherFwaType(target), to: target, fromPlan: from?.name, toPlan: to.name, zsbValidation: validated ? `Passed - the location can take FWA ${target}` : 'Not run - authorised override of the service recommendation', at, by }],
   };
 }

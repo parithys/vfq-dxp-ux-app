@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Drawer, CloseButton } from '@vfq-it-stack/dxp-ui';
+import { Button, CloseButton } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../SideDrawer';
 import { DiscountCard } from '../../components/patterns/DiscountCard';
 import { SPECIAL_DISCOUNT_ADDON_TYPES, SPECIAL_DISCOUNT_CARD_TITLE, discountDescription, discountsAscending, discountsForSpecialType, type Discount } from '../../components/patterns/postpaidPlanModel';
 import { discountsForCustomer, type CustomerBenefit } from '../../engines/customerBenefitEngine';

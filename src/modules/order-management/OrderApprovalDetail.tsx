@@ -20,10 +20,12 @@ import { evaluateRule } from '../../engines/ruleEngine';
 import { Link } from '../../lib/router';
 import { fulfilOrder, releaseOrder, type OutcomeOps, type OutcomeOrder } from '../../engines/orderOutcome';
 import { canUseFeature } from '../../engines/personaEngine';
+import { isHomeConnectionOrder } from '../../engines/connectionRequests';
 import { withoutHiddenDrafts } from './draftVisibility';
 import { missingInformationTask, openMissingInformationTasks } from './missingInformationTask';
 import { AttachmentPreview } from './AttachmentPreview';
 import { OrderDocumentCompare } from './OrderDocumentCompare';
+import { OrderTasksPanel } from './OrderTasksPanel';
 import type { OrderAttachment } from './attachmentModel';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { useSubmitGuard } from '../../hooks/useSubmit';
@@ -694,7 +696,8 @@ export function OrderApprovalDetail() {
   // View (Retail Sales and the other sales roles) reads the order's details and status and gets no decision buttons.
   const activePersonaId = useAppSelector((s) => s.persona.activePersonaId);
 
-  const [tab, setTab] = useState('order-details');
+  // `?tab=tasks` opens the order on that tab (Customer 360's Connection Requests links its task summary there); an unknown key falls back to the first tab.
+  const [tab, setTab] = useState(params.get('tab') ?? 'order-details');
   const [reasons, setReasons] = useState<RejectReason[]>([]);
   const [modal, setModal] = useState<'approve' | 'reject' | 'missing-information' | 'resubmit' | null>(null);
   const [resubmitComment, setResubmitComment] = useState('');
@@ -992,6 +995,8 @@ export function OrderApprovalDetail() {
       label: 'Attachments',
       content: <AttachmentsPanel attachments={order.attachments ?? []} order={order} />,
     },
+    // Order tasks belong to Home connection orders (Fibre, 5G Home, Fixed Line); no other order has any.
+    ...(isHomeConnectionOrder(order.orderType) ? [{ key: 'tasks', label: 'Tasks', content: <OrderTasksPanel order={order} /> }] : []),
     {
       key: 'activities',
       label: 'Activities',

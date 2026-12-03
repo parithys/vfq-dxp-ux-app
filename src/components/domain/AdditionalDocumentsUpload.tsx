@@ -1,4 +1,5 @@
-import { Button, Card, CHEVRON_DOWN, detectDeviceType, DOC, DocumentCaptureActions, DocumentFileMeta, documentFileOf, Drawer, FileImagePreview, FilePagesPreview, forgetDocumentFile, Icon, IconButton, Input, pdfFromImageFiles, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, RemoveDocumentDialog, scannedFileName, Select, SORT_ASC_ICON, TRASH, uploadFileProblem, useDocumentScan } from '@vfq-it-stack/dxp-ui';
+import { Button, Card, CHEVRON_DOWN, detectDeviceType, DOC, DocumentCaptureActions, DocumentFileMeta, documentFileOf, FileImagePreview, FilePagesPreview, forgetDocumentFile, Icon, IconButton, Input, pdfFromImageFiles, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, RemoveDocumentDialog, scannedFileName, Select, SORT_ASC_ICON, TRASH, uploadFileProblem, useDocumentScan } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { scannerTypeFor } from '../../engines/documentScanner';
 import { fileSizeLabel, pagesLabel } from '../../lib/format';
 import { useEffect, useRef, useState } from 'react';

@@ -32,8 +32,8 @@ export function OrdersWorkspace() {
   const statusOptions = [{ value: 'all', label: 'All' }, ...[...new Set(shown.map((o) => o.status))].sort().map((v) => ({ value: v, label: v }))];
   const typeChoice = typeOptions.some((o) => o.value === orderType) ? orderType : 'all';
   const statusChoice = statusOptions.some((o) => o.value === status) ? status : 'all';
-  // All plus at least two values: with a single type or status there is nothing to filter by.
-  const hasTypeFilter = typeOptions.length > 2;
+  // The Order Type filter shows whenever there is at least one type, so it is always there to find. The Status filter needs two or more values: with one there is nothing to filter by.
+  const hasTypeFilter = typeOptions.length > 1;
   const hasStatusFilter = statusOptions.length > 2;
   const filters = { orderType: hasTypeFilter ? typeChoice : 'all', status: hasStatusFilter ? statusChoice : 'all' };
   return (
@@ -46,7 +46,7 @@ export function OrdersWorkspace() {
         // The search sits on the tab row, to the right of the tabs, and fills the rest of the row.
         toolbar={
           <>
-            {/* A filter with nothing to choose between is not shown (one type, or one status as Pending Approval holds). */}
+            {/* Order Type is always offered; Status is not shown when there is nothing to choose between (one status, as Pending Approval holds). */}
             {hasTypeFilter && (
               <div className="w-full min-w-0 max-w-[var(--size-orders-filter-max-w)]">
                 <FilterSelect label="Order Type" value={typeChoice} options={typeOptions} onChange={setOrderType} />

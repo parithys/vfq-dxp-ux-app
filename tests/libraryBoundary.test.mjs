@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const KEEP_IN_APP = {
+  'src/components/primitives/SideDrawer.tsx': 'the SideDrawer capability: the product\'s one drawer title treatment over the library Drawer, kept here because the design system is not to change; promote it to dxp-ui when it may',
   'src/components/domain/IdFileUpload.tsx': 'identity-document upload: ID wording and the QID / passport rules',
   'src/components/patterns/BulkOperationPortal.tsx': 'billing-profile bulk operation: its columns are this product\'s billing fields',
   'src/components/patterns/CafPaperPanel.tsx': 'Sign on Paper for the CAF: this product\'s document and wording',

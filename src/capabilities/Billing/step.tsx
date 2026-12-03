@@ -7,6 +7,7 @@ import type { EligibilityResult } from '../../components/domain/eligibilityTypes
 import type { ZsbAddressValue } from '../../components/patterns/ZsbAddressStep';
 import { Billing } from './Billing';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
+import { hasBillingAddressInput, isBillingAddressComplete } from '../../engines/billingAddress';
 import { BillingAccountAutoResolver } from '../../components/patterns/BillingAccountAutoResolver';
 import { BILLING_PROFILE_LABEL } from '../../data/stepLabels';
 import { requirementForCondition } from '../../engines/journeyDocuments';
@@ -130,10 +131,12 @@ export function billingStep(
     isValid: (values) => {
       const billing = (values.billingAccount as BillingAccountValue) ?? {};
       if (!isBillingAccountValid(billing)) return false;
-      // A home account's own billing address (the box unticked) needs its zone, street, building and unit.
-      if (opts.homeBillingAddress && billing.creatingNew && !billing.selectedProfileId && billing.newAccount?.sameAsInstallation === false && !billing.newAccount.existingAddressLine) {
-        const g = billing.newAccount.billingAddress;
-        if (!(g?.zone?.trim() && g.streetNo?.trim() && g.buildingNo?.trim() && g.aptFlatUnit?.trim())) return false;
+      // A home account's own Billing Address (the box unticked) needs its zone, street, building and unit. A customer with an account on file may leave the fields blank to keep the address on file;
+      // once any is filled, all four are required.
+      if (opts.homeBillingAddress && billing.creatingNew && !billing.selectedProfileId && (billing.newAccount?.existingAddressLine ? billing.newAccount.sameAsInstallation !== true : billing.newAccount?.sameAsInstallation === false)) {
+        const g = billing.newAccount?.billingAddress;
+        const keepsExisting = Boolean(billing.newAccount?.existingAddressLine) && !hasBillingAddressInput(g);
+        if (!keepsExisting && !isBillingAddressComplete(g)) return false;
       }
       // A VAT registration number on a new account needs its supporting document before the journey goes on.
       if (billing.creatingNew && !billing.selectedProfileId && !billing.editingProfileId && billing.newAccount?.vatRegistrationNumber?.trim()) {

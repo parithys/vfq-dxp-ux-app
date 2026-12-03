@@ -53,12 +53,18 @@ test('the home billing options are opt-in: Postpaid and Prepaid show the address
   for (const f of ['src/modules/new-connection/postpaidSteps.tsx', 'src/modules/mobile-prepaid/screens/prepaidSteps.tsx']) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /homeBillingAddress/, f);
 });
 
-test('the checkbox is labelled and ticked by default; there is no manual address entry', () => {
+test('the checkbox is labelled and ticked by default; only an agent who may edit can untick it and type or change an address', () => {
   const view = fs.readFileSync('src/capabilities/Billing/HomeBillingAddress.tsx', 'utf8');
   assert.match(view, /Same as Installation Address/);
-  assert.match(view, /const ticked = existing \? same === true : true;/, 'no account on file: ticked; an account on file: unticked');
-  assert.match(view, /disabled=\{!existing\}/);
-  assert.doesNotMatch(view, /<Input|<Textarea|<Select/, 'the Billing Address is never typed on this page');
+  assert.match(view, /const ticked = existing \? same === true : same !== false;/, 'a new customer: ticked unless unticked; an account on file: unticked unless ticked');
+  assert.match(view, /disabled=\{!canEdit\}/, 'the box is fixed for an agent who may not edit');
+  // New customer, box unticked: the four required parts plus the optional floor and area.
+  for (const label of ['Zone', 'Street Number', 'Building Number', 'Unit Number', 'Floor \\(Optional\\)', 'Area \\(Optional\\)']) assert.match(view, new RegExp(`label="${label}"`), label);
+  // Existing customer: the address on file is shown as text, and an editor changes it with the SAME fields as a new customer (no single free-text line).
+  assert.doesNotMatch(view, /label="Billing Address"/);
+  assert.match(view, /\{!ticked && canEdit && \(/);
+  const comp = fs.readFileSync('src/components/patterns/BillingAccountStep.tsx', 'utf8');
+  assert.match(comp, /canEdit=\{canEditAddress\}/, 'Retail Sales only, as canEditBillingAddress says');
 });
 
 test('a home account\'s own billing address (the box unticked) needs its zone, street, building and unit before Continue', () => {
@@ -93,4 +99,39 @@ test('a customer with an account on file keeps its Billing Address unless the bo
   const sim = steps.fixedLineSteps().find((s) => s.key === 'billingAccount');
   const kept = { billingAccount: { creatingNew: true, newAccount: { profileName: 'T', billCycleDay: 1, primaryContactId: 'CUSTOMER', preferredInvoiceRecipient: 'Primary Contact', sameAsInstallation: false, existingAddressLine: existing } } };
   assert.equal(sim.isValid(kept), true);
+});
+
+test('an existing customer who changes the Billing Address: the new account and the account on file both take it; unchanged or ticked, nothing on file is touched', async () => {
+  const { persistBillingAccount } = await load('/src/capabilities/Billing/persistBillingAccount.ts');
+  const run = async (newAccount) => {
+    const log = [];
+    await persistBillingAccount({ creatingNew: true, newAccount: { profileName: 'Home', billCycleDay: 1, ...newAccount } }, { createRecord: async (k, r) => void log.push({ op: 'create', k, r }), updateRecord: async (k, f, id, patch) => void log.push({ op: 'update', k, f, id, patch }), kind: 'Consumer Fixed Line', customerId: 'C1', creditLimitQar: 1000, nationality: 'Qatari', agentId: 'USR-1', addressLine: 'New Installation, Zone 55' });
+    return { created: log.find((x) => x.op === 'create' && x.k === 'billing-profiles').r.billingAddress, updates: log.filter((x) => x.op === 'update') };
+  };
+  const existing = 'Villa 3, Street 12, Zone 40, Doha';
+  const base = { existingAddressLine: existing, existingProfileId: 'BILL-OLD' };
+  const changed = await run({ ...base, sameAsInstallation: false, billingAddress: { zone: '41', streetNo: '99', buildingNo: '9', aptFlatUnit: '2B' } });
+  assert.equal(changed.created, 'Unit 2B, Building 9, Street 99, Zone 41');
+  assert.deepEqual(changed.updates.map((u) => [u.k, u.f, u.id, u.patch]), [['billing-profiles', 'billingProfileId', 'BILL-OLD', { billingAddress: 'Unit 2B, Building 9, Street 99, Zone 41' }]]);
+  const untouched = await run({ ...base, sameAsInstallation: false });
+  assert.equal(untouched.created, existing);
+  assert.deepEqual(untouched.updates, []);
+  const same = await run({ ...base, sameAsInstallation: true, billingAddress: { zone: '1', streetNo: '2', buildingNo: '3', aptFlatUnit: '4' } });
+  assert.equal(same.created, 'New Installation, Zone 55', 'ticked: the Installation Address, and the account on file is left alone');
+  assert.deepEqual(same.updates, []);
+  const blank = await run({ ...base, sameAsInstallation: false, billingAddress: { zone: ' ', streetNo: '' } });
+  assert.equal(blank.created, existing, 'fields left blank keep the address on file');
+  assert.deepEqual(blank.updates, []);
+  // A new customer who unticks the box: the address typed becomes the new account's.
+  const fresh = await run({ sameAsInstallation: false, billingAddress: { zone: '66', streetNo: '840', buildingNo: '24', aptFlatUnit: '4B' } });
+  assert.equal(fresh.created, 'Unit 4B, Building 24, Street 840, Zone 66');
+  assert.deepEqual(fresh.updates, []);
+  // Continue: blank fields keep the address on file; once any is filled, zone, street, building and unit are all required (the same as a new customer).
+  const sim = steps.fixedLineSteps().find((s) => s.key === 'billingAccount');
+  const vals = (billingAddress, untouched = false) => ({ billingAccount: { creatingNew: true, newAccount: { profileName: 'T', billCycleDay: 1, primaryContactId: 'CUSTOMER', preferredInvoiceRecipient: 'Primary Contact', ...(untouched ? {} : { sameAsInstallation: false }), ...base, billingAddress } } });
+  assert.equal(sim.isValid(vals(undefined)), true, 'untouched: keeps the address on file');
+  assert.equal(sim.isValid(vals(undefined, true)), true, 'box never touched on an account on file');
+  assert.equal(sim.isValid(vals({ zone: '41', streetNo: '99', buildingNo: '9', aptFlatUnit: '2B' })), true);
+  assert.equal(sim.isValid(vals({ zone: '41', streetNo: '99' })), false, 'part-filled: all four required');
+  assert.equal(sim.isValid(vals({ zone: '41', streetNo: '99' }, true)), false, 'part-filled with the box untouched');
 });

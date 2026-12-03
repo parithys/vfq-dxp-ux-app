@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { customerVerificationActions } from '../../stores/customerVerificationSlice';
-import { Drawer, Button, useEnterToSubmit } from '@vfq-it-stack/dxp-ui';
+import { Button, useEnterToSubmit } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { CustomerIdentification } from '../../capabilities/CustomerIdentification';
 import { EligibilityGateStep } from '../../capabilities/EligibilityGate/EligibilityGateStep';
 import type { IdLookupValue } from './idLookupModel';

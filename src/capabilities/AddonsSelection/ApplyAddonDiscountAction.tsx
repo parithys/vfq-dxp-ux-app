@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Drawer } from '@vfq-it-stack/dxp-ui';
+import { Button } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../SideDrawer';
 import { DiscountCard } from '../../components/patterns/DiscountCard';
 import { discountsForAddon, type AddonDiscount, type AppliedAddonDiscounts } from '../../engines/addonDiscounts';
 import type { CategorisedAddon } from '../../engines/addonCategories';

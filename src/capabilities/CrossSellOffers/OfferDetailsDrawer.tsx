@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Drawer, Icon, BARS, CHEVRON_DOWN, CHEVRON_RIGHT, CLOSE, CUBE, EXTERNAL, HOUSE, ICONS_DOC, ICON_CARD, ICON_GIFT, ICON_PHONE, MEGAPHONE, SHARE, SERVICE, SORT_ASC_ICON, SPARKLES, STATUS, TAG } from '@vfq-it-stack/dxp-ui';
+import { Button, Icon, BARS, CHEVRON_DOWN, CHEVRON_RIGHT, CLOSE, CUBE, EXTERNAL, HOUSE, ICONS_DOC, ICON_CARD, ICON_GIFT, ICON_PHONE, MEGAPHONE, SHARE, SERVICE, SORT_ASC_ICON, SPARKLES, STATUS, TAG } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../SideDrawer';
 import { notificationActions } from '../../stores/notificationSlice';
 import type { PolicyLink, PolicyTable } from '../../data/planPolicy';
 import { formatQar } from '../../lib/format';

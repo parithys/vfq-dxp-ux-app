@@ -2,23 +2,26 @@ import { useEffect, useState } from 'react';
 import { Badge, Button, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { AppointmentBookingStep, type AppointmentBookingValue } from '../../../components/patterns/AppointmentBookingStep';
-import { dateShort, slotLabel } from '../../../components/patterns/appointmentModel';
-import { connectionRequestsOf, homeOrderActionsFor, fwaTypeOf, orderPlanId, otherFwaType, planModificationPatch, playOfPlan, type ConnectionRequest, type RequestAppointment, type RequestOrder } from '../../../engines/connectionRequests';
-import { addonModificationPatch, addonsChanged, changeablePlansForOrder, fwaTypeChangePatch, fwaTypePlanOptions, orderLocationOf, type AddonRecord } from '../../../engines/inFlightHome';
+import { dateShort, earliestDate, slotLabel } from '../../../components/patterns/appointmentModel';
+import { connectionRequestsOf, requestStatusOf, homeOrderActionsFor, fwaTypeOf, orderPlanId, otherFwaType, planModificationPatch, playOfPlan, type ConnectionRequest, type RequestAppointment, type RequestOrder } from '../../../engines/connectionRequests';
+import { addonModificationPatch, addonsChanged, canAmendFwaTypeHere, changeablePlansForOrder, eligiblePlansForOrder, fwaTypeChangePatch, fwaTypePlanOptions, orderLocationOf, type AddonRecord } from '../../../engines/inFlightHome';
 import { HomeAddonsStep } from '../../../capabilities/AddonsSelection/HomeAddonsStep';
 import { cancelInFlightOrder } from '../../../engines/orderOutcome';
 import { fibrePlansAt, kidChangeBlocker, kidChangePatch, KID_RESOURCES_RELEASED } from '../../../engines/kidChange';
 import { ServiceAvailabilitySearch, type ServiceAvailabilityChoice } from '../../../modules/check-rfs/ServiceAvailabilitySearch';
 import { formatQar } from '../../../lib/format';
 import { logActivity } from '../../../engines/activityEngine';
-import { badgeVariantFor } from '../../../lib/statusTone';
 import { Link } from '../../../lib/router';
 import { listEntities } from '../../../services/entityOps';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
 import { notificationActions } from '../../../stores/notificationSlice';
+import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../../components/primitives/offerCardParts';
+import type { HomePlay } from '../../../components/patterns/homePlanModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { currentAgentId } from '../../../stores/currentAgent';
 import type { Customer360Data } from '../../../engines/customer360Engine';
+import { taskSummary, type OrderTask } from '../../../engines/orderTasks';
+import { formatDateTime } from '../../../lib/format';
 import { Panel } from './C360Kit';
 import { IC } from './c360KitModel';
 
@@ -34,7 +37,7 @@ interface PlanRecord {
 
 const CANCEL_REASONS = ['Customer changed their mind', 'Customer moved or the address changed', 'Duplicate order', 'Order entered in error', 'Other'];
 
-const orderPath = (orderId: string) => `/order-management/order-approval-detail-attachments-order-details-activities-a?id=${orderId}`;
+const orderPath = (orderId: string, tab?: string) => `/order-management/order-approval-detail-attachments-order-details-activities-a?id=${orderId}${tab ? `&tab=${tab}` : ''}`;
 
 /**
  * The customer's home connection requests (Fibre, Fixed Line, FWA): the order, where it stands and its installation appointment. The agent may reschedule the installation (or book it, when none is booked yet) until the
@@ -52,6 +55,8 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
   const [editing, setEditing] = useState<ConnectionRequest | null>(null);
   const [modifying, setModifying] = useState<ConnectionRequest | null>(null);
   const [newPlanId, setNewPlanId] = useState('');
+  // The play the plan is changed to: the order's own (another plan of it) or the other one (Dual Play <-> Triple Play).
+  const [targetPlay, setTargetPlay] = useState<HomePlay>('double');
   const [addonRequest, setAddonRequest] = useState<ConnectionRequest | null>(null);
   const [addonState, setAddonState] = useState<{ addonIds: string[]; addonBilling?: Record<string, never>; addonTerms?: Record<string, number>; iptv?: unknown; extenders?: unknown }>({ addonIds: [] });
   const [addonCatalogue, setAddonCatalogue] = useState<AddonRecord[]>([]);
@@ -76,6 +81,7 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
     };
   }, []);
 
+  const orderTasks = (useEntityRecords('order-tasks') ?? []) as unknown as OrderTask[];
   const requests = connectionRequestsOf(orders, appointments);
   if (requests.length === 0) return null;
 
@@ -85,7 +91,8 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
   };
 
   const unchanged = Boolean(editing?.appointment && booking.date === editing.appointment.appointmentDate && booking.timeSlot === editing.appointment.timeSlot && booking.cluster === editing.appointment.cluster);
-  const ready = Boolean(booking.cluster && booking.date && booking.timeSlot) && !unchanged;
+  // The booked date is shown selected on opening even when it is past, but a booking is never made for a date before the earliest the SLA allows.
+  const ready = Boolean(booking.cluster && booking.date && booking.timeSlot) && !unchanged && String(booking.date) >= earliestDate();
 
   const save = async () => {
     if (!editing || !ready || saving) return;
@@ -125,13 +132,16 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
   };
 
   const planById = (id: string | undefined) => plans.find((p) => p.productId === id);
-  const changeableFor = (r: ConnectionRequest) => changeablePlansForOrder(r.order, planById(orderPlanId(r.order)), plans);
-  const modifyCheck = modifying ? changeableFor(modifying) : undefined;
+  const changeableFor = (r: ConnectionRequest, play?: HomePlay) => changeablePlansForOrder(r.order, planById(orderPlanId(r.order)), plans, play);
+  const modifyCheck = modifying ? changeableFor(modifying, targetPlay) : undefined;
   const modifyOptions = modifyCheck?.eligible ?? [];
   const chosenPlan = modifyOptions.find((p) => p.productId === newPlanId);
 
   const openModify = (r: ConnectionRequest) => {
-    setNewPlanId(changeableFor(r).eligible[0]?.productId ?? '');
+    const own = playOfPlan(planById(orderPlanId(r.order))) ?? 'double';
+    setTargetPlay(own);
+    // The plan the order is on is selected on opening; the agent picks another to change it.
+    setNewPlanId(orderPlanId(r.order) ?? changeableFor(r, own).eligible[0]?.productId ?? '');
     setModifying(r);
   };
 
@@ -146,7 +156,7 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
         trigger: 'workflow-event',
         journey: 'Home Connection',
         name: 'Plan Modified',
-        reason: `Plan on ${modifying.order.orderId} changed from ${from.name} to ${chosenPlan.name} (both ${playOfPlan(from) === 'triple' ? 'Triple' : 'Dual'} Play), checked against the order's ${modifyCheck?.basis ?? 'location'}, before network provisioning started.`,
+        reason: `Plan on ${modifying.order.orderId} changed from ${from.name} to ${chosenPlan.name} (${playOfPlan(from) === playOfPlan(chosenPlan) ? `both ${playOfPlan(from) === 'triple' ? 'Triple' : 'Dual'} Play` : `${playOfPlan(from) === 'triple' ? 'Triple' : 'Dual'} Play to ${playOfPlan(chosenPlan) === 'triple' ? 'Triple' : 'Dual'} Play`}), checked against the order's ${modifyCheck?.basis ?? 'location'}, before network provisioning started.`,
         orderId: modifying.order.orderId,
         customerId: data.customer.customerId,
         customerName: data.customer.name,
@@ -242,19 +252,27 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
   const fwaFrom = fwaRequest ? planById(orderPlanId(fwaRequest.order)) : undefined;
   const fwaCurrent = fwaRequest ? fwaTypeOf(fwaRequest.order) : undefined;
   const fwaTarget = fwaCurrent ? otherFwaType(fwaCurrent) : 'Indoor';
-  const fwaOptions = fwaRequest ? fwaTypePlanOptions(fwaFrom, plans, fwaTarget) : [];
+  // A role that may override the service recommendation (Fulfilment) amends the type without a ZSB check; Retail Sales may too, but only where the order's location can take the other type, and then only onto plans that location takes.
+  const fwaOverride = fwaRequest ? homeOrderActionsFor(fwaRequest, personaId).changeFwaType : false;
+  const fwaAtLocation = fwaRequest && !fwaOverride ? eligiblePlansForOrder(fwaRequest.order, plans).eligible : undefined;
+  const fwaOptions = fwaRequest ? fwaTypePlanOptions(fwaFrom, plans, fwaTarget).filter((p) => !fwaAtLocation || fwaAtLocation.some((x) => x.productId === p.productId)) : [];
+  // The type change on offer for this request: always for an overriding role, and for Retail Sales where the location can take the other type.
+  const fwaChangeOffered = (r: ConnectionRequest, a: ReturnType<typeof homeOrderActionsFor>) => {
+    const type = fwaTypeOf(r.order);
+    return a.changeFwaType || Boolean(a.changeFwaTypeValidated && type && canAmendFwaTypeHere(r.order, otherFwaType(type)));
+  };
   const fwaTo = fwaOptions.find((p) => p.productId === fwaPlanId);
   const saveFwaType = async () => {
     if (!fwaRequest || !fwaTo || saving) return;
     setSaving(true);
     try {
       const { order } = fwaRequest;
-      await updateRecord('orders', 'orderId', order.orderId, fwaTypeChangePatch(order, fwaFrom, fwaTo, fwaTarget, currentAgentId()));
+      await updateRecord('orders', 'orderId', order.orderId, fwaTypeChangePatch(order, fwaFrom, fwaTo, fwaTarget, currentAgentId(), undefined, !fwaOverride));
       await logActivity({
         trigger: 'workflow-event',
         journey: 'Home Connection',
         name: 'FWA Type Changed',
-        reason: `${order.orderId} amended from FWA ${otherFwaType(fwaTarget)} to FWA ${fwaTarget}, plan ${fwaFrom?.name ?? 'previous'} to ${fwaTo.name}. ZSB validation was not run: the authorised Fulfilment agent overrode the service recommendation.`,
+        reason: `${order.orderId} amended from FWA ${otherFwaType(fwaTarget)} to FWA ${fwaTarget}, plan ${fwaFrom?.name ?? 'previous'} to ${fwaTo.name}. ${fwaOverride ? 'ZSB validation was not run: the authorised Fulfilment agent overrode the service recommendation.' : `ZSB validated: the location can take FWA ${fwaTarget}.`}`,
         orderId: order.orderId,
         customerId: data.customer.customerId,
         customerName: data.customer.name,
@@ -302,76 +320,116 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
     }
   };
 
+  // The ONE status of a request, top-right: its order stage until the order is approved, then its activation stage. In the card header for one request, in each row's top-right for several.
+  const statusBadge = (r: ConnectionRequest) => {
+    const st = requestStatusOf(r);
+    return <Badge variant={st.variant}>{st.label}</Badge>;
+  };
+
   return (
     <>
-      <Panel icon={IC.box} title="Connection Requests">
+      <Panel
+        icon={IC.box}
+        title="Connection Requests"
+        className="card-attention"
+        // One request: its status sits in the card header, top-right. With several, each row carries its own.
+        action={requests.length === 1 ? statusBadge(requests[0]) : undefined}
+      >
         <ul className="divide-y divide-border-soft">
           {requests.map(({ order, appointment }) => {
             const actions = homeOrderActionsFor({ order, appointment }, personaId);
+            const status = requestStatusOf({ order, appointment });
             const plan = planById(orderPlanId(order));
             const play = playOfPlan(plan);
             return (
               <li key={order.orderId} className="py-3 first:pt-0 last:pb-0">
-                <div className="row-between">
-                  <div className="min-w-0">
-                    <div className="row gap-2">
-                      <Link to={orderPath(order.orderId)} className="link font-medium">{order.orderId}</Link>
-                      <span className="value-text">{order.orderType}</span>
-                      <Badge variant={badgeVariantFor(String(order.status))}>{String(order.status)}</Badge>
+                <div className="request-layout">
+                  <div className="min-w-0 stack gap-2">
+                    <div className="row-between">
+                      {/* The order's type and number as one link to its details page. */}
+                      <h4 className="title title-lg">
+                        <Link to={orderPath(order.orderId)} className="link">{order.orderType} ({order.orderId})</Link>
+                      </h4>
+                      {requests.length > 1 && statusBadge({ order, appointment })}
                     </div>
-                    <p className="caption-secondary mt-1">
-                      {plan ? `${plan.name}${play ? ` (${play === 'triple' ? 'Triple' : 'Dual'} Play)` : ''} · ` : ''}
-                      {order.kid ? `KID ${order.kid} · ` : ''}
-                      {typeof order.buildingName === 'string' ? `${order.buildingName} · ` : ''}
-                      {appointment
-                        ? `Installation ${dateShort(String(appointment.appointmentDate))}${appointment.timeSlot ? `, ${slotLabel(String(appointment.timeSlot))}` : ''}${appointment.cluster ? ` · ${appointment.cluster}` : ''}`
-                        : 'No installation appointment booked'}
-                    </p>
-                    <p className="caption-muted mt-0.5">Network provisioning: {actions.stage}</p>
+                    <dl className="request-facts">
+                      {[
+                        plan ? ['Plan', `${plan.name}${play ? ` (${play === 'triple' ? 'Triple' : 'Dual'} Play)` : ''}`] : undefined,
+                        order.kid ? ['KID', String(order.kid)] : undefined,
+                        typeof order.buildingName === 'string' ? ['Building', order.buildingName] : undefined,
+                        ['Installation Appointment', appointment ? `${dateShort(String(appointment.appointmentDate))}${appointment.timeSlot ? `, ${slotLabel(String(appointment.timeSlot))}` : ''}` : 'No appointment booked'],
+                        appointment?.cluster ? ['Cluster', String(appointment.cluster)] : undefined,
+                      ]
+                        .filter((f): f is string[] => Boolean(f))
+                        .map(([label, value]) => (
+                          <div key={label}>
+                            <dt>{label}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                    {status.reason && <p className="caption-secondary text-danger">Activation failed: {status.reason}</p>}
                   </div>
-                  <div className="wrap-loose justify-end gap-2">
-                    {actions.reschedule && (
-                      <Button variant="secondary" size="sm" onClick={() => open({ order, appointment })}>
-                        {appointment ? 'Reschedule' : 'Book Installation'}
-                      </Button>
-                    )}
-                    {actions.modifyPlan && changeableFor({ order, appointment }).eligible.length > 0 && (
-                      <Button variant="secondary" size="sm" onClick={() => openModify({ order, appointment })}>
-                        Modify Plan
-                      </Button>
-                    )}
-                    {actions.modifyAddons && (
-                      <Button variant="secondary" size="sm" onClick={() => openAddons({ order, appointment })}>
-                        Modify Add-ons
-                      </Button>
-                    )}
-                    {actions.changeFwaType && (() => {
-                      const target = otherFwaType(fwaTypeOf(order)!);
-                      return (
-                        <Button variant="secondary" size="sm" onClick={() => { setFwaPlanId(fwaTypePlanOptions(planById(orderPlanId(order)), plans, target)[0]?.productId ?? ''); setFwaRequest({ order, appointment }); }}>
-                          Change to FWA {target}
-                        </Button>
-                      );
+                  <div className="min-w-0">
+                    {(() => {
+                      const t = taskSummary(orderTasks, order.orderId);
+                      return t.total > 0 ? (
+                        <Link to={orderPath(order.orderId, 'tasks')} className="request-tasks" aria-label={`Open the tasks of order ${order.orderId}`}>
+                          <span className="block font-semibold text-fg">Order tasks:</span>
+                          <span className="block">{t.open === 0 ? `All ${t.total} closed` : `${t.open} of ${t.total} open`}</span>
+                          {t.open > 0 && t.nextDueAt && <span className="block">Next SLA {formatDateTime(t.nextDueAt)}</span>}
+                          {t.overdue > 0 && <span className="block text-danger">{t.overdue} overdue</span>}
+                        </Link>
+                      ) : null;
                     })()}
-                    {actions.changeKid && (
-                      <Button variant="secondary" size="sm" onClick={() => setKidRequest({ order, appointment })}>
-                        Change KID
-                      </Button>
-                    )}
-                    {actions.cancel && (
-                      <Button variant="secondary" size="sm" onClick={() => setCancelling({ order, appointment })}>
-                        Cancel Order
-                      </Button>
-                    )}
                   </div>
                 </div>
+                  {(actions.reschedule || actions.modifyPlan || actions.modifyAddons || fwaChangeOffered({ order, appointment }, actions) || actions.changeKid || actions.cancel) && (
+                    <div className="request-actions divider-top mt-3 pt-3">
+                      {actions.reschedule && (
+                        <Button onClick={() => open({ order, appointment })}>
+                          {appointment ? 'Reschedule Appointment' : 'Book Appointment'}
+                        </Button>
+                      )}
+                      {actions.modifyPlan && changeableFor({ order, appointment }).eligible.length > 0 && (
+                        <Button variant="secondary" onClick={() => openModify({ order, appointment })}>
+                          Modify Plan
+                        </Button>
+                      )}
+                      {actions.modifyAddons && (
+                        <Button variant="secondary" onClick={() => openAddons({ order, appointment })}>
+                          Modify Add-ons
+                        </Button>
+                      )}
+                      {fwaChangeOffered({ order, appointment }, actions) && (() => {
+                        const target = otherFwaType(fwaTypeOf(order)!);
+                        return (
+                          <Button variant="secondary" onClick={() => { setFwaPlanId(fwaTypePlanOptions(planById(orderPlanId(order)), plans, target)[0]?.productId ?? ''); setFwaRequest({ order, appointment }); }}>
+                            Change to FWA {target}
+                          </Button>
+                        );
+                      })()}
+                      {actions.changeKid && (
+                        <Button variant="secondary" onClick={() => setKidRequest({ order, appointment })}>
+                          Change KID
+                        </Button>
+                      )}
+                      {actions.cancel && (
+                        <Button variant="secondary" className="text-danger" onClick={() => setCancelling({ order, appointment })}>
+                          Cancel Order
+                        </Button>
+                      )}
+                    </div>
+                  )}
               </li>
             );
           })}
         </ul>
       </Panel>
 
-      <Drawer open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.appointment ? `Reschedule Installation - ${editing.order.orderId}` : `Book Installation - ${editing?.order.orderId ?? ''}`}>
+      <Drawer open={Boolean(editing)} onClose={() => setEditing(null)} title={editing?.appointment ? `Reschedule Appointment - ${editing.order.orderId}` : `Book Appointment - ${editing?.order.orderId ?? ''}`}
+        footer={<div className="actions-end"><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={() => void save()} disabled={!ready || saving}>{editing?.appointment ? 'Confirm New Time' : 'Book Appointment'}</Button></div>}
+      >
         {editing && (
           <>
             {editing.appointment && (
@@ -380,53 +438,85 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
               </p>
             )}
             <AppointmentBookingStep value={booking} onChange={setBooking} />
-            <div className="actions-end mt-6">
-              <Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button>
-              <Button onClick={() => void save()} disabled={!ready || saving}>{editing.appointment ? 'Confirm New Time' : 'Book Installation'}</Button>
-            </div>
           </>
         )}
       </Drawer>
 
-      <Drawer open={Boolean(modifying)} onClose={() => setModifying(null)} title={`Modify Plan - ${modifying?.order.orderId ?? ''}`}>
+      <Drawer open={Boolean(modifying)} onClose={() => setModifying(null)} title={`Modify Plan - ${modifying?.order.orderId ?? ''}`}
+        footer={<div className="actions-end"><Button variant="secondary" onClick={() => setModifying(null)}>Cancel</Button><Button onClick={() => void saveModify()} disabled={!chosenPlan || saving}>Confirm Plan Change</Button></div>}
+      >
         {modifying && (() => {
           const from = planById(orderPlanId(modifying.order));
           const fromPlay = playOfPlan(from);
           const category = fromPlay === 'triple' ? 'Triple Play' : 'Dual Play';
+          const targetCategory = targetPlay === 'triple' ? 'Triple Play' : 'Dual Play';
+          const pickPlay = (play: HomePlay) => {
+            setTargetPlay(play);
+            // Back on the order's own category its own plan is selected again; on the other category the first eligible plan is.
+            setNewPlanId(play === fromPlay && from ? from.productId : changeableFor(modifying, play).eligible[0]?.productId ?? '');
+          };
+          // On the order's own category the plan it is on is listed (marked current) and selected by default; confirming needs a different one.
+          const planOptions = [...(targetPlay === fromPlay && from ? [{ value: from.productId, label: `${from.name} - ${formatQar(from.mrcQAR ?? 0)}/month (current)` }] : []), ...modifyOptions.map((p) => ({ value: p.productId, label: `${p.name} - ${formatQar(p.mrcQAR ?? 0)}/month` }))];
           return (
             <>
-              <p className="caption-secondary mb-3">
-                Currently {from?.name ?? 'the selected plan'} ({category}), {formatQar(from?.mrcQAR ?? 0)}/month. The plan can be changed to another {category} plan until network provisioning starts.
-                The plans offered are checked again against the order's {modifyCheck?.basis === 'ZSB' ? 'ZSB (zone, street, building)' : 'KID'}. The plan's add-ons are cleared and chosen again for the new plan; nothing else on the order changes.
-              </p>
+              <dl className="request-facts mb-4">
+                <div>
+                  <dt>Current Plan</dt>
+                  <dd>{from?.name ?? 'The selected plan'}</dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>{category}</dd>
+                </div>
+                <div>
+                  <dt>Monthly Charge</dt>
+                  <dd>{formatQar(from?.mrcQAR ?? 0)}</dd>
+                </div>
+              </dl>
               {modifyCheck && !modifyCheck.known ? (
                 <p className="notice-warning pad-row" role="status">The order's {modifyCheck.basis === 'ZSB' ? 'ZSB' : 'KID'} is not in the availability data, so plan eligibility cannot be checked and no plan is offered.</p>
               ) : (
+                <div className="stack gap-3">
+                <div className="stack gap-1" role="group" aria-label="Change To">
+                  <span className="text-[length:var(--fs-label)] text-fg">Change To</span>
+                  <div className="pair-grid-sm">
+                    {(['double', 'triple'] as const).map((play) => {
+                      const chosen = targetPlay === play;
+                      return (
+                        <button key={play} type="button" aria-pressed={chosen} onClick={() => pickPlay(play)} className={`option-cell ${chosen ? CARD_SELECTED : CARD_IDLE}`}>
+                          {chosen && <SelectedTick />}
+                          <span className="block title title-md">{play === 'triple' ? 'Triple Play' : 'Dual Play'}</span>
+                          <span className="block caption-muted">{play === 'triple' ? 'With TV (IPTV included)' : 'Without TV'}</span>
+                          {fromPlay === play && <span className="block caption-secondary mt-1">Current</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <Select
-                  label={`Change to Another ${category} Plan`}
+                  label={`${targetCategory} Plan`}
                   value={newPlanId}
                   onChange={(e) => setNewPlanId(e.target.value)}
-                  options={modifyOptions.map((p) => ({ value: p.productId, label: `${p.name} - ${formatQar(p.mrcQAR ?? 0)}/month` }))}
+                  options={planOptions}
                 />
+                </div>
               )}
               {modifyCheck?.known && modifyCheck.ineligible.length > 0 && (
-                <p className="caption-secondary mt-2">{modifyCheck.ineligible.length} other {category} plan(s) are not eligible here ({modifyCheck.ineligible[0].reason}).</p>
+                <p className="caption-secondary mt-2">{modifyCheck.ineligible.length} other {targetCategory} plan(s) are not eligible here ({modifyCheck.ineligible[0].reason}).</p>
               )}
               {chosenPlan && from && (
                 <p className="caption-secondary mt-3">
                   Monthly rental {(chosenPlan.mrcQAR ?? 0) >= (from.mrcQAR ?? 0) ? 'increases' : 'decreases'} by {formatQar(Math.abs((chosenPlan.mrcQAR ?? 0) - (from.mrcQAR ?? 0)))}.
                 </p>
               )}
-              <div className="actions-end mt-6">
-                <Button variant="secondary" onClick={() => setModifying(null)}>Cancel</Button>
-                <Button onClick={() => void saveModify()} disabled={!chosenPlan || saving}>Confirm Plan Change</Button>
-              </div>
             </>
           );
         })()}
       </Drawer>
 
-      <Drawer open={Boolean(addonRequest)} onClose={() => setAddonRequest(null)} title={`Modify Add-ons - ${addonRequest?.order.orderId ?? ''}`}>
+      <Drawer open={Boolean(addonRequest)} onClose={() => setAddonRequest(null)} title={`Modify Add-ons - ${addonRequest?.order.orderId ?? ''}`}
+        footer={<div className="actions-end"><Button variant="secondary" onClick={() => setAddonRequest(null)}>Cancel</Button><Button onClick={() => void saveAddons()} disabled={saving || !addonRequest || !addonsChanged(addonRequest.order, addonState.addonIds)}>Confirm Add-ons</Button></div>}
+      >
         {addonRequest && (
           <>
             <p className="caption-secondary mb-3">
@@ -446,19 +536,17 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
               onExtendersChange={(e) => setAddonState((c) => ({ ...c, extenders: e }))}
               deviceSerials={false}
             />
-            <div className="actions-end mt-6">
-              <Button variant="secondary" onClick={() => setAddonRequest(null)}>Cancel</Button>
-              <Button onClick={() => void saveAddons()} disabled={saving || !addonsChanged(addonRequest.order, addonState.addonIds)}>Confirm Add-ons</Button>
-            </div>
           </>
         )}
       </Drawer>
 
-      <Drawer open={Boolean(fwaRequest)} onClose={() => setFwaRequest(null)} title={`Change to FWA ${fwaTarget} - ${fwaRequest?.order.orderId ?? ''}`}>
+      <Drawer open={Boolean(fwaRequest)} onClose={() => setFwaRequest(null)} title={`Change to FWA ${fwaTarget} - ${fwaRequest?.order.orderId ?? ''}`}
+        footer={<div className="actions-end"><Button variant="secondary" onClick={() => setFwaRequest(null)}>Cancel</Button><Button onClick={() => void saveFwaType()} disabled={!fwaTo || saving}>Confirm Change</Button></div>}
+      >
         {fwaRequest && (
           <>
             <p className="caption-secondary mb-3">
-              Amends the order from FWA {fwaCurrent ?? 'the current type'} to FWA {fwaTarget}, on a 5G Home {fwaTarget} plan, until network provisioning starts. As an authorised Fulfilment agent you are overriding the service recommendation for this address, so the ZSB is not validated.
+              Amends the order from FWA {fwaCurrent ?? 'the current type'} to FWA {fwaTarget}, on a 5G Home {fwaTarget} plan, until network provisioning starts. {fwaOverride ? 'As an authorised Fulfilment agent you are overriding the service recommendation for this address, so the ZSB is not validated.' : `This location can take FWA ${fwaTarget}, so the ZSB check passes; only plans it takes are offered.`}
               The old plan's add-ons are cleared and chosen again for the new plan.
             </p>
             <p className="caption-secondary mb-3">Currently {fwaFrom?.name ?? 'the selected plan'}, {formatQar(fwaFrom?.mrcQAR ?? 0)}/month ({orderLocationOf(fwaRequest.order).buildingName ?? 'location not on file'}).</p>
@@ -469,15 +557,13 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
               placeholder="Select a plan"
               options={fwaOptions.map((p) => ({ value: p.productId, label: `${p.name} - ${formatQar(p.mrcQAR ?? 0)}/month` }))}
             />
-            <div className="actions-end mt-6">
-              <Button variant="secondary" onClick={() => setFwaRequest(null)}>Cancel</Button>
-              <Button onClick={() => void saveFwaType()} disabled={!fwaTo || saving}>Confirm Change</Button>
-            </div>
           </>
         )}
       </Drawer>
 
-      <Drawer open={Boolean(kidRequest)} onClose={closeKid} title={`Change KID - ${kidRequest?.order.orderId ?? ''}`}>
+      <Drawer open={Boolean(kidRequest)} onClose={closeKid} title={`Change KID - ${kidRequest?.order.orderId ?? ''}`}
+        footer={<div className="actions-end"><Button variant="secondary" onClick={closeKid}>Cancel</Button><Button onClick={() => void saveKid()} disabled={!kidChoice || !kidPlan || saving}>Update Order</Button></div>}
+      >
         {kidRequest && (
           <>
             <p className="caption-secondary mb-3">
@@ -510,15 +596,13 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
                 )}
               </div>
             )}
-            <div className="actions-end mt-6">
-              <Button variant="secondary" onClick={closeKid}>Cancel</Button>
-              <Button onClick={() => void saveKid()} disabled={!kidChoice || !kidPlan || saving}>Update Order</Button>
-            </div>
           </>
         )}
       </Drawer>
 
-      <Drawer open={Boolean(cancelling)} onClose={() => setCancelling(null)} title={`Cancel Order - ${cancelling?.order.orderId ?? ''}`}>
+      <Drawer open={Boolean(cancelling)} onClose={() => setCancelling(null)} title={`Cancel Order - ${cancelling?.order.orderId ?? ''}`}
+        footer={<div className="actions-end"><Button variant="secondary" onClick={() => setCancelling(null)}>Keep Order</Button><Button onClick={() => void saveCancel()} disabled={!cancelReady || saving}>Cancel Order</Button></div>}
+      >
         {cancelling && (
           <>
             <p className="caption-secondary mb-3">
@@ -527,10 +611,6 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
             <Select label="Reason" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCEL_REASONS.map((r) => ({ value: r, label: r }))} />
             <div className="mt-3">
               <Textarea label={cancelReason === 'Other' ? 'Comment (required)' : 'Comment (optional)'} value={cancelComment} onChange={(e) => setCancelComment(e.target.value)} />
-            </div>
-            <div className="actions-end mt-6">
-              <Button variant="secondary" onClick={() => setCancelling(null)}>Keep Order</Button>
-              <Button onClick={() => void saveCancel()} disabled={!cancelReady || saving}>Cancel Order</Button>
             </div>
           </>
         )}

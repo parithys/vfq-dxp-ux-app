@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { boot, load, close } from './harness.mjs';
 
-// New Home Connection > Number & Devices: the Fixed Line Number pool, the automatic allocation from its Free pool, and the Number Selection profile (no Star numbers).
+// New Home Connection > Number & Devices: the Fixed Line Number pool, the automatic allocation from its Free pool, and the Number Selection profile (no Star numbers: a Fixed Line has no Star tab).
 let model, alloc;
 before(async () => {
   await boot();
@@ -50,28 +50,29 @@ test('the first allocation is the lowest AVAILABLE Free number; a Reserved or Bl
   assert.equal(alloc.autoAllocatedFreeNumber(pool.filter((n) => n.status !== 'AVAILABLE')), undefined);
 });
 
-test('the picker profile reads the Fixed Line Number pool; every role but Mass Market may swap the allocated number for a Star number (no lock-in, no entitlement)', () => {
+test('the picker profile reads the Fixed Line Number pool; no role has a Star tab, since Star Numbers do not apply to a Fixed Line (no lock-in, no entitlement)', () => {
   const p = model.FIXED_NUMBER_PICKER;
   assert.equal(p.pool, 'fixed-line-numbers');
   assert.equal(p.lockIn, false);
   assert.equal(p.planEntitlement, false);
   for (const role of personas) {
     const tabs = model.fixedNumberTabsFor(role.id);
-    assert.equal(tabs.includes('Star'), role.id !== 'ROLE-05', role.id);
-    assert.ok(tabs.length > 0 && tabs.every((t) => ['Reserved', 'Star', 'Free', 'Blocked'].includes(t)), role.id);
+    assert.equal(tabs.includes('Star'), false, role.id);
+    assert.ok(tabs.length > 0 && tabs.every((t) => ['Reserved', 'Free', 'Blocked'].includes(t)), role.id);
   }
-  assert.deepEqual(model.fixedNumberTabsFor('ROLE-01'), ['Reserved', 'Star', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberTabsFor('ROLE-01'), ['Reserved', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberTabsFor('ROLE-05'), ['Free'], 'Mass Market still sees Free only');
 });
 
-test('Number Selection is passed over for a system-allocated number, and coming back to change it offers no Reserved tab but does offer Star', () => {
+test('Number Selection is passed over for a system-allocated number, and coming back to change it offers no Reserved tab and never a Star tab', () => {
   assert.equal(model.isFixedNumberAutoAllocated({ msisdn: '+97444000001', msisdnSource: 'auto' }), true);
   assert.equal(model.isFixedNumberAutoAllocated({ msisdn: '+97444000001', msisdnSource: 'selected' }), false, 'a number the agent chose is not passed over');
   assert.equal(model.isFixedNumberAutoAllocated({ msisdnSource: 'auto' }), false, 'nothing allocated yet');
   assert.equal(model.isFixedNumberAutoAllocated({}), false, 'a customer with a reserved number has none allocated, so the page is shown');
-  assert.deepEqual(model.fixedNumberPicker(true).tabsFor('ROLE-01'), ['Reserved', 'Star', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberPicker(true).tabsFor('ROLE-01'), ['Reserved', 'Free', 'Blocked']);
   for (const role of personas) {
     const tabs = model.fixedNumberPicker(false).tabsFor(role.id);
-    assert.ok(tabs.length > 0 && !tabs.includes('Reserved'), role.id);
+    assert.ok(tabs.length > 0 && !tabs.includes('Reserved') && !tabs.includes('Star'), role.id);
   }
 });
 
@@ -92,7 +93,7 @@ test('the mobile pickers are unchanged: the pool defaults to the mobile numbers 
   assert.doesNotMatch(postpaid, /fixed-line-numbers|selectHeld/);
   assert.equal(model.fixedNumberPicker(false).selectHeld, false, 'opening the chooser to change a number does not replace it with a held one');
   assert.equal(model.fixedNumberPicker(true, false).selectHeld, false, 'coming back to change a number keeps its Reserved tab but does not swap the number');
-  assert.deepEqual(model.fixedNumberPicker(true, false).tabsFor('ROLE-01'), ['Reserved', 'Star', 'Free', 'Blocked']);
+  assert.deepEqual(model.fixedNumberPicker(true, false).tabsFor('ROLE-01'), ['Reserved', 'Free', 'Blocked']);
   assert.equal(model.fixedNumberPicker(true).selectHeld, true, 'a number reserved for the customer is chosen for the agent when the step opens');
 });
 
@@ -147,9 +148,7 @@ test('the step passes itself over from a background allocator, never by drawing 
   assert.match(views, /if \(msisdn \|\| !idNumber\) return;/, 'only once the customer is identified and the order has no number');
 });
 
-test('choosing a Star number carries its price into the order (charged at checkout); a Free or cleared number carries none', () => {
-  const view = fs.readFileSync('src/modules/fixed-line-fibre/fixedActivation/FixedStepViews.tsx', 'utf8');
-  assert.match(view, /setValue\('numberPriceQAR', next && price !== undefined && price >= FREE_NUMBER_PRICE_CEILING_QAR \? price : undefined\)/);
-  assert.equal((view.match(/setValue\('numberPriceQAR', undefined\)/g) ?? []).length, 2, 'an allocated Free number clears the price in both allocators');
-  assert.match(fs.readFileSync('src/modules/fixed-line-fibre/fixedActivation/submitFixedActivationOrder.ts', 'utf8'), /numberPriceQAR: values\.numberPriceQAR/);
+test('a Fixed Line order carries no number price: there is no Star tab, so the number is always a Free one', () => {
+  const dir = 'src/modules/fixed-line-fibre/fixedActivation/';
+  for (const f of ['FixedStepViews.tsx', 'fixedSteps.tsx', 'submitFixedActivationOrder.ts']) assert.doesNotMatch(fs.readFileSync(dir + f, 'utf8'), /numberPriceQAR|starPrice|Star Number Price/, f);
 });

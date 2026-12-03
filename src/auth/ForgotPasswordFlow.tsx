@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Drawer, Input, Button } from '@vfq-it-stack/dxp-ui';
+import { Input, Button } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../components/primitives/SideDrawer';
 import { resolveRoleFromStaffId } from './staffIdRoleMap';
 import { passwordPolicyError } from './passwordPolicy';
 import { notificationActions } from '../stores/notificationSlice';

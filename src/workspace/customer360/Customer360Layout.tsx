@@ -100,6 +100,14 @@ const RAIL_ICONS: Record<string, string> = {
   'address-service': IC.pin,
 };
 
+// Rail icons of the topic tabs that sit after the eleven Retail tabs, keyed by the tab's key.
+const EXTRA_TOPIC_ICONS: Record<string, string> = {
+  blacklist: IC.alert,
+  'activation-modification': IC.activity,
+  'penalty-view': IC.wallet,
+  ebu: IC.users,
+};
+
 export function Customer360Layout() {
   const { customerId } = useParams<{ customerId: string }>();
   const setActiveCustomer = useAction(customerContextActions.setActiveCustomer);
@@ -303,7 +311,11 @@ export function Customer360Layout() {
   // Persona-specific layout (personas.json `customer360Layout`): the Telesales gets task-shaped
   // tabs over the same field sections; every other persona keeps the standard tabs below.
   const telesales = getPersona(activePersonaId)?.customer360Layout === 'telesales';
-  const headerOnly = getPersona(activePersonaId)?.customer360Layout === 'header-only';
+  // ONE Customer 360 for every persona: the Retail Sales layout (profile header, then the left tab rail) is the single source of truth. What stays per persona is the CONTENT: a tab appears only where the persona can see its
+  // topic, and each field is shown at the persona's own access level (real-time / drill-down / hidden). `fieldAccessInHeader` keeps the header's field access exactly as each persona had it: the personas that had the
+  // Retail layout since it was introduced apply their access rules in the header; the others (which had the older layout) show the header unmasked, as before.
+  const headerOnly = !telesales;
+  const fieldAccessInHeader = getPersona(activePersonaId)?.customer360Layout === 'header-only';
   const standardTabs: TabItem[] = [
     ...(isTopicVisible(activePersonaId, 'Account Information')
       ? [
@@ -541,6 +553,9 @@ export function Customer360Layout() {
         ...retailTab('activities', 'Activities', ['Audit Trail'], <C360Activities {...tabProps} />),
         ...retailTab('alerts-risks', 'Alerts & Risks', ['Alerts & Risks'], <C360AlertsRisks {...tabProps} />),
         ...retailTab('address-service', 'Address & Service', ['Account Address'], <C360AddressService {...tabProps} canEdit={canEdit} requireVerification={requireVerification} onTicketCreated={addTicket} />),
+        // Topics only the personas that had the older layout could see (Blacklist View, Activation/Modification Sidebar, Penalty View, EBU) keep their own tab, in the same rail, so no persona loses a section it had.
+        // The personas that already had the Retail layout never showed them, so they are not given them now.
+        ...(fieldAccessInHeader ? [] : standardTabs.filter((t) => t.key in EXTRA_TOPIC_ICONS).map((t) => ({ ...t, icon: EXTRA_TOPIC_ICONS[t.key] }))),
       ]
     : telesales
     ? buildTelesalesTabs({
@@ -564,7 +579,9 @@ export function Customer360Layout() {
     ? activeTab
     : telesales && activeTab === 'assets'
       ? 'ts-products'
-      : (tabs[0]?.key ?? activeTab);
+      : headerOnly && activeTab === 'assets' && tabs.some((t) => t.key === 'products-services')
+        ? 'products-services' // a deep link to a service (the old Assets tab) lands on Products & Services
+        : (tabs[0]?.key ?? activeTab);
 
   // Telesales header extras (C360-HDR-01..06). Every value is read from data already on the record and is
   // omitted when absent - nothing is derived or estimated.
@@ -588,7 +605,7 @@ export function Customer360Layout() {
   return (
     <div className={headerOnly ? '' : 'p-8'} ref={coverageRoot}>
       <DemoProvider value={{ data, services }}>
-      <FieldAccessProvider personaId={headerOnly ? activePersonaId : undefined} page="header">
+      <FieldAccessProvider personaId={fieldAccessInHeader ? activePersonaId : undefined} page="header">
         <CustomerProfileHeader
           flush={headerOnly}
           {...(telesales

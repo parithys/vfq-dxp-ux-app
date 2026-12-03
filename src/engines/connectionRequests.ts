@@ -2,6 +2,7 @@ import { connectionTypeOfOrder } from './connectionEligibility';
 import { canPerformFeature } from './personaEngine';
 import { homeBundleOf, type HomePlay } from '../components/patterns/homePlanModel';
 import { ORDER_IN_PROGRESS_STATUSES } from './kidInUse';
+import { badgeVariantFor, type StatusBadgeVariant } from '../lib/statusTone';
 
 // A home (Fibre / Fixed Line / FWA) connection the customer has asked for and that is not installed yet: the order, and the installation appointment that goes with it. Customer 360 lists these
 // as the customer's connection requests, and the agent may reschedule the installation until the engineer has been.
@@ -53,7 +54,7 @@ export function connectionRequestsOf(orders: readonly RequestOrder[], appointmen
 // ---- In-flight home orders: what the agent may still do ---------------------------------------------------------------------------------------------------------------------------
 // Reschedule the installation, cancel the order, or change the plan between Dual Play and Triple Play. What is left to do depends on how far the order has got and on who is asking.
 
-export type ProvisioningStage = 'Not Started' | 'In Progress' | 'Completed';
+export type ProvisioningStage = 'Not Started' | 'In Progress' | 'Completed' | 'Failed';
 
 const todayIso = (now: Date = new Date()): string => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
@@ -63,11 +64,80 @@ const todayIso = (now: Date = new Date()): string => `${now.getFullYear()}-${Str
  */
 export function provisioningStageOf(request: ConnectionRequest, today: string = todayIso()): ProvisioningStage {
   const stated = String(request.order.provisioningStatus ?? '');
-  if (stated === 'Completed' || stated === 'In Progress' || stated === 'Not Started') return stated;
+  if (stated === 'Completed' || stated === 'In Progress' || stated === 'Not Started' || stated === 'Failed') return stated;
+  if (request.order.status === 'Failed') return 'Failed';
   if (request.order.status === 'Complete' && !request.appointment) return 'Completed';
   if (request.order.status === 'In Progress') return 'In Progress';
   if (request.appointment?.appointmentDate && String(request.appointment.appointmentDate) <= today) return 'In Progress';
   return 'Not Started';
+}
+
+/**
+ * What the agent sees of the order's activation, in the card's own words and tone: not started (neutral), in progress (info), activated (success) or failed (danger, with the reason the order states - never one made up).
+ * The order status (submitted, approved, rejected, cancelled ...) is shown beside it; this is the network / installation side of the same order.
+ */
+export interface ActivationStatus {
+  stage: ProvisioningStage;
+  label: string;
+  variant: 'filled-neutral' | 'info' | 'success' | 'danger';
+  /** Why it failed, from the order (`failureReason`); undefined when the order does not say. */
+  reason?: string;
+}
+const ACTIVATION: Record<ProvisioningStage, Pick<ActivationStatus, 'label' | 'variant'>> = {
+  'Not Started': { label: 'Not Started', variant: 'filled-neutral' },
+  'In Progress': { label: 'In Progress', variant: 'info' },
+  Completed: { label: 'Activated', variant: 'success' },
+  Failed: { label: 'Failed', variant: 'danger' },
+};
+export function activationStatusOf(request: ConnectionRequest, today?: string): ActivationStatus {
+  const stage = provisioningStageOf(request, today);
+  const reason = stage === 'Failed' && typeof request.order.failureReason === 'string' && request.order.failureReason ? request.order.failureReason : undefined;
+  return { stage, ...ACTIVATION[stage], reason };
+}
+
+/** Whether the order is still waiting to be approved (or returned for more information): until then nothing is being activated. */
+export const isAwaitingApproval = (order: RequestOrder): boolean =>
+  ['Draft', 'Submitted for Approval', 'Missing Information'].includes(String(order.status ?? '')) || String(order.approvalStatus ?? '') === 'Pending';
+
+/**
+ * The ONE status a connection request shows. Until the order is approved it is the order's own stage (Submitted for Approval, Missing Information ...); once it is approved the activation begins and it is the activation
+ * stage (Activation: Not Started / In Progress / Activated / Failed). `reason` is why an activation failed, when the order says.
+ */
+export interface RequestStatus {
+  phase: 'Order' | 'Activation';
+  label: string;
+  variant: StatusBadgeVariant;
+  reason?: string;
+}
+export function requestStatusOf(request: ConnectionRequest, today?: string): RequestStatus {
+  if (isAwaitingApproval(request.order)) return { phase: 'Order', label: String(request.order.status ?? 'Pending'), variant: badgeVariantFor(request.order.status) };
+  const a = activationStatusOf(request, today);
+  return { phase: 'Activation', label: `Activation: ${a.label}`, variant: a.variant, reason: a.reason };
+}
+
+/**
+ * Home orders that have reached an end: installed (Complete), rejected, cancelled or failed - newest first. They are not requests (nothing is left to do on them), but the agent still sees how each one ended, and why when the
+ * order says (a rejection or return comment, the cancellation reason, the failure reason).
+ */
+export interface HomeOrderOutcome {
+  order: RequestOrder;
+  outcome: 'Completed' | 'Rejected' | 'Cancelled' | 'Failed';
+  reason?: string;
+}
+export function homeOrderOutcomesOf(orders: readonly RequestOrder[], appointments: readonly RequestAppointment[]): HomeOrderOutcome[] {
+  const live = new Set(connectionRequestsOf(orders, appointments).map((r) => r.order.orderId));
+  const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+  return orders
+    .filter((o) => isHomeConnectionOrder(o.orderType) && !live.has(o.orderId))
+    .flatMap((order): HomeOrderOutcome[] => {
+      const status = String(order.status ?? '');
+      if (/^cancel/i.test(status)) return [{ order, outcome: 'Cancelled', reason: text(order.cancelReason) }];
+      if (/^reject/i.test(status)) return [{ order, outcome: 'Rejected', reason: text(order.rejectComment) ?? text(order.returnComment) }];
+      if (/^fail/i.test(status)) return [{ order, outcome: 'Failed', reason: text(order.failureReason) }];
+      if (/^complete/i.test(status)) return [{ order, outcome: 'Completed' }];
+      return [];
+    })
+    .sort((a, b) => String(b.order.createdAt ?? '').localeCompare(String(a.order.createdAt ?? '')));
 }
 
 /** The installation is done: an order can no longer be cancelled or changed. */
@@ -117,6 +187,8 @@ export interface HomeOrderActions {
   modifyAddons: boolean;
   /** An FWA order moved to the other type (Outdoor to Indoor, Indoor to Outdoor): the same limit, and only for the authorised Fulfilment roles. */
   changeFwaType: boolean;
+  /** The FWA type change for a role that may work Home orders but may not override the service recommendation (Retail Sales): offered only where the order's location can take the other type (see canAmendFwaTypeHere). */
+  changeFwaTypeValidated: boolean;
 }
 
 /** Who sells and looks after home connections: the roles that may start one (Fixed Line or 5G Home wizard) - they may reschedule, cancel and change the plan. */
@@ -135,6 +207,7 @@ export function homeOrderActionsFor(request: ConnectionRequest, personaId: strin
     changeKid: inFlight && stage === 'Not Started' && mayWorkHomeOrders(personaId) && isFibreOrder(request.order),
     modifyAddons: inFlight && stage === 'Not Started' && mayWorkHomeOrders(personaId) && (isFibreOrder(request.order) || isFwaOrder(request.order)),
     changeFwaType: inFlight && stage === 'Not Started' && canOverrideFwaType(personaId) && fwaTypeOf(request.order) !== undefined,
+    changeFwaTypeValidated: inFlight && stage === 'Not Started' && !canOverrideFwaType(personaId) && mayWorkHomeOrders(personaId) && fwaTypeOf(request.order) !== undefined,
   };
 }
 

@@ -58,6 +58,8 @@ export interface NewBillingAccountValue {
   sameAsInstallation?: boolean;
   /** New Home Connection, a customer with an account on file: that account's Billing Address as one line, which the new account keeps unless `sameAsInstallation` is ticked. */
   existingAddressLine?: string;
+  /** New Home Connection, a customer with an account on file: that account's profile, so a changed Billing Address is written back to it. */
+  existingProfileId?: string;
   billingAddress?: { zone?: string; streetNo?: string; buildingNo?: string; aptFlatUnit?: string; floor?: string; area?: string; city?: string; country?: string; poBox?: string; addressLine?: string };
   /** Editing an existing account: its billing address as one line (the profile on file holds one line, not street / building / area). */
   editAddressLine?: string;

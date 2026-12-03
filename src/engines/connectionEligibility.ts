@@ -30,7 +30,7 @@ const FIXED_CATEGORIES = new Set(['Fixed Line', 'GigaHome Fibre', 'GigaHome 5G']
 /** The connection a service is, by the one definition Customer 360 uses; services that are neither mobile nor fixed/FWA are not connections here. */
 
 /** The connection a service is, by the one definition Customer 360 uses; services that are neither mobile nor fixed/FWA are not connections here. */
-function connectionTypeOfService(name: string | undefined): ConnectionType | undefined {
+export function connectionTypeOfService(name: string | undefined): ConnectionType | undefined {
   const { category } = classifyProductName(name);
   if (category === 'Prepaid') return 'MOBILE_PREPAID';
   if (category === 'Postpaid') return 'MOBILE_POSTPAID';

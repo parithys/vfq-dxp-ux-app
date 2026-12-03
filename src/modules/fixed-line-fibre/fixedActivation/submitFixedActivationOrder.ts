@@ -7,6 +7,7 @@ import { saveCustomerSalutation } from '../../new-connection/saveCustomerSalutat
 import { idScanAttachments } from '../../new-connection/idScanAttachments';
 import { cafAttachmentsOf } from '../../new-connection/cafAttachments';
 import { fulfilOrder } from '../../../engines/orderOutcome';
+import { autoTasksFor } from '../../../engines/orderTasks';
 import { COLLECTION_TEAM_ROLE, emailVerification, maskEmail, persistBillingAccount } from '../../../capabilities';
 import { orderTerms, primaryContactMobile } from '../../../capabilities';
 import { decisionRecord, needsCreditControl } from '../../../engines/connectionEligibility';
@@ -141,8 +142,6 @@ export async function submitFixedActivationOrder(
     // The IPTV choice, when IPTV is on: the bundle (also in addonIds), the set-top box and the additional boxes.
     ...(values.iptv && (values.iptv as { enabled?: boolean }).enabled ? { iptv: values.iptv } : {}),
     msisdn: values.msisdn,
-    // The Star number's price when the agent swapped the allocated Free number for one (its charge is in the amount due today).
-    ...(typeof values.numberPriceQAR === 'number' ? { numberPriceQAR: values.numberPriceQAR } : {}),
     devices: values.devices,
     // Wi-Fi Extenders the customer asked for: the quantity, how many the plan included free, and the chargeable units with how they are billed.
     ...(extendersOf(values) ? { extenders: extendersOf(values) } : {}),
@@ -202,6 +201,15 @@ export async function submitFixedActivationOrder(
       documentsToCollect: appointment.documents ?? [],
       ...(appointment.requestSpecific ? { requestedDate: appointment.requestedDate, requestedTime: appointment.requestedTime, futureDated: isFutureDated(appointment) } : {}),
     });
+  }
+
+  // The backend tasks the order waits on, by its connection type (and by what the RFS check said of its location); each goes to its queue, which is told by email. An instant activation has completed already: nothing is left to do.
+  if (!(!pendingApproval && activationMode === 'instant')) {
+    const tasks = autoTasksFor({ orderId, orderType: 'New Fixed Line Activation', serviceType: serviceTypeLabel(installation?.serviceType), kid: rfsCheck?.kid, existingConnection: kidInUse ? { kid: rfsCheck?.kid } : undefined }, currentAgentId());
+    for (const task of tasks) await createRecord('order-tasks', task as never);
+    for (const queue of [...new Set(tasks.map((t) => t.queue))]) {
+      await logActivity({ journey: FIXED_JOURNEY_LABEL, orderId, customerId: eligibility?.customerId, customerName: contact.moiResult?.name, idNumber: contact.idNumber, trigger: 'workflow-event', name: 'Order Task Created', reason: `${tasks.filter((t) => t.queue === queue).map((t) => t.name).join(', ')} created for ${orderId} in the ${queue} queue; the queue was notified by email.` });
+    }
   }
 
   const activityCtx = { journey: FIXED_JOURNEY_LABEL, orderId, customerId: eligibility?.customerId, customerName: contact.moiResult?.name, idNumber: contact.idNumber };

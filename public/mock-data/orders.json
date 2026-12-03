@@ -2523,5 +2523,69 @@
     "idNumber": "27798765432",
     "demoTitle": "Home order in progress on a KID",
     "demoDetail": "A Fibre order already placed on KID-55830120-102 (Check RFS shows 'Order In Progress For This KID' for it)."
+  },
+  {
+    "orderId": "ORD-90013",
+    "orderType": "New FWA 5G Outdoor Activation",
+    "orderSubType": "Consumer",
+    "status": "Open",
+    "customerId": "CUST-3013",
+    "accountId": "ACC-5607",
+    "billingProfileId": "BILL-7107",
+    "productIds": [
+      "PROD-452"
+    ],
+    "productId": "PROD-452",
+    "serviceType": "FWA Outdoor",
+    "fwaType": "Outdoor",
+    "totalQAR": 279,
+    "approvalStatus": "Approved",
+    "createdBy": "AGENT-HALEEMI",
+    "sourceChannel": "Retail Store (Tablet)",
+    "fulfillmentStatus": "Awaiting WFM Appointment",
+    "createdAt": "2026-12-03T09:00:00+03:00",
+    "customerName": "Ahmed Fathy Ibrahim El-Sayed",
+    "idNumber": "28409081800013",
+    "demoTitle": "FWA Outdoor order in flight",
+    "demoDetail": "An approved 5G Home (Outdoor) order before network provisioning: the Connection Requests card on Customer 360 can reschedule it, change its plan or add-ons, or amend it to FWA Indoor.",
+    "installationAddress": {
+      "zone": "72",
+      "streetNo": "120",
+      "buildingNo": "5",
+      "aptFlatUnit": "Villa 5",
+      "area": "Al Wakrah"
+    }
+  },
+  {
+    "orderId": "ORD-90014",
+    "orderType": "New FWA 5G Indoor Activation",
+    "orderSubType": "Consumer",
+    "status": "Open",
+    "customerId": "CUST-3014",
+    "accountId": "ACC-5608",
+    "billingProfileId": "BILL-7108",
+    "productIds": [
+      "PROD-440"
+    ],
+    "productId": "PROD-440",
+    "serviceType": "FWA Indoor",
+    "fwaType": "Indoor",
+    "totalQAR": 199,
+    "approvalStatus": "Approved",
+    "createdBy": "AGENT-HALEEMI",
+    "sourceChannel": "Retail Store (Tablet)",
+    "fulfillmentStatus": "Awaiting WFM Appointment",
+    "createdAt": "2026-12-03T09:40:00+03:00",
+    "customerName": "Sunil Chandana Kumara Perera",
+    "idNumber": "28710014400014",
+    "demoTitle": "FWA Indoor order in flight",
+    "demoDetail": "An approved 5G Home (Indoor) order before network provisioning: the Connection Requests card on Customer 360 can reschedule it, change its plan or add-ons, or amend it to FWA Outdoor.",
+    "installationAddress": {
+      "zone": "72",
+      "streetNo": "120",
+      "buildingNo": "5",
+      "aptFlatUnit": "Villa 5",
+      "area": "Al Wakrah"
+    }
   }
 ]

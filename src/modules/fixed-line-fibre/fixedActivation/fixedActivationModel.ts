@@ -83,9 +83,9 @@ export const isIndoorUnitValid = (values: Record<string, unknown>): boolean => {
 export const FIXED_NUMBER_TABS_BY_ROLE: Record<string, readonly NumberTab[]> = {
   'ROLE-05': ['Free'],
 };
-export const fixedNumberTabsFor = (roleId: string): readonly NumberTab[] => FIXED_NUMBER_TABS_BY_ROLE[roleId] ?? ['Reserved', 'Star', 'Free', 'Blocked'];
+export const fixedNumberTabsFor = (roleId: string): readonly NumberTab[] => FIXED_NUMBER_TABS_BY_ROLE[roleId] ?? ['Reserved', 'Free', 'Blocked'];
 /**
- * The Fixed Line Number picker: Reserved, Star, Free and Blocked where the customer has a number reserved (`withReserved`, opening on Reserved), otherwise Star, Free and Blocked. The system allocates a Free number by default; the agent may swap it for an available Star number (its price is charged at checkout like a mobile Star number's).
+ * The Fixed Line Number picker: Reserved, Free and Blocked where the customer has a number reserved (`withReserved`, opening on Reserved), otherwise Free and Blocked. There is no Star tab: Star Numbers do not apply to a Fixed Line. The system allocates a Free number by default; the agent may swap it for another available Free number.
  * `chooseHeld`: the reserved number is chosen for the agent when the picker opens (the step opened with no number), not when the agent comes back to change one.
  */
 export const fixedNumberPicker = (withReserved: boolean, chooseHeld: boolean = withReserved): NumberPickerProfile => ({

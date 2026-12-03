@@ -49,10 +49,12 @@ test('a New Home offer moves on only once its plan\'s credit check is read, so t
 
 test('New Home Connection, existing customer: the new account opens by itself with their existing Billing Address kept; Bill Type is the system\'s Detailed, read-only', () => {
   const step = read('src/components/patterns/BillingAccountStep.tsx');
-  assert.match(step, /const opensForHome = Boolean\(homeBillingAddress\) && loaded && profiles\.length > 0 && !atConsumerCap && !value\.creatingNew && !value\.selectedProfileId && !value\.editingProfileId;/);
-  assert.match(step, /autoOpened\.current = true;\s*openNewAccount\(true\);/);
+  // An account the auto-resolver selected is not a choice on this journey (no cards are shown), and a late resolver result must not leave the step empty: the form reopens whenever it is not open.
+  assert.match(step, /const opensForHome = Boolean\(homeBillingAddress\) && loaded && profiles\.length > 0 && !atConsumerCap && !value\.creatingNew && !value\.editingProfileId;/);
+  assert.doesNotMatch(step, /value\.selectedProfileId && !value\.editingProfileId;/);
+  assert.match(step, /if \(!opensForHome\) return;\s*openNewAccount\(true\);/);
   const addr = read('src/capabilities/Billing/HomeBillingAddress.tsx');
-  assert.match(addr, /const ticked = existing \? same === true : true;/);
+  assert.match(addr, /const ticked = existing \? same === true : same !== false;/);
   assert.match(step, /label="Bill Type"\s*disabled=\{Boolean\(homeBillingAddress\)\}\s*value=\{homeBillingAddress \? DEFAULT_BILL_TYPE/);
   assert.match(read('src/components/patterns/billingAccountModel.ts'), /DEFAULT_BILL_TYPE = 'Detailed'/);
 });

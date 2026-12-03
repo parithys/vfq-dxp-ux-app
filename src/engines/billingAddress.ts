@@ -41,3 +41,9 @@ export function billingAddressLine(a: BillingAddressFields | undefined): string 
 export function newAccountBillingAddress(sameAsInstallation: boolean | undefined, installation: BillingAddressFields | undefined, given: BillingAddressFields | undefined): string | undefined {
   return sameAsInstallation === false ? billingAddressLine(given) : billingAddressLine(installation);
 }
+
+/** Whether the agent has typed anything into the address fields. */
+export const hasBillingAddressInput = (a: BillingAddressFields | undefined): boolean => Boolean(a && Object.values(a).some((v) => typeof v === 'string' && v.trim()));
+
+/** The four parts a Billing Address must give: zone, street, building and unit. */
+export const isBillingAddressComplete = (a: BillingAddressFields | undefined): boolean => Boolean(a?.zone?.trim() && a.streetNo?.trim() && a.buildingNo?.trim() && a.aptFlatUnit?.trim());

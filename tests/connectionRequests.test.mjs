@@ -12,6 +12,7 @@ before(async () => {
 after(close);
 
 const orders = JSON.parse(fs.readFileSync('public/mock-data/orders.json', 'utf8'));
+const seededAppointments = JSON.parse(fs.readFileSync('public/mock-data/appointments.json', 'utf8'));
 
 test('a home order still on its way is a connection request; a mobile order or a completed one is not', () => {
   assert.equal(mod.isHomeConnectionOrder('New Home Connection - Fibre'), true);
@@ -32,11 +33,11 @@ test('a home order still on its way is a connection request; a mobile order or a
   assert.equal(mod.connectionRequestsOf(mix, appts).find((r) => r.order.orderId === 'D').appointment.appointmentId, 'P1');
 });
 
-test('the seeded Fibre order of CUST-1003 (ORD-90090) is a request, with no appointment booked yet', () => {
+test('the seeded Fibre order of CUST-1003 (ORD-90090) is a request, with the installation appointment booked at order time (APT-5504)', () => {
   const mine = orders.filter((o) => o.customerId === 'CUST-1003');
-  const requests = mod.connectionRequestsOf(mine, []);
+  const requests = mod.connectionRequestsOf(mine, seededAppointments);
   assert.ok(requests.some((r) => r.order.orderId === 'ORD-90090'));
-  assert.equal(requests.find((r) => r.order.orderId === 'ORD-90090').appointment, undefined);
+  assert.equal(requests.find((r) => r.order.orderId === 'ORD-90090').appointment?.appointmentId, 'APT-5504');
 });
 
 test('the earliest open appointment of an order is the one shown; completed and cancelled are not open', () => {
@@ -245,6 +246,37 @@ test('only plans of the order\'s own category that the location can take are off
   assert.ok(w.eligible.length > 0 && w.eligible.every((p) => p.fwaType === 'outdoor' && !p.iptvIncluded && p.productId !== 'PROD-452'));
 });
 
+test('the agent may also move an order between Dual Play and Triple Play, keeping the plan kind and what the location can take', () => {
+  const byId = (id) => products.find((p) => p.productId === id);
+  const toTriple = home.changeablePlansForOrder(fibreOrder({ productId: 'PROD-421' }), byId('PROD-421'), products, 'triple');
+  assert.ok(toTriple.eligible.length > 0 && toTriple.eligible.every((p) => p.iptvIncluded && p.type === 'Fixed Line Plan'));
+  const toDual = home.changeablePlansForOrder(fibreOrder({ productId: 'PROD-422' }), byId('PROD-422'), products, 'double');
+  assert.ok(toDual.eligible.length > 0 && toDual.eligible.every((p) => !p.iptvIncluded));
+  const fwa = home.changeablePlansForOrder(fwaOrder(), byId('PROD-452'), products, 'triple');
+  assert.ok(fwa.eligible.length > 0 && fwa.eligible.every((p) => p.iptvIncluded && p.fwaType === 'outdoor'), 'an Outdoor FWA order stays Outdoor');
+  const same = home.changeablePlansForOrder(fibreOrder({ productId: 'PROD-421' }), byId('PROD-421'), products);
+  assert.deepEqual(same.eligible.map((p) => p.productId), home.changeablePlansForOrder(fibreOrder({ productId: 'PROD-421' }), byId('PROD-421'), products, 'double').eligible.map((p) => p.productId), 'no target play = its own');
+});
+
+test('the activation status reads not started / in progress / activated / failed, with a failure reason only when the order states one', () => {
+  const at = (extra, appt) => mod.activationStatusOf({ order: { orderId: 'A', orderType: 'New Home Connection - Fibre', status: 'Submitted for Approval', ...extra }, appointment: appt }, '2026-12-02');
+  assert.deepEqual([at({}).stage, at({}).label, at({}).variant], ['Not Started', 'Not Started', 'filled-neutral']);
+  assert.deepEqual([at({ status: 'In Progress' }).label, at({ status: 'In Progress' }).variant], ['In Progress', 'info']);
+  assert.deepEqual([at({ status: 'Complete' }).label, at({ status: 'Complete' }).variant], ['Activated', 'success']);
+  const failed = at({ status: 'In Progress', provisioningStatus: 'Failed', failureReason: 'No fibre port free' });
+  assert.deepEqual([failed.label, failed.variant, failed.reason], ['Failed', 'danger', 'No fibre port free']);
+  assert.equal(at({ provisioningStatus: 'Failed' }).reason, undefined, 'no reason is invented');
+  assert.equal(at({ status: 'Failed' }).stage, 'Failed');
+});
+
+test('orders that have ended - installed, rejected, cancelled, failed - are listed as outcomes with the reason they state, newest first; live requests and drafts are not', () => {
+  const o = (orderId, status, extra = {}) => ({ orderId, orderType: 'New Home Connection - Fibre', status, createdAt: `2026-11-0${orderId.slice(-1)}`, ...extra });
+  const orders = [o('A1', 'Complete'), o('A2', 'Cancelled', { cancelReason: 'Customer changed mind' }), o('A3', 'Rejected - Correction', { rejectComment: 'ID unclear' }), o('A4', 'Failed', { failureReason: 'No port' }), o('A5', 'Submitted for Approval'), o('A6', 'Draft')];
+  const res = mod.homeOrderOutcomesOf(orders, []);
+  assert.deepEqual(res.map((r) => [r.order.orderId, r.outcome, r.reason]), [['A4', 'Failed', 'No port'], ['A3', 'Rejected', 'ID unclear'], ['A2', 'Cancelled', 'Customer changed mind'], ['A1', 'Completed', undefined]]);
+  assert.deepEqual(mod.homeOrderOutcomesOf([{ orderId: 'M', orderType: 'New Postpaid Activation', status: 'Complete' }], []), [], 'a mobile order is not a home outcome');
+});
+
 test('add-ons and the FWA type change only while provisioning has not started, by the roles that may', () => {
   for (const r of personasRaw) {
     const works = atLeast(r, 'fixedline.new-fixed-line-wizard', 'Create') || atLeast(r, 'fwa.new-fwa-wizard', 'Create');
@@ -307,4 +339,42 @@ test('FWA Outdoor to Indoor and Indoor to Outdoor: plans of the new type, the sa
   }
   const src = fs.readFileSync('src/engines/inFlightHome.ts', 'utf8');
   assert.equal(/buildingAt\(|orderLocationOf\(|eligiblePlansForOrder\(/.test(src.slice(src.indexOf('export function fwaTypePlanOptions'))), false, 'the type change never reads the ZSB');
+});
+
+test('a request shows ONE status: the order stage until the order is approved, then the activation stage', () => {
+  const req = (order, appointment) => ({ order: { orderId: 'O1', orderType: 'New Home Connection - Fibre', ...order }, appointment });
+  // Before approval: the order's own stage, whatever the appointment says.
+  assert.deepEqual(['Order', 'Submitted for Approval'], [mod.requestStatusOf(req({ status: 'Submitted for Approval', approvalStatus: 'Pending' })).phase, mod.requestStatusOf(req({ status: 'Submitted for Approval', approvalStatus: 'Pending' })).label]);
+  const early = { appointmentId: 'A', appointmentDate: '2026-12-01', status: 'pending' };
+  assert.equal(mod.requestStatusOf(req({ status: 'Submitted for Approval', approvalStatus: 'Pending' }, early), '2026-12-02').label, 'Submitted for Approval', 'an installation day that has come does not start activation before approval');
+  assert.equal(mod.requestStatusOf(req({ status: 'Missing Information' })).label, 'Missing Information');
+  // After approval: the activation stage.
+  const approved = (o, a, today) => mod.requestStatusOf(req({ approvalStatus: 'Approved', ...o }, a), today);
+  assert.deepEqual([approved({ status: 'Open' }, undefined, '2026-12-02').phase, approved({ status: 'Open' }, undefined, '2026-12-02').label], ['Activation', 'Activation: Not Started']);
+  assert.equal(approved({ status: 'Open' }, early, '2026-12-02').label, 'Activation: In Progress');
+  assert.equal(approved({ status: 'In Progress' }).label, 'Activation: In Progress');
+  assert.equal(approved({ status: 'Open', provisioningStatus: 'Failed', failureReason: 'No power' }).reason, 'No power');
+  assert.equal(approved({ status: 'Open', provisioningStatus: 'Completed' }).label, 'Activation: Activated');
+});
+
+test('the FWA type change for Retail Sales (a role that may work Home orders but not override the recommendation) is offered only where the order\'s location can take the other type, and only onto plans that location takes', () => {
+  const retail = 'ROLE-01';
+  const fulfil = 'ROLE-14';
+  const outdoorOnly = fwaOrder(); // Wakrah Garden Compound: FWA Outdoor only
+  const both = fwaOrder({ installationAddress: { zone: '72', streetNo: '120', buildingNo: '5' } }); // Wakrah Palm Villas: Indoor and Outdoor
+  const act = (order, role) => mod.homeOrderActionsFor({ order }, role, '2026-12-02');
+  // The persona flags: Retail is the validated route, Fulfilment the override route; never both.
+  assert.deepEqual([act(both, retail).changeFwaType, act(both, retail).changeFwaTypeValidated], [false, true]);
+  assert.deepEqual([act(both, fulfil).changeFwaType, act(both, fulfil).changeFwaTypeValidated], [true, false]);
+  // The location decides what Retail is offered.
+  assert.equal(home.canAmendFwaTypeHere(outdoorOnly, 'Indoor'), false, 'an Outdoor-only building cannot take Indoor');
+  assert.equal(home.canAmendFwaTypeHere(both, 'Indoor'), true);
+  assert.equal(home.canAmendFwaTypeHere(fwaOrder({ orderType: 'New FWA Postpaid Indoor Order', installationAddress: { zone: '72', streetNo: '120', buildingNo: '5' } }), 'Outdoor'), true, 'the other way round too');
+  assert.equal(home.canAmendFwaTypeHere(fwaOrder({ installationAddress: { zone: '1', streetNo: '2', buildingNo: '3' } }), 'Indoor'), false, 'a location the data does not know takes neither: unknown stays unknown');
+  // The patch records how it was checked.
+  const to = products.find((p) => p.productId === 'PROD-440');
+  assert.match(home.fwaTypeChangePatch(both, products.find((p) => p.productId === 'PROD-452'), to, 'Indoor', 'U', '2026-12-02T00:00:00Z', true).fwaTypeChanges.at(-1).zsbValidation, /^Passed/);
+  assert.match(home.fwaTypeChangePatch(both, products.find((p) => p.productId === 'PROD-452'), to, 'Indoor', 'U').fwaTypeChanges.at(-1).zsbValidation, /^Not run/);
+  // Nothing after provisioning has started, for either route.
+  for (const role of [retail, fulfil]) assert.equal(act(fwaOrder({ status: 'In Progress' }), role).changeFwaTypeValidated || act(fwaOrder({ status: 'In Progress' }), role).changeFwaType, false);
 });

@@ -2,7 +2,7 @@ import { SupportingDocumentField } from '../domain/SupportingDocumentField';
 import type { AdditionalDocument } from '../domain/AdditionalDocumentsUpload';
 import { isBusinessSegment } from '../../engines/businessSegment';
 import { CARD_SELECTED, SelectedTick, CARD_IDLE } from '../primitives/offerCardParts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Badge, Button, Icon, Input, DateInput, Select, CHEVRON_DOWN, CHEVRON_UP, PERSON } from '@vfq-it-stack/dxp-ui';
 import { BILL_LANGUAGES, BILL_TYPES, DEFAULT_BILL_LANGUAGE, DEFAULT_BILL_TYPE, computeBillCycleDay, isValidVatExpiry, ordinal, withoutVat } from './billingAccountModel';
@@ -196,7 +196,7 @@ export function BillingAccountStep({
   // The persisted account reads the address it keeps from the draft.
   const needsExistingAddress = Boolean(value.creatingNew) && !editing && newAccount.existingAddressLine !== existingAddress;
   useEffect(() => {
-    if (needsExistingAddress) setNewAccount({ existingAddressLine: existingAddress });
+    if (needsExistingAddress) setNewAccount({ existingAddressLine: existingAddress, existingProfileId: existingAddress ? profiles[0]?.billingProfileId : undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsExistingAddress, existingAddress]);
   // One contact: it is the primary contact without the agent choosing. Several: the customer's own record leads, else the first.
@@ -228,12 +228,11 @@ export function BillingAccountStep({
       },
     });
   // New Home Connection, a customer with accounts on file: the new account's form opens by itself, so the Billing Address of their existing account is on screen (kept unless "Same as Installation Address" is
-  // ticked) rather than behind "Create New Billing Account". Once only: choosing an existing account, or closing the form, is the agent's and is not undone. Not for a Consumer at the two-profile cap (no new account).
-  const autoOpened = useRef(false);
-  const opensForHome = Boolean(homeBillingAddress) && loaded && profiles.length > 0 && !atConsumerCap && !value.creatingNew && !value.selectedProfileId && !value.editingProfileId;
+  // ticked) rather than behind "Create New Billing Account". On this journey the agent cannot pick an existing account (the cards are not shown), so an account the auto-resolver selected for them is not a choice
+  // either: it is replaced by the form, and the form reopens if a late resolver result (or anything else) drops it, rather than leaving the step empty. Not for a Consumer at the two-profile cap (no new account).
+  const opensForHome = Boolean(homeBillingAddress) && loaded && profiles.length > 0 && !atConsumerCap && !value.creatingNew && !value.editingProfileId;
   useEffect(() => {
-    if (!opensForHome || autoOpened.current) return;
-    autoOpened.current = true;
+    if (!opensForHome) return;
     openNewAccount(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opensForHome]);
@@ -394,7 +393,10 @@ export function BillingAccountStep({
                       installation={homeBillingAddress.installation}
                       same={newAccount.sameAsInstallation}
                       existing={existingAddress}
+                      canEdit={canEditAddress}
+                      address={newAccount.billingAddress}
                       onChange={(next) => setNewAccount({ sameAsInstallation: next.same, billingAddress: undefined })}
+                      onAddressChange={(billingAddress) => setNewAccount({ billingAddress })}
                     />
                   )}
                   <dl className="text-[length:var(--fs-body)]">

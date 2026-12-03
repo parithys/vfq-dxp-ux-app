@@ -3,7 +3,8 @@ import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from './RestrictedCustomerNotice';
 import { canViewCustomerSegment } from '../../engines/agentPrivilegeEngine';
 
-import { Drawer, Select, Textarea, Button, Input, Badge } from '@vfq-it-stack/dxp-ui';
+import { Select, Textarea, Button, Input, Badge } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { evaluateRule } from '../../engines/ruleEngine';
 import { notificationActions } from '../../stores/notificationSlice';
 import { TT_AREAS, TT_ACTUAL_ISSUES, derivePriorityFromSegment, slaTargetHours } from '../../data/reference/ticketReferenceData';

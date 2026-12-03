@@ -61,7 +61,7 @@ export function ServiceAvailabilitySearch({ onChoose, chosenKid, blockedReason, 
           }
           if (f.kind === 'unit') {
             const names = unitNames(values);
-            return <Select key={f.id} label={f.label} value={values[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder="No unit" options={names.map((n) => ({ value: n, label: n }))} />;
+            return <Select key={f.id} label={f.label} value={values[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder="No unit" options={[{ value: '', label: '-' }, ...names.map((n) => ({ value: n, label: n }))]} />;
           }
           return <Input key={f.id} label={f.label} value={values[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder={f.watermark} inputMode={f.numeric ? 'numeric' : undefined} required={f.required} error={error} />;
         })}

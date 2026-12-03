@@ -61,8 +61,13 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
   const earliest = earliestDate(today);
   // The strip always starts at the first available date (the SLA's earliest): the arrows move it by DATE_STRIP_STEP working days through the bookable days, never before that first date; a date picked on the
   // calendar (up to MAX_DAYS_AHEAD days ahead) moves the window to it.
-  const days = useMemo(() => bookableDays(today), [today]);
-  const [offset, setOffset] = useState(0);
+  // Rescheduling opens with the booked date selected, even when it is no longer bookable (already past) or lies off the first page of the strip: it is listed as the first / in-order day and the strip opens on it.
+  const initialDate = useRef(value.date).current;
+  const days = useMemo(() => {
+    const base = bookableDays(today);
+    return initialDate && !base.includes(initialDate) ? [...base, initialDate].sort() : base;
+  }, [today, initialDate]);
+  const [offset, setOffset] = useState(() => Math.max(0, days.indexOf(initialDate ?? '')));
   const { start, dates: strip } = useMemo(() => stripWindow(days, offset), [days, offset]);
   const calendarRef = useRef<HTMLDivElement>(null);
   // The date being the earliest (the Earliest chip, or the agent picking it) brings the strip back to the start.
@@ -131,7 +136,8 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
               max={addDaysIso(today, MAX_DAYS_AHEAD)}
               isDateDisabled={(d) => !isWorkingDay(d)}
               hideOutOfRange
-              value={date ?? ''}
+              // The hidden field only shows a date the calendar can offer: a current appointment outside the booking window would raise a range error from a field nobody sees.
+              value={date && date >= earliest && date <= addDaysIso(today, MAX_DAYS_AHEAD) ? date : ''}
               onChange={(e) => {
                 const picked = e.target.value;
                 if (!picked || !isWorkingDay(picked)) return;

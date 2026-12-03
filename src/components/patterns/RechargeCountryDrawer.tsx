@@ -1,4 +1,5 @@
-import { Button, DataTable, Drawer } from '@vfq-it-stack/dxp-ui';
+import { Button, DataTable } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import type { PricingRecharge } from './prepaidCartModel';
 
 /**

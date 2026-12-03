@@ -17,7 +17,7 @@ const SEED_FILES = [
   'installed-assets',
   'inventory-transfers', 'iot-sim-devices', 'iptv-stb-bundles', 'kid-address-records', 'kid-service-points',
   'fixed-line-numbers', 'leads', 'line-items', 'nas-records', 'mnp-application-forms', 'mnp-portin-orders', 'multi-sim-lines', 'numbers',
-  'order-approvals', 'orders', 'osb-notifications', 'park-my-number-plans', 'passport-to-qid-updates',
+  'order-approvals', 'order-tasks', 'orders', 'osb-notifications', 'park-my-number-plans', 'passport-to-qid-updates',
   'payments', 'port-out-tickets', 'price-exceptions', 'products', 'qtickets', 'recharge-products', 'reject-reasons',
   'rfs-records',
   'service-usage', 'sim-swap-orders', 'sims', 'smart-devices', 'sms-templates', 'star-number-tiers',

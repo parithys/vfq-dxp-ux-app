@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Card, Drawer, CloseButton, Modal, WARNING } from '@vfq-it-stack/dxp-ui';
+import { Button, Card, CloseButton, Modal, WARNING } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../SideDrawer';
 import { SimTypeStep } from '../../components/domain/SimTypeStep';
 import type { SimTypeValue } from '../../components/domain/SimTypeStep';
 import { isSimComplete } from '../../components/patterns/prepaidCartModel';

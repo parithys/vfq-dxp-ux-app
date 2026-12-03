@@ -1,4 +1,5 @@
-import { Button, Drawer, forgetDocumentFile, IconButton, readFileAsDataUrl, rememberDocumentFile, TRASH } from '@vfq-it-stack/dxp-ui';
+import { Button, forgetDocumentFile, IconButton, readFileAsDataUrl, rememberDocumentFile, TRASH } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../SideDrawer';
 import { useState } from 'react';
 import { DocumentCaptureActions, UPLOAD_RULES, uploadFileProblem, type AdditionalDocument } from '../DocumentUpload';
 import { formatBytes } from '../../lib/format';

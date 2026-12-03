@@ -2,7 +2,7 @@ import type { EntityKind } from '../../engines/mockDataEngine';
 import type { JourneyAccountType } from '../../engines/creditLimit';
 import { creditLimitAuditRecord, creditLimitOptions, creditLimitPolicy, creditSegmentOf } from '../../engines/creditLimit';
 import { isHrn } from '../../engines/hrnConfiguration';
-import { billingAddressLine } from '../../engines/billingAddress';
+import { billingAddressLine, hasBillingAddressInput } from '../../engines/billingAddress';
 import { DEFAULT_BILL_LANGUAGE, DEFAULT_BILL_TYPE, ordinal, profilePatchFromEdit } from '../../components/patterns/billingAccountModel';
 import type { BillingAccountValue } from '../../components/patterns/billingAccountModel';
 
@@ -82,6 +82,11 @@ export async function persistBillingAccount(
   const chosen = policy.editable && fresh.creditLimitQar !== undefined && creditLimitOptions(ctx.nationality).includes(fresh.creditLimitQar) ? fresh.creditLimitQar : undefined;
   const limit = chosen ?? defaultQar;
   const billingProfileId = `BILL-${stamp}`;
+  // A customer with an account on file who changed its Billing Address: the change is the customer's Billing Address, so the account on file takes it too (not only the new account).
+  const changedAddress = fresh.existingAddressLine && fresh.sameAsInstallation !== true && hasBillingAddressInput(fresh.billingAddress) ? billingAddressLine(fresh.billingAddress) : undefined;
+  if (changedAddress && changedAddress !== fresh.existingAddressLine && fresh.existingProfileId && ctx.updateRecord) {
+    await ctx.updateRecord('billing-profiles', 'billingProfileId', fresh.existingProfileId, { billingAddress: changedAddress });
+  }
   await ctx.createRecord('accounts', {
     accountId,
     customerId: ctx.customerId,
@@ -101,7 +106,7 @@ export async function persistBillingAccount(
     billingType: fresh.billingMode ?? 'Arrears',
     // New Home Connection: the Installation Address unless the agent gave another; every other journey's new account takes the address line it was given.
     // A customer with an account on file keeps its Billing Address unless the box is ticked (then the Installation Address).
-    billingAddress: fresh.existingAddressLine && fresh.sameAsInstallation !== true ? fresh.existingAddressLine : fresh.sameAsInstallation === false ? billingAddressLine(fresh.billingAddress) ?? ctx.addressLine : ctx.addressLine,
+    billingAddress: fresh.existingAddressLine && fresh.sameAsInstallation !== true ? changedAddress ?? fresh.existingAddressLine : fresh.sameAsInstallation === false ? billingAddressLine(fresh.billingAddress) ?? ctx.addressLine : ctx.addressLine,
     billMedium: fresh.billMedia ?? 'Email',
     billType: fresh.billType ?? DEFAULT_BILL_TYPE,
     billLanguage: fresh.billLanguage ?? DEFAULT_BILL_LANGUAGE,

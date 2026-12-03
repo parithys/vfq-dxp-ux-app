@@ -1,4 +1,5 @@
-import { Button, Drawer } from '@vfq-it-stack/dxp-ui';
+import { Button } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import type { PrepaidPlan } from './prepaidPlanModel';
 import { formatQar } from '../../lib/format';
 

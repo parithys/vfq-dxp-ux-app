@@ -88,6 +88,10 @@
   width: max(50vw, min(36rem, 100vw));
 }
 
+[data-device='tablet'] .drawer-panel:has(.date-strip, [aria-label="Add-ons"]) {
+  width: max(70vw, min(36rem, 100vw));
+}
+
 /* Dialogs follow the visible viewport, so a docked on-screen keyboard or the browser toolbar never cuts the footer buttons off. */
 [data-device='tablet'] .modal-dialog {
   max-height: 90dvh;

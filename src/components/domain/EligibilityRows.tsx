@@ -1,4 +1,5 @@
-import { Button, Drawer, Icon } from '@vfq-it-stack/dxp-ui';
+import { Button, Icon } from '@vfq-it-stack/dxp-ui';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { useState } from 'react';
 import type { EligibilityResult } from './eligibilityTypes';
 import { ROW_ICON, buildEligibilityRows, OUTCOME_LEGEND } from './eligibilityRowsModel';

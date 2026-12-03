@@ -1,4 +1,5 @@
-import { Button, CloseButton, Drawer, forgetDocumentFile, Icon, IconButton, INFO, Input, readFileAsDataUrl, rememberDocumentFile, TRASH } from '@vfq-it-stack/dxp-ui';
+import { Button, CloseButton, forgetDocumentFile, Icon, IconButton, INFO, Input, readFileAsDataUrl, rememberDocumentFile, TRASH } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../SideDrawer';
 import { useState } from 'react';
 import { chargeAfterWaiverQar, waivedQar, waiverAmountProblem, type NumberWaiver } from '../../engines/numberWaiver';
 import { formatQar } from '../../engines/postpaidPricing';
