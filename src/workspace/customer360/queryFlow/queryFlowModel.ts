@@ -189,3 +189,56 @@ export function routeTicket(issue: QueryIssue, customer: { segment?: string; nat
 
 /** How a service type reads on a tag: the workbook's "Any" is shown as "Others". */
 export const serviceTypeLabel = (t: string): string => (t === 'Any' ? 'Others' : t);
+
+// ---- Browsing the query hierarchy (BRSD CRE-01.4) and keeping the search across views (CRE-01.10) ----
+
+export interface BrowseItem {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export type BrowseLevel = { level: 'category'; items: BrowseItem[] } | { level: 'serviceType'; items: BrowseItem[] } | { level: 'issue'; issues: QueryIssue[] };
+
+/**
+ * The next level of the query hierarchy from what the agent has chosen so far, using the workbook's own levels: Query Category, then Query Service Type,
+ * then the Query Issue. Nothing chosen: the categories; a category: its service types; a category and a service type: its issues.
+ */
+export function browseLevel(issues: QueryIssue[], category?: string, serviceType?: string): BrowseLevel {
+  const count = (values: (string | undefined)[], label: (v: string) => string): BrowseItem[] => {
+    const m = new Map<string, number>();
+    for (const v of values) if (v) m.set(v, (m.get(v) ?? 0) + 1);
+    return [...m].map(([key, n]) => ({ key, label: label(key), count: n })).sort((a, b) => a.label.localeCompare(b.label));
+  };
+  if (!category) return { level: 'category', items: count(issues.map((i) => i.category), (v) => v) };
+  const inCategory = issues.filter((i) => i.category === category);
+  if (!serviceType) return { level: 'serviceType', items: count(inCategory.map((i) => i.serviceType), serviceTypeLabel) };
+  return { level: 'issue', issues: inCategory.filter((i) => i.serviceType === serviceType) };
+}
+
+/** What the query flow keeps while the agent is in another view, so coming back resumes where they were. */
+export interface QueryFlowSnapshot {
+  query: string;
+  issueId: string;
+  msisdnRef: string;
+  manualType: string;
+  category: string;
+  serviceType: string;
+}
+
+export const queryFlowKey = (customerId: string): string => `vfq-query-flow:${customerId}`;
+
+export const isEmptySnapshot = (s: QueryFlowSnapshot): boolean => !(s.query || s.issueId || s.msisdnRef || s.manualType || s.category || s.serviceType);
+
+/** Reads a stored snapshot; anything missing, malformed or of the wrong shape is an empty one (the flow just starts fresh). */
+export function parseSnapshot(raw: string | null | undefined): QueryFlowSnapshot {
+  const empty: QueryFlowSnapshot = { query: '', issueId: '', msisdnRef: '', manualType: '', category: '', serviceType: '' };
+  try {
+    const v = JSON.parse(raw ?? 'null') as Partial<Record<keyof QueryFlowSnapshot, unknown>> | null;
+    if (!v || typeof v !== 'object') return empty;
+    const str = (x: unknown): string => (typeof x === 'string' ? x : '');
+    return { query: str(v.query), issueId: str(v.issueId), msisdnRef: str(v.msisdnRef), manualType: str(v.manualType), category: str(v.category), serviceType: str(v.serviceType) };
+  } catch {
+    return empty;
+  }
+}

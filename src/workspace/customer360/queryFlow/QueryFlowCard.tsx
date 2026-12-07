@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Icon, Select, BACK_ICON, CHEVRON_RIGHT } from '@vfq-it-stack/dxp-ui';
-import { buildNewTicketRecord, derivePriorityFromSegment, slaTargetHours } from '../../../data/reference/ticketReferenceData';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { IconTile, Pill, SearchBox } from '../sections/C360Kit';
 import { IC } from '../sections/c360KitModel';
 import { QueryPreviewModal } from './QueryPreviewModal';
 import { TAB_LABELS, revealContainer, searchContainers } from './containerIndex';
-import { QUERY_SERVICE_TYPES, deriveQueryServiceType, matchRanges, meaningful, queryKeywords, routeTicket, searchQueryIssues, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
+import { QUERY_SERVICE_TYPES, browseLevel, deriveQueryServiceType, isEmptySnapshot, matchRanges, parseSnapshot, queryFlowKey, queryKeywords, routeTicket, searchQueryIssues, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
 import type { QueryIssue } from './queryFlowModel';
-import { currentAgentId } from '../../../stores/currentAgent';
-import { useEntityOps } from '../../../services/entityHooks';
+import { useNavigate } from '../../../lib/router';
+import type { CreateTicketContext } from '../../support/CreateTicketPage';
 
 // Service type is always blue, so a category never uses blue: Network Related red, every other category purple.
 const categoryTone = (c: string | undefined) => (/network/i.test(c ?? '') ? 'red' : c ? 'purple' : 'grey');
@@ -55,13 +54,13 @@ function Banner({ tone, children }: { tone: 'info' | 'success' | 'warn'; childre
 export function QueryFlowCard({
   data,
   services,
-  onTicketCreated,
   focusSignal = 0,
   goToTab,
   hasTab,
 }: {
   data: Customer360Data;
   services: CustomerService[];
+  /** Kept so Customer 360's callers need no change; a ticket is now created on the Create Ticket page, which the Ticket list reads from the same records. */
   onTicketCreated?: (ticket: Record<string, unknown>) => void;
   /** Bumped by "New Ticket" elsewhere: returns to the search step, focuses the box and brings the card into view. */
   /** Bumped by "New Ticket" elsewhere: returns to the search step, focuses the box and brings the card into view. */
@@ -72,11 +71,34 @@ export function QueryFlowCard({
   hasTab?: (key: string) => boolean;
 }) {
   const catalogue = useQueryIssueCatalogue();
-  const createRecord = useEntityOps().createRecord;
-  const [query, setQuery] = useState('');
-  const [issue, setIssue] = useState<QueryIssue | null>(null);
-  const [msisdnRef, setMsisdnRef] = useState('');
-  const [manualType, setManualType] = useState('');
+  const navigate = useNavigate();
+  // CRE-01.10: the search, the chosen issue, the chosen line and the browse path are kept for this customer while the agent is in another view, and are
+  // read back when the card returns. They are cleared when the interaction is closed or a ticket is raised (reset).
+  const storeKey = queryFlowKey(data.customer.customerId);
+  const [snap] = useState(() => {
+    try {
+      return parseSnapshot(sessionStorage.getItem(storeKey));
+    } catch {
+      return parseSnapshot(undefined);
+    }
+  });
+  const [query, setQuery] = useState(snap.query);
+  const [issueId, setIssueId] = useState(snap.issueId);
+  const [msisdnRef, setMsisdnRef] = useState(snap.msisdnRef);
+  const [manualType, setManualType] = useState(snap.manualType);
+  const [browseCategory, setBrowseCategory] = useState(snap.category);
+  const [browseType, setBrowseType] = useState(snap.serviceType);
+  const issue = useMemo(() => catalogue?.issues.find((i) => i.id === issueId) ?? null, [catalogue, issueId]);
+  const setIssue = (r: QueryIssue | null) => setIssueId(r?.id ?? '');
+  useEffect(() => {
+    try {
+      const next = { query, issueId, msisdnRef, manualType, category: browseCategory, serviceType: browseType };
+      if (isEmptySnapshot(next)) sessionStorage.removeItem(storeKey);
+      else sessionStorage.setItem(storeKey, JSON.stringify(next));
+    } catch {
+      /* storage blocked: the flow simply does not resume */
+    }
+  }, [storeKey, query, issueId, msisdnRef, manualType, browseCategory, browseType]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [note, setNote] = useState<string | undefined>();
 
@@ -120,36 +142,40 @@ export function QueryFlowCard({
   const serviceType = derivedType ?? (manualType || undefined);
   const routing = issue ? routeTicket(issue, data.customer, (data.contacts[0] as { preferredLanguage?: string } | undefined)?.preferredLanguage) : undefined;
 
+  // Choosing an issue, from the search results or the browse path. Its own service type pre-selects the Query Service Type (a selected MSISDN still overrides it).
+  const chooseIssue = (r: QueryIssue) => {
+    setIssue(r);
+    const own = (QUERY_SERVICE_TYPES as readonly string[]).includes(r.serviceType ?? '') && r.serviceType !== 'Any';
+    setManualType(own ? (r.serviceType as string) : '');
+  };
+  const browse = catalogue ? browseLevel(catalogue.issues, browseCategory || undefined, browseType || undefined) : undefined;
+
   const reset = (message?: string) => {
     setQuery('');
     setIssue(null);
     setMsisdnRef('');
     setManualType('');
+    setBrowseCategory('');
+    setBrowseType('');
     setPreviewOpen(false);
     setNote(message);
   };
 
-  // Raises the ticket straight from the Preview: everything it needs is already known from the query and the customer.
-  const createTicket = async (queue: string, description: string) => {
+  const newInteractionId = () => `ACT-${Date.now().toString().slice(-5)}`;
+  // Create Ticket in the Preview opens the Create Ticket page (Tickets & Support) with the query, the customer and the preview's description.
+  const createTicket = (_queue: string, previewDescription: string) => {
     if (!issue || !serviceType) return;
-    const ticketId = `TT-${Date.now().toString().slice(-6)}`;
-    const record = buildNewTicketRecord({
-      ticketId,
-      customerId: data.customer.customerId,
-      issueType: serviceType,
-      area: [meaningful(issue.area), meaningful(issue.subArea)].filter(Boolean).join(' - '),
-      template: issue.name,
-      templateContent: description,
-      actualIssue: issue.ticketActualIssue,
-      queue,
-      priority: derivePriorityFromSegment(data.customer.segment),
-      slaTargetHours: slaTargetHours(data.customer.nationality),
-      severity: meaningful(issue.severity),
-      createdBy: currentAgentId(),
-    });
-    await createRecord('trouble-tickets', record);
-    onTicketCreated?.(record);
-    reset(`Ticket ${ticketId} was created for "${issue.name}".`);
+    const context: CreateTicketContext = {
+      customer: { customerId: data.customer.customerId, name: data.customer.name, segment: data.customer.segment, nationality: data.customer.nationality, phone: data.customer.phone, email: data.customer.email, accountId: data.accounts[0]?.accountId, preferredLanguage: (data.contacts[0] as { preferredLanguage?: string } | undefined)?.preferredLanguage },
+      issue,
+      serviceType,
+      lines: lines.map((l) => ({ ref: l.ref, identifier: l.identifier, label: l.label })),
+      lineRef: msisdnRef || undefined,
+      description: previewDescription,
+      // The interaction (activity) this query was started on, which the ticket is linked to (BRSD CRE-03.1g).
+      interactionId: newInteractionId(),
+    };
+    navigate('/trouble-ticketing-complaints/create-ticket', { state: context });
   };
 
   if (!catalogue) return null;
@@ -180,6 +206,50 @@ export function QueryFlowCard({
             ))}
           </div>
           </div>
+          {!query.trim() && browse && (
+            <div className="p-5 space-y-3" aria-label="Browse query categories">
+              <div className="cluster gap-2">
+                <Button variant="link" size="sm" onClick={() => { setBrowseCategory(''); setBrowseType(''); }}>All Categories</Button>
+                {browseCategory && (
+                  <>
+                    <Icon path={CHEVRON_RIGHT} className="icon-xs text-fg-2" />
+                    <Button variant="link" size="sm" onClick={() => setBrowseType('')}>{browseCategory}</Button>
+                  </>
+                )}
+                {browseType && (
+                  <>
+                    <Icon path={CHEVRON_RIGHT} className="icon-xs text-fg-2" />
+                    <span className="body-text">{serviceTypeLabel(browseType)}</span>
+                  </>
+                )}
+              </div>
+              <p className="title title-lg">{browse.level === 'category' ? 'Query Categories' : browse.level === 'serviceType' ? 'Query Service Types' : 'Query Issues'}</p>
+              <ul className="list-frame divide-y divide-border-soft">
+                {browse.level === 'issue'
+                  ? browse.issues.map((r) => (
+                      <li key={r.id}>
+                        <button type="button" onClick={() => chooseIssue(r)} className="list-row gap-3 px-4 py-2.5 focus-ring">
+                          <span className="flex-1 min-w-0 body-text">{r.name}</span>
+                          <Icon path={CHEVRON_RIGHT} className="icon-sm text-fg" />
+                        </button>
+                      </li>
+                    ))
+                  : browse.items.map((it) => (
+                      <li key={it.key}>
+                        <button
+                          type="button"
+                          onClick={() => (browse.level === 'category' ? setBrowseCategory(it.key) : setBrowseType(it.key))}
+                          className="list-row gap-3 px-4 py-2.5 focus-ring"
+                        >
+                          <span className="flex-1 min-w-0 body-text">{it.label}</span>
+                          <span className="chip-plain caption-secondary font-medium">{it.count}</span>
+                          <Icon path={CHEVRON_RIGHT} className="icon-sm text-fg" />
+                        </button>
+                      </li>
+                    ))}
+              </ul>
+            </div>
+          )}
           {(note || query.trim()) && (
           <div className="p-5 space-y-4">
           {note && <Banner tone="success">{note}</Banner>}
@@ -209,12 +279,7 @@ export function QueryFlowCard({
                           <li key={r.id}>
                             <button
                               type="button"
-                              onClick={() => {
-                                setIssue(r);
-                                // The issue's own service type pre-selects the Query Service Type (a selected MSISDN still overrides it).
-                                const own = (QUERY_SERVICE_TYPES as readonly string[]).includes(r.serviceType ?? '') && r.serviceType !== 'Any';
-                                setManualType(own ? (r.serviceType as string) : '');
-                              }}
+                              onClick={() => chooseIssue(r)}
                               className="list-row gap-3 px-4 py-2.5 focus-ring"
                             >
                               <span className="flex-1 min-w-0 body-text"><Highlighted text={r.name} keywords={keywords} /></span>

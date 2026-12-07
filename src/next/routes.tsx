@@ -21,6 +21,7 @@ const CustomerSearchPage = lazy(() => import('../workspace/customer-search/Custo
 const FamilyPackageAddonsPage = lazy(() => import('../workspace/customer360/FamilyPackageAddonsPage').then((m) => ({ default: m.FamilyPackageAddonsPage })));
 const BillingAccountPage = lazy(() => import('../workspace/customer360/BillingAccountPage').then((m) => ({ default: m.BillingAccountPage })));
 const SalesWorkspace = lazy(() => import('../workspace/sales/SalesWorkspace').then((m) => ({ default: m.SalesWorkspace })));
+const CreateTicketPage = lazy(() => import('../workspace/support/CreateTicketPage').then((m) => ({ default: m.CreateTicketPage })));
 const SupportWorkspace = lazy(() => import('../workspace/support/SupportWorkspace').then((m) => ({ default: m.SupportWorkspace })));
 const BillFormatterWorkspace = lazy(() => import('../workspace/bill-formatter/BillFormatterWorkspace').then((m) => ({ default: m.BillFormatterWorkspace })));
 const OrdersWorkspace = lazy(() => import('../workspace/orders/OrdersWorkspace').then((m) => ({ default: m.OrdersWorkspace })));
@@ -58,6 +59,8 @@ export const FamilyPackageAddonsRoute = () => (<RequireFeature featureKey="works
 export const BillingAccountRoute = () => (<RequireFeature featureKey="billing.statement-of-account"><BillingAccountPage /></RequireFeature>);
 export const SalesRoute = () => (<RequireFeature featureKey="workspace.sales-launcher"><SalesWorkspace /></RequireFeature>);
 export const SupportRoute = () => (<RequireFeature featureKey="workspace.support-launcher"><SupportWorkspace /></RequireFeature>);
+// Create Ticket is a Tickets & Support page: open to a role that holds the Tickets dashboard (the page itself requires Create).
+export const CreateTicketRoute = () => (<RequireFeature featureKey="tickets.dashboard"><CreateTicketPage /></RequireFeature>);
 export const ApprovalQueueRoute = () => (<RequireFeature featureKey="tickets.approval-queue"><TicketApprovalQueue /></RequireFeature>);
 export const ApprovalReviewRoute = () => (<RequireFeature featureKey="tickets.approval-detail"><TicketApprovalReview /></RequireFeature>);
 export const OrdersRoute = () => (<RequireFeature featureKey="workspace.orders-launcher"><OrdersWorkspace /></RequireFeature>);
