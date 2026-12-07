@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from '../../../lib/router';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
-import type { Ticket, AuditRecord, OsbNotification } from './ticketDetailModel';
+import type { Ticket, AuditRecord, OsbNotification, CallbackStatus } from './ticketDetailModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
 import { listEntities } from '../../../services/entityOps';
@@ -23,6 +23,10 @@ export function useTicketDetailState() {
   const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [escalateOpen, setEscalateOpen] = useState(false);
   const [escalateReason, setEscalateReason] = useState('');
+  const [escalateCustomReason, setEscalateCustomReason] = useState('');
+  const [escalateSubReason, setEscalateSubReason] = useState('');
+  const [callbackAt, setCallbackAt] = useState('');
+  const [callbackStatus, setCallbackStatus] = useState<CallbackStatus>('Scheduled');
   const [resolveOpen, setResolveOpen] = useState(false);
   const [resolutionCode, setResolutionCode] = useState('');
   const [resolutionHashtags, setResolutionHashtags] = useState<string[]>([]);
@@ -70,6 +74,14 @@ export function useTicketDetailState() {
     setEscalateOpen,
     escalateReason,
     setEscalateReason,
+    escalateCustomReason,
+    setEscalateCustomReason,
+    escalateSubReason,
+    setEscalateSubReason,
+    callbackAt,
+    setCallbackAt,
+    callbackStatus,
+    setCallbackStatus,
     resolveOpen,
     setResolveOpen,
     resolutionCode,

@@ -4,16 +4,27 @@ interface PublicNote {
   createdAt: string;
 }
 
+export type CallbackStatus = 'Scheduled' | 'Done' | 'Attempted' | 'Missed';
+
+/** A callback activity's date and time (ISO) and the agent's action on it (BRSD VEW-05). */
+export interface Callback {
+  at: string;
+  status: CallbackStatus;
+}
+
 export interface Activity {
   type: 'Manual' | 'Auto';
   description: string;
   createdAt: string;
   createdBy: string;
   open: boolean;
+  callback?: Callback;
 }
 
 export interface Escalation {
   reason: string;
+  /** Optional free-text sub-reason (BRSD ASC-01.4). */
+  subReason?: string;
   escalatedAt: string;
   escalatedBy: string;
 }

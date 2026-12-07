@@ -1,8 +1,8 @@
-import type { Activity, Ticket } from './ticketDetailModel';
+import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
+import { newCallbackActivity, withCallbackStatus } from '../ticketCallbackModel';
 import type { TicketDetailState } from './useTicketDetailState';
 
 export const CURRENT_AGENT = 'Current Agent';
-const MAX_ATTACHMENTS = 5; // P-15 is "To be confirmed" in the source - placeholder cap pending VFQ confirmation.
 
 interface TicketActionsInput {
   ticket: Ticket;
@@ -23,7 +23,8 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   const {
     updateRecord, createRecord, pushToast,
     noteText, setNoteText, activityText, setActivityText,
-    setEscalateOpen, escalateReason, setEscalateReason,
+    setEscalateOpen, escalateReason, setEscalateReason, escalateCustomReason, setEscalateCustomReason, escalateSubReason, setEscalateSubReason,
+    callbackAt, setCallbackAt, callbackStatus,
     setResolveOpen, resolutionCode, resolutionHashtags,
     setCancelOpen, cancelReason, setCancelReason,
     setRetentionCloseOpen, setRetentionResolutionCode,
@@ -67,7 +68,14 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   const addNote = async () => {
     if (!noteText.trim()) return;
     const next = [...notes, { author: CURRENT_AGENT, text: noteText, createdAt: new Date().toISOString() }];
-    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { publicNotes: next });
+    // BRSD RES-04.2: when someone other than the owner adds a note, the owner is told. The app has no agent inbox, so the notice is recorded on the
+    // ticket's activity log and audit trail, where the owner reads it.
+    const ownerToNotify = ticket.assignedTo && ticket.assignedTo !== CURRENT_AGENT ? ticket.assignedTo : undefined;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      publicNotes: next,
+      ...(ownerToNotify ? { activities: addActivity(`Note added by ${CURRENT_AGENT}; owner ${ownerToNotify} notified.`) } : {}),
+    });
+    if (ownerToNotify) await audit('Note - Owner Notified', ownerToNotify);
     setNoteText('');
   };
 
@@ -76,6 +84,21 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: addActivity(activityText, 'Manual', true) });
     await audit('Activity', activityText);
     setActivityText('');
+  };
+
+  // BRSD VEW-05: record a callback (date, time, status); asking for another callback is simply another activity with the new date and time.
+  const addCallback = async () => {
+    if (!callbackAt) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, newCallbackActivity(new Date(callbackAt).toISOString(), callbackStatus, CURRENT_AGENT)] });
+    await audit('Callback', `${callbackStatus} - ${callbackAt}`);
+    setCallbackAt('');
+  };
+
+  // VEW-05.2: the agent's action on a callback (Done, Attempted, Missed, Scheduled) is recorded on the callback activity.
+  const setCallbackStatusOf = async (index: number, status: CallbackStatus) => {
+    const next = activities.map((a, i) => (i === index ? withCallbackStatus(a, status) : a));
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: next });
+    await audit('Callback', status);
   };
 
   const closeActivity = async (index: number) => {
@@ -112,18 +135,23 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // ESC-06/07's distribution-list/hierarchical notification as a persisted
   // notification record rather than a real email/DL send.
   const escalate = async () => {
-    if (!escalateReason) return;
-    const entry = { reason: escalateReason, escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT };
+    // BRSD ESC-01 (manual): the reason is picked from the list or typed in; ASC-01.4: an optional free-text sub-reason.
+    const reason = escalateReason || escalateCustomReason.trim();
+    if (!reason) return;
+    const subReason = escalateSubReason.trim() || undefined;
+    const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT };
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Escalate',
       escalations: [...(ticket.escalations ?? []), entry],
-      activities: addActivity(`Escalated - reason: ${escalateReason}.`),
+      activities: addActivity(`Escalated - reason: ${reason}${subReason ? ` (${subReason})` : ''}.`),
     });
     await audit('Status', 'Escalate');
-    await notify(`Ticket ${ticket.ticketId} escalated (${escalateReason}) - distribution list and next-hierarchy-position notified (ESC-06/07).`);
+    await notify(`Ticket ${ticket.ticketId} escalated (${reason}) - distribution list and next-hierarchy-position notified (ESC-06/07).`);
     pushToast('warning', `Ticket ${ticket.ticketId} escalated.`);
     setEscalateOpen(false);
     setEscalateReason('');
+    setEscalateCustomReason('');
+    setEscalateSubReason('');
   };
 
   // MPRA_001_RES-01: gated on Resolution Code + Hashtag + Actual Issue.
@@ -240,10 +268,6 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // <input type="file"> gives us is fabricated.
   const attach = async (file: File) => {
     if (terminal) return; // ATT-03
-    if (attachments.length >= MAX_ATTACHMENTS) {
-      pushToast('error', `Maximum ${MAX_ATTACHMENTS} attachments per ticket.`);
-      return;
-    }
     const next = [...attachments, { name: file.name, size: file.size, uploadedAt: new Date().toISOString() }];
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { attachments: next });
     await audit('Attachment', file.name);
@@ -256,6 +280,8 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     addNote: guarded(addNote),
     addManualActivity: guarded(addManualActivity),
     closeActivity: guarded(closeActivity),
+    addCallback: guarded(addCallback),
+    setCallbackStatusOf: guarded(setCallbackStatusOf),
     assignToMe: guarded(assignToMe),
     reassignQueueSubmit: guarded(reassignQueueSubmit),
     escalate: guarded(escalate),

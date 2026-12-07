@@ -4,12 +4,13 @@ import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, Sear
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { useMemo, useState } from 'react';
 import { notificationActions } from '../../../stores/notificationSlice';
-import { evaluateRule } from '../../../engines/ruleEngine';
 import { downloadCsv } from '../../../engines/csvExport';
 import { TicketCreationModal } from '../../../components/patterns/TicketCreationModal';
 import type { NewTicketValue } from '../../../components/patterns/TicketCreationModal';
 import { TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
+import { callbackCounts } from '../ticketCallbackModel';
+import { REPEAT_WINDOW_DAYS, agentIndicators, createdByPeriod, managementCounts, nextTicketFor, rankBy, repeatCount, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -23,6 +24,7 @@ interface Activity {
   createdAt: string;
   createdBy: string;
   open: boolean;
+  callback?: { at: string; status: 'Scheduled' | 'Done' | 'Attempted' | 'Missed' };
 }
 interface Ticket {
   ticketId: string;
@@ -32,6 +34,9 @@ interface Ticket {
   actualIssue?: string;
   queue: string;
   priority: string;
+  createdAt?: string;
+  createdBy?: string;
+  resolutionCode?: string | null;
   assignedTo?: string | null;
   assignedAt?: string | null;
   slaDueAt?: string;
@@ -40,12 +45,11 @@ interface Ticket {
   closedAt?: string | null;
 }
 
-function ragVariant(ticket: Ticket): 'success' | 'warning' | 'danger' | 'filled-neutral' {
-  const rule = evaluateRule('BR-349', { slaDueAt: ticket.slaDueAt, status: ticket.status });
-  if (!ticket.slaDueAt || isSlaStopped(ticket.status)) return 'filled-neutral';
-  if (!rule.pass) return 'danger';
-  return rule.message?.includes('Amber') ? 'warning' : 'success';
-}
+const RAG_BADGE = { Red: 'danger', Amber: 'warning', Green: 'success' } as const;
+const ragVariant = (t: Ticket): 'success' | 'warning' | 'danger' | 'filled-neutral' => {
+  const rag = slaRagOf(t);
+  return rag ? RAG_BADGE[rag] : 'filled-neutral';
+};
 
 // SCR-211: Tickets Dashboard. Extended per the Trouble Ticket BRSD gap
 // analysis (2026-09-11) to close MPRA_001_VEW-01/02/03/06 (list filters,
@@ -73,6 +77,44 @@ export function NewTicketButton() {
   return <Button size="sm" onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>New Ticket</Button>;
 }
 
+/**
+ * "Assign Next Ticket to Me" (BRSD TT-001-ASG-03), in the page header: the highest-priority assignable ticket is assigned exactly as the single and bulk
+ * assign do. Like the ungated single assign-to-me, any role that can raise a ticket (Create or above) has it.
+ */
+export function AssignNextButton() {
+  const persona = useAppSelector((s) => s.persona.activePersonaId);
+  const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
+  const guard = useRestrictedCustomers();
+  const { visible: tickets } = guard.filter(allTickets, (t) => t.customerId);
+  const updateRecord = useEntityOps().updateRecord;
+  const pushToast = useAction(notificationActions.pushToast);
+  if (!canPerformFeature(persona, 'tickets.dashboard', 'Create')) return null;
+  const assignNext = async () => {
+    const next = nextTicketFor(tickets);
+    if (!next) {
+      pushToast('info', 'No unassigned ticket is waiting.');
+      return;
+    }
+    const t = tickets.find((x) => x.ticketId === next.ticketId) as Ticket;
+    await updateRecord('trouble-tickets', 'ticketId', t.ticketId, {
+      assignedTo: CURRENT_AGENT,
+      assignedAt: new Date().toISOString(),
+      status: t.status === 'Not Solved' ? 'Assigned' : t.status,
+      activities: [...(t.activities ?? []), { type: 'Auto', description: `Ticket assigned to ${CURRENT_AGENT} (assign next ticket).`, createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open: false }],
+    });
+    pushToast('success', `${t.ticketId} (${t.priority}) assigned to you.`);
+  };
+  return <Button size="sm" variant="secondary" onClick={assignNext}>Assign Next Ticket to Me</Button>;
+}
+
+const ALL = '__all__';
+/** A filter Select's props: an explicit "All ..." option is the default (the design system's Select shows no placeholder), and picking it clears the filter. */
+const filterProps = (value: string, set: (v: string) => void, allLabel: string, options: { value: string; label: string }[]) => ({
+  value: value || ALL,
+  onChange: (e: { target: { value: string } }) => set(e.target.value === ALL ? '' : e.target.value),
+  options: [{ value: ALL, label: allLabel }, ...options],
+});
+
 export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
@@ -91,11 +133,17 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [queueFilter, setQueueFilter] = useState('');
-  const [view, setView] = useState<'all' | 'mine' | 'escalated'>('all');
+  const [view, setView] = useState<'all' | 'mine' | 'created' | 'escalated'>('all');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [slaFilter, setSlaFilter] = useState('');
+  const me = useAppSelector((s) => s.auth.profile?.userId); // the signed-in agent, read reactively (a createdBy match needs a real id)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // What the role's Tickets dashboard grant allows: a ticket is raised at Create, changed in bulk at Edit; below that the lists are read-only.
   const dashboardPersona = useAppSelector((s) => s.persona.activePersonaId);
   const canBulkChange = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Edit');
+  // The management view (BRSD VEW-07) is for the roles holding the dashboard at Full (Supervisor, Manager/Approver, Complaints); agents never see it.
+  const isManagement = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Full');
   useTicketSlaEscalationSweep();
 
   const counts = tickets.reduce<Record<string, number>>((acc, t) => {
@@ -103,11 +151,15 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     return acc;
   }, {});
 
-  const filtered = useMemo(() => {
+  // Tickets this agent created, whoever owns them now: creator and owner are separate fields, so a ticket handed to another agent stays here.
+  const matching = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tickets.filter((t) => {
       if (view === 'mine' && t.assignedTo !== CURRENT_AGENT) return false;
+      if (view === 'created' && (!me || t.createdBy !== me)) return false;
       if (view === 'escalated' && t.status !== 'Escalate') return false;
+      if (typeFilter && t.category !== typeFilter) return false;
+      if (assigneeFilter && t.assignedTo !== assigneeFilter) return false;
       if (statusFilter && t.status !== statusFilter) return false;
       if (priorityFilter && t.priority !== priorityFilter) return false;
       if (queueFilter && t.queue !== queueFilter) return false;
@@ -116,7 +168,16 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       }
       return true;
     });
-  }, [tickets, search, statusFilter, priorityFilter, queueFilter, view]);
+  }, [tickets, search, statusFilter, priorityFilter, queueFilter, typeFilter, assigneeFilter, view, me]);
+  // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
+  const filtered = slaFilter ? matching.filter((t) => slaRagOf(t) === slaFilter) : matching;
+  const indicators = agentIndicators(tickets, CURRENT_AGENT);
+  const callbacks = callbackCounts(tickets.filter((t) => t.assignedTo === CURRENT_AGENT));
+  const mgmt = managementCounts(tickets);
+  const trend = createdByPeriod(tickets);
+  const byAgent = workloadByAgent(tickets);
+  const topIssues = rankBy(tickets, (t) => t.actualIssue);
+  const topResolutions = rankBy(tickets, (t) => t.resolutionCode);
 
   // Drops selections that scrolled out of the current filter/search rather
   // than carrying them along invisibly - there's no existing selection
@@ -215,21 +276,87 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       {/* Embedded in the Support workspace, that page's own header carries the title and the New Ticket button. */}
       {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
-      {/* One compact row of status counts on wide screens (two columns on a phone, four on a tablet). */}
-      <div className="pair-grid sm:grid-cols-4 xl:grid-cols-8 mb-6">
-        {TICKET_STATUSES.map((status) => (
-          <Card key={status} className="p-3">
-            <div className="caption-muted">{status}</div>
-            <div className="text-[length:var(--fs-h4)] text-fg font-medium">{counts[status] ?? 0}</div>
-          </Card>
-        ))}
-      </div>
+      {/* Summary: the agent's work and the headline ticket counts in one card, with the remaining statuses beneath. */}
+      <Card className="p-4 mb-6" aria-label="Ticket summary">
+        <div className="pair-grid sm:grid-cols-4" aria-label="My work">
+          {[
+            { label: 'My Open Tickets', value: indicators.open, sub: 'Follow-up Required', subValue: indicators.followUp },
+            { label: 'Escalated', value: indicators.escalated, sub: 'Escalate', subValue: counts.Escalate ?? 0 },
+            { label: 'At Risk / Breached SLA', value: indicators.atRisk, sub: indicators.atRisk > 0 ? 'Requires attention' : undefined, alert: indicators.atRisk > 0 },
+            { label: 'Closed', value: counts.Closed ?? 0, sub: 'Completed', subValue: counts.Completed ?? 0 },
+          ].map((k) => (
+            <div key={k.label}>
+              <div className="caption-muted">{k.label}</div>
+              <div className={`text-[length:var(--fs-h3)] font-medium ${k.alert ? 'text-danger' : 'text-fg'}`}>{k.value}</div>
+              {k.sub && <div className={`caption-secondary ${k.alert ? 'text-danger' : ''}`}>{k.sub}{k.subValue !== undefined && <> <b>{k.subValue}</b></>}</div>}
+            </div>
+          ))}
+        </div>
+        <div className="wrap-loose gap-x-6 mt-4 pt-3 divider-top caption-secondary">
+          <b>Ticket status</b>
+          {TICKET_STATUSES.filter((st) => !['Escalate', 'Closed', 'Completed'].includes(st)).map((st) => (
+            <span key={st}>{st}: <b>{counts[st] ?? 0}</b></span>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-4 mb-6">
+        <div className="wrap-center gap-x-10 gap-y-2 body-text">
+          <h2 className="title title-md font-semibold">My Callbacks</h2>
+          <span>Done <b>{callbacks.done}</b></span>
+          <span>Pending <b>{callbacks.pending}</b></span>
+          <span>Missed <b>{callbacks.missed}</b></span>
+        </div>
+      </Card>
+
+      {isManagement && (
+        <Card className="p-3 mb-6" aria-label="Management view">
+          <h2 className="title title-md font-semibold mb-2">Management View</h2>
+          <div className="wrap-loose gap-x-8 gap-y-2 body-text">
+            {[
+              ['Newly Opened', mgmt.newlyOpened],
+              ['In Progress', mgmt.inProgress],
+              ['Waiting for Closure', mgmt.waitingForClosure],
+              ['Closed', mgmt.closed],
+              ['At Risk of SLA Breach', mgmt.atRisk],
+              ['SLA Breached', mgmt.breached],
+            ].map(([label, n]) => (
+              <span key={label}>
+                {label} <b>{n}</b>
+              </span>
+            ))}
+          </div>
+          <div className="wrap-loose gap-x-8 gap-y-2 body-text mt-2">
+            <span className="caption-muted">Tickets created:</span>
+            <span>Today <b>{trend.day}</b></span>
+            <span>This Week <b>{trend.week}</b></span>
+            <span>This Month <b>{trend.month}</b></span>
+          </div>
+          <div className="wrap-loose gap-x-4 gap-y-2 body-text mt-2">
+            <span className="caption-muted">Open by agent (select to list):</span>
+            {byAgent.length === 0 ? <span className="text-muted">None</span> : byAgent.map((a) => (
+              <Button key={a.agent} size="sm" variant={assigneeFilter === a.agent ? 'default' : 'secondary'} onClick={() => setAssigneeFilter(assigneeFilter === a.agent ? '' : a.agent)}>
+                {a.agent} {a.open}
+              </Button>
+            ))}
+          </div>
+          <div className="wrap-loose gap-x-8 gap-y-2 body-text mt-2">
+            <span className="caption-muted">Top issues:</span>
+            {topIssues.length === 0 ? <span className="text-muted">None</span> : topIssues.map((i) => <span key={i.name}>{i.name} <b>{i.count}</b></span>)}
+          </div>
+          <div className="wrap-loose gap-x-8 gap-y-2 body-text mt-1">
+            <span className="caption-muted">Commonly used resolutions:</span>
+            {topResolutions.length === 0 ? <span className="text-muted">None Recorded</span> : topResolutions.map((i) => <span key={i.name}>{i.name} <b>{i.count}</b></span>)}
+          </div>
+        </Card>
+      )}
 
       <TabStrip
         label="Ticket Views"
         items={[
           { key: 'all', label: 'All Tickets' },
           { key: 'mine', label: 'My Tickets' },
+          { key: 'created', label: 'Created by Me' },
           { key: 'escalated', label: 'Escalated to Me' },
         ]}
         active={view}
@@ -246,29 +373,14 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             wrapperClassName="w-80"
           />
           <div className="w-40">
-            <Select
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              placeholder="Status"
-              options={TICKET_STATUSES.map((s) => ({ value: s, label: s }))}
-            />
+            <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((s) => ({ value: s, label: s })))} />
           </div>
-          <Select
-            aria-label="Filter by priority"
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            placeholder="Priority"
-            options={['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p }))}
-          />
-          <Select
-            aria-label="Filter by queue"
-            value={queueFilter}
-            onChange={(e) => setQueueFilter(e.target.value)}
-            placeholder="Queue"
-            options={['FL Agents', 'Complaints Team'].map((q) => ({ value: q, label: q }))}
-          />
-          {(search || statusFilter || priorityFilter || queueFilter) && (
+          <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
+          <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...new Set(tickets.map((t) => t.category))].sort().map((c) => ({ value: c, label: c })))} />
+          <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
+          <Select aria-label="Filter by assigned to" {...filterProps(assigneeFilter, setAssigneeFilter, 'All Assignees', [...new Set(tickets.map((t) => t.assignedTo).filter((a): a is string => !!a))].sort().map((a) => ({ value: a, label: a })))} />
+          <Select aria-label="Filter by queue" {...filterProps(queueFilter, setQueueFilter, 'All Queues', ['FL Agents', 'Complaints Team'].map((q) => ({ value: q, label: q })))} />
+          {(search || statusFilter || priorityFilter || queueFilter || typeFilter || slaFilter || assigneeFilter) && (
             <Button
               variant="secondary"
               onClick={() => {
@@ -276,6 +388,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
                 setStatusFilter('');
                 setPriorityFilter('');
                 setQueueFilter('');
+                setTypeFilter('');
+                setAssigneeFilter('');
+                setSlaFilter('');
               }}
             >
               Reset filters
@@ -327,6 +442,19 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           { key: 'assignedTo', header: 'Assigned To', render: (r) => r.assignedTo ?? '-' },
           { key: 'status', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
           {
+            key: 'slaDueAt',
+            header: 'Target Due',
+            render: (r) => (r.slaDueAt && slaRemainingText(r) ? new Date(r.slaDueAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-'),
+            sortValue: (r) => r.slaDueAt ?? '',
+          },
+          {
+            key: 'repeats',
+            header: `Repeats (${REPEAT_WINDOW_DAYS}d)`,
+            render: (r) => repeatCount(r, tickets) ?? '-',
+            sortValue: (r) => repeatCount(r, tickets) ?? 0,
+          },
+          { key: 'remaining', header: 'Time Left', render: (r) => slaRemainingText(r) ?? '-', sortable: false },
+          {
             key: 'rag',
             header: 'SLA',
             render: (r) => <Badge variant={ragVariant(r)}>{ragVariant(r) === 'danger' ? 'Red' : ragVariant(r) === 'warning' ? 'Amber' : ragVariant(r) === 'success' ? 'Green' : '-'}</Badge>,
@@ -338,6 +466,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         emptyMessage="No trouble tickets match the current filters."
         loading={loading || !guard.ready}
       />
+      <p className="caption-secondary mt-3" role="status">{filtered.length} {filtered.length === 1 ? 'ticket' : 'tickets'}</p>
 
       <TicketCreationModal open={modalOpen} onClose={() => setModalOpen(false)} onSubmit={createTicket} initialCustomerId={createForCustomer} />
     </div>

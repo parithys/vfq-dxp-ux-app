@@ -83,7 +83,7 @@ export function TicketDetail() {
   const withinReopenWindow = ticket.closedAt ? Date.now() - new Date(ticket.closedAt).getTime() <= REOPEN_WINDOW_DAYS * 24 * 60 * 60 * 1000 : false;
 
   const {
-    notify, addNote, addManualActivity, closeActivity, assignToMe, reassignQueueSubmit,
+    notify, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
     escalate, resolve, complete, closeTicket, cancel, sendToApproval, reopen, attach,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
@@ -102,7 +102,7 @@ export function TicketDetail() {
                 {
                   key: 'activities',
                   label: 'Activities',
-                  content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} activityText={activityText} setActivityText={setActivityText} addManualActivity={addManualActivity} />,
+                  content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} activityText={activityText} setActivityText={setActivityText} addManualActivity={addManualActivity} callbackAt={s.callbackAt} setCallbackAt={s.setCallbackAt} callbackStatus={s.callbackStatus} setCallbackStatus={s.setCallbackStatus} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
                 { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} /> },
                 {
@@ -110,7 +110,7 @@ export function TicketDetail() {
                   label: 'Communication',
                   content: <TicketCommunicationTab ticketId={ticket.ticketId} onSend={notify} />,
                 },
-                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab canSeeAudit={canSeeAudit} auditRecords={auditRecords} /> },
+                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab canSeeAudit={canSeeAudit} auditRecords={auditRecords} ticketId={ticket.ticketId} /> },
               ]}
             />
           </Card>

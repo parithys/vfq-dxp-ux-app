@@ -6,6 +6,8 @@ import { useMemo, useState } from 'react';
 import { mobileMatches, purposeOfVisit } from '../../engines/qnomyQueueEngine';
 import { Badge, type Column, DataTable, ErrorBanner, PageHeader, TabStrip } from '@vfq-it-stack/dxp-ui';
 import { useAppSelector } from '../../stores/hooks';
+import { PERIODS, periodStart } from '../../modules/trouble-ticketing-complaints/ticketDashboardModel';
+import type { Period } from '../../modules/trouble-ticketing-complaints/ticketDashboardModel';
 import { useEntityError, useEntityLoading, useEntityRecords } from '../../services/entityHooks';
 
 interface QTicketHistoryRecord {
@@ -54,15 +56,8 @@ function formatTime(iso: string): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-// Same local getters as the two formatters above, deliberately - if a
-// ticket's release time is DISPLAYED using the viewer's local date parts, it
-// must be FILTERED using those same parts, or a row could show "27/09/2026"
-// while being excluded from "Today" because a UTC comparison disagreed.
-function isSameCalendarDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+// A period's start is worked out from the viewer's LOCAL date parts (periodStart), the same parts the release time is DISPLAYED with, so a row never shows
+// "27/09/2026" while being excluded from "Today" because a UTC comparison disagreed.
 
 // Stable identity for "not loaded yet", so the useMemo chains below don't
 // invalidate every render on a fresh `?? []` literal before the API layer's cache
@@ -93,7 +88,7 @@ export function QnomyTicketHistory() {
   const loading = useEntityLoading('qtickets');
   const loadError = useEntityError('qtickets');
 
-  const [view, setView] = useState<'today' | '30days'>('today');
+  const [view, setView] = useState<Period>('day');
 
   // MY released tickets only - Waiting/Fed-to-Agent rows have no releasedAt
   // yet (they are the live queue, not history) and a ticket someone ELSE
@@ -124,21 +119,17 @@ export function QnomyTicketHistory() {
   const { visible: myHistory } = useMemo(() => guard.filter(mine, (t) => t.customerLinkId), [guard, mine]);
 
   const [now] = useState(() => new Date());
-  const todayRows = useMemo(
-    () => myHistory.filter((t) => isSameCalendarDay(new Date(t.releasedAt!), now)),
-    [myHistory, now]
-  );
-  // Last 30 Days INCLUDES today, matching the ordinary reporting convention
-  // (a "last 30 days" report that excluded today would be a strange one) -
-  // this is deliberately the broader superset of todayRows, not a disjoint
-  // "everything except today" bucket.
-  const last30Rows = useMemo(
-    () => myHistory.filter((t) => now.getTime() - new Date(t.releasedAt!).getTime() <= THIRTY_DAYS_MS),
+  // One list per calendar period (Today, This Week, This Month, This Quarter, This Year); each INCLUDES the shorter ones, so the periods nest.
+  const rowsByPeriod = useMemo(
+    () =>
+      Object.fromEntries(
+        PERIODS.map((p) => [p.key, myHistory.filter((t) => new Date(t.releasedAt!).getTime() >= periodStart(p.key, now) && new Date(t.releasedAt!).getTime() <= now.getTime())])
+      ) as Record<Period, DisplayRow[]>,
     [myHistory, now]
   );
 
   // Search and filters over the period that is open.
-  const list = useListFilters(view === 'today' ? todayRows : last30Rows, {
+  const list = useListFilters(rowsByPeriod[view], {
     searchText: (t) => [t.qTicketId, t.customerName, purposeOfVisit(t), t.status, t.queueName].filter(Boolean).join(' '),
     placeholder: 'Search by ticket number, customer or task type',
     filters: [
@@ -182,22 +173,19 @@ export function QnomyTicketHistory() {
   );
 
   // Today / Last 30 Days narrows the same ticket list, so it is a filter: the pill switcher, not the tab strip.
-  const views = [
-    { key: 'today' as const, label: `Today's Tickets (${todayRows.length})` },
-    { key: '30days' as const, label: `Last 30 Days (${last30Rows.length})` },
-  ];
+  const views = PERIODS.map((p) => ({ key: p.key, label: `${p.label} (${rowsByPeriod[p.key].length})` }));
 
   return (
     <div className="p-8">
       <PageHeader title={<>My Ticket History</>} description={<>
-        Qnomy queue tickets you have completed or abandoned. Defaults to today; switch to Last 30 Days for the
+        Qnomy queue tickets you have completed or abandoned. Defaults to today; switch to a longer period for the
         fuller record.
       </>} />
       <ErrorBanner message={loadError} />
       <TabStrip variant="filter" items={views} active={view} onChange={setView} label="Ticket Period" />
       <div className="pt-4">
         {list.toolbar}
-        {table(list.rows, emptyListMessage(list.narrowed, view === 'today' ? 'No tickets handled today yet.' : 'No tickets handled in the last 30 days.'))}
+        {table(list.rows, emptyListMessage(list.narrowed, `No tickets handled ${PERIODS.find((p) => p.key === view)?.label.toLowerCase()} yet.`))}
       </div>
     </div>
   );

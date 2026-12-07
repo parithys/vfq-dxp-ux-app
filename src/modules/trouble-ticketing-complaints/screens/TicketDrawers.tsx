@@ -1,4 +1,4 @@
-import { Button, Checkbox, Select, Textarea, Label } from '@vfq-it-stack/dxp-ui';
+import { Button, Checkbox, Input, Select, Textarea, Label } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { RESOLUTION_CODES, ESCALATION_REASONS, CANCELLATION_REASONS, TT_HASHTAGS, RETENTION_RESOLUTION_CODES } from '../../../data/reference/ticketReferenceData';
 import type { TicketDetailState } from './useTicketDetailState';
@@ -14,7 +14,7 @@ interface Props {
 
 export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicket }: Props) {
   const {
-    escalateOpen, setEscalateOpen, escalateReason, setEscalateReason,
+    escalateOpen, setEscalateOpen, escalateReason, setEscalateReason, escalateCustomReason, setEscalateCustomReason, escalateSubReason, setEscalateSubReason,
     resolveOpen, setResolveOpen, resolutionCode, setResolutionCode, resolutionHashtags, setResolutionHashtags,
     cancelOpen, setCancelOpen, cancelReason, setCancelReason,
     reopenOpen, setReopenOpen, reopenReason, setReopenReason,
@@ -30,11 +30,13 @@ export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicke
     <Drawer open={escalateOpen} onClose={() => setEscalateOpen(false)} title="Escalate Ticket">
       <div className="space-y-3">
         <Select label="Escalation Reason (Mandatory)" value={escalateReason} onChange={(e) => setEscalateReason(e.target.value)} placeholder="Select a reason" options={ESCALATION_REASONS.map((r) => ({ value: r, label: r }))} />
-        {!escalateReason && <p className="text-[length:var(--fs-caption)] text-danger">An escalation without a selected reason is rejected (ESC-05).</p>}
+        <Input label="Or Type a Reason" value={escalateCustomReason} onChange={(e) => setEscalateCustomReason(e.target.value)} disabled={Boolean(escalateReason)} helperText="Pick a reason from the list, or type one here." />
+        <Input label="Escalation Sub-Reason (Optional)" value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
+        {!escalateReason && !escalateCustomReason.trim() && <p className="text-[length:var(--fs-caption)] text-danger">An escalation without a reason is rejected (ESC-05).</p>}
       </div>
       <div className="actions-end mt-6">
         <Button variant="secondary" onClick={() => setEscalateOpen(false)}>Cancel</Button>
-        <Button onClick={escalate} disabled={!escalateReason}>Escalate</Button>
+        <Button onClick={escalate} disabled={!escalateReason && !escalateCustomReason.trim()}>Escalate</Button>
       </div>
     </Drawer>
 
