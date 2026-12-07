@@ -1,49 +1,65 @@
 #!/usr/bin/env python3
-"""Builds public/config/query-issues.json from the Ticket Type Categorization workbook (sheets 'List of Issue,SLA,LOV'
-and 'Ticket Type Preview Details'). Usage: python3 reference/scripts/build_query_issues.py <path-to-xlsx>"""
-import json, re, sys, warnings, openpyxl
-warnings.filterwarnings('ignore')
-src = sys.argv[1]
-wb = openpyxl.load_workbook(src, read_only=True)
-norm_type = lambda t: {'Fixed/5G Request': 'Fixed/5G Requests'}.get(t, t)
+"""Builds public/config/query-issues.json from the Trouble Ticket knowledge base (reference/knowledge/trouble-tickets/), which is itself a
+verbatim, verified copy of 'Ticket Type Categorization_DRAFT.xlsx'. So the chain is workbook -> knowledge base -> app config, and the config
+never reads the workbook directly:
 
+  python3 reference/scripts/build_trouble_ticket_kb.py <xlsx>      # workbook -> knowledge base (and --check)
+  python3 reference/scripts/build_query_issues.py                  # knowledge base -> public/config/query-issues.json
+
+The config keeps the workbook's values as written ('N/A', '#N/A', 'Fixed/5G Request', ...): a blank cell is simply absent. What 'N/A' means to a screen
+is decided where it is read (queryFlowModel.meaningful), not by dropping it here. Preview fields come from the Details view (ordered, and the
+list the Auto-Fetch rules MAP-xx are built on), not from the applicability matrix, which the workbook itself calls an analysis indicator.
+"""
+import json, os, re
+
+KB = os.path.join(os.path.dirname(__file__), '..', 'knowledge', 'trouble-tickets')
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'config', 'query-issues.json')
+cat = json.load(open(os.path.join(KB, 'ticket-categorization.json')))
+det = json.load(open(os.path.join(KB, 'ticket-details.json')))
+
+siebel = {v['value'] for v in cat['actualIssueLov']['values']}
 issues, seen = [], {}
-siebel = {r[0] for r in wb['Actual Issue'].iter_rows(min_row=2, values_only=True) if r[0]}
-for r in list(wb['List of Issue,SLA,LOV'].iter_rows(values_only=True))[1:]:
-    if not r[2]:
-        continue
-    base = 'QI-' + re.sub(r'[^A-Z0-9]+', '-', r[2].upper()).strip('-')
+for r in cat['issues']:
+    base = 'QI-' + re.sub(r'[^A-Z0-9]+', '-', r['queryIssue'].upper()).strip('-')
     n = seen.get(base, 0); seen[base] = n + 1
-    e = {'id': base if n == 0 else f'{base}-{n+1}', 'name': r[2], 'category': r[0], 'serviceType': norm_type(r[1])}
-    # Routing: the workbook's own words become a rule kind the app can evaluate.
-    rt = (r[16] or r[17] or '').strip()
+    e = {'id': base if n == 0 else f'{base}-{n+1}', 'name': r['queryIssue'], 'category': r['queryCategory'], 'serviceType': r['queryServiceType'], 'sourceRow': r['sourceRow']}
+    # Routing: the workbook's own words become a rule kind the app can evaluate; the words themselves are kept too.
+    rt = (r['routingLogic'] or r['queue'] or '').strip()
     kind = ('onshore-offshore' if rt.startswith('Expat') else 'collections' if rt.startswith('Collections') else 'number-management' if rt.startswith('Number Management')
             else 'outlet' if rt.startswith('based on outlet') else None)
     if kind: e['routing'] = kind
-    for k, i in (('severity', 5), ('severityComment', 7), ('summary', 3), ('subSummary', 4), ('ticketCategory', 9), ('area', 10), ('subArea', 11)):
-        if r[i] and r[i] != 'N/A': e[k] = r[i]
-    actual = r[18] or (r[2] if r[2] in siebel else None)
-    if actual: e['ticketActualIssue'] = actual
+    for k, src in (('severity', 'primarySeverity1'), ('severity2', 'severity2'), ('severityComment', 'severity2Comments'), ('summary', 'summary'), ('subSummary', 'subSummary'),
+                   ('ticketCategory', 'ttCategory'), ('area', 'area'), ('subArea', 'subArea'), ('source', 'source'), ('routingLogic', 'routingLogic'), ('queue', 'queue')):
+        if r[src] is not None: e[k] = r[src]
+    attrs = {k: r[k] for k in ('serviceType', 'segment', 'nationality', 'language') if r[k] is not None}
+    if attrs: e['routingAttributes'] = attrs
+    # The Actual Issue column is the workbook's own mapping. Where it is blank, an Query Issue whose name is exactly a value of the
+    # Actual Issue list is taken as that value (kept from the earlier config; flagged so a screen can tell the two apart).
+    if r['actualIssue']:
+        e['ticketActualIssue'] = r['actualIssue']
+    elif r['queryIssue'] in siebel:
+        e['ticketActualIssue'] = r['queryIssue']; e['actualIssueBasis'] = 'name-equals-list-value'
+    if r.get('cellComments'):
+        e['workbookComments'] = r['cellComments']
     issues.append(e)
 
-rows = list(wb['Ticket Type Preview Details'].iter_rows(values_only=True))
-cats, svcs = rows[3], rows[4]
-cols, cur = [], None
-for i in range(2, 15):
-    cur = cats[i] or cur
-    cols.append({'category': cur, 'serviceType': norm_type(svcs[i]), 'fields': []})
-for r in rows[5:]:
-    if not r[0] or r[0] == 'Service Type':
-        continue
-    for j, c in enumerate(cols):
-        if r[2 + j] == 'Y':
-            c['fields'].append(r[0])
+# Preview: per Query Category + Query Service Type, the Details-view fields in the workbook's order, and the Auto-Fetch rule that matches.
+rules = {(x['Query Type'], x['Service Type']): x for x in det['autoFetchRequirements']['sections']['4. Query Type + Service Type Field Rules']}
+preview = []
+for row in det['ticketTypeVsDetailsView']['rows']:
+    key = (row['queryType'], row['serviceType'])
+    rule = rules[key]
+    preview.append({'category': row['queryType'], 'serviceType': row['serviceType'], 'ruleId': rule['Rule ID'], 'matchKey': rule['Backend Match Key'],
+                    'fields': [f['field'].strip() for f in row['detailsFields']]})
+
 out = {
-    '_note': 'Generated by reference/scripts/build_query_issues.py from Ticket Type Categorization_DRAFT.xlsx (customer-supplied draft, 2026-10-05). issues: Query Issue -> Query Category / Query Service Type / ticket classification. preview: per Query Category + Query Service Type, the ordered Details fields the Preview shows. Do not hand-edit.',
+    '_note': 'Generated by reference/scripts/build_query_issues.py from reference/knowledge/trouble-tickets/ (a verified copy of Ticket Type Categorization_DRAFT.xlsx). '
+             'issues: Query Issue -> Query Category / Query Service Type / ticket classification, values as the workbook states them ("N/A" kept; a blank cell is absent). '
+             'preview: per Query Category + Query Service Type, the ordered Details fields (Ticket Type vs Details View) and its Auto-Fetch rule id. Do not hand-edit.',
     'categories': sorted({i['category'] for i in issues}),
     'examples': ['Calls', 'Data + Roaming', 'Data', 'Billing', 'SIM', 'Plan'],
     'issues': issues,
-    'preview': cols,
+    'preview': preview,
 }
-json.dump(out, open('public/config/query-issues.json', 'w'), indent=1, ensure_ascii=False)
-print(len(issues), 'issues;', len(cols), 'preview columns;', sum(len(c['fields']) for c in cols), 'field entries')
+json.dump(out, open(OUT, 'w'), indent=1, ensure_ascii=False)
+print(len(issues), 'issues;', len(preview), 'preview columns;', sum(len(c['fields']) for c in preview), 'field entries')

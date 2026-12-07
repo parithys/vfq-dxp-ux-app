@@ -121,6 +121,8 @@ export function QueryPreviewModal({
     'In Progress Ticket (Y/N)': () => yn(openTickets.length > 0),
     'Open Order': () => yn(openOrders.length > 0),
     'Recent Payment amount & date': () => (latestPayment ? [qar(Number(latestPayment.amountQar)), date(latestPayment.capturedAt)].filter(Boolean).join(' on ') : undefined),
+    'Last Recharge Date': () => date(engagement?.lastRechargeAt),
+    'Last Recharge Amount': () => (engagement?.lastRechargeAmountQar != null ? qar(Number(engagement.lastRechargeAmountQar)) : undefined),
     'Last Recharge Date & Amount': () => (engagement?.lastRechargeAmountQar != null ? [qar(Number(engagement.lastRechargeAmountQar)), date(engagement.lastRechargeAt)].filter(Boolean).join(' on ') : undefined),
     'Recent Order': () => text(latestOrder?.orderId),
     'Recent Order Created By': () => text(latestOrder?.createdBy),
@@ -139,13 +141,31 @@ export function QueryPreviewModal({
     'Previous Mobile Tickets (Last 3 Months)': () => String(data.tickets.filter((t) => /mobile/i.test(String(t.category ?? ''))).length),
     'Previous Fixed Tickets (Last 3 Months)': () => String(data.tickets.filter((t) => /fixed/i.test(String(t.category ?? ''))).length),
   };
+  // The Details view names a field differently from the resolver above in a few places (a typo, "Account" for "Account Number", ...).
+  // Each alias below says which resolver answers it; a field with neither stays "Not on file".
+  const canon = (f: string) => f.trim().replace(/\s+/g, ' ').toLowerCase();
+  const ALIASES: Record<string, string> = {
+    'Open Order (Y/N)': 'Open Order',
+    'Credit Limt': 'Credit Limit',
+    Account: 'Account Number',
+    QID: 'QID Number',
+    'Last/Recent Payment amount & date': 'Recent Payment amount & date',
+    'Last/Recent Login Date & Time': 'App Last/Recent Login Date & Time',
+    'Barring Status (OG/IC Bar)': 'Asset Barring including OG/IC Bar (Y/N)',
+    'Plan Benefits (Surepay Balance)': 'Surepay Balance (Data, SMS, Voice, Text, QR Balance)',
+    // The Fixed/5G Request column of the applicability sheet marks the Fixed ticket count for this field.
+    'Previous Tickets (Last 3 Months)': 'Previous Fixed Tickets (Last 3 Months)',
+  };
+  const resolvers = new Map(Object.entries(resolve).map(([k, v]) => [canon(k), v]));
+  const aliases = new Map(Object.entries(ALIASES).map(([k, v]) => [canon(k), canon(v)]));
+  const resolveField = (f: string) => (resolvers.get(canon(f)) ?? resolvers.get(aliases.get(canon(f)) ?? ''))?.();
   const fields = previewFieldsFor(catalogue, issue.category, serviceType);
   const summary = [
     { label: 'Query Issue', value: issue.name },
     { label: 'Query Category', value: issue.category ?? 'Category pending' },
     { label: 'Query Service Type', value: serviceTypeLabel(serviceType) },
   ];
-  const rows = fields.map((f) => ({ label: f, value: resolve[f]?.() }));
+  const rows = fields.map((f) => ({ label: f, value: resolveField(f) }));
   // Additional Details sub-groups. A field the workbook lists that fits none of them falls under "Other Details".
   const GROUPS: { title: string; match: RegExp }[] = [
     { title: 'Account & Plan', match: /^(Account Number|Plan Name|MSISDN|SIM State|Billing Profile)$/ },

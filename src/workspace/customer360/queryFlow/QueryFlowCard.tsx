@@ -7,7 +7,7 @@ import { IconTile, Pill, SearchBox } from '../sections/C360Kit';
 import { IC } from '../sections/c360KitModel';
 import { QueryPreviewModal } from './QueryPreviewModal';
 import { TAB_LABELS, revealContainer, searchContainers } from './containerIndex';
-import { QUERY_SERVICE_TYPES, deriveQueryServiceType, matchRanges, queryKeywords, routeTicket, searchQueryIssues, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
+import { QUERY_SERVICE_TYPES, deriveQueryServiceType, matchRanges, meaningful, queryKeywords, routeTicket, searchQueryIssues, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
 import type { QueryIssue } from './queryFlowModel';
 import { currentAgentId } from '../../../stores/currentAgent';
 import { useEntityOps } from '../../../services/entityHooks';
@@ -137,14 +137,14 @@ export function QueryFlowCard({
       ticketId,
       customerId: data.customer.customerId,
       issueType: serviceType,
-      area: [issue.area, issue.subArea].filter(Boolean).join(' - '),
+      area: [meaningful(issue.area), meaningful(issue.subArea)].filter(Boolean).join(' - '),
       template: issue.name,
       templateContent: description,
       actualIssue: issue.ticketActualIssue,
       queue,
       priority: derivePriorityFromSegment(data.customer.segment),
       slaTargetHours: slaTargetHours(data.customer.nationality),
-      severity: issue.severity,
+      severity: meaningful(issue.severity),
       createdBy: currentAgentId(),
     });
     await createRecord('trouble-tickets', record);

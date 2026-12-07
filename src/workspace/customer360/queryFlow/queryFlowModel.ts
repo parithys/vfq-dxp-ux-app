@@ -17,9 +17,24 @@ export interface QueryIssue {
   area?: string;
   subArea?: string;
   routing?: 'onshore-offshore' | 'collections' | 'number-management' | 'outlet';
-  /** Primary severity from the workbook (BAU, Critical, Minor, Network, Non-Critical). */
+  /** Primary severity from the workbook (BAU, Critical, Minor, Network, Non-Critical, or "N/A" - see `meaningful`). */
   severity?: string;
+  /** Severity-2 and the condition the workbook gives for it ("Critical, If the customer number is barred"). */
+  severity2?: string;
   severityComment?: string;
+  /** The ticket's Source column ("Customer"). */
+  source?: string;
+  /** The workbook's routing words as written, and its Service Type / Segment / Nationality / Language columns ("Any"). */
+  routingLogic?: string;
+  queue?: string;
+  routingAttributes?: { serviceType?: string; segment?: string; nationality?: string; language?: string };
+  /** Set when the Actual Issue column was blank and the issue's name equals a value of the Actual Issue list. */
+  actualIssueBasis?: 'name-equals-list-value';
+  /** Cell comments on the workbook row, by column header ("New TT Category to be Created"): the value is not in the ticketing system yet. */
+  workbookComments?: Record<string, string[]>;
+  /** Row in the workbook's issue sheet. */
+  sourceRow?: number;
+  ticketCategory?: string;
   keywords?: string[];
 }
 
@@ -27,6 +42,9 @@ export interface QueryIssue {
 export interface PreviewColumn {
   category: string;
   serviceType: string;
+  /** The Auto-Fetch rule for this combination (MAP-01 ...) and its match key. */
+  ruleId?: string;
+  matchKey?: string;
   fields: string[];
 }
 
@@ -36,13 +54,19 @@ export interface QueryIssueCatalogue {
   preview: PreviewColumn[];
 }
 
-/** The six choices offered when no MSISDN is selected. */
+/**
+ * A workbook value that says something. "N/A" and "#N/A" are the workbook's marks for "nothing applies" and stay in the
+ * config as written; a screen that shows or sends the value goes through here.
+ */
+export const meaningful = (v: string | undefined): string | undefined => (v === undefined || /^#?N\/A$/i.test(v.trim()) ? undefined : v);
+
+/** The six choices offered when no MSISDN is selected (the workbook's own spellings). */
 export const QUERY_SERVICE_TYPES = [
   'Mobile Complaints',
   'Fixed/5G Complaints',
   'Mobile/Fixed/5G Complaints',
   'Mobile Requests',
-  'Fixed/5G Requests',
+  'Fixed/5G Request',
   'Any',
 ] as const;
 
@@ -111,7 +135,9 @@ export function deriveQueryServiceType(issue: QueryIssue, service: CustomerServi
   if (!service) return undefined;
   const line = service.tab === 'mobile' ? 'Mobile' : service.tab === 'fibre' ? 'Fixed/5G' : undefined;
   if (!line) return undefined;
-  return `${line} ${/request/i.test(issue.serviceType ?? '') ? 'Requests' : 'Complaints'}`;
+  if (!/request/i.test(issue.serviceType ?? '')) return `${line} Complaints`;
+  // The workbook spells the two request types differently: "Mobile Requests", "Fixed/5G Request".
+  return line === 'Mobile' ? 'Mobile Requests' : 'Fixed/5G Request';
 }
 
 /**
