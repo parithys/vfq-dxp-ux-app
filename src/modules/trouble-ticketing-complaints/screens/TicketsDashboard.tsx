@@ -64,6 +64,15 @@ interface TicketsDashboardProps {
   padded?: boolean;
 }
 
+/** Starts a new ticket (customer search first). Shown only to a role whose Tickets dashboard grant allows Create. */
+export function NewTicketButton() {
+  const navigate = useNavigate();
+  const persona = useAppSelector((s) => s.persona.activePersonaId);
+  if (!canPerformFeature(persona, 'tickets.dashboard', 'Create')) return null;
+  // size="sm" (32px) fits inside the header's 36px title line; the default 42px button would make this band taller than every other title band.
+  return <Button size="sm" onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>New Ticket</Button>;
+}
+
 export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
@@ -76,7 +85,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const pushToast = useAction(notificationActions.pushToast);
   // Opened from a customer (Customer 360 actions): the creation form is already open for that customer.
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(params.get('create') === '1');
   const createForCustomer = params.get('customerId') ?? undefined;
   const [search, setSearch] = useState('');
@@ -87,7 +95,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // What the role's Tickets dashboard grant allows: a ticket is raised at Create, changed in bulk at Edit; below that the lists are read-only.
   const dashboardPersona = useAppSelector((s) => s.persona.activePersonaId);
-  const canCreateTicket = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Create');
   const canBulkChange = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Edit');
   useTicketSlaEscalationSweep();
 
@@ -205,25 +212,15 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
 
   return (
     <div className={padded ? 'p-8' : ''}>
-      <PageHeader
-        bleed={padded}
-        level={padded ? 1 : 2}
-        title="Tickets Dashboard"
-        description="Trouble tickets and complaints across all queues."
-        actions={
-          canCreateTicket ? (
-            <Button onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>
-              New Ticket
-            </Button>
-          ) : undefined
-        }
-      />
+      {/* Embedded in the Support workspace, that page's own header carries the title and the New Ticket button. */}
+      {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
-      <div className="pair-grid sm:grid-cols-4 mb-6">
+      {/* One compact row of status counts on wide screens (two columns on a phone, four on a tablet). */}
+      <div className="pair-grid sm:grid-cols-4 xl:grid-cols-8 mb-6">
         {TICKET_STATUSES.map((status) => (
-          <Card key={status} className="p-4">
+          <Card key={status} className="p-3">
             <div className="caption-muted">{status}</div>
-            <div className="text-[length:var(--fs-h3)] text-fg font-medium">{counts[status] ?? 0}</div>
+            <div className="text-[length:var(--fs-h4)] text-fg font-medium">{counts[status] ?? 0}</div>
           </Card>
         ))}
       </div>

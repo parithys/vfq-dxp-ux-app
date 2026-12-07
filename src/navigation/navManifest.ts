@@ -181,12 +181,12 @@ export const NAV_MANIFEST: readonly NavItem[] = [
       relatedModuleSlugs: ['order-management', 'sim-number-management', 'pre-to-post-migration'],
       relatedWorkspaces: [
         { label: 'Orders', to: '/orders' },
-        { label: 'Support', to: '/support' },
+        { label: 'Tickets & Support', to: '/support' },
       ],
     },
   },
   { key: 'leads', label: 'Leads', to: '/leads', icon: ICONS.leads, implemented: true, shownWithFeature: 'leads.list-views' },
-  { key: 'support', label: 'Support', to: '/support', icon: ICONS.support, implemented: true, shownWithFeature: 'workspace.support-launcher' },
+  { key: 'support', label: 'Tickets & Support', to: '/support', icon: ICONS.support, implemented: true, shownWithFeature: 'workspace.support-launcher' },
   { key: 'orders', label: 'Orders', to: '/orders', icon: ICONS.orders, implemented: true, shownWithFeature: 'workspace.orders-launcher' },
   // The queue of orders awaiting a decision, for the roles that decide them (Back Office Fulfilment, Credit Control, Supervisor, Manager/Approver). Orders > Pending Approval is the agent's OWN submitted orders; this is the approver's work.
   { key: 'order-approvals', label: 'Order Approval Queue', to: '/order-approvals', icon: ICONS.orders, implemented: true, requiresGrant: { feature: 'orders.approval-queue', level: 'Approve' } },

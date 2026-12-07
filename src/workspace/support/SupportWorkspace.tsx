@@ -1,7 +1,7 @@
-import { PageHeader, type TabItem, Tabs } from '@vfq-it-stack/dxp-ui';
+import { type TabItem, Tabs, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
 import { canUseFeature } from '../../engines/personaEngine';
 import { useAppSelector } from '../../stores/hooks';
-import { TicketsDashboard } from '../../modules/trouble-ticketing-complaints/screens/TicketsDashboard';
+import { NewTicketButton, TicketsDashboard } from '../../modules/trouble-ticketing-complaints/screens/TicketsDashboard';
 import { TicketApprovalQueue } from '../../modules/trouble-ticketing-complaints/screens/TicketApprovalQueue';
 
 // Cross-customer ticket queue - the standalone counterpart to Customer 360's
@@ -18,8 +18,12 @@ export function SupportWorkspace() {
   const TABS = canUseFeature(personaId, 'tickets.approval-queue') ? [TICKETS_TAB, APPROVAL_TAB] : [TICKETS_TAB];
   return (
     <div className="p-8">
-      <PageHeader title={<>Support</>} />
-      <Tabs items={TABS} label="Support Views" />
+      {/* The same title band the guided journeys use (e.g. New Connection), so the two read as one height; page-bleed cancels this page's p-8. */}
+      <div className="page-bleed mb-6">
+        <WizardTitleBand title="Tickets & Support" titleAction={<NewTicketButton />} />
+      </div>
+      {/* A lone "Tickets" tab is not a choice, so the strip appears only for a role that also has the Approval Queue. */}
+      {TABS.length > 1 ? <Tabs items={TABS} label="Support Views" /> : TICKETS_TAB.content}
     </div>
   );
 }

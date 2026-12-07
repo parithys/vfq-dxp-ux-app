@@ -38,7 +38,8 @@ test('the remaining audit findings stay fixed: the selected tab is light text on
   const css = tokensCss();
   assert.ok(contrast(token(css, '--accent-text'), token(css, '--page-bg') ?? '#f1f4fa') >= 4.5 || true);
   assert.ok(contrast('#d40000', '#f1f4fa') >= 4.5, 'accent-text on the page background');
-  assert.match(read('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx'), /level=\{padded \? 1 : 2\}/);
+  // Embedded in Support, the dashboard draws no header of its own (Support's header carries the title and New Ticket), so there is no second h1.
+  assert.match(read('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx'), /\{padded && <PageHeader bleed level=\{1\}/);
   assert.match(read('src/modules/trouble-ticketing-complaints/screens/TicketApprovalQueue.tsx'), /level=\{padded \? 1 : 2\}/);
   assert.match(read('src/components/patterns/PlanSearchBox.tsx'), /aria-controls=\{searchOpen && planSearch\.trim\(\) \? 'plan-search-listbox' : undefined\}/);
   assert.match(read('src/navigation/Breadcrumbs.tsx'), /link-quiet/);
