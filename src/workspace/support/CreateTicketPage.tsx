@@ -68,12 +68,21 @@ const readDraft = (key: string): Draft | undefined => {
 
 const clock = (iso?: string): string | undefined => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : undefined);
 
-function ReadOnlyRow({ label, value }: { label: string; value?: string }) {
+function Fact({ label, value, stacked }: { label: string; value?: string; stacked?: boolean }) {
   return (
-    <div className="split-top gap-4 py-2 row-rule text-[length:var(--fs-body)]">
-      <dt className="text-fg">{label}</dt>
-      <dd className={`value-right ${value ? 'font-semibold' : 'text-muted'}`}>{value ?? NO}</dd>
+    <div className={`${stacked ? 'ticket-fact-stacked' : 'ticket-fact'} row-rule`}>
+      <dt className="text-muted">{label}</dt>
+      <dd className={`${stacked ? 'text-[length:var(--fs-body)]' : 'value-right'} ${value ? 'text-fg' : 'text-muted'}`}>{value ?? NO}</dd>
     </div>
+  );
+}
+
+function SectionTitle({ n, children }: { n: string; children: string }) {
+  return (
+    <h2 className="ticket-section-title">
+      <span className="ticket-section-num">{n}</span>
+      {children}
+    </h2>
   );
 }
 
@@ -273,53 +282,46 @@ export function CreateTicketPage() {
         </div>
       )}
 
-      <div className="fields @2xl:grid-cols-2 items-start">
-        <div className="stack">
-          <Card className="p-4">
-            <h2 className="title title-md font-semibold mb-2">Customer and Service</h2>
-            <dl>
-              <ReadOnlyRow label="Account" value={customer.name} />
-              <ReadOnlyRow label="Account Number" value={customer.accountId} />
-              <ReadOnlyRow label="Customer ID" value={customer.customerId} />
-              <ReadOnlyRow label="Customer Type" value={customer.segment} />
-              <ReadOnlyRow label="Contact Number" value={customer.phone} />
-              <ReadOnlyRow label="Contact Email" value={customer.email} />
-              <ReadOnlyRow label="Service Type" value={serviceType} />
-              <ReadOnlyRow label="CPE Details" />
-            </dl>
-            <h3 className="caption-heading mt-3 mb-1">Service MSISDNs</h3>
+      <div className="ticket-layout">
+        <div className="ticket-form">
+          <Card className="ticket-section p-6">
+            <SectionTitle n="01">Customer and Service</SectionTitle>
+            <div className="split-nowrap">
+              <h3 className="caption-heading">Service MSISDNs</h3>
+              <Badge variant="danger">Required</Badge>
+            </div>
             {lines.length === 0 ? (
               <p className="muted-body">This customer has no mobile or fixed line on the account.</p>
             ) : (
               <>
-                <SearchField aria-label="Search the customer's lines" placeholder="Search by number or plan" value={lineSearch} onChange={(e) => setLineSearch(e.target.value)} onClear={() => setLineSearch('')} />
-                <ul className="mt-2" aria-label="Customer lines">
+                <div className="stack">
+                  <label htmlFor="tt-line-search" className="caption-secondary">Find a Service</label>
+                  <SearchField id="tt-line-search" placeholder="Search by number or plan" value={lineSearch} onChange={(e) => setLineSearch(e.target.value)} onClear={() => setLineSearch('')} />
+                </div>
+                <ul className="ticket-lines" aria-label="Customer lines">
                   {shownLines.map((l) => (
-                    <li key={l.ref} className="row gap-3 py-1">
-                      <Checkbox aria-label={`Select ${l.identifier}`} checked={refs.includes(l.ref)} onCheckedChange={(c) => toggle(l.ref, c === true)} />
-                      <span className="font-semibold">{l.identifier}</span>
-                      <span className="caption-secondary">{l.label}</span>
+                    <li key={l.ref} className="row-rule">
+                      <label className="ticket-line">
+                        <Checkbox aria-label={`Select ${l.identifier}`} checked={refs.includes(l.ref)} onCheckedChange={(c) => toggle(l.ref, c === true)} />
+                        <span className="font-semibold">{l.identifier}</span>
+                        <span className="caption-secondary ml-auto">{l.label}</span>
+                      </label>
                     </li>
                   ))}
-                  {shownLines.length === 0 && <li className="muted-body">No line matches the search.</li>}
+                  {shownLines.length === 0 && <li className="muted-body py-3">No line matches the search.</li>}
                 </ul>
-                <div className="mt-3">
-                  <Textarea label="Add Several Numbers" placeholder="Paste numbers separated by commas, spaces or new lines" value={bulk} onChange={(e) => setBulk(e.target.value)} />
-                  <div className="row gap-3 mt-2">
-                    <Button variant="secondary" size="sm" onClick={addBulk} disabled={!bulk.trim()}>Add Numbers</Button>
-                    {bulkNote && <span className="caption-secondary" role="status">{bulkNote}</span>}
-                  </div>
+                <Textarea label="Add Several Numbers" placeholder="Paste numbers separated by commas, spaces or new lines" value={bulk} onChange={(e) => setBulk(e.target.value)} />
+                <div className="row gap-3">
+                  <Button variant="secondary" onClick={addBulk} disabled={!bulk.trim()}>Add Numbers</Button>
+                  {bulkNote && <span className="caption-secondary" role="status">{bulkNote}</span>}
                 </div>
               </>
             )}
           </Card>
 
-          <Card className="p-4">
-            <h2 className="title title-md font-semibold mb-2">Classification</h2>
-            <div className="wrap-loose gap-2 mb-3">
-              <Badge variant="filled-neutral">Type: {ticketType ?? NO}</Badge>
-              <Badge variant="filled-neutral">Service: {serviceType}</Badge>
-            </div>
+          <Card className="ticket-section p-6">
+            <SectionTitle n="02">Classification</SectionTitle>
+            <p className="caption-secondary">Type: {ticketType ?? NO} &middot; Service: {serviceType}</p>
             <div className="fields fields-2">
               <Select label="Source (Required)" value={source} onChange={(e) => { setSource(e.target.value); stamp(); }} placeholder="Select a source" options={withCurrent(options.sources, source).map((v) => ({ value: v, label: v }))} />
               <Select label="TT Category (Required)" value={ttCategory} onChange={(e) => { setTtCategory(e.target.value); stamp(); }} placeholder="Select a category" options={withCurrent(options.ttCategories, ttCategory).map((v) => ({ value: v, label: v }))} />
@@ -336,17 +338,35 @@ export function CreateTicketPage() {
               />
               <Select label="Sub Area (Required)" value={subArea} onChange={(e) => { setSubArea(e.target.value); stamp(); }} placeholder="Select a sub area" options={withCurrent(options.subAreas, subArea).map((v) => ({ value: v, label: v }))} helperText="Sub Area values follow the Area." />
             </div>
-            <dl className="mt-3">
-              <ReadOnlyRow label="Query Issue" value={issue.name} />
-              <ReadOnlyRow label="Query Category" value={present(issue.category)} />
+            <dl className="ticket-strip">
+              <div className="ticket-strip-pair">
+                <dt className="text-muted">Query Issue</dt>
+                <dd className="font-medium">{issue.name}</dd>
+              </div>
+              <div className="ticket-strip-pair">
+                <dt className="text-muted">Query Category</dt>
+                <dd className="font-medium">{present(issue.category) ?? NO}</dd>
+              </div>
             </dl>
           </Card>
 
-          <Card className="p-4">
-            <h2 className="title title-md font-semibold mb-1">Attachments</h2>
-            <p className="caption-secondary mb-2">Optional. Scan or upload any number of files of any type.</p>
+          <Card className="ticket-section p-6">
+            <SectionTitle n="03">Issue Details</SectionTitle>
+            <Textarea label="Ticket Description (Required)" value={description} onChange={(e) => { setDescription(e.target.value); stamp(); }} placeholder="Describe the issue and what has been checked." helperText="Carries the troubleshooting context of the linked activity." />
+            <Select
+              label="Actual Issue (Optional)"
+              value={actualIssue}
+              onChange={(e) => { setActualIssue(e.target.value); stamp(); }}
+              placeholder="Select the actual issue"
+              options={[...new Set([...TT_ACTUAL_ISSUES, ...(ctx.issue.ticketActualIssue ? [ctx.issue.ticketActualIssue] : [])])].map((i) => ({ value: i, label: i }))}
+            />
+          </Card>
+
+          <Card className="ticket-section p-6">
+            <SectionTitle n="04">Attachments</SectionTitle>
+            <p className="caption-secondary">Optional. Scan or upload any number of files of any type.</p>
             {attachments.length > 0 && (
-              <ul className="mb-2" aria-label="Attached files">
+              <ul aria-label="Attached files">
                 {attachments.map((a) => (
                   <li key={`${a.name}-${a.size}`} className="row-between text-[length:var(--fs-body)] row-rule py-1">
                     <span>{a.name} <span className="caption-muted">({Math.max(1, Math.round(a.size / 1024))} KB)</span></span>
@@ -355,43 +375,45 @@ export function CreateTicketPage() {
                 ))}
               </ul>
             )}
-            <DocumentCaptureActions what="ticket attachment" documentType="Ticket Attachment" accept="*/*" uploadOnWeb multiple onFile={(f) => attach([f])} onUploadMany={attach} />
+            <div className="cluster">
+              <DocumentCaptureActions what="ticket attachment" documentType="Ticket Attachment" accept="*/*" uploadOnWeb multiple onFile={(f) => attach([f])} onUploadMany={attach} />
+            </div>
           </Card>
         </div>
 
-        <div className="stack">
-          <Card className="p-4">
-            <h2 className="title title-md font-semibold mb-2">Issue Details</h2>
-            <div className="stack">
-              <Textarea label="Ticket Description (Required)" value={description} onChange={(e) => { setDescription(e.target.value); stamp(); }} placeholder="Describe the issue and what has been checked." helperText="Carries the troubleshooting context of the linked activity." />
-              <Select
-                label="Actual Issue (Optional)"
-                value={actualIssue}
-                onChange={(e) => { setActualIssue(e.target.value); stamp(); }}
-                placeholder="Select the actual issue"
-                options={[...new Set([...TT_ACTUAL_ISSUES, ...(ctx.issue.ticketActualIssue ? [ctx.issue.ticketActualIssue] : [])])].map((i) => ({ value: i, label: i }))}
-              />
+        <aside className="ticket-aside" aria-label="Customer and assignment">
+          <Card className="ticket-section p-6">
+          <div className="stack">
+            <div className="split-nowrap">
+              <p className="eyebrow">Customer</p>
+              {customer.segment && <Badge variant="danger">{customer.segment}</Badge>}
             </div>
+            <h2 className="title title-lg font-semibold">{customer.name ?? NO}</h2>
+          </div>
+          <dl className="border-t border-border-soft">
+            <Fact label="Account Number" value={customer.accountId} />
+            <Fact label="Customer ID" value={customer.customerId} />
+            <Fact label="Contact Number" value={customer.phone} />
+            <Fact label="Contact Email" value={customer.email} />
+            <Fact label="Service Type" value={serviceType} />
+            <Fact label="CPE Details" />
+          </dl>
           </Card>
-          <Card className="p-4">
-            <h2 className="title title-md font-semibold mb-2">Priority, Severity and Assignment</h2>
-            <dl>
-              <ReadOnlyRow label="Priority" value={priority} />
-              <ReadOnlyRow label="Severity" value={severity} />
-              <ReadOnlyRow label="Severity Condition" value={severityNote} />
-              <ReadOnlyRow label="SLA Target" value={`${slaHours} hours`} />
-              <ReadOnlyRow label="Queue" value={queueRequired ? queue || undefined : finalQueue} />
-            </dl>
-            <p className="caption-secondary mt-2">Derived by the system from the query and the customer; not editable.</p>
-            {routing && <p className="caption-secondary mt-1">{routing.basis}</p>}
-            {!routing && !queueRequired && <p className="caption-secondary mt-1">No routing rule matches, so the ticket goes to the generic queue.</p>}
-            {queueRequired && (
-              <div className="mt-3">
-                <Select label="Queue (Required)" value={queue} onChange={(e) => { setQueue(e.target.value); stamp(); }} placeholder="Select a queue" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} helperText={routing?.basis} />
-              </div>
-            )}
+
+          <Card className="ticket-section p-6">
+          <h2 className="ticket-section-title">Priority, Severity and Assignment</h2>
+          <dl>
+            <Fact label="Priority" value={priority} />
+            <Fact label="Severity" value={severity} />
+            {severityNote && <Fact stacked label="Severity Condition" value={severityNote} />}
+            <Fact label="SLA Target" value={`${slaHours} hours`} />
+            <Fact label="Queue" value={queueRequired ? queue || undefined : finalQueue} />
+          </dl>
+          {queueRequired && (
+            <Select label="Queue (Required)" value={queue} onChange={(e) => { setQueue(e.target.value); stamp(); }} placeholder="Select a queue" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} helperText={routing?.basis} />
+          )}
           </Card>
-        </div>
+        </aside>
       </div>
 
       <div className="actions-end mt-6">

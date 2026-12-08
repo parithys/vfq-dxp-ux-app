@@ -1804,4 +1804,47 @@
   .detail-block-rule {
     @apply mt-4 border-t border-border-soft pt-4;
   }
+
+  /* Create Ticket: a numbered form (01-04) on the left, the customer and the derived assignment beside it. No cards; sections are set apart by space. */
+  .ticket-layout {
+    @apply grid grid-cols-1 gap-x-12 gap-y-10 items-start lg:grid-cols-[2fr_1fr];
+  }
+  .ticket-form {
+    @apply flex flex-col gap-12 min-w-0;
+  }
+  .ticket-section {
+    @apply flex flex-col gap-4;
+  }
+  .ticket-section-title {
+    @apply flex items-baseline gap-3 text-[length:var(--fs-h5)] font-semibold text-fg;
+  }
+  .ticket-section-num {
+    @apply text-[length:var(--fs-body)] font-semibold text-[var(--danger)];
+  }
+  /* The query's own issue and category, read-only, on a tinted strip. */
+  .ticket-strip {
+    @apply flex flex-wrap gap-x-8 gap-y-2 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)];
+  }
+  .ticket-strip-pair {
+    @apply flex flex-1 items-center justify-between gap-4;
+  }
+  /* A list set off by a hairline above and below only (no side borders). */
+  .ticket-lines {
+    @apply border-y border-[var(--table-border)];
+  }
+  /* A whole row is the click target of its checkbox (a label around it). */
+  .ticket-line {
+    @apply flex w-full cursor-pointer items-center gap-3 py-3 hover:bg-surface-half;
+  }
+  .ticket-aside {
+    @apply flex flex-col gap-6 lg:sticky lg:top-6;
+  }
+  /* A label / value pair: the label left, the value right. */
+  .ticket-fact {
+    @apply flex items-start justify-between gap-4 py-1.5 text-[length:var(--fs-caption)];
+  }
+  /* A label above its value (contact details and long values). */
+  .ticket-fact-stacked {
+    @apply flex flex-col gap-1 py-1.5 text-[length:var(--fs-caption)];
+  }
 }
