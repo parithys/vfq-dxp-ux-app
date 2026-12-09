@@ -2,7 +2,6 @@ import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, Ticket } from './ticketDetailModel';
 import { useCanChangeTicket } from './ticketPermissions';
-import { SYNTHETIC_CLASS } from '../../../data/synthetic/syntheticMarker';
 
 interface Props {
   ticket: Ticket;
@@ -25,13 +24,17 @@ interface Props {
   reassignQueueSubmit: () => void;
   complete: () => void;
   closeTicket: () => void;
-  sendToApproval: () => void;
+  /** Opens the Communication tab (the ticket's Send SMS). */
+  openSms: () => void;
+  /** Opens this ticket in the approval review, where it is returned or rejected (approvers only). */
+  openApproval: () => void;
+  canDecide: boolean;
 }
 
 export function TicketActionsCard({
   ticket, terminal, pendingApproval, canResolve, canReassignQueue, openActivities, withinReopenWindow, reopenWindowDays,
   reassignQueue, setReassignQueue, setEscalateOpen, setResolveOpen, setRetentionCloseOpen, setCancelOpen, setReopenOpen,
-  assignToMe, reassignQueueSubmit, complete, closeTicket, sendToApproval,
+  assignToMe, reassignQueueSubmit, complete, closeTicket, openSms, openApproval, canDecide,
 }: Props) {
   const canAct = useCanChangeTicket();
   if (!canAct) {
@@ -56,8 +59,14 @@ export function TicketActionsCard({
             )}
           </Card>
         )}
+        {pendingApproval && canDecide && (
+          <>
+            <Button variant="secondary" className="w-full justify-center" onClick={openApproval}>Return</Button>
+            <Button variant="secondary" className="w-full justify-center" onClick={openApproval}>Reject</Button>
+          </>
+        )}
         {!ticket.assignedTo && !terminal && !pendingApproval && (
-          <Button variant="secondary" className="w-full justify-center" onClick={assignToMe}>Assign to Me</Button>
+          <Button className="w-full justify-center" onClick={assignToMe}>Assign to Me</Button>
         )}
         {canReassignQueue && !terminal && !pendingApproval && (
           <div className="stack gap-2">
@@ -71,9 +80,6 @@ export function TicketActionsCard({
         {canResolve && !terminal && !pendingApproval && ticket.status !== 'Solved' && ticket.status !== 'Completed' && (
           <Button variant="secondary" className="w-full justify-center" onClick={() => setResolveOpen(true)}>Resolve</Button>
         )}
-        {!canResolve && !terminal && !pendingApproval && ticket.status !== 'Solved' && ticket.status !== 'Completed' && (
-          <p className="caption-muted">Resolution requires Complaints Team - use Escalate to route it.</p>
-        )}
         {ticket.status === 'Solved' && (
           <Button variant="secondary" className="w-full justify-center" onClick={complete} disabled={openActivities.length > 0}>
             {openActivities.length > 0 ? `Complete (${openActivities.length} open)` : 'Complete'}
@@ -84,18 +90,6 @@ export function TicketActionsCard({
         )}
         {ticket.status === 'Completed' && ticket.category !== 'Disconnection' && (
           <Button className="w-full justify-center" onClick={() => closeTicket()}>Close Ticket</Button>
-        )}
-        {!terminal && !pendingApproval && (
-          <Button variant="secondary" className="w-full justify-center" onClick={() => setCancelOpen(true)}>Cancel ticket</Button>
-        )}
-        {!terminal && !pendingApproval && (
-          <Button variant="link"
-            type="button"
-            onClick={sendToApproval}
-            className={`text-[length:var(--fs-caption)] self-center mt-1 ${SYNTHETIC_CLASS}`}
-          >
-            Simulate → Send to Approval (Demo)
-          </Button>
         )}
         {ticket.status === 'Closed' && (
           <Button
@@ -111,6 +105,10 @@ export function TicketActionsCard({
           <p className="text-[length:var(--fs-caption)] text-danger">
             Outside the {reopenWindowDays}-day reopen window (RES-10) - raise a linked ticket instead.
           </p>
+        )}
+        {!terminal && <Button variant="secondary" className="w-full justify-center" onClick={openSms}>Send SMS</Button>}
+        {!terminal && !pendingApproval && (
+          <Button variant="secondary" className="w-full justify-center" onClick={() => setCancelOpen(true)}>Cancel ticket</Button>
         )}
         {ticket.cancelReason && <p className="text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}
       </div>

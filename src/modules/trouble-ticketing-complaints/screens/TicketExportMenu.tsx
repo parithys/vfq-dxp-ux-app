@@ -36,7 +36,7 @@ export function TicketExportMenu({ disabled, onCsv, onPdf }: { disabled?: boolea
         <Icon path={CHEVRON_DOWN} className={`icon-xs transition-transform ${open ? 'rotate-180' : ''}`} />
       </Button>
       {open && (
-        <div role="menu" aria-label="Export format" className="card menu-popover w-40 overflow-hidden left-0">
+        <div role="menu" aria-label="Export format" className="card menu-popover w-40 overflow-hidden right-0">
           <button type="button" role="menuitem" className="menu-item" onClick={() => choose(onCsv)}>CSV</button>
           <button type="button" role="menuitem" className="menu-item" onClick={() => choose(onPdf)}>PDF</button>
         </div>

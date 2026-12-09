@@ -361,3 +361,12 @@ test('Create Ticket shows the troubleshooting preview and a Ticket Type chooser 
   assert.match(page, /<h2 className="ticket-section-title">Interaction Troubleshooting<\/h2>/);
   assert.match(page, /\{!derivedType && \(\s*<Select\s+label="Ticket Type"/);
 });
+
+test('the ticket actions add Send SMS (opens the Communication tab) and Return / Reject for approvers on a ticket Pending Approval', () => {
+  const card = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketActionsCard.tsx', 'utf8');
+  assert.match(card, /\{pendingApproval && canDecide && \(\s*<>\s*<Button[^>]*onClick=\{openApproval\}>Return<\/Button>\s*<Button[^>]*onClick=\{openApproval\}>Reject<\/Button>/);
+  assert.match(card, /\{!terminal && <Button[^>]*onClick=\{openSms\}>Send SMS<\/Button>\}/);
+  const detail = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketDetail.tsx', 'utf8');
+  assert.match(detail, /openSms=\{\(\) => setActiveTab\('communication'\)\}/);
+  assert.match(detail, /canDecide=\{canPerformFeature\(activePersonaId, 'tickets\.approval-detail', 'Approve'\) && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES\.includes\(jobTitle \?\? ''\)\}/);
+});

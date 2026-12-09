@@ -3,7 +3,7 @@ import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../../components/patterns/RestrictedCustomerNotice';
 import { Card, EntityMissing, Tabs } from '@vfq-it-stack/dxp-ui';
 import { evaluateRule } from '../../../engines/ruleEngine';
-import { canResolveTicket, canReassignTicketQueue, canSeeTicketAuditTrail } from '../../../engines/agentPrivilegeEngine';
+import { canResolveTicket, canReassignTicketQueue } from '../../../engines/agentPrivilegeEngine';
 import { useTicketRules } from '../../../workspace/support/ticketRules';
 import { DEFAULT_TICKET_RULES } from '../../../workspace/support/createTicketModel';
 import { TicketCommunicationTab } from './TicketCommunicationTab';
@@ -21,6 +21,11 @@ import { TicketOverviewCard } from './TicketOverviewCard';
 import { TicketCustomerHistoryCard } from './TicketCustomerHistoryCard';
 import { TicketInteractionCard } from './TicketInteractionCard';
 import { TicketDrawers } from './TicketDrawers';
+import { TICKET_APPROVAL_ELIGIBLE_JOB_TITLES } from '../../../data/reference/ticketReferenceData';
+import { useNavigate } from '../../../lib/router';
+import { useState } from 'react';
+import { useAppSelector } from '../../../stores/hooks';
+import { canPerformFeature } from '../../../engines/personaEngine';
 import { useKindPending } from '../../../services/entityHooks';
 
 // SCR-029 (Ticket detail: public notes / bell icon notifications) + SCR-210
@@ -34,10 +39,13 @@ import { useKindPending } from '../../../services/entityHooks';
 // per-action comments below for exact requirement/rule citations.
 export function TicketDetail() {
   const s = useTicketDetailState();
-  const { ticket, updateRecord, activePersonaId, noteText, setNoteText, activityText, setActivityText, auditRecords, surveyNotifications } = s;
+  const { ticket, updateRecord, activePersonaId, noteText, setNoteText, auditRecords, surveyNotifications } = s;
   const { guard } = useSubmitGuard();
   const ticketsPending = useKindPending('trouble-tickets');
   const restricted = useRestrictedCustomers();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('details');
+  const jobTitle = useAppSelector((st) => st.auth.profile?.jobTitle);
   // The reopen window is the one configured for the Create Ticket rules (ticket-rules.json), the same window the duplicate check uses.
   const reopenWindowDays = (useTicketRules() ?? DEFAULT_TICKET_RULES).duplicateCheck.reopenWindowDays;
   if (!ticket) {
@@ -61,7 +69,6 @@ export function TicketDetail() {
   // (Was a PERSONA-001/066 id comparison - the old model's only two
   // frontline ids. "Frontline" stopped being the right word under the 26:
   // Customer Care is front-line but is a legitimate audit-trail viewer.)
-  const canSeeAudit = canSeeTicketAuditTrail(activePersonaId);
   // RBAC-132/144: Resolution Code is a "Filled By Complaints Team"-designated
   // field that agents raising the ticket cannot fill. The 25-row role table
   // had no Complaints Team successor, so a dedicated Complaints role
@@ -89,7 +96,7 @@ export function TicketDetail() {
 
   const {
     notify, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
-    escalate, resolve, complete, closeTicket, cancel, sendToApproval, reopen, attach,
+    escalate, resolve, complete, closeTicket, cancel, reopen, attach,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
   return (
@@ -98,27 +105,31 @@ export function TicketDetail() {
         <div className="flex-1 min-w-0 space-y-6">
           <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} notesCount={notes.length} slaMessage={slaRule.message} surveyNotifications={surveyNotifications} />
 
-          <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
-
           <Card className="p-5">
             <Tabs
+              activeKey={activeTab}
+              onChange={setActiveTab}
               items={[
                 { key: 'details', label: 'Details', content: <TicketDetailsTab ticket={ticket} updateRecord={updateRecord} /> },
                 {
                   key: 'activities',
                   label: 'Activities',
-                  content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} activityText={activityText} setActivityText={setActivityText} addManualActivity={addManualActivity} callbackAt={s.callbackAt} setCallbackAt={s.setCallbackAt} callbackStatus={s.callbackStatus} setCallbackStatus={s.setCallbackStatus} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
+                  content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
                 { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} /> },
                 {
                   key: 'communication',
                   label: 'Communication',
-                  content: <TicketCommunicationTab ticketId={ticket.ticketId} onSend={notify} />,
+                  content: <TicketCommunicationTab ticketId={ticket.ticketId} customerId={ticket.customerId} onSend={notify} />,
                 },
-                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab canSeeAudit={canSeeAudit} auditRecords={auditRecords} ticketId={ticket.ticketId} /> },
+                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab activities={ticket.activities ?? []} auditRecords={auditRecords} ticketId={ticket.ticketId} /> },
               ]}
             />
           </Card>
+
+          {activeTab === 'details' && (
+            <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
+          )}
         </div>
 
         <div className="split-pane-side">
@@ -130,6 +141,9 @@ export function TicketDetail() {
             canReassignQueue={canReassignQueue}
             openActivities={openActivities}
             withinReopenWindow={withinReopenWindow}
+            openSms={() => setActiveTab('communication')}
+            canDecide={canPerformFeature(activePersonaId, 'tickets.approval-detail', 'Approve') && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES.includes(jobTitle ?? '')}
+            openApproval={() => navigate(`/trouble-ticketing-complaints/approval-review?id=${encodeURIComponent(ticket.ticketId)}`)}
             reopenWindowDays={reopenWindowDays}
             reassignQueue={s.reassignQueue}
             setReassignQueue={s.setReassignQueue}
@@ -142,7 +156,6 @@ export function TicketDetail() {
             reassignQueueSubmit={reassignQueueSubmit}
             complete={complete}
             closeTicket={closeTicket}
-            sendToApproval={sendToApproval}
           />
 
           <TicketOverviewCard ticket={ticket} />

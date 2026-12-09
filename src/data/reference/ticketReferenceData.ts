@@ -252,7 +252,8 @@ export function buildNewTicketRecord(input: NewTicketRecordInput): Record<string
     resolutionCode: null,
     l3Reference: null,
     escalations: [],
-    activities: [],
+    // Every change on the ticket is logged for its life (AUD-02), starting with its creation.
+    activities: [{ type: 'Auto', description: 'Ticket created.', createdAt, createdBy: 'System', open: false }],
     attachments: [],
     reopenCount: 0,
     closedAt: null,

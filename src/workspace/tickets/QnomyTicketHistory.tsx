@@ -132,6 +132,7 @@ export function QnomyTicketHistory() {
   const list = useListFilters(rowsByPeriod[view], {
     searchText: (t) => [t.qTicketId, t.customerName, purposeOfVisit(t), t.status, t.queueName].filter(Boolean).join(' '),
     placeholder: 'Search by ticket number, customer or task type',
+    searchLeft: true,
     filters: [
       { key: 'task', label: 'Task Type', value: (t) => purposeOfVisit(t) },
       { key: 'status', label: 'Ticket Status', value: (t) => t.status },

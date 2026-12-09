@@ -519,10 +519,10 @@ export function QueryFlowCard({
               <span className="title title-lg">{issue.name}</span>
             </div>
             <dl className="labelled-grid">
-              <dt className="text-fg">Query Category</dt>
-              <dd className={issue.category ? 'text-fg' : 'text-muted'}>{issue.category ?? PENDING}</dd>
-              <dt className="text-fg">Query Service Type</dt>
-              <dd className={serviceType ? 'text-fg' : 'text-muted'}>{serviceType ? serviceTypeLabel(serviceType) : 'Not Selected'}</dd>
+              <dt className="text-fg-2">Query Category</dt>
+              <dd className={issue.category ? 'text-fg font-semibold' : 'text-muted'}>{issue.category ?? PENDING}</dd>
+              <dt className="text-fg-2">Query Service Type</dt>
+              <dd className={serviceType ? 'text-fg font-semibold' : 'text-muted'}>{serviceType ? serviceTypeLabel(serviceType) : 'Not Selected'}</dd>
             </dl>
             {!issue.category && <Banner tone="warn">No Query Category is mapped for this issue yet.</Banner>}
           </div>
@@ -533,14 +533,14 @@ export function QueryFlowCard({
                   <h3 className="title title-md font-semibold">Interaction Details</h3>
                 </div>
                 <dl className="labelled-grid">
-                  <dt className="text-fg">{CLASSIFICATION_LABELS.interactionType}</dt>
-                  <dd className={classification.interactionType ? 'text-fg' : 'text-muted'}>{classification.interactionType ?? '-'}</dd>
+                  <dt className="text-fg-2">{CLASSIFICATION_LABELS.interactionType}</dt>
+                  <dd className={classification.interactionType ? 'text-fg font-semibold' : 'text-muted'}>{classification.interactionType ?? '-'}</dd>
                   {OVERRIDABLE_FIELDS.map((f) => {
                     const options = f === 'topic' ? choices?.topics : f === 'subTopic' ? choices?.subTopics : choices?.areas;
                     const value = classification[f] ?? '';
                     return (
                       <Fragment key={f}>
-                        <dt className="text-fg">{CLASSIFICATION_LABELS[f]}</dt>
+                        <dt className="text-fg-2">{CLASSIFICATION_LABELS[f]}</dt>
                         {canOverride && options ? (
                           <dd>
                             <Select
@@ -551,15 +551,15 @@ export function QueryFlowCard({
                             />
                           </dd>
                         ) : (
-                          <dd className={value ? 'text-fg' : 'text-muted'}>{value || '-'}</dd>
+                          <dd className={value ? 'text-fg font-semibold' : 'text-muted'}>{value || '-'}</dd>
                         )}
                       </Fragment>
                     );
                   })}
                   {interactionId && (
                     <>
-                      <dt className="text-fg">Interaction ID</dt>
-                      <dd className="text-fg">{interactionId}</dd>
+                      <dt className="text-fg-2">Interaction ID</dt>
+                      <dd className="text-fg font-semibold">{interactionId}</dd>
                     </>
                   )}
                 </dl>

@@ -18,6 +18,8 @@ export interface Activity {
   createdAt: string;
   createdBy: string;
   open: boolean;
+  /** When a general activity is due (the callback's own date is on `callback.at`). */
+  dueAt?: string;
   callback?: Callback;
 }
 

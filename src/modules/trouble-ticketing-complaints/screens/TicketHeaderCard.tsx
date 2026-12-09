@@ -1,6 +1,7 @@
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
-import { BELL, Badge, Card, Icon } from '@vfq-it-stack/dxp-ui';
+import { BELL, Badge, CHECK_CIRCLE, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
+import type { ReactNode } from 'react';
 import type { OsbNotification, Ticket } from './ticketDetailModel';
 
 interface Props {
@@ -12,31 +13,56 @@ interface Props {
   surveyNotifications: OsbNotification[];
 }
 
+// One labelled fact: its caption over its value.
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="fact-row">
+      <span className="eyebrow">{label}</span>
+      <span className="body-text font-semibold">{children}</span>
+    </div>
+  );
+}
+
 export function TicketHeaderCard({ ticket, ragVariant, ragLabel, notesCount, slaMessage, surveyNotifications }: Props) {
   return (
     <Card className="p-5">
-      <div className="row mb-1">
+      <div className="row mb-3">
+        <span className="detail-icon-tile icon-tile">
+          <Icon path={TICKET} className="size-[var(--size-detail-icon)]" />
+        </span>
         <h1 className="title title-xl">Ticket {ticket.ticketId}</h1>
-        <Badge variant={badgeVariantFor(ticket.status)}>{ticket.status}</Badge>
-        <Badge variant={ragVariant}>SLA: {ragLabel}</Badge>
         <span className="ml-auto row gap-1 text-fg-2" title="Notifications">
           <Icon path={BELL} className="icon-sm" /> <span className="text-[length:var(--fs-caption)]">{notesCount}</span>
         </span>
       </div>
-      <p className="text-fg-2 mb-1">
-        Customer: {ticket.customerId} · {ticket.category}{ticket.area ? ` - ${ticket.area}` : ''} · Queue <Badge variant="outlined-red">{ticket.queue}</Badge>
-      </p>
-      <p className="caption-secondary">
-        Assigned to: {ticket.assignedTo ?? 'Unassigned'} · {slaMessage}
-      </p>
-      <p className="caption-secondary mt-1">
-        Customer feedback survey:{' '}
+      <div className="wrap-loose gap-2 mb-3">
+        <Badge variant={badgeVariantFor(ticket.status)}>
+          <Icon path={CLOCK} className="icon-xs" /> {ticket.status}
+        </Badge>
+        <Badge variant={ragVariant}>
+          <Icon path={CHECK_CIRCLE} className="icon-xs" /> SLA: {ragLabel}
+        </Badge>
+        <Badge variant="outlined-red">
+          <Icon path={USERS} className="icon-xs" /> {ticket.queue}
+        </Badge>
+      </div>
+      <div className="fact-grid">
+      <Fact label="Customer">{ticket.customerId}</Fact>
+      <Fact label="Queue">{ticket.category}{ticket.area ? ` - ${ticket.area}` : ''}</Fact>
+      <Fact label="Assigned To">{ticket.assignedTo ?? 'Unassigned'}</Fact>
+      <Fact label="SLA / RAG">{slaMessage}</Fact>
+      </div>
+      <div className="row-between fact-note">
+        <div className="row">
+          <Icon path={CLIPBOARD} className="icon-sm text-muted" />
+          <span className="eyebrow">Customer Feedback Survey</span>
+        </div>
         {surveyNotifications.length > 0 ? (
-          <span>Triggered on {formatDateTime(surveyNotifications[surveyNotifications.length - 1].dbTimestamp)}</span>
+          <span className="body-text">Triggered on {formatDateTime(surveyNotifications[surveyNotifications.length - 1].dbTimestamp)}</span>
         ) : (
           <span className="italic text-muted">Not Yet Triggered</span>
         )}
-      </p>
+      </div>
     </Card>
   );
 }

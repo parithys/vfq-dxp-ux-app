@@ -23,9 +23,8 @@ interface TicketActionsInput {
 export function createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard }: TicketActionsInput) {
   const {
     updateRecord, createRecord, pushToast,
-    noteText, setNoteText, activityText, setActivityText,
+    noteText, setNoteText,
     setEscalateOpen, escalateReason, setEscalateReason, escalateSubReason, setEscalateSubReason,
-    callbackAt, setCallbackAt, callbackStatus,
     setResolveOpen, resolutionCode, resolutionHashtags,
     setCancelOpen, cancelReason, setCancelReason,
     setRetentionCloseOpen, setRetentionResolutionCode,
@@ -80,19 +79,20 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     setNoteText('');
   };
 
-  const addManualActivity = async () => {
-    if (!activityText.trim()) return;
-    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: addActivity(activityText, 'Manual', true) });
-    await audit('Activity', activityText);
-    setActivityText('');
+  // BRSD VEW-03: the agent creates an activity under the ticket (a title and, optionally, when it is due).
+  const addManualActivity = async (text: string, dueAt?: string) => {
+    if (!text.trim()) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      activities: [...activities, { type: 'Manual', description: text.trim(), createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open: true, ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}) }],
+    });
+    await audit('Activity', text.trim());
   };
 
   // BRSD VEW-05: record a callback (date, time, status); asking for another callback is simply another activity with the new date and time.
-  const addCallback = async () => {
-    if (!callbackAt) return;
-    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, newCallbackActivity(new Date(callbackAt).toISOString(), callbackStatus, CURRENT_AGENT)] });
-    await audit('Callback', `${callbackStatus} - ${callbackAt}`);
-    setCallbackAt('');
+  const addCallback = async (at: string, title?: string, status: CallbackStatus = 'Scheduled') => {
+    if (!at) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, newCallbackActivity(new Date(at).toISOString(), status, CURRENT_AGENT, undefined, title)] });
+    await audit('Callback', `${status} - ${at}`);
   };
 
   // VEW-05.2: the agent's action on a callback (Done, Attempted, Missed, Scheduled) is recorded on the callback activity.

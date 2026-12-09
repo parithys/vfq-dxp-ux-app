@@ -16,6 +16,7 @@ export interface DashboardTicket {
   assignedTo?: string | null;
   slaDueAt?: string;
   activities?: { open: boolean }[];
+  approvalDecision?: string | null;
 }
 
 export type SlaRag = 'Red' | 'Amber' | 'Green';
@@ -48,10 +49,11 @@ export function slaRemainingText(t: Pick<DashboardTicket, 'slaDueAt' | 'status'>
 export const canReassignTo = (t: Pick<DashboardTicket, 'status' | 'queue'>, queue: string): boolean => !isSlaStopped(t.status) && t.status !== 'Pending Approval' && t.queue !== queue;
 
 /** The four headline cards of the dashboard, each a list of tickets: a card's count is the number of tickets `matchesIndicator` accepts for it. */
-export type IndicatorKey = 'open' | 'escalated' | 'atRisk' | 'closed';
+export type IndicatorKey = 'open' | 'escalated' | 'atRisk' | 'returned';
 
 export function matchesIndicator(t: DashboardTicket, key: IndicatorKey, agent: string): boolean {
-  if (key === 'closed') return t.status === 'Closed';
+  // Returned: an approver sent the ticket back (it stays Pending Approval) - the ticket is waiting for the customer's response.
+  if (key === 'returned') return t.status === 'Pending Approval' && t.approvalDecision === 'Returned';
   if (t.assignedTo !== agent) return false;
   if (key === 'escalated') return t.status === 'Escalate';
   if (isClosedTicket(t.status)) return false;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from '../../../lib/router';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
-import type { Ticket, AuditRecord, OsbNotification, CallbackStatus } from './ticketDetailModel';
+import type { Ticket, AuditRecord, OsbNotification } from './ticketDetailModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
 import { listEntities } from '../../../services/entityOps';
@@ -19,13 +19,10 @@ export function useTicketDetailState() {
   const pushToast = useAction(notificationActions.pushToast);
   const activePersonaId = useAppSelector((s) => s.persona.activePersonaId);
   const [noteText, setNoteText] = useState('');
-  const [activityText, setActivityText] = useState('');
   const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [escalateOpen, setEscalateOpen] = useState(false);
   const [escalateReason, setEscalateReason] = useState('');
   const [escalateSubReason, setEscalateSubReason] = useState('');
-  const [callbackAt, setCallbackAt] = useState('');
-  const [callbackStatus, setCallbackStatus] = useState<CallbackStatus>('Scheduled');
   const [resolveOpen, setResolveOpen] = useState(false);
   const [resolutionCode, setResolutionCode] = useState('');
   const [resolutionHashtags, setResolutionHashtags] = useState<string[]>([]);
@@ -66,8 +63,6 @@ export function useTicketDetailState() {
     activePersonaId,
     noteText,
     setNoteText,
-    activityText,
-    setActivityText,
     auditRecords,
     escalateOpen,
     setEscalateOpen,
@@ -75,10 +70,6 @@ export function useTicketDetailState() {
     setEscalateReason,
     escalateSubReason,
     setEscalateSubReason,
-    callbackAt,
-    setCallbackAt,
-    callbackStatus,
-    setCallbackStatus,
     resolveOpen,
     setResolveOpen,
     resolutionCode,

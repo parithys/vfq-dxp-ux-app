@@ -1,38 +1,55 @@
+import { useMemo } from 'react';
+import { DataTable, EmptyState, Button } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
-import { Button, EmptyState } from '@vfq-it-stack/dxp-ui';
 import { downloadCsv } from '../../../engines/csvExport';
-import type { AuditRecord } from './ticketDetailModel';
+import type { Activity, AuditRecord } from './ticketDetailModel';
 
 interface Props {
-  canSeeAudit: boolean;
+  activities: Activity[];
   auditRecords: AuditRecord[];
   ticketId: string;
 }
 
-// BRSD AUD-01.2: the agent who may see the audit trail can also export it.
-export function TicketAuditTab({ canSeeAudit, auditRecords, ticketId }: Props) {
-  return canSeeAudit ? (
-    <div className="space-y-2">
-      {auditRecords.length === 0 && <EmptyState compact message="No audit events yet." />}
-      {auditRecords.length > 0 && (
-        <div className="actions-end">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => downloadCsv(`${ticketId}-audit-trail.csv`, auditRecords.map((a) => ({ Field: a.fieldModified, 'New Value': a.newValue, User: a.employeeUser, Timestamp: a.timestamp })))}
-          >
-            Export (CSV)
-          </Button>
-        </div>
-      )}
-      {auditRecords.map((a) => (
-        <div key={a.auditId} className="text-[length:var(--fs-caption)] row-rule pb-1">
-          <span className="text-fg">{a.fieldModified} → {a.newValue}</span>
-          <span className="block text-muted">{a.employeeUser} · {formatDateTime(a.timestamp)}</span>
-        </div>
-      ))}
+interface Row {
+  id: string;
+  at: string;
+  by: string;
+  change: string;
+  recorded: boolean;
+}
+
+// Every change and automatic update on the ticket (its activities), plus every audit-trail record; "Recorded" marks the ones also written to the audit trail
+// (an audit record with the same timestamp). BRSD AUD-01.2: the trail can be exported.
+export function TicketAuditTab({ activities, auditRecords, ticketId }: Props) {
+  const rows = useMemo<Row[]>(() => {
+    const stamps = new Set(auditRecords.map((a) => new Date(a.timestamp).getTime()));
+    const fromActivities = activities.map((a, i) => ({ id: `act-${i}`, at: a.createdAt, by: a.createdBy, change: a.description, recorded: stamps.has(new Date(a.createdAt).getTime()) }));
+    const covered = new Set(activities.map((a) => new Date(a.createdAt).getTime()));
+    const fromAudit = auditRecords
+      .filter((a) => !covered.has(new Date(a.timestamp).getTime()))
+      .map((a) => ({ id: a.auditId, at: a.timestamp, by: a.employeeUser, change: `${a.fieldModified} → ${a.newValue}`, recorded: true }));
+    return [...fromActivities, ...fromAudit].sort((x, y) => y.at.localeCompare(x.at));
+  }, [activities, auditRecords]);
+
+  if (rows.length === 0) return <EmptyState compact message="No audit events yet." />;
+  return (
+    <div className="stack">
+      <div className="actions-end">
+        <Button variant="secondary" size="sm" onClick={() => downloadCsv(`${ticketId}-audit-trail.csv`, rows.map((r) => ({ When: formatDateTime(r.at), By: r.by, Change: r.change, Audit: r.recorded ? 'Recorded' : '-' })))}>
+          Export (CSV)
+        </Button>
+      </div>
+      <p className="text-secondary">Every change and automatic update is logged for the life of the ticket and also written to the audit trail.</p>
+      <DataTable<Row>
+        columns={[
+          { key: 'at', header: 'When', render: (r) => formatDateTime(r.at) },
+          { key: 'by', header: 'By' },
+          { key: 'change', header: 'Change' },
+          { key: 'recorded', header: 'Audit', render: (r) => (r.recorded ? 'Recorded' : '–'), sortValue: (r) => (r.recorded ? 1 : 0) },
+        ]}
+        rows={rows}
+        rowKey={(r) => r.id}
+      />
     </div>
-  ) : (
-    <p className="text-secondary">Audit trail is role-restricted from this persona.</p>
   );
 }

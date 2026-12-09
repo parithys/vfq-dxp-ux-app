@@ -18,6 +18,8 @@ export interface ListFilterConfig<T> {
   searchText: (row: T) => string;
   placeholder: string;
   filters?: readonly ListFilter<T>[];
+  /** The search box at the left of the row and the drop-downs pushed to the right (default: drop-downs first, then the search box). */
+  searchLeft?: boolean;
 }
 
 export interface ListFilterResult<T> {
@@ -50,29 +52,39 @@ export function useListFilters<T>(all: readonly T[], config: ListFilterConfig<T>
   });
   const narrowed = words.length > 0 || filters.some((f) => active(f) !== 'all');
 
-  const toolbar =
-    all.length === 0 ? null : (
-      <div className="row mb-4 flex-wrap gap-3">
-        {filters
-          .filter((f) => options[f.key].length > 1)
-          .map((f) => (
-            <div key={f.key} className="w-full min-w-0 max-w-[var(--size-orders-filter-max-w)]">
-              <FilterSelect
-                label={f.label}
-                value={active(f)}
-                options={[{ value: 'all', label: 'All' }, ...options[f.key].map((v) => ({ value: v, label: v }))]}
-                onChange={(v) => setChosen((c) => ({ ...c, [f.key]: v }))}
-              />
-            </div>
-          ))}
-        <SearchField
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onClear={() => setQuery('')}
-          placeholder={config.placeholder}
-          aria-label={config.placeholder}
-          wrapperClassName="w-full min-w-0 max-w-[var(--size-orders-filter-max-w-wide)]"
+  const filterBoxes = filters
+    .filter((f) => options[f.key].length > 1)
+    .map((f) => (
+      <div key={f.key} className="w-full min-w-0 max-w-[var(--size-orders-filter-max-w)]">
+        <FilterSelect
+          label={f.label}
+          value={active(f)}
+          options={[{ value: 'all', label: 'All' }, ...options[f.key].map((v) => ({ value: v, label: v }))]}
+          onChange={(v) => setChosen((c) => ({ ...c, [f.key]: v }))}
         />
+      </div>
+    ));
+  const search = (
+    <SearchField
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+      onClear={() => setQuery('')}
+      placeholder={config.placeholder}
+      aria-label={config.placeholder}
+      wrapperClassName="w-full min-w-0 max-w-[var(--size-orders-filter-max-w-wide)]"
+    />
+  );
+
+  const toolbar =
+    all.length === 0 ? null : config.searchLeft ? (
+      <div className="row mb-4 flex-wrap gap-3">
+        {search}
+        <div className="row ml-auto flex-wrap gap-3">{filterBoxes}</div>
+      </div>
+    ) : (
+      <div className="row mb-4 flex-wrap gap-3">
+        {filterBoxes}
+        {search}
       </div>
     );
 

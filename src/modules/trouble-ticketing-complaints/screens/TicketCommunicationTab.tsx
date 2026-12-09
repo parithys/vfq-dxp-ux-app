@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Button, Badge, SearchField, Card } from '@vfq-it-stack/dxp-ui';
+import { useEffect, useMemo, useState } from 'react';
+import { Button, Badge, SearchField, Card, Checkbox, Select } from '@vfq-it-stack/dxp-ui';
 import { listEntities } from '../../../services/entityOps';
+import { useEntityRecords } from '../../../services/entityHooks';
+import { secondaryContactLinksOf, type SecondaryContactLink } from '../../../engines/secondaryContacts';
 
 interface SmsTemplate {
   templateId: string;
@@ -27,11 +29,44 @@ interface SmsTemplate {
 // confirmed the two taxonomies don't line up (this sheet's real categories
 // are e.g. "Fixed_QA"/"Requests"/"Account Management", not "Mobile
 // Complaints"/"Disconnection" etc.), so no join is invented here.
-export function TicketCommunicationTab({ ticketId, onSend }: { ticketId: string; onSend: (smsText: string) => Promise<unknown> }) {
+interface CustomerLite {
+  customerId: string;
+  name?: string;
+  phone?: string;
+  preferredLanguage?: string;
+  secondaryContactFor?: SecondaryContactLink[];
+}
+
+interface Contact {
+  id: string;
+  label: string;
+  phone: string;
+}
+
+export function TicketCommunicationTab({ ticketId, customerId, onSend }: { ticketId: string; customerId: string; onSend: (smsText: string) => Promise<unknown> }) {
   const [templates, setTemplates] = useState<SmsTemplate[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SmsTemplate | null>(null);
   const [sending, setSending] = useState(false);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [language, setLanguage] = useState<string | null>(null);
+  const customers = useEntityRecords('customers');
+
+  // The numbers the SMS can go to, from the customer records: the account's primary contact, and each secondary contact linked to the account.
+  const { contacts, preferred } = useMemo(() => {
+    const all = (customers ?? []) as unknown as CustomerLite[];
+    const owner = all.find((c) => c.customerId === customerId);
+    const list: Contact[] = [];
+    if (owner?.phone) list.push({ id: `primary-${owner.customerId}`, label: 'Primary Contact of the Account', phone: owner.phone });
+    for (const c of all) {
+      if (c.phone && secondaryContactLinksOf(c).some((l) => l.primaryCustomerId === customerId)) {
+        list.push({ id: `secondary-${c.customerId}`, label: `Secondary Contact of the Account${c.name ? ` (${c.name})` : ''}`, phone: c.phone });
+      }
+    }
+    return { contacts: list, preferred: owner?.preferredLanguage === 'Arabic' ? 'Arabic' : 'English' };
+  }, [customers, customerId]);
+  const lang = language ?? preferred;
+  const toggle = (id: string) => setChosen((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   useEffect(() => {
     listEntities<SmsTemplate>('sms-templates').then(setTemplates);
@@ -56,18 +91,40 @@ export function TicketCommunicationTab({ ticketId, onSend }: { ticketId: string;
     body?.replace(/\[Service Request\.SR Number\]/g, ticketId).replace(/\[Service Request\.Serial Number\]/g, ticketId);
 
   const send = async () => {
-    if (!selected) return;
-    const body = resolveBody(selected.bodyEn) ?? `(${selected.keyword} - no English body available in source)`;
+    if (!selected || chosen.size === 0) return;
+    const to = contacts.filter((c) => chosen.has(c.id)).map((c) => c.phone).join(', ');
+    const body = `${resolveBody(selected.bodyEn) ?? `(${selected.keyword} - no English body available in source)`} (To: ${to})`;
     setSending(true);
     try {
       await onSend(body);
       setSelected(null);
+      setChosen(new Set());
     } finally {
       setSending(false);
     }
   };
 
   return (
+    <div className="stack">
+      <fieldset className="stack">
+        <legend className="caption-heading">Contacts</legend>
+        <p className="caption-secondary">Choose one or more.</p>
+        {contacts.length === 0 && <p className="text-secondary">No contact numbers on file for this customer.</p>}
+        {contacts.map((c) => (
+          <label key={c.id} className="row">
+            <Checkbox checked={chosen.has(c.id)} onCheckedChange={() => toggle(c.id)} />
+            <span>{c.label}: {c.phone}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="w-56">
+        <Select
+          label="Language"
+          value={lang}
+          onChange={(e) => setLanguage(e.target.value)}
+          options={[{ value: 'English', label: 'English' }, { value: 'Arabic', label: 'Arabic' }]}
+        />
+      </div>
     <div className="fields md:grid-cols-2">
       <div>
         <SearchField
@@ -78,7 +135,7 @@ export function TicketCommunicationTab({ ticketId, onSend }: { ticketId: string;
           onClear={() => setSearch('')}
           wrapperClassName="mb-2"
         />
-        <div className="space-y-1 max-h-72 overflow-y-auto">
+        <div className="max-h-72 overflow-y-auto">
           {matches.length === 0 && <p className="text-secondary">No matching templates.</p>}
           {matches.map((t) => (
             <button
@@ -87,7 +144,7 @@ export function TicketCommunicationTab({ ticketId, onSend }: { ticketId: string;
               aria-pressed={selected?.templateId === t.templateId}
               onClick={() => setSelected(t)}
               className={`template-row ${
-                selected?.templateId === t.templateId ? 'border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] shadow-[var(--shadow-selected-ring)]' : 'border-[var(--field-card-border)] bg-bg hover:bg-[var(--field-card-hover-bg)]'
+                selected?.templateId === t.templateId ? 'border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)]' : 'border-[var(--field-card-border)] bg-bg hover:bg-[var(--field-card-hover-bg)]'
               }`}
             >
               <div className="text-fg">{t.keyword}</div>
@@ -105,14 +162,17 @@ export function TicketCommunicationTab({ ticketId, onSend }: { ticketId: string;
           <div className="space-y-2">
             <div className="text-fg font-medium">{selected.keyword}</div>
             <p className="text-secondary">
-              {resolveBody(selected.bodyEn) ?? <span className="italic text-muted">No English body populated in the source workbook for this template.</span>}
+              {lang === 'Arabic'
+                ? <span className="italic text-muted">No Arabic text is held for this template.</span>
+                : resolveBody(selected.bodyEn) ?? <span className="italic text-muted">No English body populated in the source workbook for this template.</span>}
             </p>
-            <Button onClick={send} disabled={sending || !selected.bodyEn}>
+            <Button onClick={send} disabled={sending || !selected.bodyEn || lang === 'Arabic' || chosen.size === 0}>
               {sending ? 'Sending…' : 'Send'}
             </Button>
           </div>
         )}
       </Card>
+    </div>
     </div>
   );
 }

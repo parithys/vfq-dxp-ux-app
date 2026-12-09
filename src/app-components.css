@@ -599,9 +599,6 @@
   .fields-3 {
     @apply grid grid-cols-1 gap-4 sm:grid-cols-3;
   }
-  .split-2-1 {
-    @apply grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr];
-  }
   /* The gradient header of a card that must not clip (overflow-hidden would cut a dropdown at the card's edge): it rounds its own corners. */
   .hero-band {
     @apply bg-[image:var(--dash-hero-gradient)] p-5 space-y-4 rounded-t-[var(--radius-card)] last:rounded-b-[var(--radius-card)];
@@ -609,6 +606,25 @@
   /* The page's action bar, floating at the bottom of the view over whatever scrolls behind it, edge to edge of the page padding. */
   .floating-actions {
     @apply sticky bottom-0 z-[var(--z-popover)] -mx-8 -mb-8 mt-6 border-t border-border-soft bg-bg px-8 py-3;
+  }
+  /* The dashboard's summary: one card, the SLA panel on the left, the headline figures and the status / callback rows on the right. */
+  .summary-panel {
+    @apply grid gap-6 bg-bg p-4 lg:grid-cols-[minmax(0,15rem)_1fr];
+  }
+  .summary-risk {
+    @apply flex flex-col justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--danger-border)] bg-tone-accent p-4 text-left text-danger;
+  }
+  .summary-kpis {
+    @apply grid grid-cols-1 gap-4 border-b border-border-soft pb-4 sm:grid-cols-3;
+  }
+  .summary-kpi {
+    @apply flex flex-col gap-1 text-left sm:border-l sm:border-border-soft sm:pl-4 sm:first:border-l-0 sm:first:pl-0;
+  }
+  .summary-rows {
+    @apply grid items-center gap-x-4 gap-y-3 sm:grid-cols-[max-content_1fr];
+  }
+  .summary-label {
+    @apply text-[length:var(--fs-body)] font-bold text-fg;
   }
   .pair-grid {
     @apply grid grid-cols-2 gap-4;
@@ -1364,8 +1380,28 @@
   .bullet-list {
     @apply list-disc list-inside text-fg text-[length:var(--fs-caption)];
   }
+  /* A template in the list: a flat row ruled only above and below (no side borders, no corners). */
+  /* The ticket header's facts: four columns on a wide card (two, then one, as it narrows), each an icon and caption over its value. */
+  .fact-grid {
+    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
+  }
+  .fact-row {
+    @apply flex flex-col gap-2;
+  }
+  /* A quiet one-line note under the facts (the ticket header's feedback survey). */
+  .fact-note {
+    @apply mt-4 rounded-[var(--radius-card)] bg-surface px-3 py-2;
+  }
+  /* The ticket count laid over the middle of the pagination row ("Page 1 of 2" at its left, the pager at its right). */
+  .pager-count {
+    @apply pointer-events-none absolute inset-x-0 bottom-0 flex h-[var(--control-h-md)] items-center justify-center;
+  }
+  /* A template in the list: a flat row ruled only above and below (no side borders, no corners). */
   .template-row {
-    @apply w-full text-left rounded-[var(--radius-card)] border p-2 text-[length:var(--fs-body)];
+    @apply w-full text-left rounded-none border-x-0 border-y p-2 text-[length:var(--fs-body)];
+  }
+  .template-row + .template-row {
+    @apply border-t-0;
   }
   .icon-button-quiet {
     @apply disabled:opacity-50 disabled:hover:text-muted;

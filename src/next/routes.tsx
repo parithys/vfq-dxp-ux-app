@@ -61,6 +61,8 @@ export const SalesRoute = () => (<RequireFeature featureKey="workspace.sales-lau
 export const SupportRoute = () => (<RequireFeature featureKey="workspace.support-launcher"><SupportWorkspace /></RequireFeature>);
 // Create Ticket is a Tickets & Support page: open to a role that holds the Tickets dashboard (the page itself requires Create).
 export const CreateTicketRoute = () => (<RequireFeature featureKey="tickets.dashboard"><CreateTicketPage /></RequireFeature>);
+const FollowUpsPage = lazy(() => import('../modules/trouble-ticketing-complaints/screens/FollowUpsPage').then((m) => ({ default: m.FollowUpsPage })));
+export const FollowUpsRoute = () => (<RequireFeature featureKey="tickets.dashboard"><FollowUpsPage /></RequireFeature>);
 export const ApprovalQueueRoute = () => (<RequireFeature featureKey="tickets.approval-queue"><TicketApprovalQueue /></RequireFeature>);
 export const ApprovalReviewRoute = () => (<RequireFeature featureKey="tickets.approval-detail"><TicketApprovalReview /></RequireFeature>);
 export const OrdersRoute = () => (<RequireFeature featureKey="workspace.orders-launcher"><OrdersWorkspace /></RequireFeature>);

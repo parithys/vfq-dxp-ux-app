@@ -1,4 +1,4 @@
-import { Button, Checkbox, Input, Select, Textarea, Label } from '@vfq-it-stack/dxp-ui';
+import { Button, Checkbox, Select, Textarea, Label } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { RESOLUTION_CODES, ESCALATION_REASONS, CANCELLATION_REASONS, TT_HASHTAGS, RETENTION_RESOLUTION_CODES } from '../../../data/reference/ticketReferenceData';
 import type { TicketDetailState } from './useTicketDetailState';
@@ -30,7 +30,7 @@ export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicke
     <Drawer open={escalateOpen} onClose={() => setEscalateOpen(false)} title="Escalate Ticket">
       <div className="space-y-3">
         <Select label="Escalation Reason (Mandatory)" value={escalateReason} onChange={(e) => setEscalateReason(e.target.value)} placeholder="Select a reason" options={ESCALATION_REASONS.map((r) => ({ value: r, label: r }))} />
-        <Input label="Escalation Sub-Reason" value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
+        <Textarea label="Escalation Sub-Reason" value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
         {!escalateReason && <p className="text-[length:var(--fs-caption)] text-danger">An escalation without a reason is rejected (ESC-05).</p>}
       </div>
       <div className="actions-end mt-6">

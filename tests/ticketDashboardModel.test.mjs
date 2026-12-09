@@ -174,7 +174,7 @@ test('each headline card lists exactly the tickets it counts', async () => {
   const t = (id, status, assignedTo, due) => ({ ticketId: id, status, category: 'c', queue: 'q', priority: 'p', assignedTo, slaDueAt: due, activities: [] });
   const list = [
     t('a', 'Assigned', 'Current Agent', h(-30)), t('b', 'Assigned', 'Current Agent', h(24 * 20)), t('c', 'Escalate', 'Current Agent', h(-2)), t('d', 'Escalate', 'Layla Hassan', h(5)),
-    t('e', 'Closed', 'Current Agent', null), t('f', 'Closed', 'Omar Al-Mansoori', null), t('g', 'Solved', 'Current Agent', h(-9)), t('h', 'Cancelled', 'Current Agent', h(-9)),
+    { ...t('e', 'Pending Approval', 'Current Agent', null), approvalDecision: 'Returned' }, { ...t('f', 'Pending Approval', 'Omar Al-Mansoori', null), approvalDecision: 'Returned' }, { ...t('k', 'Pending Approval', 'Current Agent', null), approvalDecision: 'Approved' }, t('g', 'Solved', 'Current Agent', h(-9)), t('h', 'Cancelled', 'Current Agent', h(-9)),
     t('i', 'Not Solved', null, h(-9)), t('j', 'Completed', 'Current Agent', null),
   ];
   const ind = m.agentIndicators(list, 'Current Agent');
@@ -182,7 +182,7 @@ test('each headline card lists exactly the tickets it counts', async () => {
   assert.equal(ids('open').length, ind.open);
   assert.equal(ids('escalated').length, ind.escalated);
   assert.equal(ids('atRisk').length, ind.atRisk);
-  assert.deepEqual(ids('closed'), ['e', 'f'], 'the Closed card counts every Closed ticket, not only the agent\'s');
+  assert.deepEqual(ids('returned'), ['e', 'f'], 'the card counts every ticket an approver returned that is still Pending Approval, not only the agent\'s');
   assert.deepEqual(ids('escalated'), ['c']);
   for (const k of ['open', 'escalated', 'atRisk']) for (const id of ids(k)) assert.equal(list.find((x) => x.ticketId === id).assignedTo, 'Current Agent', `${k} ${id}`);
 });
@@ -190,7 +190,8 @@ test('each headline card lists exactly the tickets it counts', async () => {
 test('the dashboard cards are buttons that filter the list and clear the other filters', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /className=\{`card card-button \$\{indicator === k\.key \? 'card-selected' : ''\}`\}/);
+  assert.match(src, /className="summary-kpi"/);
+  assert.doesNotMatch(src, /summary-(risk|kpi)[^\n]*card-selected/, 'choosing a figure does not outline it');
   assert.match(src, /onClick=\{\(\) => pickIndicator\(k\.key\)\}/);
   assert.match(src, /matchesIndicator\(t, indicator, CURRENT_AGENT\)/);
 });
@@ -236,4 +237,38 @@ test('the selection bar offers Reassign Queue only to roles holding the queue-re
   const withCap = personas.filter((p) => priv.canReassignTicketQueue(p.id)).map((p) => p.name).sort();
   assert.deepEqual(withCap, ['Dispatcher', 'Manager/Approver', 'Supervisor'], 'the roles that also hold Edit or more on the dashboard are the ones that see the bar');
   assert.deepEqual(withCap, personas.filter((p) => p.capabilities.includes('ticket-reassign-queue')).map((p) => p.name).sort());
+});
+
+test('follow-ups: callbacks by status (Pending = Scheduled; Attempted is in none) and the ticket\'s own open non-callback activities as to-dos', async () => {
+  const c = await load('/src/modules/trouble-ticketing-complaints/ticketCallbackModel.ts');
+  const act = (description, open, callback) => ({ type: 'Manual', description, createdAt: '2026-12-01T09:00:00Z', createdBy: 'x', open, ...(callback ? { callback } : {}) });
+  const tickets = [
+    { ticketId: 'T1', customerId: 'C', category: 'c', activities: [act('call back', true, { at: '2026-12-10T10:00:00Z', status: 'Scheduled' }), act('did', false, { at: 'x', status: 'Done' }), act('missed', false, { at: 'x', status: 'Missed' }), act('tried', false, { at: 'x', status: 'Attempted' }), act('check line', true), act('closed note', false)] },
+    { ticketId: 'T2', customerId: 'C', category: 'c', activities: [] },
+  ];
+  const rows = c.followUpRows(tickets);
+  const by = (v) => rows.filter((r) => r.view === v).map((r) => r.description);
+  assert.deepEqual(by('todo'), ['check line']);
+  assert.deepEqual(by('pending'), ['call back']);
+  assert.deepEqual(by('done'), ['did']);
+  assert.deepEqual(by('missed'), ['missed']);
+  assert.equal(rows.length, 4, 'Attempted and closed notes are in no view');
+  const counts = c.callbackCounts(tickets);
+  assert.deepEqual([counts.done, counts.pending, counts.missed], [by('done').length, by('pending').length, by('missed').length], 'the dashboard counts and the page rows agree');
+});
+
+test('the dashboard\'s callback chips open the follow-ups page for that view', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /navigate\(`\/trouble-ticketing-complaints\/follow-ups\?view=\$\{key\}`\)/);
+  assert.ok(fs.existsSync('app/trouble-ticketing-complaints/follow-ups/page.tsx'));
+});
+
+test('the follow-ups page offers Request Another Callback on callback rows, scheduling a new Scheduled callback on the same ticket', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/FollowUpsPage.tsx', 'utf8');
+  assert.match(src, /r\.view === 'todo' \? null/, 'a to-do is not a callback, so it has no such action');
+  assert.match(src, />Request Another Callback<\/Button>/);
+  assert.match(src, /newCallbackActivity\(at, 'Scheduled', CURRENT_AGENT\)/);
+  assert.match(src, /fieldModified: 'Callback'/);
 });

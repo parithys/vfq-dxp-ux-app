@@ -21,8 +21,22 @@
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
-    "activities": [],
-    "attachments": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-09T03:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "speed-test-screenshot.png",
+        "size": 212480,
+        "uploadedAt": "2026-12-09T03:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -66,13 +80,31 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-05T22:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-05T22:36:39+03:00",
         "createdBy": "System",
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "customer-id-copy.pdf",
+        "size": 98304,
+        "uploadedAt": "2026-12-05T22:41:00+03:00"
+      },
+      {
+        "name": "billing-statement.pdf",
+        "size": 156672,
+        "uploadedAt": "2026-12-05T22:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": "2026-12-06T10:35:00+03:00",
     "cancelReason": null,
@@ -121,6 +153,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-07T04:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-07T04:40:00+03:00",
         "createdBy": "System",
@@ -132,9 +171,26 @@
         "createdAt": "2026-12-09T04:40:00+03:00",
         "createdBy": "System",
         "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Callback to the customer about the escalation",
+        "createdAt": "2026-12-08T05:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false,
+        "callback": {
+          "at": "2026-12-08T15:14:00+03:00",
+          "status": "Done"
+        }
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "billing-statement.pdf",
+        "size": 156672,
+        "uploadedAt": "2026-12-07T04:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -174,8 +230,27 @@
     "resolutionCode": "Resolved - Billing Adjustment",
     "l3Reference": null,
     "escalations": [],
-    "activities": [],
-    "attachments": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-10-25T10:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "service-complaint-form.pdf",
+        "size": 73728,
+        "uploadedAt": "2026-10-25T10:41:00+03:00"
+      },
+      {
+        "name": "call-drop-log.pdf",
+        "size": 184320,
+        "uploadedAt": "2026-10-25T10:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": "2026-10-26T08:35:00+03:00",
     "cancelReason": null,
@@ -218,13 +293,26 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-09T05:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-09T05:50:00+03:00",
         "createdBy": "System",
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "call-drop-log.pdf",
+        "size": 184320,
+        "uploadedAt": "2026-12-09T05:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -257,8 +345,27 @@
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
-    "activities": [],
-    "attachments": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T19:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "speed-test-screenshot.png",
+        "size": 212480,
+        "uploadedAt": "2026-12-08T19:41:00+03:00"
+      },
+      {
+        "name": "customer-id-copy.pdf",
+        "size": 98304,
+        "uploadedAt": "2026-12-08T19:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -291,8 +398,22 @@
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
-    "activities": [],
-    "attachments": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-09T08:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "customer-id-copy.pdf",
+        "size": 98304,
+        "uploadedAt": "2026-12-09T08:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -328,8 +449,27 @@
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
-    "activities": [],
-    "attachments": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T23:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "billing-statement.pdf",
+        "size": 156672,
+        "uploadedAt": "2026-12-08T23:41:00+03:00"
+      },
+      {
+        "name": "service-complaint-form.pdf",
+        "size": 73728,
+        "uploadedAt": "2026-12-08T23:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -425,7 +565,13 @@
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "service-complaint-form.pdf",
+        "size": 73728,
+        "uploadedAt": "2026-12-08T08:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -464,6 +610,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T04:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-08T04:45:00+03:00",
         "createdBy": "System",
@@ -475,6 +628,39 @@
         "createdAt": "2026-12-08T06:05:00+03:00",
         "createdBy": "Current Agent",
         "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Callback about speed test",
+        "createdAt": "2026-12-09T18:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": true,
+        "callback": {
+          "at": "2026-12-09T23:14:00+03:00",
+          "status": "Scheduled"
+        }
+      },
+      {
+        "type": "Manual",
+        "description": "Callback: signal check",
+        "createdAt": "2026-12-09T19:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": true,
+        "callback": {
+          "at": "2026-12-10T04:14:00+03:00",
+          "status": "Scheduled"
+        }
+      },
+      {
+        "type": "Manual",
+        "description": "Callback: confirmed the data speed is back to normal",
+        "createdAt": "2026-12-09T01:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false,
+        "callback": {
+          "at": "2026-12-09T15:14:00+03:00",
+          "status": "Done"
+        }
       }
     ],
     "attachments": [
@@ -522,13 +708,56 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T11:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-08T11:45:00+03:00",
         "createdBy": "System",
         "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Callback: customer did not answer",
+        "createdAt": "2026-12-08T23:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false,
+        "callback": {
+          "at": "2026-12-09T16:14:00+03:00",
+          "status": "Missed"
+        }
+      },
+      {
+        "type": "Manual",
+        "description": "Check the latched site with the network team",
+        "createdAt": "2026-12-09T17:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": true
+      },
+      {
+        "type": "Manual",
+        "description": "Send the customer the speed-test steps",
+        "createdAt": "2026-12-09T18:14:00+03:00",
+        "createdBy": "Current Agent",
+        "open": true
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "call-drop-log.pdf",
+        "size": 184320,
+        "uploadedAt": "2026-12-08T11:41:00+03:00"
+      },
+      {
+        "name": "speed-test-screenshot.png",
+        "size": 212480,
+        "uploadedAt": "2026-12-08T11:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -572,13 +801,26 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T13:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Layla Hassan.",
         "createdAt": "2026-12-08T13:55:00+03:00",
         "createdBy": "System",
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "speed-test-screenshot.png",
+        "size": 212480,
+        "uploadedAt": "2026-12-08T13:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -621,6 +863,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T14:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-08T14:42:53+03:00",
         "createdBy": "System",
@@ -634,7 +883,18 @@
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "customer-id-copy.pdf",
+        "size": 98304,
+        "uploadedAt": "2026-12-08T14:41:00+03:00"
+      },
+      {
+        "name": "billing-statement.pdf",
+        "size": 156672,
+        "uploadedAt": "2026-12-08T14:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -681,6 +941,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T22:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Layla Hassan.",
         "createdAt": "2026-12-08T22:43:07+03:00",
         "createdBy": "System",
@@ -694,7 +961,13 @@
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "billing-statement.pdf",
+        "size": 156672,
+        "uploadedAt": "2026-12-08T22:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -736,6 +1009,13 @@
     "l3Reference": null,
     "escalations": [],
     "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T16:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
       {
         "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
@@ -801,6 +1081,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-07T18:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Omar Al-Mansoori.",
         "createdAt": "2026-12-07T18:50:00+03:00",
         "createdBy": "System",
@@ -814,7 +1101,18 @@
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "service-complaint-form.pdf",
+        "size": 73728,
+        "uploadedAt": "2026-12-07T18:41:00+03:00"
+      },
+      {
+        "name": "call-drop-log.pdf",
+        "size": 184320,
+        "uploadedAt": "2026-12-07T18:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -857,13 +1155,26 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-07T06:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Cancelled - reason: Raised in Error.",
         "createdAt": "2026-12-07T06:55:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "call-drop-log.pdf",
+        "size": 184320,
+        "uploadedAt": "2026-12-07T06:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": "Raised in Error",
@@ -902,6 +1213,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T04:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
         "createdAt": "2026-12-08T04:45:00+03:00",
         "createdBy": "System",
@@ -915,7 +1233,18 @@
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "speed-test-screenshot.png",
+        "size": 212480,
+        "uploadedAt": "2026-12-08T04:41:00+03:00"
+      },
+      {
+        "name": "customer-id-copy.pdf",
+        "size": 98304,
+        "uploadedAt": "2026-12-08T04:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": "Customer Withdrew Complaint",
@@ -963,6 +1292,13 @@
       }
     ],
     "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T07:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
       {
         "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
@@ -1033,6 +1369,13 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-07T08:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Ticket assigned to Omar Al-Mansoori.",
         "createdAt": "2026-12-07T08:50:00+03:00",
         "createdBy": "System",
@@ -1046,7 +1389,13 @@
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "customer-id-copy.pdf",
+        "size": 98304,
+        "uploadedAt": "2026-12-07T08:41:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
@@ -1095,13 +1444,31 @@
     "activities": [
       {
         "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-07T14:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
         "description": "Auto-escalated - Customer VIP / High Sensitivity.",
         "createdAt": "2026-12-08T12:35:00+03:00",
         "createdBy": "System (SLA auto-escalation)",
         "open": false
       }
     ],
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "billing-statement.pdf",
+        "size": 156672,
+        "uploadedAt": "2026-12-07T14:41:00+03:00"
+      },
+      {
+        "name": "service-complaint-form.pdf",
+        "size": 73728,
+        "uploadedAt": "2026-12-07T14:45:00+03:00"
+      }
+    ],
     "reopenCount": 0,
     "closedAt": null,
     "cancelReason": null,
