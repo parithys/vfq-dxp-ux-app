@@ -1,3 +1,5 @@
+import type { NetworkCapture } from '../networkDetailsModel';
+
 interface PublicNote {
   author: string;
   text: string;
@@ -80,6 +82,8 @@ export interface Ticket {
   subTopic?: string;
   interactionId?: string;
   msisdns?: string[];
+  /** What the network systems returned for the ticket's services, every saved fetch kept (BRSD VEW-02 / CRE-09). */
+  networkDetails?: NetworkCapture[];
   createdBy?: string;
   description?: string;
   /** The issue-specific fields Create Ticket captured (location, device and network, the issue's template, comments), in order. */

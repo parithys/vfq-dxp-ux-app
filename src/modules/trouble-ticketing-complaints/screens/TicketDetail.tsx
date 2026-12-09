@@ -15,6 +15,7 @@ import { TicketNotesCard } from './TicketNotesCard';
 import { TicketDetailsTab } from './TicketDetailsTab';
 import { TicketActivitiesTab } from './TicketActivitiesTab';
 import { TicketAttachmentsTab } from './TicketAttachmentsTab';
+import { TicketNetworkDetailsTab } from './TicketNetworkDetailsTab';
 import { TicketAuditTab } from './TicketAuditTab';
 import { TicketActionsCard } from './TicketActionsCard';
 import { TicketOverviewCard } from './TicketOverviewCard';
@@ -95,7 +96,7 @@ export function TicketDetail() {
   const withinReopenWindow = ticket.closedAt ? Date.now() - new Date(ticket.closedAt).getTime() <= reopenWindowDays * 24 * 60 * 60 * 1000 : false;
 
   const {
-    notify, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
+    notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
     escalate, resolve, complete, closeTicket, cancel, reopen, attach,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
@@ -117,6 +118,7 @@ export function TicketDetail() {
                   content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
                 { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} /> },
+                { key: 'network', label: 'Network Details', content: <TicketNetworkDetailsTab ticket={ticket} terminal={terminal} save={saveNetworkDetails} /> },
                 {
                   key: 'communication',
                   label: 'Communication',

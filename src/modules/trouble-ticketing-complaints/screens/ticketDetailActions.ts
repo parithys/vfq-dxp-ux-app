@@ -1,5 +1,6 @@
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
+import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
 import { newCallbackActivity, withCallbackStatus } from '../ticketCallbackModel';
 import type { TicketDetailState } from './useTicketDetailState';
 
@@ -93,6 +94,17 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     if (!at) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, newCallbackActivity(new Date(at).toISOString(), status, CURRENT_AGENT, undefined, title)] });
     await audit('Callback', `${status} - ${at}`);
+  };
+
+  // VEW-02 / CRE-09: the agent saves what a fetch returned; earlier fetches stay, and the save is logged on the ticket and its audit trail.
+  const saveNetworkDetails = async (captures: NetworkCapture[]) => {
+    if (captures.length === 0) return;
+    const systems = [...new Set(captures.map((c) => c.system))].join(', ');
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      networkDetails: keepWithEarlier(ticket.networkDetails, captures),
+      activities: addActivity(`Network details fetched manually from ${systems}${ticket.networkDetails?.length ? '; earlier results kept' : ''}.`),
+    });
+    await audit('Network Details', `${systems} - ${captures[0].identifier}`);
   };
 
   // VEW-05.2: the agent's action on a callback (Done, Attempted, Missed, Scheduled) is recorded on the callback activity.
@@ -280,6 +292,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     addNote: guarded(addNote),
     addManualActivity: guarded(addManualActivity),
     closeActivity: guarded(closeActivity),
+    saveNetworkDetails: guarded(saveNetworkDetails),
     addCallback: guarded(addCallback),
     setCallbackStatusOf: guarded(setCallbackStatusOf),
     assignToMe: guarded(assignToMe),
