@@ -48,7 +48,7 @@ export function AppointmentEarliestChip({ value, onChange }: { value: Appointmen
   const earliest = earliestDate(todayIso());
   return (
     <button type="button" className="chip-soft chip-action" aria-label={`Start from the earliest available date, ${dateShort(earliest)}`} onClick={() => onChange({ ...(value ?? {}), date: earliest, timeSlot: undefined })}>
-      <Icon path={CLOCK} className="size-4 " />
+      <Icon path={CLOCK} className="icon-sm " />
       Earliest: {dateShort(earliest)} (Lead time: {LEAD_TIME_DAYS} days)
     </button>
   );
@@ -125,7 +125,7 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
               className="btn-icon-bordered text-fg size-9"
               onClick={() => calendarRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Choose date"]')?.click()}
             >
-              <Icon path={CALENDAR_ICON} className="size-5" />
+              <Icon path={CALENDAR_ICON} className="icon-md" />
             </Button>
             <div className="date-picker-proxy-field">
             <DateInput
@@ -151,7 +151,7 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
         </div>
         <div className="date-strip">
         <Button variant="secondary" size="icon" type="button" aria-label="Earlier dates" disabled={start === 0} onClick={() => setOffset(Math.max(0, start - DATE_STRIP_STEP))} className="btn-icon-bordered date-strip-arrow">
-          <Icon path={CHEVRON_LEFT} className="size-5" />
+          <Icon path={CHEVRON_LEFT} className="icon-md" />
         </Button>
         <div className="calendar-grid flex-1 min-w-0">
           {strip.map((d) => {
@@ -176,7 +176,7 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
           })}
         </div>
         <Button variant="secondary" size="icon" type="button" aria-label="Later dates" disabled={start + strip.length >= days.length} onClick={() => setOffset(start + DATE_STRIP_STEP)} className="btn-icon-bordered date-strip-arrow">
-          <Icon path={CHEVRON_RIGHT} className="size-5" />
+          <Icon path={CHEVRON_RIGHT} className="icon-md" />
         </Button>
         </div>
       </section>

@@ -59,7 +59,7 @@ test('the checkbox is labelled and ticked by default; only an agent who may edit
   assert.match(view, /const ticked = existing \? same === true : same !== false;/, 'a new customer: ticked unless unticked; an account on file: unticked unless ticked');
   assert.match(view, /disabled=\{!canEdit\}/, 'the box is fixed for an agent who may not edit');
   // New customer, box unticked: the four required parts plus the optional floor and area.
-  for (const label of ['Zone', 'Street Number', 'Building Number', 'Unit Number', 'Floor \\(Optional\\)', 'Area \\(Optional\\)']) assert.match(view, new RegExp(`label="${label}"`), label);
+  for (const label of ['Zone', 'Street Number', 'Building Number', 'Unit Number', 'Floor', 'Area']) assert.match(view, new RegExp(`label="${label}"`), label);
   // Existing customer: the address on file is shown as text, and an editor changes it with the SAME fields as a new customer (no single free-text line).
   assert.doesNotMatch(view, /label="Billing Address"/);
   assert.match(view, /\{!ticked && canEdit && \(/);

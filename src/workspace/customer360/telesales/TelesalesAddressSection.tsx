@@ -1,4 +1,4 @@
-import { Button, Icon, Input, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
+import { Button, IC_ARROW_RIGHT, Icon, Input, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
 import { accountAddressResolvers } from '../sections/accountAddressResolvers';
 import { Card, KV, Pill, type Ctx } from './TelesalesOverview';
 import { asText, dateTime } from './telesalesOverviewModel';
@@ -30,7 +30,7 @@ export function AddressSection({ ctx }: { ctx: Ctx }) {
         <Card title="National Address (NAS)" icon={ICON.globe}>
           <div className="panel-rule-row">
             <Pill tone="green">Verified</Pill>
-            <Button variant="tertiary" type="button">View in Map →</Button>
+            <Button variant="tertiary" type="button">View in Map <Icon path={IC_ARROW_RIGHT} className="icon-xs" /></Button>
           </div>
           <KV label="Zone">{zone}</KV>
           <KV label="Street">{street}</KV>
@@ -53,7 +53,7 @@ export function AddressSection({ ctx }: { ctx: Ctx }) {
           <div className="p-5">
             <div className="map-canvas">
               <span className="center-absolute pin-marker">
-                <Icon path={ICON.globe} className="size-5 " />
+                <Icon path={ICON.globe} className="icon-md " />
               </span>
               <div className="absolute right-3 bottom-3 floating-label">
                 <div className="font-bold text-fg">{zone}</div>
@@ -61,7 +61,7 @@ export function AddressSection({ ctx }: { ctx: Ctx }) {
                 <div className="text-fg-2">{building}</div>
               </div>
             </div>
-            <Button variant="tertiary" type="button" className="mt-3">View in Google Maps →</Button>
+            <Button variant="tertiary" type="button" className="mt-3">View in Google Maps <Icon path={IC_ARROW_RIGHT} className="icon-xs" /></Button>
           </div>
         </Card>
       </div>

@@ -246,7 +246,7 @@ export function SimSerialScanner({ value, onChange, autoFocus, excludeSerials = 
             title={scanning ? 'Scanning…' : 'Scan SIM barcode'}
             className={`icon-button-inline icon-button-quiet size-auto ${touch ? 'p-3 -mr-3' : '-mr-1.5'}`}
           >
-            <Icon path={BARCODE_ICON} className="size-4 " />
+            <Icon path={BARCODE_ICON} className="icon-sm " />
           </Button>
         }
       />

@@ -159,3 +159,81 @@ test('callback counts: done, pending (Scheduled) and missed across tickets; Atte
   assert.deepEqual({ ...cb.callbackCounts(tickets) }, { done: 2, pending: 1, missed: 1 });
   assert.deepEqual({ ...cb.callbackCounts([]) }, { done: 0, pending: 0, missed: 0 });
 });
+
+test('the dashboard shows tickets by category, and leaves productivity to the ticket history page', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.doesNotMatch(src, /My productivity|My Productivity/);
+  assert.doesNotMatch(src, /SLA alerts|SLA Alerts/);
+  assert.match(src, /rankBy\(tickets, \(t\) => t\.category, Infinity\)/);
+});
+
+test('each headline card lists exactly the tickets it counts', async () => {
+  const m = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const h = (n) => new Date(Date.now() + n * 3600000).toISOString();
+  const t = (id, status, assignedTo, due) => ({ ticketId: id, status, category: 'c', queue: 'q', priority: 'p', assignedTo, slaDueAt: due, activities: [] });
+  const list = [
+    t('a', 'Assigned', 'Current Agent', h(-30)), t('b', 'Assigned', 'Current Agent', h(24 * 20)), t('c', 'Escalate', 'Current Agent', h(-2)), t('d', 'Escalate', 'Layla Hassan', h(5)),
+    t('e', 'Closed', 'Current Agent', null), t('f', 'Closed', 'Omar Al-Mansoori', null), t('g', 'Solved', 'Current Agent', h(-9)), t('h', 'Cancelled', 'Current Agent', h(-9)),
+    t('i', 'Not Solved', null, h(-9)), t('j', 'Completed', 'Current Agent', null),
+  ];
+  const ind = m.agentIndicators(list, 'Current Agent');
+  const ids = (k) => list.filter((x) => m.matchesIndicator(x, k, 'Current Agent')).map((x) => x.ticketId);
+  assert.equal(ids('open').length, ind.open);
+  assert.equal(ids('escalated').length, ind.escalated);
+  assert.equal(ids('atRisk').length, ind.atRisk);
+  assert.deepEqual(ids('closed'), ['e', 'f'], 'the Closed card counts every Closed ticket, not only the agent\'s');
+  assert.deepEqual(ids('escalated'), ['c']);
+  for (const k of ['open', 'escalated', 'atRisk']) for (const id of ids(k)) assert.equal(list.find((x) => x.ticketId === id).assignedTo, 'Current Agent', `${k} ${id}`);
+});
+
+test('the dashboard cards are buttons that filter the list and clear the other filters', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /className=\{`card card-button \$\{indicator === k\.key \? 'card-selected' : ''\}`\}/);
+  assert.match(src, /onClick=\{\(\) => pickIndicator\(k\.key\)\}/);
+  assert.match(src, /matchesIndicator\(t, indicator, CURRENT_AGENT\)/);
+});
+
+test('the ticket list names the signed-in agent "You" and has no Repeats column', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /const assigneeLabel = \(a: string\): string => \(a === CURRENT_AGENT \? 'You' : a\)/);
+  assert.match(src, /render: \(r\) => \(r\.assignedTo \? assigneeLabel\(r\.assignedTo\) : '-'\)/);
+  assert.doesNotMatch(src, /Repeats|repeatCount/);
+  assert.match(src, /'Assigned To': t\.assignedTo \?\? ''/, 'the CSV keeps the stored name');
+});
+
+test('the ticket table header has a Select All for the page, partly ticked when only some rows are selected', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /aria-label="Select all tickets on this page"/);
+  assert.match(src, /pageSelected === pageIds\.length \? true : pageSelected > 0 \? 'indeterminate' : false/);
+  assert.match(src, /key: 'select',\s+\/\/[^\n]*\n[^\n]*\n\s+header: \(\s+<Checkbox/, 'the box is the selection column\'s header');
+  assert.doesNotMatch(src, /<span className="body-text">Select All<\/span>/);
+  assert.match(src, /const pageIds = paging\.slice\.map\(\(t\) => t\.ticketId\)/);
+});
+
+test('bulk Reassign Queue applies to tickets that are not Closed, Cancelled, awaiting approval or already in the queue', async () => {
+  const m = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const t = (status, queue) => ({ status, queue });
+  const statuses = ['Not Solved', 'Assigned', 'Escalate', 'Pending Approval', 'Solved', 'Completed', 'Closed', 'Cancelled'];
+  assert.deepEqual(statuses.filter((s) => m.canReassignTo(t(s, 'FL Agents'), 'Complaints Team')), ['Not Solved', 'Assigned', 'Escalate', 'Solved', 'Completed']);
+  assert.equal(m.canReassignTo(t('Assigned', 'Complaints Team'), 'Complaints Team'), false, 'already there');
+});
+
+test('the selection bar offers Reassign Queue only to roles holding the queue-reassign capability, and writes the same activity and audit as the single action', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /const canReassignQueue = canReassignTicketQueue\(dashboardPersona\)/);
+  assert.match(src, /\{canReassignQueue && \(\s*<>\s*<div className="w-48">/);
+  assert.match(src, /if \(!bulkQueue \|\| !canReassignQueue\) return;/, 'the action itself checks the capability');
+  assert.match(src, /fieldModified: 'Queue'/);
+  const { boot } = await import('./harness.mjs');
+  await boot();
+  const priv = await load('/src/engines/agentPrivilegeEngine.ts');
+  const personas = JSON.parse(fs.readFileSync('public/config/personas.json', 'utf8'));
+  const withCap = personas.filter((p) => priv.canReassignTicketQueue(p.id)).map((p) => p.name).sort();
+  assert.deepEqual(withCap, ['Dispatcher', 'Manager/Approver', 'Supervisor'], 'the roles that also hold Edit or more on the dashboard are the ones that see the bar');
+  assert.deepEqual(withCap, personas.filter((p) => p.capabilities.includes('ticket-reassign-queue')).map((p) => p.name).sort());
+});

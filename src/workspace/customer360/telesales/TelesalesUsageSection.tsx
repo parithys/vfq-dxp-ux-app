@@ -127,7 +127,7 @@ export function UsageSection({ ctx }: { ctx: Ctx }) {
           <div className="p-5 pair-grid-sm">
             {insights.map((i) => (
               <div key={i.name} className="card-outline p-4">
-                <Icon path={ICON.bars} className="size-4 text-muted" />
+                <Icon path={ICON.bars} className="icon-sm text-muted" />
                 <div className="title title-sm mt-3">{i.name.replace('Calls', 'Calls').replace(/^High (Data|Roaming) (User)?$/, (m) => m)}</div>
                 <div className="caption-secondary">{i.sub}</div>
               </div>

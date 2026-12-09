@@ -142,7 +142,7 @@ export function PostpaidPlanCard({ p, selectedProductId, billLimit, onSelectProd
           className="link-inline min-h-6"
         >
           View details
-          <Icon path={CHEVRON_RIGHT} className="size-4 " />
+          <Icon path={CHEVRON_RIGHT} className="icon-sm " />
         </Button>
       </div>
     </div>

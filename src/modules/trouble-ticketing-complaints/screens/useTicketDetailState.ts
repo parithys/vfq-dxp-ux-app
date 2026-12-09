@@ -23,7 +23,6 @@ export function useTicketDetailState() {
   const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [escalateOpen, setEscalateOpen] = useState(false);
   const [escalateReason, setEscalateReason] = useState('');
-  const [escalateCustomReason, setEscalateCustomReason] = useState('');
   const [escalateSubReason, setEscalateSubReason] = useState('');
   const [callbackAt, setCallbackAt] = useState('');
   const [callbackStatus, setCallbackStatus] = useState<CallbackStatus>('Scheduled');
@@ -74,8 +73,6 @@ export function useTicketDetailState() {
     setEscalateOpen,
     escalateReason,
     setEscalateReason,
-    escalateCustomReason,
-    setEscalateCustomReason,
     escalateSubReason,
     setEscalateSubReason,
     callbackAt,

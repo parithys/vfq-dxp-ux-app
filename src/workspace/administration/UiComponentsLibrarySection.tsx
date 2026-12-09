@@ -156,13 +156,13 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
         </Specimen>
         <Specimen name="Button - Ghost" note="no fill or border; the icon sizes are the 36px and 28px icon buttons">
           <Button variant="ghost" size="icon" aria-label="Download">
-            <Icon path={DOWNLOAD} className="size-5" />
+            <Icon path={DOWNLOAD} className="icon-md" />
           </Button>
           <Button variant="ghost" size="icon-sm" aria-label="Download Small">
-            <Icon path={DOWNLOAD} className="size-4" />
+            <Icon path={DOWNLOAD} className="icon-sm" />
           </Button>
           <Button variant="ghost" size="icon" aria-label="Remove" disabled>
-            <Icon path={TRASH} className="size-5" />
+            <Icon path={TRASH} className="icon-md" />
           </Button>
         </Specimen>
         <Specimen name="Button - Destructive" note="removes or discards">
@@ -179,7 +179,7 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
         </Specimen>
         <Specimen name="Button - With icon">
           <Button variant="secondary">
-            <Icon path={DOWNLOAD} className="size-4 " />
+            <Icon path={DOWNLOAD} className="icon-sm " />
             Download
           </Button>
         </Specimen>

@@ -118,7 +118,7 @@ export function IdFileUpload({
         )}
         {upload && (
           <Button variant="secondary" size="sm" className="shrink-0" disabled={disabled || busy} onClick={() => input.current?.click()}>
-            <Icon path={UPLOAD_ICON} className="size-4 " />
+            <Icon path={UPLOAD_ICON} className="icon-sm " />
             {busy ? 'Reading…' : label}
           </Button>
         )}

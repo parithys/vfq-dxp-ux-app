@@ -15,7 +15,7 @@ export function UniversalSearchButton() {
   return (
     <Tooltip content={`Universal Search (${isMac() ? '⌘' : 'Ctrl'} + /)`} placement="bottom">
       <Button type="button" size="icon" aria-label="Universal Search" aria-keyshortcuts="Control+/ Meta+/" className="universal-search-btn" onClick={open}>
-        <Icon path={SEARCH_LARGE} className="size-4" />
+        <Icon path={SEARCH_LARGE} className="icon-sm" />
       </Button>
     </Tooltip>
   );

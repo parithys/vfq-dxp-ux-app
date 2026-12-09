@@ -600,7 +600,7 @@ export function AdditionalDocumentsUpload({
             {!bare && (
             <Button variant="secondary" size="sm" aria-expanded={journeyOpen} aria-controls="journey-documents-list" onClick={() => setJourneyOpen((o) => !o)}>
               View All Journey Documents <span className="caption-muted font-normal">({rows.length - pendingHere.length})</span>
-              <Icon path={journeyOpen ? SORT_ASC_ICON : CHEVRON_DOWN} className="size-4 " />
+              <Icon path={journeyOpen ? SORT_ASC_ICON : CHEVRON_DOWN} className="icon-sm " />
             </Button>
             )}
             <ul id="journey-documents-list" hidden={!journeyOpen || bare} className="stack gap-1 data-rows-ruled">

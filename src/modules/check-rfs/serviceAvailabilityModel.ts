@@ -38,7 +38,7 @@ export const SEARCH_MODES: SearchMode[] = [
     { id: 'zone', label: 'Zone Number', required: true, watermark: 'e.g. 55', numeric: true, pattern: /^\d{1,3}$/, message: 'Enter a zone number (1–3 digits).' },
     { id: 'street', label: 'Street Number', required: true, watermark: 'e.g. 830', numeric: true, pattern: /^\d{1,4}$/, message: 'Enter a street number (1–4 digits).' },
     { id: 'building', label: 'Building Number', required: true, watermark: 'e.g. 12', numeric: true, pattern: /^\d{1,4}$/, message: 'Enter a building number (1–4 digits).' },
-    { id: 'unit', label: 'Unit / Flat (Optional)', required: false, kind: 'unit' },
+    { id: 'unit', label: 'Unit / Flat', required: false, kind: 'unit' },
   ] },
   { id: 'kid', title: 'KID', subtitle: 'Kahramaa ID', matchedOn: 'Kahramaa ID', columns: 1, fields: [
     { id: 'kid', label: 'Kahramaa ID (KID)', required: true, watermark: 'e.g. KID-12345678-001', scan: true, pattern: /^KID-\d{8}-\w{1,4}$/i, message: 'Use the format KID-########-###.' },

@@ -4,7 +4,7 @@ import { Button, Icon, REFRESH_ALT } from '@vfq-it-stack/dxp-ui';
 export function RefreshNumbersButton({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="secondary" size="sm" onClick={onClick}>
-      <Icon path={REFRESH_ALT} className="size-4 " />
+      <Icon path={REFRESH_ALT} className="icon-sm " />
       Refresh
     </Button>
   );

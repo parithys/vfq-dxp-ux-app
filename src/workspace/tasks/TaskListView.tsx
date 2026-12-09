@@ -210,7 +210,7 @@ export function TaskListView() {
                     same x as the column header. */}
                 {t.priorityFlag && (
                   <span title="Priority" aria-label="Priority" className="priority-marker">
-                    <Icon path={STAR} className="size-3.5 fill-current" />
+                    <Icon path={STAR} className="icon-xs fill-current" />
                   </span>
                 )}
                 <Link
@@ -261,7 +261,7 @@ export function TaskListView() {
                         setToDelete(t);
                       }}
                     >
-                      <Icon path={TRASH} className="size-5" />
+                      <Icon path={TRASH} className="icon-md" />
                     </Button>
                   ),
                 },

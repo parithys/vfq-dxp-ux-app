@@ -19,9 +19,9 @@
   },
   {
     "qTicketId": "QTK-7002",
-    "kioskMobileNumber": "+97455512004",
-    "customerId": "CUST-1004",
-    "orderId": "ORD-90004",
+    "kioskMobileNumber": "+97455513001",
+    "customerId": "CUST-3001",
+    "orderId": null,
     "journeyCode": "J011",
     "queueName": "New Connections",
     "generatedInSystem": "QNomy",
@@ -32,13 +32,14 @@
     "agentInDxpSessionId": null,
     "handledByUserId": null,
     "releasedAt": null,
-    "taskType": null
+    "taskType": null,
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7003",
-    "kioskMobileNumber": "+97455512005",
-    "customerId": "CUST-2001",
-    "orderId": "ORD-90005",
+    "kioskMobileNumber": "+97455513002",
+    "customerId": "CUST-3002",
+    "orderId": null,
     "journeyCode": "J020",
     "queueName": "Care & Complaints",
     "generatedInSystem": "QNomy",
@@ -49,12 +50,13 @@
     "agentInDxpSessionId": null,
     "handledByUserId": null,
     "releasedAt": null,
-    "taskType": null
+    "taskType": null,
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7004",
-    "kioskMobileNumber": "+97455512003",
-    "customerId": "CUST-1003",
+    "kioskMobileNumber": "+97455513003",
+    "customerId": "CUST-3004",
     "orderId": null,
     "journeyCode": "J020",
     "queueName": "Care & Complaints",
@@ -66,7 +68,8 @@
     "agentInDxpSessionId": null,
     "handledByUserId": null,
     "releasedAt": null,
-    "taskType": null
+    "taskType": null,
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7005",
@@ -122,8 +125,8 @@
   },
   {
     "qTicketId": "QTK-7008",
-    "kioskMobileNumber": "+97455512004",
-    "customerId": "CUST-1004",
+    "kioskMobileNumber": "+97455513004",
+    "customerId": "CUST-3003",
     "orderId": null,
     "journeyCode": "J030",
     "queueName": "Billing & Payments",
@@ -135,12 +138,13 @@
     "agentInDxpSessionId": null,
     "handledByUserId": "USR-1101",
     "releasedAt": "2026-09-27T10:22:00+03:00",
-    "taskType": "Billing Issue"
+    "taskType": "Billing Issue",
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7009",
-    "kioskMobileNumber": "+97455512007",
-    "customerId": "CUST-1006",
+    "kioskMobileNumber": "+97455513005",
+    "customerId": "CUST-3011",
     "orderId": null,
     "journeyCode": "J020",
     "queueName": "Care & Complaints",
@@ -152,7 +156,8 @@
     "agentInDxpSessionId": null,
     "handledByUserId": "USR-1101",
     "releasedAt": "2026-09-27T11:14:00+03:00",
-    "taskType": "Technical Issue / Troubleshooting"
+    "taskType": "Technical Issue / Troubleshooting",
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7010",
@@ -173,9 +178,9 @@
   },
   {
     "qTicketId": "QTK-7011",
-    "kioskMobileNumber": "+97455512008",
-    "customerId": "CUST-1007",
-    "orderId": "ORD-90007",
+    "kioskMobileNumber": "+97455513006",
+    "customerId": "CUST-3012",
+    "orderId": null,
     "journeyCode": "J011",
     "queueName": "New Connections",
     "generatedInSystem": "QNomy",
@@ -186,7 +191,8 @@
     "agentInDxpSessionId": null,
     "handledByUserId": "USR-1101",
     "releasedAt": "2026-09-15T13:41:00+03:00",
-    "taskType": "New Postpaid Connection"
+    "taskType": "New Postpaid Connection",
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7012",
@@ -207,8 +213,8 @@
   },
   {
     "qTicketId": "QTK-7013",
-    "kioskMobileNumber": "+97450009001",
-    "customerId": "CUST-9001",
+    "kioskMobileNumber": "+97455513007",
+    "customerId": "CUST-3013",
     "orderId": null,
     "journeyCode": "J011",
     "queueName": "New Connections",
@@ -220,7 +226,8 @@
     "agentInDxpSessionId": null,
     "handledByUserId": "USR-1205",
     "releasedAt": "2026-09-24T09:16:00+03:00",
-    "taskType": "New Postpaid Connection"
+    "taskType": "New Postpaid Connection",
+    "_note": "Demo data (2026-12-08): the customer holds this number as an active mobile line, so the Selected MSISDN shows it as 'Active · At counter'."
   },
   {
     "qTicketId": "QTK-7014",

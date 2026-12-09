@@ -102,6 +102,12 @@ export function canSeeCtiReferenceNumber(personaId: string | undefined): boolean
   return persona.contextCard === 'CTI Reference only' || has(personaId, 'agent-oversight');
 }
 
+/** Changing the Topic, Sub-topic or Area the Knowledge Base filled in on an interaction: the roles that resolve complaints (Complaints, Supervisor, Manager),
+ * the same owners as the classification of a ticket. A frontline agent works with the Knowledge Base's values. */
+export function canOverrideInteractionFields(personaId: string | undefined): boolean {
+  return has(personaId, 'ticket-resolve');
+}
+
 /** RBAC-132/144: sets the Resolution Code and closes a complaint. Owned by the
  * Complaints role plus Supervisor/Manager - raising a ticket and
  * resolving it stay separate, which is what the 66-persona model encoded by

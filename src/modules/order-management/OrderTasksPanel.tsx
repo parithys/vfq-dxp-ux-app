@@ -101,7 +101,7 @@ export function OrderTasksPanel({ order }: { order: { orderId: string; customerI
               <span className="task-elbow" aria-hidden="true" />
             ) : hasSubTasks(t) ? (
               <Button variant="ghost" size="icon-sm" aria-label={`${collapsed.has(t.taskId) ? 'Show' : 'Hide'} sub-tasks of ${t.name}`} aria-expanded={!collapsed.has(t.taskId)} onClick={() => toggle(t.taskId)}>
-                <Icon path={collapsed.has(t.taskId) ? CHEVRON_RIGHT : CHEVRON_DOWN} className="size-4" />
+                <Icon path={collapsed.has(t.taskId) ? CHEVRON_RIGHT : CHEVRON_DOWN} className="icon-sm" />
               </Button>
             ) : (
               <span className="task-gutter" aria-hidden="true" />
@@ -135,8 +135,8 @@ export function OrderTasksPanel({ order }: { order: { orderId: string; customerI
         if (!mayManage || t.status === 'Closed') return null;
         return (
           <div className="wrap-loose gap-2">
-            {!t.parentTaskId && <Button variant="secondary" size="sm" aria-label={`Add sub-task to ${t.name}`} onClick={() => openDraft({ mode: 'sub', parent: t })}><Icon path={PLUS} className="size-4" />Add Sub-Task</Button>}
-            <Button variant="secondary" size="sm" onClick={() => { setComment(''); setClosing(t); }}><Icon path={CHECK} className="size-4" />Mark as Completed</Button>
+            {!t.parentTaskId && <Button variant="secondary" size="sm" aria-label={`Add sub-task to ${t.name}`} onClick={() => openDraft({ mode: 'sub', parent: t })}><Icon path={PLUS} className="icon-sm" />Add Sub-Task</Button>}
+            <Button variant="secondary" size="sm" onClick={() => { setComment(''); setClosing(t); }}><Icon path={CHECK} className="icon-sm" />Mark as Completed</Button>
           </div>
         );
       },
@@ -177,7 +177,7 @@ export function OrderTasksPanel({ order }: { order: { orderId: string; customerI
             />
           )}
           <Select label="Assign To" value={queue} onChange={(e) => setQueue(e.target.value as TaskQueue)} options={QUEUES.map((q) => ({ value: q, label: q }))} />
-          <Textarea label="Description (Optional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Textarea label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
       </Drawer>
 

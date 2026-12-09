@@ -119,7 +119,7 @@ export function CustomerProfileHeader(p: CustomerProfileHeaderProps) {
   }, [p.pinIdentity]);
   const revealButton = p.maskId && (
     <Button variant="tertiary" size="sm" className="!text-on-dark" onClick={() => (revealed ? setRevealed(false) : p.onRequestReveal ? p.onRequestReveal(() => setRevealed(true)) : setRevealed(true))} aria-label={revealed ? `Hide ${idLabel} number` : `Show ${idLabel} number`} aria-pressed={revealed}>
-      <Icon path={revealed ? EYE_OFF_ICON : EYE_ICON} className="size-4 " />
+      <Icon path={revealed ? EYE_OFF_ICON : EYE_ICON} className="icon-sm " />
       {revealed ? 'Hide' : 'Show'}
     </Button>
   );
@@ -171,7 +171,7 @@ export function CustomerProfileHeader(p: CustomerProfileHeaderProps) {
               {/* A blacklisted customer is the first thing the agent must see: a solid red badge with a warning mark, the same size as the Collections / Security chips beside it. */}
               {p.blacklisted && (
                 <Badge variant="danger-solid" role="status">
-                  <Icon path={ALERT_ICON} className="size-3.5" />
+                  <Icon path={ALERT_ICON} className="icon-xs" />
                   Blacklisted
                 </Badge>
               )}
@@ -212,7 +212,7 @@ export function CustomerProfileHeader(p: CustomerProfileHeaderProps) {
         >
           <div className="row-between mb-3">
             <span className="on-dark-heading-row">
-              <Icon path={CIRCLE_ICON} className="size-4 text-danger" />
+              <Icon path={CIRCLE_ICON} className="icon-sm text-danger" />
               Alerts &amp; Attention
             </span>
             {p.alerts.length > 0 && (

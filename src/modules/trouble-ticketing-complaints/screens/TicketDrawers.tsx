@@ -14,7 +14,7 @@ interface Props {
 
 export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicket }: Props) {
   const {
-    escalateOpen, setEscalateOpen, escalateReason, setEscalateReason, escalateCustomReason, setEscalateCustomReason, escalateSubReason, setEscalateSubReason,
+    escalateOpen, setEscalateOpen, escalateReason, setEscalateReason, escalateSubReason, setEscalateSubReason,
     resolveOpen, setResolveOpen, resolutionCode, setResolutionCode, resolutionHashtags, setResolutionHashtags,
     cancelOpen, setCancelOpen, cancelReason, setCancelReason,
     reopenOpen, setReopenOpen, reopenReason, setReopenReason,
@@ -30,13 +30,12 @@ export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicke
     <Drawer open={escalateOpen} onClose={() => setEscalateOpen(false)} title="Escalate Ticket">
       <div className="space-y-3">
         <Select label="Escalation Reason (Mandatory)" value={escalateReason} onChange={(e) => setEscalateReason(e.target.value)} placeholder="Select a reason" options={ESCALATION_REASONS.map((r) => ({ value: r, label: r }))} />
-        <Input label="Or Type a Reason" value={escalateCustomReason} onChange={(e) => setEscalateCustomReason(e.target.value)} disabled={Boolean(escalateReason)} helperText="Pick a reason from the list, or type one here." />
-        <Input label="Escalation Sub-Reason (Optional)" value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
-        {!escalateReason && !escalateCustomReason.trim() && <p className="text-[length:var(--fs-caption)] text-danger">An escalation without a reason is rejected (ESC-05).</p>}
+        <Input label="Escalation Sub-Reason" value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
+        {!escalateReason && <p className="text-[length:var(--fs-caption)] text-danger">An escalation without a reason is rejected (ESC-05).</p>}
       </div>
       <div className="actions-end mt-6">
         <Button variant="secondary" onClick={() => setEscalateOpen(false)}>Cancel</Button>
-        <Button onClick={escalate} disabled={!escalateReason && !escalateCustomReason.trim()}>Escalate</Button>
+        <Button onClick={escalate} disabled={!escalateReason}>Escalate</Button>
       </div>
     </Drawer>
 
@@ -66,7 +65,7 @@ export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicke
     </Drawer>
 
     <Drawer open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel Ticket">
-      <Select label="Cancellation Reason (Required)" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCELLATION_REASONS.map((r) => ({ value: r, label: r }))} />
+      <Select label="Cancellation Reason" required value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCELLATION_REASONS.map((r) => ({ value: r, label: r }))} />
       <div className="actions-end mt-6">
         <Button variant="secondary" onClick={() => setCancelOpen(false)}>Back</Button>
         <Button variant="destructive" onClick={cancel} disabled={!cancelReason}>Cancel Ticket</Button>
@@ -74,7 +73,7 @@ export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicke
     </Drawer>
 
     <Drawer open={reopenOpen} onClose={() => setReopenOpen(false)} title="Reopen Ticket">
-      <Textarea label="Reopen Reason (Required)" value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} placeholder="Why is this ticket being reopened?" />
+      <Textarea label="Reopen Reason" required value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} placeholder="Why is this ticket being reopened?" />
       <div className="actions-end mt-6">
         <Button variant="secondary" onClick={() => setReopenOpen(false)}>Cancel</Button>
         <Button onClick={reopen} disabled={!reopenReason.trim()}>Reopen</Button>

@@ -27,11 +27,11 @@ export function SerialCaptureField({ serial = '', onChange, label, kind, sample,
           <>
             {serial && (
               <Button variant="ghost" size="icon" type="button" onClick={() => onChange(undefined)} aria-label={`Clear ${label}`} title="Clear" className="icon-button-inline icon-button-quiet size-auto">
-                <Icon path={CLEAR_ICON} className="size-4" />
+                <Icon path={CLEAR_ICON} className="icon-sm" />
               </Button>
             )}
             <Button variant="ghost" size="icon" type="button" onClick={scan} disabled={scanning} aria-label={`Scan barcode for ${label}`} title={scanning ? 'Scanning…' : `Scan ${kind} barcode`} className="icon-button-inline icon-button-quiet size-auto -mr-1.5">
-              <Icon path={BARCODE_ICON} className="size-4" />
+              <Icon path={BARCODE_ICON} className="icon-sm" />
             </Button>
           </>
         }

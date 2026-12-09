@@ -1,3 +1,4 @@
+import { canEscalate } from './ticketDetailModel';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
 import { newCallbackActivity, withCallbackStatus } from '../ticketCallbackModel';
 import type { TicketDetailState } from './useTicketDetailState';
@@ -23,7 +24,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   const {
     updateRecord, createRecord, pushToast,
     noteText, setNoteText, activityText, setActivityText,
-    setEscalateOpen, escalateReason, setEscalateReason, escalateCustomReason, setEscalateCustomReason, escalateSubReason, setEscalateSubReason,
+    setEscalateOpen, escalateReason, setEscalateReason, escalateSubReason, setEscalateSubReason,
     callbackAt, setCallbackAt, callbackStatus,
     setResolveOpen, resolutionCode, resolutionHashtags,
     setCancelOpen, cancelReason, setCancelReason,
@@ -135,9 +136,9 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // ESC-06/07's distribution-list/hierarchical notification as a persisted
   // notification record rather than a real email/DL send.
   const escalate = async () => {
-    // BRSD ESC-01 (manual): the reason is picked from the list or typed in; ASC-01.4: an optional free-text sub-reason.
-    const reason = escalateReason || escalateCustomReason.trim();
-    if (!reason) return;
+    // BRSD ESC-01 (manual): the reason is picked from the list; ASC-01.4: an optional free-text sub-reason. Not offered once the ticket is Resolved or Closed.
+    const reason = escalateReason;
+    if (!reason || !canEscalate(ticket.status)) return;
     const subReason = escalateSubReason.trim() || undefined;
     const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT };
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
@@ -150,7 +151,6 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     pushToast('warning', `Ticket ${ticket.ticketId} escalated.`);
     setEscalateOpen(false);
     setEscalateReason('');
-    setEscalateCustomReason('');
     setEscalateSubReason('');
   };
 

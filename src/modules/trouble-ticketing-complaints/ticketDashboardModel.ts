@@ -41,6 +41,23 @@ export function slaRemainingText(t: Pick<DashboardTicket, 'slaDueAt' | 'status'>
   return ms < 0 ? `Overdue ${span}` : `${span} left`;
 }
 
+/**
+ * Whether a ticket can be moved to this queue: the single-ticket Reassign Queue's own conditions (not Closed, Cancelled or waiting on an approval decision),
+ * and it must not already be in that queue.
+ */
+export const canReassignTo = (t: Pick<DashboardTicket, 'status' | 'queue'>, queue: string): boolean => !isSlaStopped(t.status) && t.status !== 'Pending Approval' && t.queue !== queue;
+
+/** The four headline cards of the dashboard, each a list of tickets: a card's count is the number of tickets `matchesIndicator` accepts for it. */
+export type IndicatorKey = 'open' | 'escalated' | 'atRisk' | 'closed';
+
+export function matchesIndicator(t: DashboardTicket, key: IndicatorKey, agent: string): boolean {
+  if (key === 'closed') return t.status === 'Closed';
+  if (t.assignedTo !== agent) return false;
+  if (key === 'escalated') return t.status === 'Escalate';
+  if (isClosedTicket(t.status)) return false;
+  return key === 'open' || slaRagOf(t) === 'Amber' || slaRagOf(t) === 'Red';
+}
+
 export interface AgentIndicators {
   /** Assigned to the agent and not yet Solved / Completed / Closed / Cancelled. */
   open: number;

@@ -81,7 +81,7 @@ export function WorkspaceNotYetBuilt({ navKey }: { navKey: NavKey }) {
                 className={`group chip-button ${SECONDARY_BUTTON_SURFACE}`}
               >
                 {l.label}
-                <Icon path={OPEN_ARROW} className="size-3.5 text-muted group-hover:text-accent" />
+                <Icon path={OPEN_ARROW} className="icon-xs text-muted group-hover:text-accent" />
               </Link>
             ))}
           </div>

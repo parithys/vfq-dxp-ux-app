@@ -1,5 +1,5 @@
 import { isBusinessSegment } from '../../../engines/businessSegment';
-import { Button, Icon, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
+import { Button, IC_ARROW_RIGHT, Icon, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
 import { useState } from 'react';
 import { accountInformationResolvers } from '../sections/accountInformationResolvers';
 import { Card, KV, Label, Pill, Value, type Ctx } from './TelesalesOverview';
@@ -35,7 +35,7 @@ export function AccountSection({ ctx }: { ctx: Ctx }) {
        
         actions={
           <>
-            <HeaderLink onClick={() => ctx.goToTab('ts-products')}>View Account Hierarchy →</HeaderLink>
+            <HeaderLink onClick={() => ctx.goToTab('ts-products')}>View Account Hierarchy <Icon path={IC_ARROW_RIGHT} className="icon-xs inline" /></HeaderLink>
             <HeaderButton primary onClick={() => ctx.goToTab('ts-leads')}>
               + Create Lead
             </HeaderButton>
@@ -86,9 +86,9 @@ export function AccountSection({ ctx }: { ctx: Ctx }) {
           </div>
           <div className="px-5 pb-5">
             <div className="subsection-head">Billing Email ID(s)</div>
-            <ul className="body-text space-y-1">
+            <ul className="body-text bullet-list">
               {(allEmails ? emails : emails.slice(0, 2)).map((e) => (
-                <li key={e}>• {e}</li>
+                <li key={e}>{e}</li>
               ))}
             </ul>
             {emails.length > 2 && (
@@ -112,13 +112,13 @@ export function AccountSection({ ctx }: { ctx: Ctx }) {
                   {k.name && <div className="title title-md font-semibold">{k.name}</div>}
                   {k.mobile && (
                     <div className="text-secondary inline-flex items-center gap-2">
-                      <Icon path={ICON.phone} className="size-3.5 " />
+                      <Icon path={ICON.phone} className="icon-xs " />
                       {k.mobile}
                     </div>
                   )}
                   {k.email && (
                     <div className="text-secondary row gap-2">
-                      <Icon path={ICON.globe} className="size-3.5 " />
+                      <Icon path={ICON.globe} className="icon-xs " />
                       {k.email}
                     </div>
                   )}
@@ -154,7 +154,7 @@ export function AccountSection({ ctx }: { ctx: Ctx }) {
                     <div>{t.t}</div>
                   </div>
                   <span className={`size-8 rounded-[var(--radius-pill)] ${toneColor[e.tone]} icon-tile text-on-dark`}>
-                    <Icon path={ICON.refresh} className="size-3.5 " />
+                    <Icon path={ICON.refresh} className="icon-xs " />
                   </span>
                   <div className="min-w-0">
                     <div className="title title-md font-semibold">{e.type}</div>

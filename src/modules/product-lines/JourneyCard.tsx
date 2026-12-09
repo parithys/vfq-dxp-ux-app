@@ -59,7 +59,7 @@ export function JourneyCard({ journey, index, to, state }: { journey: Journey; i
           }`}
         >
           {s.cta}
-          {journey.status === 'available' && <Icon path={ARROW_RIGHT} className="size-4 " />}
+          {journey.status === 'available' && <Icon path={ARROW_RIGHT} className="icon-sm " />}
         </span>
       ) : null}
     </>

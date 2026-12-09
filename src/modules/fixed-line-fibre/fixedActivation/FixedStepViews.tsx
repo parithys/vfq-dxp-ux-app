@@ -204,7 +204,7 @@ export function IndoorUnitSerial({ values, setValue }: { values: Values; setValu
         error={error}
         trailingAddon={
           <Button variant="ghost" size="icon" type="button" onPointerDown={() => { scanIntent.current = true; }} onClick={() => void scan()} disabled={scanning || checking} aria-label="Scan Indoor Unit barcode" title={scanning ? 'Scanning…' : 'Scan Indoor Unit barcode'} className="icon-button-inline icon-button-quiet size-auto -mr-1.5">
-            <Icon path={BARCODE_ICON} className="size-4 " />
+            <Icon path={BARCODE_ICON} className="icon-sm " />
           </Button>
         }
       />

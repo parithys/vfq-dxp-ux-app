@@ -83,7 +83,7 @@ export function BillingSection({ ctx }: { ctx: Ctx }) {
             <HeaderButton primary>Make a Payment</HeaderButton>
             <div>
               <Button variant="tertiary" type="button" className="inline-flex items-center gap-2">
-                <Icon path={ICON.download} className="size-4 " />
+                <Icon path={ICON.download} className="icon-sm " />
                 Download PDF
               </Button>
             </div>
@@ -137,7 +137,7 @@ export function BillingSection({ ctx }: { ctx: Ctx }) {
           />
           <div className="panel-header border-t border-[var(--field-card-border)]">
             <span className="inline-strong">
-              <Icon path={ICON.bars} className="size-4 " />
+              <Icon path={ICON.bars} className="icon-sm " />
               Unbilled Usage
             </span>
             <Button variant="link" type="button" onClick={() => ctx.goToTab('ts-products')} className="text-link font-semibold text-[length:var(--fs-body)]">

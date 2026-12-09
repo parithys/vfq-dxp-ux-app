@@ -136,7 +136,7 @@ export function CafPaperPanel({ forms, onPrintFullTerms }: { forms: PaperCafForm
       {onPrintFullTerms && (
         <div>
           <Button size="sm" onClick={onPrintFullTerms}>
-            <Icon path={PRINT_ICON} className="size-4" />
+            <Icon path={PRINT_ICON} className="icon-sm" />
             Print Full T&amp;C
           </Button>
         </div>

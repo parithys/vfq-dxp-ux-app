@@ -258,7 +258,7 @@ export function TicketApprovalReview() {
       ) : null}
 
       <Drawer open={modal === 'approve'} onClose={() => setModal(null)} title="Approve Ticket">
-        <Textarea label="Notes (Optional)" value={approveNotes} onChange={(e) => setApproveNotes(e.target.value)} />
+        <Textarea label="Notes" value={approveNotes} onChange={(e) => setApproveNotes(e.target.value)} />
         <div className="actions-end mt-6">
           <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
           <Button onClick={approve} disabled={submitting}>Submit Approval</Button>
@@ -268,7 +268,7 @@ export function TicketApprovalReview() {
       <Drawer open={modal === 'reject'} onClose={() => setModal(null)} title="Reject Ticket">
         <div className="space-y-3">
           <Select label="Reject Reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Select a reason" options={APPROVAL_REJECT_REASONS.map((r) => ({ value: r, label: r }))} />
-          <Textarea label="Notes (Required)" value={rejectNotes} onChange={(e) => setRejectNotes(e.target.value)} />
+          <Textarea label="Notes" required value={rejectNotes} onChange={(e) => setRejectNotes(e.target.value)} />
         </div>
         <div className="actions-end mt-6">
           <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
@@ -280,7 +280,7 @@ export function TicketApprovalReview() {
         <div className="space-y-3">
           <p className="text-secondary">Returning sends this ticket back into the approval queue for further review, rather than rejecting it outright.</p>
           <Select label="Return Reason" value={returnReason} onChange={(e) => setReturnReason(e.target.value)} placeholder="Select a reason" options={APPROVAL_RETURN_REASONS.map((r) => ({ value: r, label: r }))} />
-          <Textarea label="Notes (Required)" value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} />
+          <Textarea label="Notes" required value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} />
         </div>
         <div className="actions-end mt-6">
           <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>

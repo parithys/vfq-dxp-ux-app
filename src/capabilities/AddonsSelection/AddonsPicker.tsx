@@ -588,7 +588,7 @@ export function AddonsPicker({ selectedIds, onChange, selectedBilling = {}, sele
           aria-expanded={open}
           className="row gap-2 w-full text-left"
         >
-          <Icon path={CHEVRON_RIGHT} className={`size-4 chevron-turn ${open ? 'rotate-90' : ''}`} />
+          <Icon path={CHEVRON_RIGHT} className={`icon-sm chevron-turn ${open ? 'rotate-90' : ''}`} />
           <h3 className="title title-md font-semibold">
             Add-ons{selectedIds.length > 0 ? ` (${selectedIds.length} selected)` : ' (optional)'}
           </h3>

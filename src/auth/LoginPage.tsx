@@ -180,7 +180,7 @@ export function LoginPage() {
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     className="absolute right-3 center-y icon-button-on-dark"
                   >
-                    <Icon path={showPassword ? ICONS.eyeOff : ICONS.eye} className="size-5 " />
+                    <Icon path={showPassword ? ICONS.eyeOff : ICONS.eye} className="icon-md " />
                   </Button>
                 </Tooltip>
               </div>
@@ -195,7 +195,7 @@ export function LoginPage() {
 
             <Button onClick={handleSignIn} disabled={signingIn} className="w-full !py-4 text-[length:var(--fs-body-lg)]">
               {signingIn ? 'Signing in…' : 'Sign in'}
-              {!signingIn && <Icon path={ICONS.arrowRight} className="size-5 " />}
+              {!signingIn && <Icon path={ICONS.arrowRight} className="icon-md " />}
             </Button>
 
             <div className="row-start text-on-dark-2 text-[length:var(--fs-body)]">

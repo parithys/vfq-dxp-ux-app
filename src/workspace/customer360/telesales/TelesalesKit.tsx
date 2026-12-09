@@ -69,7 +69,7 @@ export function StatStrip({ items }: { items: { value: ReactNode; label: string;
         {items.map((i, n) => (
           <div key={i.label} className={`pad-row border-[var(--field-card-border)] ${n % 2 === 0 ? 'border-r' : ''} ${n < items.length - (items.length % 2 === 0 ? 2 : 1) ? 'border-b' : ''}`}>
             <div className={`row gap-2 title title-xl ${i.tone ? color[i.tone] : ''}`}>
-              {i.icon && <Icon path={i.icon} className="size-4 text-fg" />}
+              {i.icon && <Icon path={i.icon} className="icon-sm text-fg" />}
               {i.value}
             </div>
             <div className="caption-secondary">{i.label}</div>
@@ -137,7 +137,7 @@ export function TileLinks({ items, columns = 5 }: { items: { key: string; title:
           className={`row card-outline pad-row text-left hover:bg-surface ${t.active ? 'card-current' : ''}`}
         >
           <span className="text-accent shrink-0">
-            <Icon path={t.icon} className="size-4 " />
+            <Icon path={t.icon} className="icon-sm " />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block title title-sm font-semibold truncate">{t.title}</span>

@@ -242,7 +242,7 @@ export function C360AccountInformation({
                     <span className="inline-flex items-center gap-2">
                       {account.accountId}
                       <Button variant="ghost" size="icon" type="button" aria-label="Copy account number" onClick={() => void navigator.clipboard?.writeText(account.accountId)} className="text-fg-2 hover:text-fg size-auto">
-                        <Icon path={IC.copy} className="size-3.5 " />
+                        <Icon path={IC.copy} className="icon-xs " />
                       </Button>
                     </span>
                   )

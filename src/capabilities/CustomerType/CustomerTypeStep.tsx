@@ -125,7 +125,7 @@ function OPTION_CARDS(value: CustomerTypeValue, onChange: (v: CustomerTypeValue)
           <span
             className={`icon-box ${checked ? 'glyph-chosen' : ''}`}
           >
-            <Icon path={TYPE_ICONS[o.key] ?? CHECK_ICON} className="size-5 " />
+            <Icon path={TYPE_ICONS[o.key] ?? CHECK_ICON} className="icon-md " />
           </span>
           <span className="min-w-0 flex-1 value-text">{o.label}</span>
         </div>

@@ -24,6 +24,7 @@
     "test:e2e": "playwright test",
     "sync:customers": "python3 reference/scripts/build_customer_inventory.py --seed && python3 reference/scripts/build_customer_inventory.py && python3 reference/scripts/verify_customer_inventory_sync.py",
     "verify:customers": "python3 reference/scripts/verify_customer_inventory_sync.py",
+    "sync:ticket-timelines": "python3 reference/scripts/rebase_ticket_timelines.py",
     "sync:caf-content": "python3 reference/scripts/build_caf_content.py",
     "verify:caf-content": "python3 reference/scripts/build_caf_content.py --check",
     "lib:install": "node scripts/install-library.mjs",

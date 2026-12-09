@@ -59,7 +59,7 @@ export function AuditSection({ ctx }: { ctx: Ctx }) {
         actions={
           <>
             <span className="chip-card card">
-              <Icon path={ICON.card} className="size-4 " />
+              <Icon path={ICON.card} className="icon-sm " />
               {first ? dateTime(first.at).d : '-'} – {rows[0] ? dateTime(rows[0].at).d : '-'}
             </span>
             <HeaderButton primary onClick={exportRows}>
@@ -157,7 +157,7 @@ export function AuditSection({ ctx }: { ctx: Ctx }) {
           <div className="p-4 fields-sm md:grid-cols-3">
             {keyChanges.map((k, i) => (
               <div key={i} className="card-outline p-4">
-                <Icon path={ICON.card} className="size-4 text-muted" />
+                <Icon path={ICON.card} className="icon-sm text-muted" />
                 <div className="title title-sm mt-4">{k.field} {k.action}</div>
                 <div className="caption-secondary mt-1 break-words">{k.old ? `${k.old} → ${k.new}` : k.ref}</div>
                 <div className="caption-muted mt-2">{rowDate(k.at)}</div>

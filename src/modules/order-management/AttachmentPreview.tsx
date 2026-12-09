@@ -49,7 +49,7 @@ function Sheet({ title, children }: { title: string; children: React.ReactNode }
   return (
     <div className="sheet-box panel-soft shadow-raised">
       <div className="mb-3 row gap-2 divider-bottom pb-3">
-        <Icon path={DOC} className=" size-5 text-muted" strokeWidth={1.5} />
+        <Icon path={DOC} className=" icon-md text-muted" strokeWidth={1.5} />
         <p className="title title-md font-semibold">{title}</p>
       </div>
       {children}

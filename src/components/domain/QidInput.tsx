@@ -298,7 +298,7 @@ export function QidNumberField({
               title="Scan barcode"
               className="absolute right-1.5 center-y icon-button-inline"
             >
-              <Icon path={BARCODE_ICON} className="size-4 " />
+              <Icon path={BARCODE_ICON} className="icon-sm " />
             </button>
           </div>
         )}
@@ -313,7 +313,7 @@ export function QidNumberField({
             first, so a greyed-out button would never light up in place. */}
         {(!readOnly || showFetch) && !hideFetch && (
           <Button onClick={onFetch} disabled={!value || fetching || fetchDisabled}>
-            <Icon path={SEARCH_ICON} className="size-4 " />
+            <Icon path={SEARCH_ICON} className="icon-sm " />
             {fetching ? 'Fetching…' : 'Fetch'}
           </Button>
         )}

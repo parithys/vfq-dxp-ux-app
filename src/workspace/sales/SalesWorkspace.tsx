@@ -59,7 +59,7 @@ export function SalesWorkspace() {
               className={index === 0 ? '' : '!bg-bg'}
               onClick={() => startAcquisition(action.screenId)}
             >
-              <Icon path={action.icon} className={`size-4 ${index === 0 ? '' : 'text-muted'}`} />
+              <Icon path={action.icon} className={`icon-sm ${index === 0 ? '' : 'text-muted'}`} />
               {action.label}
             </Button>
           ))}

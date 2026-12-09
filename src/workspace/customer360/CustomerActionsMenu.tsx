@@ -232,7 +232,7 @@ export function CustomerActionsMenu({
     <div ref={ref} className="relative">
       <Button size="sm" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined}>
         Actions
-        <Icon path={CHEVRON_DOWN} className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <Icon path={CHEVRON_DOWN} className={`icon-xs transition-transform ${open ? 'rotate-180' : ''}`} />
       </Button>
       {open && (
         <MenuPanel
@@ -297,7 +297,7 @@ export function ServiceActionsMenu({
         }}
       >
         Actions
-        <Icon path={CHEVRON_DOWN} className="size-3.5 -rotate-90" />
+        <Icon path={CHEVRON_DOWN} className="icon-xs -rotate-90" />
       </Button>
       <Drawer open={open} onClose={() => setOpen(false)} title={`Actions for ${service.identifier}`} bodyClassName="px-6 py-5">
         <p className="text-secondary mb-5">

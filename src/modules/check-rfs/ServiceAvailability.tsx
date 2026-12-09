@@ -55,12 +55,12 @@ function SplitterWarning({ unit, bar = false }: { unit: AvailabilityUnit; bar?: 
   // `bar`: the result panel's full-width amber bar ("Attention needed · ..."); on a unit card it is an amber tag with the warning icon.
   return bar ? (
     <p role="alert" className="avail-attention">
-      <Icon path={WARNING_ALT} className="size-3.5 shrink-0" />
+      <Icon path={WARNING_ALT} className="icon-xs shrink-0" />
       <span>Attention needed · {warning}</span>
     </p>
   ) : (
     <span role="alert" className="badge badge-tag-amber">
-      <Icon path={WARNING_ALT} className="size-3.5 shrink-0" />
+      <Icon path={WARNING_ALT} className="icon-xs shrink-0" />
       {warning}
     </span>
   );
@@ -78,7 +78,7 @@ function UnitBody({ unit, selectable, selected, onInterested, busy }: { unit: Av
   return (
     <>
       <div className="row gap-2 mb-4 w-full">
-        <Icon path={HOUSE} className="size-5 text-fg-2" />
+        <Icon path={HOUSE} className="icon-md text-fg-2" />
         <span className="value-text-lg font-bold">{label}</span>
         <span className="caption-muted">Floor {unit.floor}</span>
         {onInterested && (
@@ -86,7 +86,7 @@ function UnitBody({ unit, selectable, selected, onInterested, busy }: { unit: Av
           <span className="ml-auto">
             <Tooltip content="Create Lead" placement="top">
               <Button variant="secondary" size="icon" className="btn-icon-bordered btn-icon-interested text-fg size-9" aria-label={`Create Lead: interested in ${label}`} disabled={busy} onClick={(e) => { e.stopPropagation(); onInterested(); }} onKeyDown={(e) => e.stopPropagation()}>
-                <Icon path={THUMBS_UP} className="size-5" />
+                <Icon path={THUMBS_UP} className="icon-md" />
               </Button>
             </Tooltip>
           </span>
@@ -110,7 +110,7 @@ function UnitBody({ unit, selectable, selected, onInterested, busy }: { unit: Av
       )}
       {selectable && selected && unit.state === 'In Service' && (
         <p className="row gap-1.5 mt-3 caption-muted text-[var(--warn-text)]">
-          <Icon path={WARNING_ALT} className="size-3.5 shrink-0" />
+          <Icon path={WARNING_ALT} className="icon-xs shrink-0" />
           Active service exists on this unit — confirm relocation or ownership change.
         </p>
       )}
@@ -334,7 +334,7 @@ export function ServiceAvailability() {
       // The way on, whether or not Instant Activation is offered beside it (which is then the quieter, left-hand choice).
       <Link to={startTarget.to} state={startTarget.state} className="btn btn-lg btn-primary">
         Continue
-        <Icon path={ARROW_RIGHT} className="size-5" />
+        <Icon path={ARROW_RIGHT} className="icon-md" />
       </Link>
     ) : (
       <Button size="lg" disabled>{!start ? 'Not available' : !allowed ? 'Not available to your role' : proceed === 'fwa' ? 'Select a 5G Home type first' : 'Select a unit first'}</Button>
@@ -347,7 +347,7 @@ export function ServiceAvailability() {
     action = startMbb && allowedMbb ? (
       <Link to={startMbb.to} state={{ startFresh: true, navJourney: startMbb.journey.id }} className="btn btn-primary btn-lg">
         Continue to Mobile Postpaid Activation
-        <Icon path={ARROW_RIGHT} className="size-5" />
+        <Icon path={ARROW_RIGHT} className="icon-md" />
       </Link>
     ) : (
       <Button size="lg" disabled>{startMbb ? 'Not available to your role' : 'Not available'}</Button>
@@ -421,7 +421,7 @@ export function ServiceAvailability() {
                 trailingAddon={
                   f.scan ? (
                     <Button variant="ghost" size="icon" type="button" onClick={() => scanInto(f.id as 'kid' | 'vfid')} disabled={scanningField !== null} aria-label={`Scan ${f.label} barcode`} title={scanningField === f.id ? 'Scanning…' : `Scan ${f.label} barcode`} className="icon-button-inline icon-button-quiet size-auto -mr-1.5">
-                      <Icon path={BARCODE_ICON} className="size-4" />
+                      <Icon path={BARCODE_ICON} className="icon-sm" />
                     </Button>
                   ) : undefined
                 }
@@ -442,9 +442,9 @@ export function ServiceAvailability() {
           ))}
         </div>
         <Button size="lg" disabled={!valid || loading} onClick={runCheck}>
-          {loading ? <span aria-hidden="true" className="spinner-ring" /> : <Icon path={SEARCH} className="size-5" />}
+          {loading ? <span aria-hidden="true" className="spinner-ring" /> : <Icon path={SEARCH} className="icon-md" />}
           {loading ? 'Checking…' : 'Check Availability'}
-          {!loading && <Icon path={ARROW_RIGHT} className="size-5" />}
+          {!loading && <Icon path={ARROW_RIGHT} className="icon-md" />}
         </Button>
       </div>
 
@@ -595,7 +595,7 @@ export function ServiceAvailability() {
               <>
                 <div className="row-between mt-6 mb-4">
                   <h3 className="title title-sm">Mobile Broadband (MBB) Offers</h3>
-                  <Icon path={WIFI} className="size-5 text-accent" />
+                  <Icon path={WIFI} className="icon-md text-accent" />
                 </div>
                 <div role="radiogroup" aria-label="Mobile broadband offers" className="grid-2-up lg:grid-cols-3">
                   {MBB_OFFERS.map((o) => (
@@ -676,7 +676,7 @@ export function ServiceAvailability() {
           <p className="text-secondary">{currentUnit.kid} already has this service.</p>
           {/* A KID in use is an approval case (the Fulfilment Team decides it): the Tenancy Document, collected under Additional Documents once the CAF is signed, is what lets it go to approval. */}
           <p role="note" className="row-start notice-warning pad-row">
-            <Icon path={WARNING_ALT} className="size-4 shrink-0 mt-0.5" />
+            <Icon path={WARNING_ALT} className="icon-sm shrink-0 mt-0.5" />
             <span>This order will need approval. After the CAF is signed off, the Tenancy Contract / Supporting Document is mandatory to proceed with the approval.</span>
           </p>
         </div>
@@ -689,7 +689,7 @@ export function ServiceAvailability() {
           <div className="row-between w-full footer-bar-pad">
             {back ? (
               <Button variant="secondary" aria-label={`Back to ${back.label}`} onClick={() => navigate(back.path, back.launch ? { state: { launch: back.launch } } : undefined)}>
-                <Icon path={CHEVRON_LEFT} className="size-4" />
+                <Icon path={CHEVRON_LEFT} className="icon-sm" />
                 Back
               </Button>
             ) : <span />}

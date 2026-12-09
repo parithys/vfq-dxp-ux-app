@@ -103,8 +103,13 @@ test('a balance counts issued unsettled invoices only: not a hot bill, a simulat
 test('ticket statuses: a ticket is open unless Solved, Completed, Closed or Cancelled - over every ticket in the data', () => {
   const tickets = rows('trouble-tickets');
   const open = tickets.filter((t) => !tone.isClosedTicket(t.status));
-  assert.deepEqual(open.map((t) => t.status).sort(), ['Assigned', 'Assigned', 'Escalate', 'Not Solved', 'Not Solved', 'Not Solved']); // incl. TT-40101, the protected-segment demo ticket
-  assert.equal(tickets.length - open.length, 2);
+  // Written from the data by hand: the original 8 (incl. TT-40101, the protected-segment demo ticket) plus the 14 dashboard samples TT-40501..40514 (2026-12-08).
+  assert.deepEqual(open.map((t) => t.status).sort(), [
+    ...Array(5).fill('Assigned'), ...Array(4).fill('Escalate'), ...Array(5).fill('Not Solved'), ...Array(2).fill('Pending Approval'),
+  ]);
+  const closed = tickets.filter((t) => tone.isClosedTicket(t.status)).map((t) => t.status).sort();
+  assert.deepEqual(closed, ['Cancelled', 'Cancelled', 'Closed', 'Closed', 'Solved', 'Solved']);
+  assert.equal(tickets.length, open.length + closed.length, 'conservation: every ticket is open or closed');
 });
 
 test('order lifecycle over every order: cancelled, completed or in progress, and nothing is left out', () => {
@@ -240,4 +245,23 @@ test('"Good Standing" is nowhere in the application, and a billing profile has a
   assert.deepEqual([...new Set(profiles.map((p) => p.collectionStatus).filter(Boolean))], ['In Collections'], 'the only collection status is the BRSD term');
   // Independent expectation: the profiles in the collections process (scenario Standard Collection) are exactly those flagged In Collections.
   for (const p of profiles) assert.equal(p.collectionStatus === 'In Collections', p.collectionScenario === 'Standard Collection', p.billingProfileId);
+});
+
+test('the Tickets Dashboard samples cover every status and fill every tab, with every field set', () => {
+  const tickets = rows('trouble-tickets');
+  const statuses = new Set(tickets.map((t) => t.status));
+  for (const s of ['Not Solved', 'Assigned', 'Pending Approval', 'Solved', 'Cancelled', 'Escalate']) assert.ok(statuses.has(s), `a ${s} ticket`);
+  // The tabs' own conditions (TicketsDashboard): mine = owned by Current Agent, created = createdBy the signed-in user (USR-1101), escalated = status Escalate.
+  assert.ok(tickets.some((t) => t.assignedTo === 'Current Agent'), 'My Tickets');
+  assert.ok(tickets.some((t) => t.createdBy === 'USR-1101'), 'Created by Me');
+  assert.ok(tickets.some((t) => t.createdBy === 'USR-1101' && t.assignedTo && t.assignedTo !== 'Current Agent'), 'created by me, owned by another');
+  assert.ok(tickets.some((t) => t.status === 'Escalate'), 'Escalated to Me');
+  for (const t of tickets.filter((x) => /^TT-405/.test(x.ticketId))) {
+    for (const k of ['customerId', 'category', 'area', 'actualIssue', 'queue', 'priority', 'createdAt', 'createdBy', 'slaDueAt']) assert.ok(t[k], `${t.ticketId} ${k}`);
+    assert.ok(t.hashtags.length > 0 && t.activities.length > 0, `${t.ticketId} hashtags and activities`);
+    if (t.status === 'Solved') assert.ok(t.resolutionCode, `${t.ticketId} resolution`);
+    if (t.status === 'Cancelled') assert.ok(t.cancelReason && t.excludedFromReporting, `${t.ticketId} cancel reason`);
+    if (t.status === 'Pending Approval') assert.ok(t.assignedApproverId, `${t.ticketId} approver`);
+    if (t.status === 'Escalate') assert.ok(t.escalations.length > 0, `${t.ticketId} escalation`);
+  }
 });

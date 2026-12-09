@@ -49,7 +49,7 @@ const isBillRow = (b: Rec) => b.status === 'billed' || b.status === 'overdue' ||
 function Chevron() {
   return (
     <Button variant="ghost" size="icon" type="button" disabled aria-label="Open" className="icon-button-inert">
-      <Icon path={IC.chevRight} className="size-4 " />
+      <Icon path={IC.chevRight} className="icon-sm " />
     </Button>
   );
 }
@@ -307,7 +307,7 @@ export function C360BillingPayments({ data, goToTab, onSettled }: { data: Custom
             {str(stageProfile?.paymentMethod) ? (
               <div className="row py-1">
                 <span className="icon-box bg-surface transition-none">
-                  <Icon path={IC.card} className="size-5 " />
+                  <Icon path={IC.card} className="icon-md " />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="value-text break-words">{String(stageProfile?.paymentMethod)}</div>

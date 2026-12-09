@@ -130,7 +130,7 @@ export function PassportScanSections({ value, onChange, onScan, onRetakeDone, er
             </div>
             {capture.scan && (
               <Button onClick={() => scanSide(side)}>
-                <Icon path={SCAN_CORNERS} className="size-4 " />
+                <Icon path={SCAN_CORNERS} className="icon-sm " />
                 Scan {side} side
               </Button>
             )}
@@ -176,7 +176,7 @@ export function PassportScanSections({ value, onChange, onScan, onRetakeDone, er
           leading={
             onVerify ? (
               <Button size="sm" className="shrink-0" disabled={!frontScanned || scanning !== null || verifying || verified || verifyDisabled} onClick={onVerify}>
-                <Icon path={SCAN_CORNERS} className="size-4 " />
+                <Icon path={SCAN_CORNERS} className="icon-sm " />
                 {verifying ? 'Validating…' : 'Validate with MOI'}
               </Button>
             ) : undefined

@@ -175,7 +175,7 @@ test('7. the four figures under Credit Limit: overall, default, Credit Control T
     const got = cl.creditLimitBreakdown(r, cl.defaultCreditLimitFor(cust.nationality), cl.depositIncreaseOf(r.accountId, bundles));
     assert.deepEqual([got.overall, got.default, got.creditControl, got.depositIncrease], expected[r.id], r.id);
   }
-  for (const f of ['src/workspace/customer360/sections/C360AccountInformation.tsx', 'src/workspace/customer360/sections/C360Overview.tsx']) {
+  for (const f of ['src/workspace/customer360/sections/C360AccountInformation.tsx']) {
     const src = read(f);
     for (const label of ['Default', 'Credit Control Team', 'Credit Limit Increased Due to Deposit']) assert.ok(src.includes(`"${label}"`), `${f}: ${label}`);
     assert.match(src, /creditBreakdownOf\(data\)/);

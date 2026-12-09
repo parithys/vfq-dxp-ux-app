@@ -3,7 +3,7 @@ import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from './RestrictedCustomerNotice';
 import { canViewCustomerSegment } from '../../engines/agentPrivilegeEngine';
 
-import { Select, Textarea, Button, Input, Badge } from '@vfq-it-stack/dxp-ui';
+import { Select, Textarea, Button, Input, Badge, IC_EXTERNAL, Icon } from '@vfq-it-stack/dxp-ui';
 import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { evaluateRule } from '../../engines/ruleEngine';
 import { notificationActions } from '../../stores/notificationSlice';
@@ -233,7 +233,7 @@ export function TicketCreationModal({ open, onClose, onSubmit, initialCustomerId
           />
         )}
         <Select
-          label="Actual Issue (Optional)"
+          label="Actual Issue"
           value={actualIssue}
           onChange={(e) => setActualIssue(e.target.value)}
           placeholder="Select the real root-cause classification"
@@ -291,7 +291,7 @@ export function TicketCreationModal({ open, onClose, onSubmit, initialCustomerId
           </div>
         </div>
         <Button variant="tertiary" size="sm" onClick={() => pushToast('info', 'The Knowledge Base is not available yet.')}>
-          Open Knowledge Base ↗
+          Open Knowledge Base <Icon path={IC_EXTERNAL} className="icon-xs inline" />
         </Button>
         {!gate.pass && <p className="text-[length:var(--fs-caption)] text-danger">{gate.message}</p>}
       </div>

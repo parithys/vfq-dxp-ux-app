@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { Badge, Button, Checkbox, SearchField, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../../capabilities';
+import { badgeVariantFor } from '../../lib/statusTone';
+import type { Line } from './createTicketModel';
+
+/**
+ * Select MSISDNs for this ticket: every service on the customer's account to tick (searchable by number or plan), the first selected one marked as the primary
+ * service line, and a bulk entry. The page's own selection list and this drawer work on the same selection.
+ */
+export function SelectMsisdnsDrawer({
+  open,
+  onClose,
+  lines,
+  refs,
+  onToggle,
+  onSelectMany,
+  bulk,
+  onBulk,
+  onAddBulk,
+}: {
+  open: boolean;
+  onClose: () => void;
+  lines: Line[];
+  /** The selected lines, in order: the first is the primary one. */
+  refs: string[];
+  onToggle: (ref: string, on: boolean) => void;
+  /** Select or deselect these lines together (Select All); a line already selected keeps its place. */
+  onSelectMany: (refs: string[], on: boolean) => void;
+  bulk: string;
+  onBulk: (v: string) => void;
+  onAddBulk: () => void;
+}) {
+  const [term, setTerm] = useState('');
+  const shown = lines.filter((l) => !term.trim() || `${l.identifier} ${l.label}`.toLowerCase().includes(term.trim().toLowerCase()));
+  const chosen = lines.filter((l) => refs.includes(l.ref)).length;
+  // Select All covers the services listed (those the search leaves); partly ticked when only some of them are selected.
+  const shownSelected = shown.filter((l) => refs.includes(l.ref)).length;
+  const primary = refs.find((r) => lines.some((l) => l.ref === r));
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title="Select MSISDNs for This Ticket"
+      subtitle=""
+      footer={
+        <div className="actions-end">
+          <Button onClick={onAddBulk} disabled={!bulk.trim()}>Add Numbers</Button>
+        </div>
+      }
+    >
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <label htmlFor="tt-drawer-search" className="title title-md font-semibold">Search by MSISDN or Plan</label>
+          <SearchField id="tt-drawer-search" aria-label="Search by MSISDN or Plan" value={term} onChange={(e) => setTerm(e.target.value)} onClear={() => setTerm('')} />
+        </div>
+
+        <ul className="card overflow-hidden" aria-label="Services on the account">
+          {/* The header row has the rows' own structure, so Select All sits over their checkboxes, with the count at the right. */}
+          <li className="row-rule">
+            <div className="row gap-3 px-4 py-3">
+              <Checkbox
+                id="tt-drawer-select-all"
+                aria-label="Select all MSISDNs for this ticket"
+                disabled={shown.length === 0}
+                checked={shown.length > 0 && shownSelected === shown.length ? true : shownSelected > 0 ? 'indeterminate' : false}
+                onCheckedChange={(c) => onSelectMany(shown.map((l) => l.ref), c === true)}
+              />
+              <label htmlFor="tt-drawer-select-all" className="fill-start font-semibold cursor-pointer">Select All</label>
+              <Badge variant="success">{chosen} of {lines.length} selected</Badge>
+            </div>
+          </li>
+          {shown.map((l) => {
+            const on = refs.includes(l.ref);
+            const status = l.status ?? 'Active';
+            return (
+              <li key={l.ref} className="row-rule">
+                <div className="row gap-3 px-4 py-3">
+                  <Checkbox aria-label={`Select ${l.identifier}`} checked={on} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
+                  <span className="fill-start">
+                    <span className="block font-semibold">{l.identifier}</span>
+                    <span className="block caption-secondary">{l.label}</span>
+                  </span>
+                  <Badge variant={badgeVariantFor(status)}>{status}</Badge>
+                  {on && l.ref === primary && <Badge variant="tag-blue">Primary on Ticket</Badge>}
+                </div>
+              </li>
+            );
+          })}
+          {shown.length === 0 && <li className="muted-body px-4 py-3">No service matches the search.</li>}
+        </ul>
+
+        <div className="space-y-3">
+          <h3 className="title title-md font-semibold">Add MSISDNs in Bulk</h3>
+          <Textarea label="Numbers Separated by Commas, Spaces or New Lines" value={bulk} onChange={(e) => onBulk(e.target.value)} />
+        </div>
+      </div>
+    </Drawer>
+  );
+}

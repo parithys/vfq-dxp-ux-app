@@ -84,10 +84,17 @@ export function useQueryIssueCatalogue(): QueryIssueCatalogue | undefined {
   return cat;
 }
 
+/** A search starts at three characters: one or two give a list too broad to read. */
+export const MIN_SEARCH_LENGTH = 3;
+
+/** Whether what the agent typed is long enough to search: at least one keyword of three or more characters. */
+export const isSearchable = (term: string): boolean => queryKeywords(term).some((k) => k.length >= MIN_SEARCH_LENGTH);
+
 /** The agent's input as keywords: split on whitespace (and '+' / ','), extra spaces and edges ignored, case-insensitive. */
 export const queryKeywords = (term: string): string[] =>
   // '+' and ',' separate keywords like a space does; a token with no letter or digit (a stray '+', '-', '&') is dropped.
-  term.toLowerCase().split(/[\s+,]+/).filter((k) => /[a-z0-9]/.test(k));
+  // Punctuation at a token's edges is not part of the word: "(current)" is searched as "current".
+  term.toLowerCase().split(/[\s+,]+/).map((k) => k.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '')).filter((k) => /[a-z0-9]/.test(k));
 
 /** Start index of every word in the text (a word starts after any non-alphanumeric character). */
 const wordStarts = (lower: string): number[] => {
@@ -121,11 +128,112 @@ export function matchRanges(text: string, keywords: string[]): [number, number][
   return merged;
 }
 
-/** Query Issues whose name contains every keyword (see matchRanges). */
-export const searchQueryIssues = (issues: QueryIssue[], term: string): QueryIssue[] => {
-  const keywords = queryKeywords(term);
-  return keywords.length === 0 ? [] : issues.filter((i) => matchRanges(i.name, keywords));
+/**
+ * Where a keyword may match: the issue's name, the text the agent reads in the list. A suggestion always has what was typed in it (the Query Categories row, not the
+ * issues, is where a category word is found).
+ */
+const SEARCH_FIELDS: { weight: number; text: (i: QueryIssue) => (string | undefined)[] }[] = [{ weight: 100, text: (i) => [i.name] }];
+
+const startsAWord = (text: string | undefined, k: string): boolean => {
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  return wordStarts(lower).some((i) => lower.startsWith(k, i));
 };
+
+/** Edit distance, stopping early once it passes 1 (all a one-typo match needs). */
+const withinOneEdit = (a: string, b: string): boolean => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (i === a.length && i === b.length) return true;
+  const rest = (x: string, y: string) => x.slice(i) === y.slice(i);
+  return rest(a.slice(0, i) + a.slice(i + 1), b) || rest(a, b.slice(0, i) + b.slice(i + 1)) || a.slice(i + 1) === b.slice(i + 1);
+};
+
+/** A keyword of four or more letters that is one typo away from the start of a word ("billng" for "billing"). */
+const nearAWord = (text: string | undefined, k: string): boolean => {
+  if (!text || k.length < 4) return false;
+  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).some((w) => w.length >= 3 && (withinOneEdit(k, w.slice(0, k.length)) || withinOneEdit(k, w)));
+};
+
+/** What a keyword scores on an issue: the best field's weight, or 0 when no field has it. `near` allows one typo. */
+const keywordScore = (i: QueryIssue, k: string, near: boolean): number => {
+  for (const f of SEARCH_FIELDS) {
+    const texts = f.text(i);
+    if (texts.some((t) => startsAWord(t, k))) return f.weight;
+  }
+  if (!near) return 0;
+  for (const f of SEARCH_FIELDS) if (f.text(i).some((t) => nearAWord(t, k))) return f.weight / 2;
+  return 0;
+};
+
+export interface QuerySearchResult {
+  issues: QueryIssue[];
+  /** True when nothing matched exactly and these are the close matches (one typo away). */
+  closeMatches: boolean;
+}
+
+/**
+ * Query Issues for what the agent typed, best first. Every keyword must be in the issue's name (a word starting with it, any order); ties keep the catalogue's order.
+ * When nothing matches exactly, keywords that are one typo away from a word of the name are tried, so a slip does not empty the list.
+ */
+export function searchQueryIssuesRanked(issues: QueryIssue[], term: string): QuerySearchResult {
+  const keywords = queryKeywords(term);
+  if (!isSearchable(term)) return { issues: [], closeMatches: false };
+  const run = (near: boolean) =>
+    issues
+      .map((issue, order) => {
+        const scores = keywords.map((k) => keywordScore(issue, k, near));
+        const inName = keywords.every((k) => startsAWord(issue.name, k));
+        return { issue, order, total: scores.every((x) => x > 0) ? scores.reduce((a, b) => a + b, 0) + (inName ? 50 : 0) : 0 };
+      })
+      .filter((r) => r.total > 0)
+      .sort((a, b) => b.total - a.total || a.order - b.order)
+      .map((r) => r.issue);
+  const exact = run(false);
+  if (exact.length > 0) return { issues: exact, closeMatches: false };
+  return { issues: run(true), closeMatches: true };
+}
+
+/** Query Issues for the typed value, best first (see searchQueryIssuesRanked). */
+export const searchQueryIssues = (issues: QueryIssue[], term: string): QueryIssue[] => searchQueryIssuesRanked(issues, term).issues;
+
+export interface CategoryHit {
+  category: string;
+  /** How many Query Issues the category holds. */
+  count: number;
+}
+
+/** The Query Categories whose name matches what the agent typed (every keyword starts a word of it), with how many issues each holds. */
+export function searchQueryCategories(issues: QueryIssue[], term: string): CategoryHit[] {
+  const keywords = queryKeywords(term);
+  if (!isSearchable(term)) return [];
+  const counts = new Map<string, number>();
+  for (const i of issues) if (i.category) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
+  return [...counts]
+    .filter(([c]) => keywords.every((k) => startsAWord(c, k)) || keywords.every((k) => startsAWord(c, k) || nearAWord(c, k)))
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+}
+
+/** Character ranges of `text` that the keywords begin a word of (a keyword the text lacks is skipped, so a match found in another field still marks what it can). */
+export function highlightRanges(text: string, keywords: string[]): [number, number][] {
+  const lower = text.toLowerCase();
+  const starts = wordStarts(lower);
+  const ranges: [number, number][] = [];
+  for (const k of keywords) {
+    const at = starts.find((i) => lower.startsWith(k, i));
+    if (at !== undefined) ranges.push([at, at + k.length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([...r]);
+  }
+  return merged;
+}
 
 /**
  * Query Service Type from a selected MSISDN: the line decides Mobile vs Fixed/5G, the issue's own default service type
@@ -241,4 +349,92 @@ export function parseSnapshot(raw: string | null | undefined): QueryFlowSnapshot
   } catch {
     return empty;
   }
+}
+
+// ---- The Query Categories drawer: every category as an accordion, narrowed by a search ----
+
+export interface CategoryGroup {
+  category: string;
+  /** The issues shown under it. */
+  count: number;
+  /** Those issues by Query Service Type, in the workbook's own wording. */
+  byServiceType: { serviceType: string; label: string; issues: QueryIssue[] }[];
+}
+
+/**
+ * The categories for the drawer's accordion, alphabetical. A search matches a category by its name (then all its issues show) or by the names of its issues (then
+ * only those show); a category with nothing left is dropped. Case-insensitive; no search lists every category with all its issues. Issues with no category are left out,
+ * as in the browse path.
+ */
+export function categoryAccordion(issues: QueryIssue[], term: string): CategoryGroup[] {
+  const q = term.trim().toLowerCase();
+  const byCategory = new Map<string, QueryIssue[]>();
+  for (const i of issues) if (i.category) byCategory.set(i.category, [...(byCategory.get(i.category) ?? []), i]);
+  return [...byCategory]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([category, all]) => {
+      const shown = !q || category.toLowerCase().includes(q) ? all : all.filter((i) => i.name.toLowerCase().includes(q));
+      if (shown.length === 0) return [];
+      const types = new Map<string, QueryIssue[]>();
+      for (const i of shown) types.set(i.serviceType ?? '', [...(types.get(i.serviceType ?? '') ?? []), i]);
+      const byServiceType = [...types]
+        .map(([serviceType, list]) => ({ serviceType, label: serviceType ? serviceTypeLabel(serviceType) : 'Other', issues: list }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+      return [{ category, count: shown.length, byServiceType }];
+    });
+}
+
+// ---- Dependent choices: Query Service Type, MSISDN and the interaction's Topic / Sub-Topic / Area follow the Query Category (the approved categorisation mapping) ----
+
+/**
+ * The Query Service Types valid for a Query Category: the ones its issues carry in the categorisation workbook. An issue whose type is "Any" places no restriction,
+ * so a category holding one allows every type. No category (unmapped): every type.
+ */
+export function serviceTypesForCategory(issues: QueryIssue[], category: string | undefined): string[] {
+  if (!category) return [...QUERY_SERVICE_TYPES];
+  const own = issues.filter((i) => i.category === category);
+  if (own.length === 0 || own.some((i) => !i.serviceType || i.serviceType === 'Any')) return [...QUERY_SERVICE_TYPES];
+  const present = new Set(own.map((i) => i.serviceType as string));
+  return QUERY_SERVICE_TYPES.filter((t) => present.has(t));
+}
+
+/** Whether a line (Customer 360 tab: mobile or fibre) can carry a query of this Query Service Type. "Any" and the mixed type fit both; no type chosen: any line. */
+export function lineFitsServiceType(tab: string, serviceType: string | undefined): boolean {
+  if (!serviceType || serviceType === 'Any' || serviceType === 'Mobile/Fixed/5G Complaints') return true;
+  return /fixed/i.test(serviceType) ? tab === 'fibre' : tab === 'mobile';
+}
+
+export interface ChoiceScope {
+  category?: string;
+  serviceType?: string;
+}
+
+/** The issues the mapping allows under this scope: the category's, and those of the chosen Query Service Type (an "Any" issue fits every type). */
+function inScope(issues: QueryIssue[], scope: ChoiceScope): QueryIssue[] {
+  return issues.filter((i) => (!scope.category || i.category === scope.category) && (!scope.serviceType || scope.serviceType === 'Any' || scope.serviceType === 'Mobile/Fixed/5G Complaints' || !i.serviceType || i.serviceType === 'Any' || i.serviceType === scope.serviceType));
+}
+
+const distinct = (xs: (string | undefined)[]): string[] => [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b));
+
+/** Topic, Sub-Topic and Area options valid together: Topics of the scope; Sub-Topics of the chosen Topic; Areas of the chosen Topic and Sub-Topic (each only when chosen). */
+export function scopedClassificationChoices(issues: QueryIssue[], scope: ChoiceScope, topic?: string, subTopic?: string) {
+  const pool = inScope(issues, scope);
+  const forTopic = topic ? pool.filter((i) => meaningful(i.summary) === topic) : pool;
+  const forSub = topic && subTopic ? forTopic.filter((i) => meaningful(i.subSummary) === subTopic) : forTopic;
+  return {
+    topics: distinct(pool.map((i) => meaningful(i.summary))),
+    subTopics: topic ? distinct(forTopic.map((i) => meaningful(i.subSummary))) : [],
+    areas: distinct(forSub.map((i) => meaningful(i.area))),
+  };
+}
+
+/** The agent's overrides that are still a valid combination under the scope; one that is not any more is dropped (the Knowledge Base's own value shows instead). */
+export function pruneOverrides(overrides: Partial<Record<'topic' | 'subTopic' | 'area', string>>, issues: QueryIssue[], scope: ChoiceScope): Partial<Record<'topic' | 'subTopic' | 'area', string>> {
+  const out: Partial<Record<'topic' | 'subTopic' | 'area', string>> = {};
+  const all = scopedClassificationChoices(issues, scope);
+  if (overrides.topic && all.topics.includes(overrides.topic)) out.topic = overrides.topic;
+  const t = out.topic;
+  if (overrides.subTopic && t && scopedClassificationChoices(issues, scope, t).subTopics.includes(overrides.subTopic)) out.subTopic = overrides.subTopic;
+  if (overrides.area && scopedClassificationChoices(issues, scope, t, out.subTopic).areas.includes(overrides.area)) out.area = overrides.area;
+  return out;
 }

@@ -111,7 +111,7 @@ export function MissingInformationPanel({
         </div>
       )}
 
-      <Textarea label="What Was Provided (Required)" required value={comment} onChange={(e) => setComment(e.target.value)} />
+      <Textarea label="What Was Provided" required value={comment} onChange={(e) => setComment(e.target.value)} />
       <div className="actions-end">
         <Button onClick={() => onResubmit({ answer, comment: comment.trim() })} disabled={!complete || !comment.trim() || busy}>
           Resubmit for Approval

@@ -385,7 +385,7 @@ export function SessionReferenceNumbers() {
             disabled={callingNext || waitingCount === 0}
             onClick={handleNextCustomer}
           >
-            <Icon path={REFRESH_ICON_PATH} className="size-4 " />
+            <Icon path={REFRESH_ICON_PATH} className="icon-sm " />
             {callingNext ? 'Calling…' : 'Next Customer'}
           </Button>
         </>
@@ -435,7 +435,7 @@ export function SessionReferenceNumbers() {
           </Tooltip>
           <ServiceTimer />
           <Button variant="secondary" size="sm" disabled={callingNext} onClick={handleNextCustomer}>
-            <Icon path={REFRESH_ICON_PATH} className="size-4 " />
+            <Icon path={REFRESH_ICON_PATH} className="icon-sm " />
             {callingNext ? 'Calling…' : 'Next Customer'}
           </Button>
         </>

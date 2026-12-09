@@ -63,8 +63,8 @@ export function HomeBillingAddress({
           <Input label="Street Number" value={address?.streetNo ?? ''} onChange={set('streetNo')} />
           <Input label="Building Number" value={address?.buildingNo ?? ''} onChange={set('buildingNo')} />
           <Input label="Unit Number" value={address?.aptFlatUnit ?? ''} onChange={set('aptFlatUnit')} />
-          <Input label="Floor (Optional)" value={address?.floor ?? ''} onChange={set('floor')} />
-          <Input label="Area (Optional)" value={address?.area ?? ''} onChange={set('area')} />
+          <Input label="Floor" value={address?.floor ?? ''} onChange={set('floor')} />
+          <Input label="Area" value={address?.area ?? ''} onChange={set('area')} />
         </div>
       )}
     </div>

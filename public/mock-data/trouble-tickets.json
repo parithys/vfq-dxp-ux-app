@@ -12,12 +12,12 @@
     "actualIssue": "Slow Data Performance",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-09-11T08:00:00+03:00",
+    "createdAt": "2026-12-09T03:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-09-12T08:00:00+03:00",
+    "slaDueAt": "2026-12-10T03:35:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -27,7 +27,18 @@
     "closedAt": null,
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer says data drops to under 1 Mbps in the evenings. Asked for a speed test screenshot.",
+        "createdAt": "2026-12-09T04:05:00+03:00"
+      },
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Checked the cell load for the customer's area: congestion confirmed between 18:00 and 22:00. Raising with the network team.",
+        "createdAt": "2026-12-09T06:40:00+03:00"
+      }
+    ],
     "_note": "Fresh, unassigned, well within SLA - the baseline happy-path ticket for assignment/resolution testing."
   },
   {
@@ -43,12 +54,12 @@
     "actualIssue": "IPTV Channel Issue",
     "queue": "Complaints Team",
     "priority": "4-Low",
-    "createdAt": "2026-09-05T09:00:00+03:00",
+    "createdAt": "2026-12-05T22:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-09-05T09:10:00+03:00",
+    "assignedAt": "2026-12-05T22:36:39+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-09-06T09:00:00+03:00",
+    "slaDueAt": "2026-12-06T22:35:00+03:00",
     "resolutionCode": "Resolved - Network Fix",
     "l3Reference": null,
     "escalations": [],
@@ -56,17 +67,28 @@
       {
         "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
-        "createdAt": "2026-09-05T09:10:00+03:00",
+        "createdAt": "2026-12-05T22:36:39+03:00",
         "createdBy": "System",
         "open": false
       }
     ],
     "attachments": [],
     "reopenCount": 0,
-    "closedAt": "2026-09-08T09:00:00+03:00",
+    "closedAt": "2026-12-06T10:35:00+03:00",
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "IPTV channels 12 to 18 not loading. Set-top box restarted remotely.",
+        "createdAt": "2026-12-05T22:38:19+03:00"
+      },
+      {
+        "author": "Current Agent",
+        "text": "Network fix applied on the IPTV head-end. Customer confirmed all channels are working.",
+        "createdAt": "2026-12-06T10:30:00+03:00"
+      }
+    ],
     "_note": "Closed 3 days before the 2026-09-11 demo date - within the 7-day reopen window (P-12 placeholder), so Reopen should succeed here."
   },
   {
@@ -81,18 +103,18 @@
     "actualIssue": "Incorrect Charges",
     "queue": "Complaints Team",
     "priority": "2-High",
-    "createdAt": "2026-09-05T09:00:00+03:00",
+    "createdAt": "2026-12-07T04:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-09-05T09:05:00+03:00",
+    "assignedAt": "2026-12-07T04:40:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-09-07T09:00:00+03:00",
+    "slaDueAt": "2026-12-09T04:35:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [
       {
         "reason": "SLA Breach Imminent",
-        "escalatedAt": "2026-09-07T09:05:00+03:00",
+        "escalatedAt": "2026-12-09T04:40:00+03:00",
         "escalatedBy": "System (SLA auto-escalation)"
       }
     ],
@@ -100,14 +122,14 @@
       {
         "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
-        "createdAt": "2026-09-05T09:05:00+03:00",
+        "createdAt": "2026-12-07T04:40:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "SLA breach notification issued (BR-015/ESC-04).",
-        "createdAt": "2026-09-07T09:05:00+03:00",
+        "createdAt": "2026-12-09T04:40:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -117,7 +139,18 @@
     "closedAt": null,
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer disputes a QAR 180 roaming charge on the August bill and asks for a breakdown.",
+        "createdAt": "2026-12-07T04:50:00+03:00"
+      },
+      {
+        "author": "Layla Hassan",
+        "text": "Breakdown requested from Billing. SLA is close to breach, so I am escalating.",
+        "createdAt": "2026-12-09T04:45:00+03:00"
+      }
+    ],
     "_note": "HRN customer (CUST-1002, Expatriate SLA target 48h), createdAt in the past relative to 2026-09-11 so slaDueAt has already elapsed - a real, already-breached SLA/RAG-Red/auto-escalated demo ticket."
   },
   {
@@ -132,22 +165,33 @@
     "actualIssue": "Wrong plan activated by agent",
     "queue": "Complaints Team",
     "priority": "3-Medium",
-    "createdAt": "2026-07-20T09:00:00+03:00",
+    "createdAt": "2026-10-25T10:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-07-20T09:10:00+03:00",
+    "assignedAt": "2026-10-25T10:35:45+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-07-21T09:00:00+03:00",
+    "slaDueAt": "2026-10-26T10:35:00+03:00",
     "resolutionCode": "Resolved - Billing Adjustment",
     "l3Reference": null,
     "escalations": [],
     "activities": [],
     "attachments": [],
     "reopenCount": 0,
-    "closedAt": "2026-08-01T09:00:00+03:00",
+    "closedAt": "2026-10-26T08:35:00+03:00",
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer was moved to the wrong plan at activation. Billing adjustment requested.",
+        "createdAt": "2026-10-25T10:36:31+03:00"
+      },
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Adjustment posted and the correct plan applied. Customer informed by SMS.",
+        "createdAt": "2026-10-26T08:30:00+03:00"
+      }
+    ],
     "_note": "Closed well over 7 days before the 2026-09-11 demo date - outside the reopen window, so Reopen should be rejected with the RES-10 guidance message."
   },
   {
@@ -162,12 +206,12 @@
     "actualIssue": "Enterprise line provisioning delay",
     "queue": "Complaints Team",
     "priority": "1-ASAP",
-    "createdAt": "2026-09-10T14:00:00+03:00",
+    "createdAt": "2026-12-09T05:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-09-10T14:15:00+03:00",
+    "assignedAt": "2026-12-09T05:50:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-09-11T14:00:00+03:00",
+    "slaDueAt": "2026-12-10T05:35:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -175,7 +219,7 @@
       {
         "type": "Auto",
         "description": "Ticket assigned to Current Agent.",
-        "createdAt": "2026-09-10T14:15:00+03:00",
+        "createdAt": "2026-12-09T05:50:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -185,7 +229,13 @@
     "closedAt": null,
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Enterprise line provisioning is delayed by three days. Account manager informed.",
+        "createdAt": "2026-12-09T06:05:00+03:00"
+      }
+    ],
     "_note": "Enterprise customer (CUST-2001, segment 'Enterprise (EBU)') - demonstrates CRE-16 priority derivation locking to 1-ASAP rather than the agent picking freely."
   },
   {
@@ -198,12 +248,12 @@
     "actualIssue": "Slow data on one of the postpaid lines",
     "queue": "FL Agents",
     "priority": "2-High",
-    "createdAt": "2026-09-09T09:00:00+03:00",
+    "createdAt": "2026-12-08T19:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-09-10T09:00:00+03:00",
+    "slaDueAt": "2026-12-09T19:35:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -213,7 +263,13 @@
     "closedAt": null,
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Slow data on one of the postpaid lines. Customer will share the affected number.",
+        "createdAt": "2026-12-08T19:55:00+03:00"
+      }
+    ],
     "_note": "Customer-Inventory overview details (2026-10-11)"
   },
   {
@@ -226,12 +282,12 @@
     "actualIssue": "Customer disputes the August roaming charge",
     "queue": "Complaints Team",
     "priority": "3-Medium",
-    "createdAt": "2026-09-12T11:30:00+03:00",
+    "createdAt": "2026-12-09T08:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-09-17T11:30:00+03:00",
+    "slaDueAt": "2026-12-10T08:35:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -241,7 +297,13 @@
     "closedAt": null,
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer disputes the August roaming charge. Roaming usage report requested.",
+        "createdAt": "2026-12-09T08:50:00+03:00"
+      }
+    ],
     "_note": "Customer-Inventory overview details (2026-10-11)"
   },
   {
@@ -257,12 +319,12 @@
     "actualIssue": "Slow Data Performance",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-10-20T09:00:00+03:00",
+    "createdAt": "2026-12-08T23:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-10-23T09:00:00+03:00",
+    "slaDueAt": "2026-12-09T23:35:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -272,7 +334,785 @@
     "closedAt": null,
     "cancelReason": null,
     "excludedFromReporting": false,
-    "publicNotes": [],
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Slow data on the postpaid line. Customer asked for a call back once the network team has checked.",
+        "createdAt": "2026-12-08T23:55:00+03:00"
+      }
+    ],
     "_note": "Demo seed (2026-10-22) - belongs to a protected-segment customer (Safwa / Safwa+ / Royal): shown only to a role holding that segment's grant; every other role sees these lists without it."
+  },
+  {
+    "ticketId": "TT-40501",
+    "customerId": "CUST-1005",
+    "status": "Not Solved",
+    "category": "Mobile Complaints",
+    "area": "Voice",
+    "hashtags": [
+      "#DroppedCalls",
+      "#Postpaid"
+    ],
+    "actualIssue": "Dropped Calls",
+    "queue": "FL Agents",
+    "priority": "2-High",
+    "createdAt": "2026-12-09T04:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": null,
+    "assignedAt": null,
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-11T04:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-09T04:35:00+03:00",
+        "createdBy": "USR-1101",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "call-drop-log.pdf",
+        "size": 184320,
+        "uploadedAt": "2026-12-09T04:38:00+03:00"
+      }
+    ],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer reports calls dropping in West Bay since Sunday.",
+        "createdAt": "2026-12-09T04:40:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Not Solved, created by the signed-in agent (Created by Me), unassigned. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+  },
+  {
+    "ticketId": "TT-40502",
+    "customerId": "CUST-1006",
+    "status": "Not Solved",
+    "category": "Fixed/5G Complaints",
+    "area": "Router/CPE",
+    "hashtags": [
+      "#Router",
+      "#Fibre"
+    ],
+    "actualIssue": "Activate Internet Settings",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-08T08:35:00+03:00",
+    "createdBy": "USR-1210",
+    "assignedTo": null,
+    "assignedAt": null,
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-10T08:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-08T08:35:00+03:00",
+        "createdBy": "USR-1210",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Customer Care",
+        "text": "Router replaced last week; internet settings not provisioned.",
+        "createdAt": "2026-12-08T08:40:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Not Solved, raised by another agent, unassigned: appears under All Tickets only. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+  },
+  {
+    "ticketId": "TT-40503",
+    "customerId": "CUST-1007",
+    "status": "Assigned",
+    "category": "Mobile Complaints",
+    "area": "Data",
+    "hashtags": [
+      "#SlowData",
+      "#Postpaid"
+    ],
+    "actualIssue": "Slow Data Performance",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-08T04:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-08T04:45:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-10T04:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Current Agent.",
+        "createdAt": "2026-12-08T04:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Called the customer; asked to restart the device and retest.",
+        "createdAt": "2026-12-08T06:05:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "speedtest-screenshot.png",
+        "size": 96512,
+        "uploadedAt": "2026-12-08T04:40:00+03:00"
+      }
+    ],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Speed test shows 2 Mbps against a 100 Mbps plan.",
+        "createdAt": "2026-12-08T06:10:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Assigned to the signed-in agent and created by them: My Tickets and Created by Me. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+  },
+  {
+    "ticketId": "TT-40504",
+    "customerId": "CUST-1004",
+    "status": "Assigned",
+    "category": "Mobile Complaints",
+    "area": "Billing",
+    "hashtags": [
+      "#Postpaid",
+      "#BillShock"
+    ],
+    "actualIssue": "Billing Profile Issues",
+    "queue": "Complaints Team",
+    "priority": "2-High",
+    "createdAt": "2026-12-08T11:35:00+03:00",
+    "createdBy": "USR-1210",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-08T11:45:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-09T11:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Current Agent.",
+        "createdAt": "2026-12-08T11:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer was billed twice for the same add-on. Billing profile checked and the duplicate confirmed.",
+        "createdAt": "2026-12-08T12:00:00+03:00"
+      },
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Refund of the duplicate charge approved by Billing. Waiting for it to post.",
+        "createdAt": "2026-12-09T08:25:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Assigned to the signed-in agent, created by another: My Tickets only. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+  },
+  {
+    "ticketId": "TT-40505",
+    "customerId": "CUST-3001",
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "IPTV",
+    "hashtags": [
+      "#IPTV",
+      "#Fibre"
+    ],
+    "actualIssue": "Activate Internet Settings",
+    "queue": "Complaints Team",
+    "priority": "4-Low",
+    "createdAt": "2026-12-08T13:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Layla Hassan",
+    "assignedAt": "2026-12-08T13:55:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-09T13:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Layla Hassan.",
+        "createdAt": "2026-12-08T13:55:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "IPTV picture freezes on every channel. Customer asked to be called after 4 pm.",
+        "createdAt": "2026-12-08T14:05:00+03:00"
+      },
+      {
+        "author": "Layla Hassan",
+        "text": "Took over the ticket. Booked a technician visit for Thursday.",
+        "createdAt": "2026-12-09T06:35:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - created by the signed-in agent and handed to another agent: Created by Me but not My Tickets. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+  },
+  {
+    "ticketId": "TT-40506",
+    "customerId": "CUST-1002",
+    "status": "Pending Approval",
+    "category": "Disconnection",
+    "area": "Voluntary",
+    "hashtags": [
+      "#Disconnection"
+    ],
+    "actualIssue": "CCT-Disconnection Request",
+    "queue": "Complaints Team",
+    "priority": "2-High",
+    "createdAt": "2026-12-08T14:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-08T14:42:53+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-10T14:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Current Agent.",
+        "createdAt": "2026-12-08T14:42:53+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Sent to approval.",
+        "createdAt": "2026-12-09T10:18:10+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer asked to disconnect the line. Retention offer declined.",
+        "createdAt": "2026-12-08T14:54:43+03:00"
+      },
+      {
+        "author": "Supervisor",
+        "text": "Disconnection approval requested. Checking the contract end date first.",
+        "createdAt": "2026-12-09T10:30:00+03:00"
+      }
+    ],
+    "approvalDecision": null,
+    "approvalReasonCode": null,
+    "approvalNotes": null,
+    "assignedApproverId": "USR-1222",
+    "_note": "Demo seed (2026-12-08) - Pending Approval, owned by and created by the signed-in agent; approver is the Supervisor (USR-1222)."
+  },
+  {
+    "ticketId": "TT-40507",
+    "customerId": "CUST-1005",
+    "status": "Pending Approval",
+    "category": "Plan Downgrade",
+    "area": "Eligibility",
+    "hashtags": [
+      "#PlanDowngrade"
+    ],
+    "actualIssue": "CCT-Plan Change with Consent",
+    "queue": "Complaints Team",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-08T22:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Layla Hassan",
+    "assignedAt": "2026-12-08T22:43:07+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-10T22:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Layla Hassan.",
+        "createdAt": "2026-12-08T22:43:07+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Sent to approval.",
+        "createdAt": "2026-12-09T10:30:00+03:00",
+        "createdBy": "Layla Hassan",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Layla Hassan",
+        "text": "Customer wants to move to a smaller plan. Checked eligibility: no commitment period left.",
+        "createdAt": "2026-12-08T22:51:15+03:00"
+      }
+    ],
+    "approvalDecision": null,
+    "approvalReasonCode": null,
+    "approvalNotes": null,
+    "assignedApproverId": "USR-1103",
+    "_note": "Demo seed (2026-12-08) - Pending Approval with another agent, created by the signed-in agent; approver is the Sales Manager (USR-1103)."
+  },
+  {
+    "ticketId": "TT-40508",
+    "customerId": "CUST-1001",
+    "status": "Solved",
+    "category": "Mobile Complaints",
+    "area": "SIM/Number",
+    "hashtags": [
+      "#Postpaid",
+      "#SIM",
+      "#Resolved"
+    ],
+    "actualIssue": "Number Not Activated",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-08T16:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-08T16:40:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-09T16:35:00+03:00",
+    "resolutionCode": "Resolved - Network Fix",
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Current Agent.",
+        "createdAt": "2026-12-08T16:40:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Marked Solved - Resolved - Network Fix.",
+        "createdAt": "2026-12-08T23:15:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "activation-confirmation.pdf",
+        "size": 73728,
+        "uploadedAt": "2026-12-08T23:10:00+03:00"
+      }
+    ],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "SIM not activating after replacement. Number re-provisioned on the network.",
+        "createdAt": "2026-12-08T17:05:00+03:00"
+      },
+      {
+        "author": "Current Agent",
+        "text": "Customer confirmed calls and data are working. Marked as solved.",
+        "createdAt": "2026-12-08T23:20:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Solved, owned by and created by the signed-in agent. A Solved ticket's SLA keeps running until it is Closed (statusTone.isSlaStopped), so its SLA due date is set far ahead so the live-clock sweep (BR-349) does not auto-escalate it."
+  },
+  {
+    "ticketId": "TT-40509",
+    "customerId": "CUST-1006",
+    "status": "Solved",
+    "category": "Mobile Complaints",
+    "area": "Billing",
+    "hashtags": [
+      "#Postpaid",
+      "#BillQuery"
+    ],
+    "actualIssue": "Adjustment Fail/Not Reflecting",
+    "queue": "Complaints Team",
+    "priority": "2-High",
+    "createdAt": "2026-12-07T18:35:00+03:00",
+    "createdBy": "USR-1210",
+    "assignedTo": "Omar Al-Mansoori",
+    "assignedAt": "2026-12-07T18:50:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-09T18:35:00+03:00",
+    "resolutionCode": "Resolved - Billing Adjustment",
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Omar Al-Mansoori.",
+        "createdAt": "2026-12-07T18:50:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Marked Solved - Resolved - Billing Adjustment.",
+        "createdAt": "2026-12-08T16:15:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Credit not showing after the agreed adjustment. Adjustment re-posted manually.",
+        "createdAt": "2026-12-07T19:05:00+03:00"
+      },
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Customer confirmed the credit now shows on the bill.",
+        "createdAt": "2026-12-08T16:20:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Solved, another agent's ticket: All Tickets only. A Solved ticket's SLA keeps running until it is Closed (statusTone.isSlaStopped), so its SLA due date is set far ahead so the live-clock sweep (BR-349) does not auto-escalate it."
+  },
+  {
+    "ticketId": "TT-40510",
+    "customerId": "CUST-1007",
+    "status": "Cancelled",
+    "category": "Mobile Complaints",
+    "area": "Voice",
+    "hashtags": [
+      "#Postpaid"
+    ],
+    "actualIssue": "Make Calls International",
+    "queue": "FL Agents",
+    "priority": "4-Low",
+    "createdAt": "2026-12-07T06:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": null,
+    "assignedAt": null,
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-09T06:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Cancelled - reason: Raised in Error.",
+        "createdAt": "2026-12-07T06:55:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": "Raised in Error",
+    "excludedFromReporting": true,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Raised against the wrong customer by mistake. Cancelled as raised in error.",
+        "createdAt": "2026-12-07T06:55:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Cancelled, created by the signed-in agent, excluded from reporting (RES-11)."
+  },
+  {
+    "ticketId": "TT-40511",
+    "customerId": "CUST-1004",
+    "status": "Cancelled",
+    "category": "Fixed/5G Complaints",
+    "area": "Billing",
+    "hashtags": [
+      "#Fibre",
+      "#Billing"
+    ],
+    "actualIssue": "Billing Profile Issues",
+    "queue": "Complaints Team",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-08T04:35:00+03:00",
+    "createdBy": "USR-1210",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-08T04:45:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-09T04:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Current Agent.",
+        "createdAt": "2026-12-08T04:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Cancelled - reason: Customer Withdrew Complaint.",
+        "createdAt": "2026-12-08T22:25:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": "Customer Withdrew Complaint",
+    "excludedFromReporting": true,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Customer queried the billing profile address. Corrected the address on file.",
+        "createdAt": "2026-12-08T04:55:00+03:00"
+      },
+      {
+        "author": "Current Agent",
+        "text": "Customer called back and withdrew the complaint. Cancelled.",
+        "createdAt": "2026-12-08T22:25:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Cancelled, owned by the signed-in agent, created by another, excluded from reporting (RES-11)."
+  },
+  {
+    "ticketId": "TT-40512",
+    "customerId": "CUST-3002",
+    "status": "Escalate",
+    "category": "Mobile Complaints",
+    "area": "Data",
+    "hashtags": [
+      "#SlowData",
+      "#Repeat"
+    ],
+    "actualIssue": "Slow Data Performance",
+    "queue": "Complaints Team",
+    "priority": "1-ASAP",
+    "createdAt": "2026-12-08T07:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-08T07:45:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-09T07:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": "L3-26-0412",
+    "escalations": [
+      {
+        "reason": "Requires L3 Specialist",
+        "escalatedAt": "2026-12-09T07:05:00+03:00",
+        "escalatedBy": "Current Agent"
+      }
+    ],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Current Agent.",
+        "createdAt": "2026-12-08T07:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Escalated - Requires L3 Specialist.",
+        "createdAt": "2026-12-09T07:05:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [
+      {
+        "name": "network-trace.zip",
+        "size": 512000,
+        "uploadedAt": "2026-12-09T07:00:00+03:00"
+      }
+    ],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "Data speeds are poor across all of the customer's lines. Network trace attached.",
+        "createdAt": "2026-12-08T08:05:00+03:00"
+      },
+      {
+        "author": "Current Agent",
+        "text": "Escalated to L3 with the trace. Reference L3-26-0412.",
+        "createdAt": "2026-12-09T07:10:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Escalated to L3 by the signed-in agent, who owns and created it: Escalated to Me, My Tickets and Created by Me."
+  },
+  {
+    "ticketId": "TT-40513",
+    "customerId": "CUST-3003",
+    "status": "Escalate",
+    "category": "Human Error Complaints",
+    "area": "Agent Error",
+    "hashtags": [
+      "#AgentError"
+    ],
+    "actualIssue": "CCT-Rude Behavior",
+    "queue": "Complaints Team",
+    "priority": "2-High",
+    "createdAt": "2026-12-07T08:35:00+03:00",
+    "createdBy": "USR-1210",
+    "assignedTo": "Omar Al-Mansoori",
+    "assignedAt": "2026-12-07T08:50:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-08T08:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [
+      {
+        "reason": "Regulatory Sensitivity",
+        "escalatedAt": "2026-12-08T03:50:00+03:00",
+        "escalatedBy": "Omar Al-Mansoori"
+      }
+    ],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket assigned to Omar Al-Mansoori.",
+        "createdAt": "2026-12-07T08:50:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Escalated - Regulatory Sensitivity.",
+        "createdAt": "2026-12-08T03:50:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Customer says the agent was rude on the call and asks for a callback from a manager.",
+        "createdAt": "2026-12-07T09:00:00+03:00"
+      },
+      {
+        "author": "Omar Al-Mansoori",
+        "text": "Escalated because the customer has said they will contact the regulator.",
+        "createdAt": "2026-12-08T03:55:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Escalated by another agent: Escalated to Me and All Tickets only."
+  },
+  {
+    "ticketId": "TT-40514",
+    "customerId": "CUST-3004",
+    "status": "Escalate",
+    "category": "SOC",
+    "area": "Billing",
+    "hashtags": [
+      "#Billing"
+    ],
+    "actualIssue": "CCT-Billing Dispute",
+    "queue": "Complaints Team",
+    "priority": "2-High",
+    "createdAt": "2026-12-07T14:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": null,
+    "assignedAt": null,
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-08T14:35:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [
+      {
+        "reason": "Customer VIP / High Sensitivity",
+        "escalatedAt": "2026-12-08T12:35:00+03:00",
+        "escalatedBy": "System (SLA auto-escalation)"
+      }
+    ],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Auto-escalated - Customer VIP / High Sensitivity.",
+        "createdAt": "2026-12-08T12:35:00+03:00",
+        "createdBy": "System (SLA auto-escalation)",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [
+      {
+        "author": "Current Agent",
+        "text": "High-value customer disputes a charge on the corporate account. Escalated for senior review.",
+        "createdAt": "2026-12-08T12:45:00+03:00"
+      }
+    ],
+    "_note": "Demo seed (2026-12-08) - Escalated and unassigned, created by the signed-in agent: Escalated to Me and Created by Me."
   }
 ]

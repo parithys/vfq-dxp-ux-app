@@ -58,7 +58,7 @@ function ActualCustomerIdDocuments({ documents, onChange }: { documents: Additio
         ) : (
           // The desk scanner, with the same button the ID scan has: primary, with the scan icon.
           <Button size="sm" className="shrink-0" disabled={scanning} onClick={scanAgain}>
-            <Icon path={SCAN_CORNERS} className="size-4 " />
+            <Icon path={SCAN_CORNERS} className="icon-sm " />
             Initiate scan
           </Button>
         )}

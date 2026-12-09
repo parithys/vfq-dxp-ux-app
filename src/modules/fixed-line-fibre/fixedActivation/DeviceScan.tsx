@@ -171,11 +171,11 @@ function DeviceSerialField({ row, values, setValue, retail, cpeStock }: { row: S
           <>
             {text && (
               <Button variant="ghost" size="icon" type="button" onClick={clear} disabled={phase === 'scanning'} aria-label={`Clear ${row.label}`} title="Clear" className="icon-button-inline icon-button-quiet size-auto">
-                <Icon path={CLEAR_ICON} className="size-4" />
+                <Icon path={CLEAR_ICON} className="icon-sm" />
               </Button>
             )}
             <Button variant="ghost" size="icon" type="button" onPointerDown={() => { scanIntent.current = true; }} onClick={() => void scanBarcode()} disabled={busy} aria-label={`Scan barcode for ${row.label}`} title={phase === 'scanning' ? 'Scanning…' : 'Scan barcode'} className="icon-button-inline icon-button-quiet size-auto -mr-1.5">
-              <Icon path={BARCODE_ICON} className="size-4" />
+              <Icon path={BARCODE_ICON} className="icon-sm" />
             </Button>
           </>
         }

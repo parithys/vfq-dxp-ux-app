@@ -1,8 +1,7 @@
 import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
-import { REOPEN_WINDOW_DAYS } from '../../../data/reference/ticketReferenceData';
+import { canEscalate } from './ticketDetailModel';
 import type { Activity, Ticket } from './ticketDetailModel';
-import { useAppSelector } from '../../../stores/hooks';
-import { canPerformFeature } from '../../../engines/personaEngine';
+import { useCanChangeTicket } from './ticketPermissions';
 import { SYNTHETIC_CLASS } from '../../../data/synthetic/syntheticMarker';
 
 interface Props {
@@ -13,6 +12,8 @@ interface Props {
   canReassignQueue: boolean;
   openActivities: Activity[];
   withinReopenWindow: boolean;
+  /** The reopen window in days, from the configured Create Ticket rules. */
+  reopenWindowDays: number;
   reassignQueue: string;
   setReassignQueue: (v: string) => void;
   setEscalateOpen: (v: boolean) => void;
@@ -28,12 +29,11 @@ interface Props {
 }
 
 export function TicketActionsCard({
-  ticket, terminal, pendingApproval, canResolve, canReassignQueue, openActivities, withinReopenWindow,
+  ticket, terminal, pendingApproval, canResolve, canReassignQueue, openActivities, withinReopenWindow, reopenWindowDays,
   reassignQueue, setReassignQueue, setEscalateOpen, setResolveOpen, setRetentionCloseOpen, setCancelOpen, setReopenOpen,
   assignToMe, reassignQueueSubmit, complete, closeTicket, sendToApproval,
 }: Props) {
-  // Changing a ticket (assign, escalate, cancel, complete, close, reopen) needs the ticket detail at Create or above; a View grant reads it only.
-  const canAct = canPerformFeature(useAppSelector((s) => s.persona.activePersonaId), 'tickets.detail-view', 'Create');
+  const canAct = useCanChangeTicket();
   if (!canAct) {
     return (
       <Card className="p-5">
@@ -65,7 +65,7 @@ export function TicketActionsCard({
             <Button variant="secondary" className="w-full justify-center" onClick={reassignQueueSubmit} disabled={!reassignQueue}>Reassign</Button>
           </div>
         )}
-        {!terminal && !pendingApproval && ticket.status !== 'Escalate' && (
+        {canEscalate(ticket.status) && (
           <Button variant="secondary" className="w-full justify-center" onClick={() => setEscalateOpen(true)}>Escalate</Button>
         )}
         {canResolve && !terminal && !pendingApproval && ticket.status !== 'Solved' && ticket.status !== 'Completed' && (
@@ -109,7 +109,7 @@ export function TicketActionsCard({
         )}
         {ticket.status === 'Closed' && !withinReopenWindow && (
           <p className="text-[length:var(--fs-caption)] text-danger">
-            Outside the {REOPEN_WINDOW_DAYS}-day reopen window (RES-10) - raise a linked ticket instead.
+            Outside the {reopenWindowDays}-day reopen window (RES-10) - raise a linked ticket instead.
           </p>
         )}
         {ticket.cancelReason && <p className="text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}

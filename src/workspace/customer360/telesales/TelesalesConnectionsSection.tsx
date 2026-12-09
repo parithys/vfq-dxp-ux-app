@@ -1,4 +1,4 @@
-import { Button, Icon, SearchField, strOrEmpty as str, TabStrip } from '@vfq-it-stack/dxp-ui';
+import { Button, CHECK, Icon, SearchField, strOrEmpty as str, TabStrip } from '@vfq-it-stack/dxp-ui';
 import { overallCreditLimitOf } from '../creditLimitView';
 import { FilterSelect } from '../sections/C360Kit';
 import { useState } from 'react';
@@ -187,7 +187,7 @@ export function ConnectionsSection({ ctx }: { ctx: Ctx }) {
                   </div>
                   <div className="panel-body-ruled">
                     <div>
-                      <span className="text-fg font-semibold">✓ Active Add-ons ({addons.length})</span> <span className="text-accent font-semibold">View All</span>
+                      <span className="text-fg font-semibold"><Icon path={CHECK} className="icon-xs inline mr-1" />Active Add-ons ({addons.length})</span> <span className="text-accent font-semibold">View All</span>
                       <div className="wrap-loose mt-1 text-fg-2">
                         {addons.length === 0 && <span>None</span>}
                         {addons.map((a) => (

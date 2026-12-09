@@ -1,4 +1,4 @@
-import { Icon, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
+import { CHECK, Icon, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
 import { contactInformationResolvers } from '../sections/contactInformationResolvers';
 import { Card, Pill, type Ctx } from './TelesalesOverview';
 import { asText, dateTime } from './telesalesOverviewModel';
@@ -30,7 +30,7 @@ export function OffersSection({ ctx }: { ctx: Ctx }) {
   const row = (name: string, sub: string, icon: string, pill?: ReactNodeLike) => (
     <div key={name} className="row pad-panel row-rule-card">
       <span className="text-accent shrink-0">
-        <Icon path={icon} className="size-5 " />
+        <Icon path={icon} className="icon-md " />
       </span>
       <div className="min-w-0 flex-1">
         <div className="title title-md font-semibold">{name}</div>
@@ -75,7 +75,10 @@ export function OffersSection({ ctx }: { ctx: Ctx }) {
                 <div className="text-secondary mb-2">{o.tagline}</div>
                 <ul className="text-secondary space-y-1 mb-3">
                   {o.benefits.map((b) => (
-                    <li key={b}>✓ {b}</li>
+                    <li key={b} className="row gap-1">
+                      <Icon path={CHECK} className="icon-xs" />
+                      {b}
+                    </li>
                   ))}
                 </ul>
                 {o.personalised && <div className="text-accent font-semibold text-[length:var(--fs-caption)] mb-3">Personalised for This Customer</div>}

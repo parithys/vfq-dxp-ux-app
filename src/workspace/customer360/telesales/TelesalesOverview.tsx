@@ -72,7 +72,7 @@ export function Card({ title, icon, link, onLink, children, className = '' }: { 
     <section data-mcard className={`card panel-fill ${className}`}>
       <div className="split-nowrap pad-panel border-b border-[var(--field-card-border)]">
         <h3 className="inline-title-row title title-md">
-          <Icon path={icon} className="size-5 " />
+          <Icon path={icon} className="icon-md " />
           {title}
         </h3>
         {link && onLink && (
@@ -175,7 +175,7 @@ export function AdditionalInformation({ ctx }: { ctx: Ctx }) {
     <section data-mcard className="card panel-fill [grid-column:1/-1]">
       <div className="pad-panel border-b border-[var(--field-card-border)]">
         <h3 className="inline-title-row title title-md">
-          <Icon path={I.grid} className="size-5 " />
+          <Icon path={I.grid} className="icon-md " />
           Additional Information
         </h3>
       </div>

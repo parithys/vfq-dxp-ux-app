@@ -321,7 +321,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                   {sel.primary && (
                     // The customer's primary number is the one agents act on first: the same filled "Primary" tag the profile header uses, with the star.
                     <Badge variant="tag-primary">
-                      <Icon path={IC.star} className="size-3.5" />
+                      <Icon path={IC.star} className="icon-xs" />
                       Primary MSISDN
                     </Badge>
                   )}
@@ -340,7 +340,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                       }}
                     />
                     <Button variant="ghost" size="icon" type="button" aria-label="Close details" onClick={() => setPanelOpen(false)} className="text-fg-2 hover:text-fg size-auto">
-                      <Icon path={IC.x} className="size-5 " />
+                      <Icon path={IC.x} className="icon-md " />
                     </Button>
                   </span>
                 </div>

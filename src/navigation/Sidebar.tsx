@@ -398,7 +398,7 @@ export function Sidebar() {
                               aria-label={`${childOpen ? 'Collapse' : 'Expand'} ${child.label}`}
                               className="nav-icon-btn icon-tile h-9 w-8 mr-4"
                             >
-                              <Icon path={CHEVRON_DOWN} className={`size-3.5 transition-transform ${childOpen ? 'rotate-180' : ''}`} />
+                              <Icon path={CHEVRON_DOWN} className={`icon-xs transition-transform ${childOpen ? 'rotate-180' : ''}`} />
                             </button>
                           )}
                         </div>

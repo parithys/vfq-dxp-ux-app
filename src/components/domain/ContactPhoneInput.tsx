@@ -159,7 +159,7 @@ export function ContactPhoneInput({
               onClick={() => setOpen((v) => !v)}
               className={`shrink-0 p-1 ${disabled ? 'text-muted' : isFilled ? 'text-[var(--field-icon-active)]' : 'text-[var(--field-icon)]'}`}
             >
-              <Icon path={open ? CHEVRON_UP : CHEVRON_DOWN} className="size-4 " />
+              <Icon path={open ? CHEVRON_UP : CHEVRON_DOWN} className="icon-sm " />
             </button>
           )}
         </div>

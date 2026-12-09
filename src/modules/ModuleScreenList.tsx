@@ -133,7 +133,7 @@ export function ModuleScreenList() {
             to="/"
             className="shrink-0 row gap-1 on-dark-chip-btn"
           >
-            <Icon path={ICONS.chevronLeft} className="size-3.5 " />
+            <Icon path={ICONS.chevronLeft} className="icon-xs " />
             All modules
           </Link>
         }

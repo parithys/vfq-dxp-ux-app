@@ -98,7 +98,7 @@ export function ActualUser({
               {checked && <SelectedTick />}
               <div className="row">
                 <span className={`icon-box ${checked ? 'glyph-chosen' : ''}`}>
-                  <Icon path={o.icon} className="size-5 " />
+                  <Icon path={o.icon} className="icon-md " />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block value-text">{o.label}</span>

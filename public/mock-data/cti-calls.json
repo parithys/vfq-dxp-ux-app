@@ -1,0 +1,54 @@
+[
+  {
+    "ctiCallId": "CTI-5001",
+    "customerId": "CUST-3072",
+    "callerMsisdn": "+97455520042",
+    "receivedAt": "2026-12-08T09:42:00+03:00",
+    "callStatus": "In Progress",
+    "_note": "Demo seed (2026-12-08) - the CTI feed: the number a customer is calling from. Only a call In Progress makes a number present for Customer Care."
+  },
+  {
+    "ctiCallId": "CTI-5002",
+    "customerId": "CUST-1002",
+    "callerMsisdn": "+97455512002",
+    "receivedAt": "2026-12-08T09:50:00+03:00",
+    "callStatus": "In Progress"
+  },
+  {
+    "ctiCallId": "CTI-5003",
+    "customerId": "CUST-3004",
+    "callerMsisdn": "+97455513003",
+    "receivedAt": "2026-12-08T08:15:00+03:00",
+    "callStatus": "Ended"
+  },
+  {
+    "ctiCallId": "CTI-5004",
+    "customerId": "CUST-3003",
+    "callerMsisdn": "+97455513004",
+    "receivedAt": "2026-12-08T09:55:00+03:00",
+    "callStatus": "In Progress"
+  },
+  {
+    "ctiCallId": "CTI-5005",
+    "customerId": null,
+    "callerMsisdn": "+97455517777",
+    "receivedAt": "2026-12-08T09:58:00+03:00",
+    "callStatus": "In Progress"
+  },
+  {
+    "ctiCallId": "CTI-5006",
+    "customerId": "CUST-3001",
+    "callerMsisdn": "+97455513002",
+    "receivedAt": "2026-12-08T10:02:00+03:00",
+    "callStatus": "In Progress",
+    "_note": "Demo seed (2026-12-08) - calling from another Vodafone customer's number (CUST-3002): not on this customer's account."
+  },
+  {
+    "ctiCallId": "CTI-5007",
+    "customerId": "CUST-3011",
+    "callerMsisdn": "+97455599999",
+    "receivedAt": "2026-12-08T10:05:00+03:00",
+    "callStatus": "In Progress",
+    "_note": "Demo seed (2026-12-08) - calling from a number that is not a registered Vodafone number."
+  }
+]

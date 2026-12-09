@@ -114,7 +114,7 @@ function NewsCarousel({ items }: { items: NewsItem[] }) {
             onClick={prev}
             className="on-dark-round-btn"
           >
-            <Icon path={CHEVRON_LEFT} className="size-5 " />
+            <Icon path={CHEVRON_LEFT} className="icon-md " />
           </Button>
           <Button variant="ghost" size="icon"
             type="button"
@@ -122,7 +122,7 @@ function NewsCarousel({ items }: { items: NewsItem[] }) {
             onClick={next}
             className="on-dark-round-btn"
           >
-            <Icon path={CHEVRON_RIGHT} className="size-5 " />
+            <Icon path={CHEVRON_RIGHT} className="icon-md " />
           </Button>
         </div>
         )}

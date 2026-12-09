@@ -49,7 +49,7 @@ test('1. one source for the account type: every submit reads it from the journey
 });
 
 test('2. Customer 360 shows the Qatari / Expat segment and the HRN category, derived from the nationality in one place', () => {
-  for (const f of ['src/workspace/customer360/sections/C360Overview.tsx', 'src/workspace/customer360/sections/C360AccountInformation.tsx']) {
+  for (const f of ['src/workspace/customer360/sections/C360AccountInformation.tsx']) {
     const src = read(f);
     assert.match(src, /creditSegmentOf\(/, f);
     assert.match(src, /customerCategoryOf\(/, f);
@@ -73,7 +73,6 @@ test('3. one reading of the limit: every Customer 360 screen shows the overall f
     'src/workspace/customer360/telesales/TelesalesConnectionsSection.tsx': /overallCreditLimitOf\(data\)/,
     'src/workspace/customer360/queryFlow/QueryPreviewModal.tsx': /overallCreditLimitOf\(data\)/,
     'src/workspace/customer360/sections/accountInformationResolvers.tsx': /overallCreditLimitOf\(data\)/,
-    'src/workspace/customer360/sections/C360Overview.tsx': /creditBreakdownOf\(data\)/,
     'src/workspace/customer360/sections/C360AccountInformation.tsx': /creditBreakdownOf\(data\)/,
     'src/workspace/customer360/BillingAccountPage.tsx': /useCustomerCreditBreakdown\(/,
   };

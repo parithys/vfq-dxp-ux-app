@@ -155,7 +155,7 @@ export function PersonaSwitcher() {
         aria-label="Open navigation"
         className="header-icon-btn header-menu-btn"
       >
-        <Icon path={ICONS.menu} className="size-5 " />
+        <Icon path={ICONS.menu} className="icon-md " />
       </Button>
       {/* Desktop: the side navigation is hidden until pinned. Hovering this previews it over the page; clicking pins it open. */}
       {!sidebarPinned && (
@@ -296,7 +296,7 @@ export function PersonaSwitcher() {
               <span className="profile-name">{profile?.name ?? staffId}</span>
               <span className="profile-role">{profile?.team ?? '-'}</span>
             </span>
-            <Icon path={ICONS.chevronDown} className="size-3.5 text-muted" />
+            <Icon path={ICONS.chevronDown} className="icon-xs text-muted" />
           </button>
           {open === 'profile' && (
             <div className="card menu-popover w-72">
@@ -315,12 +315,12 @@ export function PersonaSwitcher() {
               </Link>
               {/* The theme switch lives here, not in the top bar. The menu stays open so the change is seen at once. */}
               <button type="button" onClick={() => toggleTheme()} className="menu-link menu-link-button">
-                <Icon path={theme === 'dark' ? ICONS.sun : ICONS.moon} className="size-4 " />
+                <Icon path={theme === 'dark' ? ICONS.sun : ICONS.moon} className="icon-sm " />
                 {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
               </button>
               <div className="pad-row divider-top">
                 <p className="row gap-2 text-secondary">
-                  <Icon path={ICONS.help} className="size-4 " />
+                  <Icon path={ICONS.help} className="icon-sm " />
                   Help &amp; Support
                 </p>
                 <p className="caption-muted mt-1">
@@ -340,7 +340,7 @@ export function PersonaSwitcher() {
                 onClick={requestSignOut}
                 className="menu-action-danger"
               >
-                <Icon path={ICONS.signOut} className="size-4 " />
+                <Icon path={ICONS.signOut} className="icon-sm " />
                 Sign out
               </button>
             </div>

@@ -64,7 +64,7 @@ export function ViewPill({ onClick }: { onClick?: () => void }) {
 export function ActionButton({ children, icon, onClick, primary = false, disabled = false }: { children: ReactNode; icon?: string; onClick?: () => void; primary?: boolean; disabled?: boolean }) {
   return (
     <Button variant={primary ? 'default' : 'secondary'} size="sm" onClick={onClick} disabled={disabled}>
-      {icon && <Icon path={icon} className="size-4 " />}
+      {icon && <Icon path={icon} className="icon-sm " />}
       {children}
     </Button>
   );

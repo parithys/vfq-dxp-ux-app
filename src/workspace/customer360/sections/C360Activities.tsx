@@ -307,7 +307,7 @@ export function C360Activities({ data }: { data: Customer360Data; services: Cust
                 <Pill tone={TYPE_STYLE[selected.type].tone}>{selected.type.replace(' Activity', '')}</Pill>
                 <span className="ml-auto row gap-2">
                   <span className="chip-field">
-                    <Icon path={IC.calendar} className="size-4 " />
+                    <Icon path={IC.calendar} className="icon-sm " />
                     {rangeText(days, now)}
                   </span>
                   <ActionButton icon={IC.download} disabled>

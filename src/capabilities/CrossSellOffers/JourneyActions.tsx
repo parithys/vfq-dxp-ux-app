@@ -24,7 +24,7 @@ export function JourneyCardButton({ label, hint, icon, tone, onClick }: { label:
       <Icon path={icon} className={`size-6 ${tone ? 'offer-accent' : ''}`} />
       <span className="row-between gap-2">
         <span className={`whitespace-nowrap font-bold ${tone ? 'offer-accent' : 'text-fg'}`}>{label}</span>
-        <Icon path={CHEVRON_RIGHT} className="size-4 text-muted" />
+        <Icon path={CHEVRON_RIGHT} className="icon-sm text-muted" />
       </span>
       {/* -mt-1: the subtitle sits a little closer to the name than the icon does. */}
       {hint && <span className={`-mt-1 ${tone ? 'caption-muted offer-accent' : 'caption-muted'}`}>{hint}</span>}

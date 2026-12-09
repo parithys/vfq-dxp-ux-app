@@ -129,7 +129,7 @@ export function DevInfoOverlay() {
         <div className="dev-info-layer" data-dev-info>
           {marks.map((m, i) => (
             <Button key={i} variant="ghost" size="icon-sm" type="button" aria-label="Dev Info: Show the Source File" title="Dev Info" className="dev-info-btn" style={{ left: m.left, top: m.top }} onClick={() => open(m.el)}>
-              <Icon path={CODE_ICON} className="size-3.5" />
+              <Icon path={CODE_ICON} className="icon-xs" />
             </Button>
           ))}
         </div>,

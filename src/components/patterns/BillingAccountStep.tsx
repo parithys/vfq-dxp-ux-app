@@ -487,7 +487,7 @@ function ContactCard({ name, checked, onChoose }: { name: string; checked: boole
     >
       {checked && <SelectedTick />}
       <span className={`icon-box ${checked ? 'glyph-chosen' : ''}`}>
-        <Icon path={PERSON} className="size-5 " />
+        <Icon path={PERSON} className="icon-md " />
       </span>
       <span className="min-w-0 flex-1 value-text">{name}</span>
     </button>

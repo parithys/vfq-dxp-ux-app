@@ -208,12 +208,12 @@ export function BillingAccountPage() {
 
       {customerId ? (
         <Link to={`/customer/${customerId}`} className="back-link-quiet mb-4">
-          <Icon path={CHEVRON_LEFT} className="size-3.5 " />
+          <Icon path={CHEVRON_LEFT} className="icon-xs " />
           Back to Customer 360
         </Link>
       ) : (
         <button type="button" onClick={() => navigate(-1)} className="back-link-quiet mb-4">
-          <Icon path={CHEVRON_LEFT} className="size-3.5 " />
+          <Icon path={CHEVRON_LEFT} className="icon-xs " />
           Back to Customer 360
         </button>
       )}

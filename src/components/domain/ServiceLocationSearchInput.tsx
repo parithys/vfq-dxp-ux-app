@@ -102,7 +102,7 @@ export function ServiceLocationSearchInput({ label, id, placeholder, value, opti
           onClick={() => setOpen((o) => !o)}
           className="field-clear-btn"
         >
-          <Icon path={CHEVRON_DOWN} className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <Icon path={CHEVRON_DOWN} className={`icon-sm transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         {open && (
           <ul
@@ -120,7 +120,7 @@ export function ServiceLocationSearchInput({ label, id, placeholder, value, opti
                 className={`row-start pad-row cursor-pointer hover:bg-[var(--field-focus-bg)] ${nav.active === i ? activeRow : ''}`}
               >
                 <span className="mt-0.5 text-[var(--field-icon)] shrink-0">
-                  <Icon path={PIN_ICON} className="size-5 " />
+                  <Icon path={PIN_ICON} className="icon-md " />
                 </span>
                 <span className="min-w-0">
                   <span className="block title title-sm font-semibold truncate">{o.value}</span>

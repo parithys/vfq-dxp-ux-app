@@ -498,7 +498,7 @@ export function MsisdnPicker({ refreshKey = 0, selected, onSelect, onDeselect, w
                 onClick={() => { setAllPatterns(false); setPage(0); }}
                 className="text-fg-2 hover:text-fg size-auto"
               >
-                <Icon path={CLEAR_ICON} className="size-3.5 " />
+                <Icon path={CLEAR_ICON} className="icon-xs " />
               </Button>
             </span>
           )}

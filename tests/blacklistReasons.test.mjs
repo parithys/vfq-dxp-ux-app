@@ -114,7 +114,6 @@ test('Customer 360 shows every reason: the Blacklist View lists each, and the he
   assert.match(read('src/workspace/customer360/Customer360Layout.tsx'), /blacklistReasons=\{blacklistReasonsOf\(data\.customer\)\}/);
   assert.match(read('src/workspace/customer360/Customer360Layout.tsx'), /label: `Blacklisted - \$\{BLACKLIST_CATEGORY_LABELS\[r\.category\]\}`/, 'the Alerts & Attention card has an item per reason');
   assert.match(read('src/workspace/customer360/sections/C360AlertsRisks.tsx'), /reasons\.forEach\(\(r, i\) => add\(\{ id: `blacklist-\$\{i\}`/, 'one alert per reason');
-  assert.match(read('src/workspace/customer360/sections/C360Overview.tsx'), /blacklistReasonText\(data\.customer\)/);
   assert.match(read('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx'), /blacklistReasonText\(data\.customer\)/);
 });
 

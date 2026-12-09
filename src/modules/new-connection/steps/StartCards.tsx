@@ -83,7 +83,7 @@ export function StartCards({
           <span className={`text-secondary block flex-1 ${c.primary ? 'text-accent-on' : ''}`}>{c.description}</span>
           <span className="title-inherit title-sm inline-flex items-center gap-1">
             Start
-            <Icon path={ICONS.chevron} className="size-4 " />
+            <Icon path={ICONS.chevron} className="icon-sm " />
           </span>
         </button>
       ))}

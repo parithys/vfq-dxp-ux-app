@@ -67,7 +67,7 @@ function Section({ title, defaultOpen = true, chevronWhenOpen = 'up', children }
         className="row-button justify-between rounded-[var(--radius-button)] text-left"
       >
         <h3 className="title title-lg">{title}</h3>
-        <Icon path={open ? openIcon : closedIcon} className="size-5 text-fg" />
+        <Icon path={open ? openIcon : closedIcon} className="icon-md text-fg" />
       </button>
       {open && children}
     </section>
@@ -77,7 +77,7 @@ function Section({ title, defaultOpen = true, chevronWhenOpen = 'up', children }
 function IconDisc({ path, className = '' }: { path: string; className?: string }) {
   return (
     <span className={`badge-round ${className}`}>
-      <Icon path={path} className="size-5 " />
+      <Icon path={path} className="icon-md " />
     </span>
   );
 }
@@ -152,7 +152,7 @@ export function OfferDetailsDrawer({
         }}
       >
         {selected ? 'Selected' : 'Select this offer'}
-        {!selected && <Icon path={ICONS.right} className="size-4 " />}
+        {!selected && <Icon path={ICONS.right} className="icon-sm " />}
       </Button>
     </>
   );
@@ -319,7 +319,7 @@ export function OfferDetailsDrawer({
               {/* No offer documents exist in the app yet, so this says so instead of going nowhere. */}
               <Button variant="tertiary" size="sm" onClick={() => pushToast('info', 'No documents are attached to this offer yet', { key: 'offer-documents' }) }>
                 View documents
-                <Icon path={ICONS.external} className="size-4 " />
+                <Icon path={ICONS.external} className="icon-sm " />
               </Button>
             </div>
           </Section>

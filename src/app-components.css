@@ -365,7 +365,7 @@
     @apply bg-[var(--tone-blue-bg)];
   }
   .card-header-row {
-    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 pb-3;
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 pb-3 border-b border-border-soft;
   }
   .action-grid {
     @apply grid grid-cols-2 sm:grid-cols-3 gap-3;
@@ -598,6 +598,17 @@
   }
   .fields-3 {
     @apply grid grid-cols-1 gap-4 sm:grid-cols-3;
+  }
+  .split-2-1 {
+    @apply grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr];
+  }
+  /* The gradient header of a card that must not clip (overflow-hidden would cut a dropdown at the card's edge): it rounds its own corners. */
+  .hero-band {
+    @apply bg-[image:var(--dash-hero-gradient)] p-5 space-y-4 rounded-t-[var(--radius-card)] last:rounded-b-[var(--radius-card)];
+  }
+  /* The page's action bar, floating at the bottom of the view over whatever scrolls behind it, edge to edge of the page padding. */
+  .floating-actions {
+    @apply sticky bottom-0 z-[var(--z-popover)] -mx-8 -mb-8 mt-6 border-t border-border-soft bg-bg px-8 py-3;
   }
   .pair-grid {
     @apply grid grid-cols-2 gap-4;
@@ -912,9 +923,6 @@
   .value-lg {
     @apply text-fg font-medium text-[length:var(--fs-body-lg)] break-words;
   }
-  .link-end {
-    @apply inline-flex items-center gap-1 text-right text-link hover:underline;
-  }
   .card-frame-selected {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] shadow-[var(--shadow-selected-ring)];
   }
@@ -967,6 +975,10 @@
   }
   .list-button {
     @apply w-full flex items-center gap-3 py-2.5 text-left text-[length:var(--fs-body)] rounded-[var(--radius-sm)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
+  }
+  /* A list-button whose lines stack (ticket and status, subject, date) instead of sitting in one row. */
+  .list-button-stacked {
+    @apply flex-col items-stretch gap-1;
   }
   .truncate-secondary {
     @apply flex-1 min-w-0 truncate text-fg-2;
@@ -1192,6 +1204,9 @@
   /* The Earliest chip is a button: the soft chip with a hover wash. */
   .chip-action {
     @apply cursor-pointer transition-colors hover:bg-[var(--field-card-hover-bg)] focus-visible:shadow-[var(--focus-ring)] focus:outline-none;
+  }
+  .chip-action[aria-pressed='true'] {
+    @apply bg-accent text-on-dark;
   }
   .calendar-grid {
     @apply grid grid-cols-4 sm:grid-cols-7 gap-3;
@@ -1818,15 +1833,13 @@
   .ticket-section-title {
     @apply flex items-baseline gap-3 text-[length:var(--fs-h5)] font-semibold text-fg;
   }
-  .ticket-section-num {
-    @apply text-[length:var(--fs-body)] font-semibold text-[var(--danger)];
-  }
   /* The query's own issue and category, read-only, on a tinted strip. */
   .ticket-strip {
     @apply flex flex-wrap gap-x-8 gap-y-2 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)];
   }
+  /* Each value sits below its label. */
   .ticket-strip-pair {
-    @apply flex flex-1 items-center justify-between gap-4;
+    @apply flex min-w-32 flex-1 flex-col gap-1;
   }
   /* A list set off by a hairline above and below only (no side borders). */
   .ticket-lines {

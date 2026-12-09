@@ -96,7 +96,7 @@ export function DonorDetailsStep({ value, onChange }: DonorDetailsStepProps) {
           options={optionsOf(DONOR_SUBSCRIPTION_TYPES)}
         />
         <DateInput
-          label="Scheduled Port-In Date (Optional)"
+          label="Scheduled Port-In Date"
           format="iso"
           value={value.scheduledPortInDate ?? ''}
           error={dateError}

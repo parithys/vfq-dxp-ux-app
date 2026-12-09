@@ -283,8 +283,8 @@ test('the Activities tab opens with the submission - who submitted the order and
 test('the Activities tab lets any viewer optionally add an additional comment, written to the history as its own activity with the author', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/modules/order-management/OrderApprovalDetail.tsx'), 'utf8');
   // Optional: labelled so, never `required`, and the button only needs some text; no decision or status waits for it.
-  assert.match(src, /label="Additional Comments \(Optional\)"/);
-  assert.doesNotMatch(src, /label="Additional Comments \(Optional\)"\s+required/);
+  assert.match(src, /label="Additional Comments"/);
+  assert.doesNotMatch(src, /label="Additional Comments"\s+required/);
   assert.match(src, /disabled=\{pending \|\| !comment\.trim\(\)\}/);
   // A comment is a 'Comment Added' activity on the order, stamped with the signed-in agent, and listed with its author.
   assert.match(src, /actionTaken: 'Comment Added',\s+notes: comment,\s+addedBy: currentAgentId/);

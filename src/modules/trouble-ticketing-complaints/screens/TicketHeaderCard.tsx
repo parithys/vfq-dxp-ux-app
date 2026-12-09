@@ -1,6 +1,6 @@
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
-import { Badge, Card } from '@vfq-it-stack/dxp-ui';
+import { BELL, Badge, Card, Icon } from '@vfq-it-stack/dxp-ui';
 import type { OsbNotification, Ticket } from './ticketDetailModel';
 
 interface Props {
@@ -20,7 +20,7 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, notesCount, sla
         <Badge variant={badgeVariantFor(ticket.status)}>{ticket.status}</Badge>
         <Badge variant={ragVariant}>SLA: {ragLabel}</Badge>
         <span className="ml-auto row gap-1 text-fg-2" title="Notifications">
-          🔔 <span className="text-[length:var(--fs-caption)]">{notesCount}</span>
+          <Icon path={BELL} className="icon-sm" /> <span className="text-[length:var(--fs-caption)]">{notesCount}</span>
         </span>
       </div>
       <p className="text-fg-2 mb-1">

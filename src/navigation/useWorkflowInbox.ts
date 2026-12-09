@@ -4,6 +4,8 @@ import { useRestrictedCustomers } from '../hooks/useRestrictedCustomers';
 import { decisionsOnMyOrders, holdsApproveGrant, ordersAwaitingDecisionBy, type DecisionRecord } from '../engines/approvalAuthority';
 import { useAppSelector } from '../stores/hooks';
 import { useEntityRecords } from '../services/entityHooks';
+import { canPerformFeature } from '../engines/personaEngine';
+import { SIGNED_IN_ASSIGNEE, ticketsAssignedTo, type AssignableTicket } from '../engines/ticketAssignment';
 
 // The bell's "workflow updates": what the shared order state means for whoever is signed in right now. An approver sees
 // the orders awaiting their decision; the agent who created an order sees the decision taken on it. Derived from the
@@ -12,7 +14,7 @@ import { useEntityRecords } from '../services/entityHooks';
 
 export interface InboxItem {
   id: string;
-  kind: 'awaiting' | 'decision';
+  kind: 'awaiting' | 'decision' | 'assignment';
   title: string;
   detail: string;
   to: string;
@@ -21,6 +23,7 @@ export interface InboxItem {
 
 const ORDER_DETAIL = '/order-management/order-approval-detail-attachments-order-details-activities-a';
 // Not a "vfq-" key: sign-out clears those, and which updates a person has already seen should outlive it like the orders do.
+const TICKET_DETAIL = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';
 const SEEN_KEY = 'dxp-seen-workflow-updates';
 
 const readSeen = (): Set<string> => {
@@ -46,10 +49,12 @@ interface OrderRow {
 export function useWorkflowInbox() {
   const rawOrders = useEntityRecords('orders');
   const rawActivities = useEntityRecords('customer-activities');
+  const rawTickets = useEntityRecords('trouble-tickets');
   const allOrders = useMemo(() => (rawOrders ?? []) as unknown as OrderRow[], [rawOrders]);
   // An order of a protected-segment customer this role may not see is never announced - not its id, not the customer's name; nothing until customers are known.
   const guard = useRestrictedCustomers();
   const orders = useMemo(() => guard.filter(allOrders, (o) => o.customerId).visible, [guard, allOrders]);
+  const tickets = useMemo(() => guard.filter((rawTickets ?? []) as unknown as AssignableTicket[], (t) => t.customerId).visible, [guard, rawTickets]);
   const activities = useMemo(() => (rawActivities ?? []) as unknown as DecisionRecord[], [rawActivities]);
   const personaId = useAppSelector((s) => s.persona.activePersonaId);
   const jobTitle = useAppSelector((s) => s.auth.profile?.jobTitle);
@@ -80,8 +85,21 @@ export function useWorkflowInbox() {
         at: d.at,
       });
     }
+    // ASG-08: a ticket assigned to the agent is announced to them (to a role that can open ticket details).
+    if (canPerformFeature(personaId, 'tickets.detail-view', 'View')) {
+      for (const t of ticketsAssignedTo(tickets, SIGNED_IN_ASSIGNEE)) {
+        out.push({
+          id: `ticket-assigned-${t.ticketId}-${t.assignedAt ?? ''}`,
+          kind: 'assignment',
+          title: `Ticket ${t.ticketId} was assigned to you`,
+          detail: [t.priority, t.actualIssue ?? t.category].filter(Boolean).join(' · '),
+          to: `${TICKET_DETAIL}?id=${encodeURIComponent(t.ticketId)}`,
+          at: t.assignedAt ? new Date(t.assignedAt).getTime() : 0,
+        });
+      }
+    }
     return out.sort((a, b) => b.at - a.at).slice(0, 12);
-  }, [orders, activities, personaId, jobTitle, userId]);
+  }, [orders, activities, tickets, personaId, jobTitle, userId]);
 
   // Seen per signed-in agent: after a role switch the next agent has not seen what the previous one opened.
   const seenKey = (id: string) => `${userId ?? ''}|${id}`;

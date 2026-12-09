@@ -195,7 +195,7 @@ export function C360OffersLeads({ data }: { data: Customer360Data; services: Cus
                       {nbo.benefits.map((b) => (
                         <li key={b} className="row gap-2 body-text">
                           <span className="text-success shrink-0">
-                            <Icon path={IC.checkCircle} className="size-4 " />
+                            <Icon path={IC.checkCircle} className="icon-sm " />
                           </span>
                           {b}
                         </li>

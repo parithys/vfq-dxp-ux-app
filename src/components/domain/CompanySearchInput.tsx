@@ -163,7 +163,7 @@ export function CompanySearchInput({ label, value, onChange, id, allowAddNew = t
           onClick={() => setOpen((o) => !o)}
           className="field-clear-btn"
         >
-          <Icon path={CHEVRON_DOWN} className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <Icon path={CHEVRON_DOWN} className={`icon-sm transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         {open && (
           <ul
@@ -181,7 +181,7 @@ export function CompanySearchInput({ label, value, onChange, id, allowAddNew = t
                 className={`row-start pad-row cursor-pointer hover:bg-[var(--field-focus-bg)] ${nav.active === i ? activeRow : ''}`}
               >
                 <span className="mt-0.5 text-[var(--field-icon)] shrink-0">
-                  <Icon path={BUILDING_ICON} className="size-5 " />
+                  <Icon path={BUILDING_ICON} className="icon-md " />
                 </span>
                 <span className="min-w-0">
                   <span className="block title title-sm font-semibold truncate">{a.name}</span>
@@ -216,7 +216,7 @@ export function CompanySearchInput({ label, value, onChange, id, allowAddNew = t
                 className={`row-start pad-row cursor-pointer hover:bg-[var(--field-focus-bg)] ${nav.active === results.length ? activeRow : ''}`}
               >
                 <span className="mt-0.5 text-accent shrink-0">
-                  <Icon path={PLUS_ICON} className="size-5 " />
+                  <Icon path={PLUS_ICON} className="icon-md " />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[length:var(--fs-body)] font-semibold text-accent">Add New Company</span>

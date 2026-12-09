@@ -211,7 +211,7 @@ export function QidImageUpload({
                     onClick={() => startWithVariant(false)}
                     aria-label={scanned && value.source !== 'upload' && retakes > 0 ? `Retake scan, ${retakes} so far` : undefined}
                   >
-                    <Icon path={SCAN_CORNERS} className="size-4 " />
+                    <Icon path={SCAN_CORNERS} className="icon-sm " />
                     {scanned && value.source !== 'upload' ? `Retake scan${retakes > 0 ? ` (${retakes})` : ''}` : 'Initiate scan'}
                   </Button>
                   </>

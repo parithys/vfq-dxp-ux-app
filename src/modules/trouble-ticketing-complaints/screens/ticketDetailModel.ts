@@ -65,6 +65,64 @@ export interface Ticket {
   approvalNotes?: string | null;
   approvalDecidedAt?: string | null;
   retentionResolutionCode?: string | null;
+  // What Create Ticket captured from the query and the interaction (absent on a ticket raised another way).
+  ticketType?: string;
+  source?: string;
+  ttCategory?: string;
+  subArea?: string;
+  severity?: string;
+  queryCategory?: string;
+  queryIssue?: string;
+  interactionType?: string;
+  topic?: string;
+  subTopic?: string;
+  interactionId?: string;
+  msisdns?: string[];
+  createdBy?: string;
+  description?: string;
+  /** The issue-specific fields Create Ticket captured (location, device and network, the issue's template, comments), in order. */
+  issueFields?: { group: string; label: string; value: string }[];
+}
+
+/** The issue-specific fields grouped as they were entered, each empty value read "-"; none for a ticket raised without them. */
+export function issueFieldGroupsOf(t: Pick<Ticket, 'issueFields'>): { title: string; rows: { label: string; value: string }[] }[] {
+  const out: { title: string; rows: { label: string; value: string }[] }[] = [];
+  for (const f of t.issueFields ?? []) {
+    const row = { label: f.label, value: f.value?.trim() ? f.value : '-' };
+    const last = out[out.length - 1];
+    if (last && last.title === f.group) last.rows.push(row);
+    else out.push({ title: f.group, rows: [row] });
+  }
+  return out;
+}
+
+/**
+ * The fields Create Ticket filled from the query and the interaction, as the ticket stores them, for the ticket's own page. Only a ticket that carries the
+ * query or its interaction has them (a ticket raised another way shows none, rather than a column of dashes); a value missing on such a ticket reads "-".
+ * The ticket stores Area with its Sub Area joined ("Roaming - Data"), so the Area shown is without that suffix.
+ */
+export function ticketInformationRows(t: Ticket): { label: string; value: string }[] {
+  if (!t.queryIssue && !t.interactionId) return [];
+  const area = t.subArea && t.area?.endsWith(` - ${t.subArea}`) ? t.area.slice(0, -(t.subArea.length + 3)) : t.area;
+  const rows: [string, string | undefined][] = [
+    ['Ticket Type', t.ticketType],
+    ['Service Type', t.category],
+    ['Source', t.source],
+    ['TT Category', t.ttCategory],
+    ['Area', area],
+    ['Sub Area', t.subArea],
+    ['Severity', t.severity],
+    ['Query Category', t.queryCategory],
+    ['Query Issue', t.queryIssue],
+    ['Interaction Type', t.interactionType],
+    ['Topic', t.topic],
+    ['Sub-Topic', t.subTopic],
+    ['Linked Activity', t.interactionId],
+    ['Service MSISDNs', t.msisdns?.join(', ')],
+    ['Created By', t.createdBy],
+    ['Ticket Description', t.description],
+  ];
+  return rows.map(([label, value]) => ({ label, value: value?.trim() ? value : '-' }));
 }
 
 export interface AuditRecord {
@@ -76,6 +134,13 @@ export interface AuditRecord {
   newValue: string;
   timestamp: string;
 }
+
+/**
+ * Escalation (ESC): a ticket can be escalated until it is Resolved ("Solved") or Closed. A ticket already Escalated, Cancelled or waiting on an approval
+ * decision is not offered it either, and a Completed ticket is past Solved.
+ */
+const NOT_ESCALATABLE = new Set(['Solved', 'Completed', 'Closed', 'Cancelled', 'Escalate', 'Pending Approval']);
+export const canEscalate = (status: string): boolean => !NOT_ESCALATABLE.has(status);
 
 export interface OsbNotification {
   orderId: string;

@@ -622,7 +622,7 @@ export function ConnectionRequestsPanel({ data }: { data: Customer360Data }) {
             </p>
             <Select label="Reason" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCEL_REASONS.map((r) => ({ value: r, label: r }))} />
             <div className="mt-3">
-              <Textarea label={cancelReason === 'Other' ? 'Comment (required)' : 'Comment (optional)'} value={cancelComment} onChange={(e) => setCancelComment(e.target.value)} />
+              <Textarea label={cancelReason === 'Other' ? 'Comment (required)' : 'Comment'} value={cancelComment} onChange={(e) => setCancelComment(e.target.value)} />
             </div>
           </>
         )}

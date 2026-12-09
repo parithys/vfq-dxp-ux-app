@@ -257,7 +257,7 @@ export function CrossSalesStep({
                   className="link-inline"
                 >
                   View details
-                  <Icon path={CHEVRON_RIGHT} className="size-4 " />
+                  <Icon path={CHEVRON_RIGHT} className="icon-sm " />
                 </Button>
                 {onInterestedOffer ? (
                   <div className="cluster gap-2 ml-auto">

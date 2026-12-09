@@ -167,7 +167,7 @@ export function NewCustomerDetailsForm({
           <p className="caption-secondary text-center">Upload the documents from files instead of scanning them. Select as many as you need at once.</p>
           <input ref={picker} type="file" multiple accept={ID_UPLOAD_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => takeFiles(e.target.files)} />
           <Button type="button" variant="secondary" size="sm" onClick={() => picker.current?.click()}>
-            <Icon path={UPLOAD_ICON} className="size-4 " />
+            <Icon path={UPLOAD_ICON} className="icon-sm " />
             Upload Documents
           </Button>
           <span className="caption-muted">{UPLOAD_RULES.identity.formatsLabel}, up to {UPLOAD_RULES.identity.maxLabel} per file</span>

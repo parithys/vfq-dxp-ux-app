@@ -1,34 +1,35 @@
-import { CloseButton, Icon, Button } from '@vfq-it-stack/dxp-ui';
+import { Icon, Button, Radio, Textarea } from '@vfq-it-stack/dxp-ui';
 import { overallCreditLimitOf } from '../creditLimitView';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Drawer } from '../../../capabilities';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { outstandingBalance } from '../../../engines/billingBalance';
 import { isClosedTicket, orderBucket } from '../../../lib/statusTone';
-import { IconTile, Pill, StatusPill } from '../sections/C360Kit';
+import { IconTile, StatusPill } from '../sections/C360Kit';
 import { IC, fmtDate, qar } from '../sections/c360KitModel';
 import { previewFieldsFor, serviceTypeLabel } from './queryFlowModel';
 import type { QueryIssue, QueryIssueCatalogue, TicketRouting } from './queryFlowModel';
 import { DEFAULT_QUEUE } from '../../../data/reference/ticketReferenceData';
 import { blacklistReasonText } from '../../../engines/blacklistReasons';
+import { INTERACTION_RESOLUTIONS } from './interactionModel';
+import type { InteractionResolution } from './interactionModel';
 
 type Rec = Record<string, unknown>;
 const NOT_ON_FILE = 'Not on file';
 const text = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 
 /** A contained section: icon + title header, optionally collapsible. */
-function SectionCard({ icon, title, open = true, onToggle, children }: { icon: string; title: string; open?: boolean; onToggle?: () => void; children: ReactNode }) {
+function SectionCard({ icon, title, open = true, onToggle, wide = false, children }: { icon: string; title: string; open?: boolean; onToggle?: () => void; wide?: boolean; children: ReactNode }) {
   const head = (
     <>
       <Icon path={icon} className="icon-md text-fg" />
-      <h3 className="fill-start title title-md font-semibold">{title}</h3>
+      <h3 className="fill-start title title-lg font-semibold">{title}</h3>
       {onToggle && <Icon path={IC.chevDown} className={`icon-sm text-fg-2 transition-transform ${open ? 'rotate-180' : ''}`} />}
     </>
   );
   return (
-    <section className="card ">
+    <section className={wide ? 'card col-span-full' : 'card'}>
       {onToggle ? (
         <button type="button" onClick={onToggle} aria-expanded={open} className="row-button gap-2.5 pad-row rounded-[var(--radius-card)]">
           {head}
@@ -60,11 +61,10 @@ export function QueryPreviewModal({
   data,
   services,
   catalogue,
-  onClose,
   onCloseInteraction,
   routing,
   onCreateTicket,
-  onOpenTickets,
+  onOpenTicket,
 }: {
   open: boolean;
   issue: QueryIssue;
@@ -74,14 +74,14 @@ export function QueryPreviewModal({
   data: Customer360Data;
   services: CustomerService[];
   catalogue: QueryIssueCatalogue;
-  onClose: () => void;
-  onCloseInteraction: () => void;
+  /** Ends the interaction with the agent's resolution and comments (no ticket). */
+  onCloseInteraction: (resolution: InteractionResolution | undefined, comments: string) => void;
   /** The routing rule's result for this issue (queue and why), when there is one. */
   routing?: TicketRouting;
   /** Raises the ticket with this queue and the auto-stamped description. */
-  onCreateTicket: (queue: string, description: string) => void | Promise<void>;
-  /** Opens the Tickets & Support tab (the preview closes). */
-  onOpenTickets: () => void;
+  onCreateTicket: (queue: string, description: string, comments: string) => void | Promise<void>;
+  /** Opens one ticket's full page (the preview closes). */
+  onOpenTicket: (ticketId: string) => void;
 }) {
   const account = data.accounts[0] as (Customer360Data['accounts'][number] & { barringStatus?: string; barringType?: string | null }) | undefined;
   const billingProfile = data.billingProfiles[0] as Rec | undefined;
@@ -161,9 +161,11 @@ export function QueryPreviewModal({
   const resolveField = (f: string) => (resolvers.get(canon(f)) ?? resolvers.get(aliases.get(canon(f)) ?? ''))?.();
   const fields = previewFieldsFor(catalogue, issue.category, serviceType);
   const summary = [
-    { label: 'Query Issue', value: issue.name },
-    { label: 'Query Category', value: issue.category ?? 'Category pending' },
-    { label: 'Query Service Type', value: serviceTypeLabel(serviceType) },
+    { label: 'Issue', value: issue.name },
+    { label: 'Category', value: issue.category ?? 'Category pending' },
+    { label: 'Service Type', value: serviceTypeLabel(serviceType) },
+    // The line the agent picked in "Selected MSISDN"; with none picked the service type alone was chosen.
+    { label: 'Selected MSISDN', value: service?.identifier ?? 'Not Selected', muted: !service?.identifier },
   ];
   const rows = fields.map((f) => ({ label: f, value: resolveField(f) }));
   // Additional Details sub-groups. A field the workbook lists that fits none of them falls under "Other Details".
@@ -173,7 +175,20 @@ export function QueryPreviewModal({
     { title: 'Recent Activity', match: /^(In Progress Ticket|Recent OOB Charge|Recent Payment|Last Recharge)/ },
   ];
   const grouped = [...GROUPS.map((g) => ({ title: g.title, rows: rows.filter((r) => g.match.test(r.label)) })), { title: 'Other Details', rows: rows.filter((r) => !GROUPS.some((g) => g.match.test(r.label))) }].filter((g) => g.rows.length > 0);
+  // Additional Details starts expanded, and is expanded again each time the preview is opened (state adjusted during render, not in an effect); the agent can collapse it.
+  // How the agent ends the interaction; a ticket is only raised for an Unresolved one.
+  const [resolution, setResolution] = useState<InteractionResolution | undefined>();
+  const [comments, setComments] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(true);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setDetailsOpen(true);
+      setResolution(undefined);
+      setComments('');
+    }
+  }
   const [creating, setCreating] = useState(false);
   // The routing rule picks the team where it has one; every other issue goes to the general complaints team.
   const queue = routing?.queue ?? DEFAULT_QUEUE;
@@ -182,48 +197,20 @@ export function QueryPreviewModal({
   const recentTickets = openTickets.slice(0, 3);
 
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title="Preview Details"
-      header={
-        <div className="row-start px-6 py-4 divider-bottom shrink-0">
-          <IconTile icon={IC.phone} tone="red" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <h2 className="title title-lg font-semibold break-words">{issue.name}</h2>
-            <div className="wrap-loose gap-2">
-              <Pill tone="blue">{serviceTypeLabel(serviceType)}</Pill>
-              {issue.category && <Pill tone={/network/i.test(issue.category) ? 'red' : 'purple'}>{issue.category}</Pill>}
-            </div>
-          </div>
-          <CloseButton onClick={onClose} />
+    <section className="card" aria-label="Preview Details" data-coverage-ignore>
+      <div className="row px-6 py-4 divider-bottom">
+        <IconTile icon={IC.phone} tone="red" />
+        <div className="min-w-0 flex-1">
+          <h2 className="title title-lg font-semibold break-words">Preview Details</h2>
+          <p className="caption-secondary break-words">{issue.name}</p>
         </div>
-      }
-      footer={
-        <div className="wrap-center gap-3 w-full justify-end">
-          {/* The ticket is auto-assigned to the responsible team, so there is nothing for the agent to choose. */}
-          {routing?.queue && <span className="mr-auto caption-secondary">{routing.queue}: {routing.basis}</span>}
-          <Button variant="secondary" onClick={onCloseInteraction}>
-            Close Interaction
-          </Button>
-          <Button
-            disabled={creating}
-            onClick={async () => {
-              setCreating(true);
-              await onCreateTicket(queue, description);
-              setCreating(false);
-            }}
-          >
-            Create Ticket
-          </Button>
-        </div>
-      }
-    >
-      <div className="space-y-6" data-coverage-ignore>
+      </div>
+      <div className="px-6 py-6">
+      <div className="fields @4xl:grid-cols-2 items-start">
         <SectionCard icon={IC.info} title="Query Summary">
-          <dl>
+          <dl className="border-y border-border-soft">
             {summary.map((r) => (
-              <FieldRow key={r.label} label={r.label} value={r.value} strong />
+              <FieldRow key={r.label} label={r.label} value={r.value} muted={r.muted} strong={!r.muted} />
             ))}
           </dl>
         </SectionCard>
@@ -237,8 +224,8 @@ export function QueryPreviewModal({
                 <li key={String(t.ticketId)} className="row-rule">
                   <button
                     type="button"
-                    onClick={onOpenTickets}
-                    aria-label={`Open ${String(t.ticketId)} in Tickets & Support`}
+                    onClick={() => onOpenTicket(String(t.ticketId))}
+                    aria-label={`View full ticket ${String(t.ticketId)}`}
                     className="list-button"
                   >
                     <span className="text-fg font-semibold shrink-0">{String(t.ticketId)}</span>
@@ -252,12 +239,12 @@ export function QueryPreviewModal({
           )}
         </SectionCard>
 
-        <SectionCard icon={IC.clipboard} title="Additional Details" open={detailsOpen} onToggle={() => setDetailsOpen((o) => !o)}>
-          <div className="space-y-4">
+        <SectionCard wide icon={IC.clipboard} title="Additional Details" open={detailsOpen} onToggle={() => setDetailsOpen((o) => !o)}>
+          <div className="fields @4xl:grid-cols-2 items-start">
             {grouped.map((g) => (
               <div key={g.title}>
-                <h4 className="caption-strong mb-1">{g.title}</h4>
-                <dl>
+                <h4 className="title title-md font-semibold mb-1">{g.title}</h4>
+                <dl className="border-y border-border-soft">
                   {g.rows.map((r) => (
                     <FieldRow key={r.label} label={r.label} value={r.value ?? NOT_ON_FILE} muted={r.value === undefined} />
                   ))}
@@ -266,7 +253,39 @@ export function QueryPreviewModal({
             ))}
           </div>
         </SectionCard>
+
+        <SectionCard icon={IC.clipboard} title="Resolution">
+          <fieldset className="space-y-3">
+            <legend className="sr-only">Interaction Resolution</legend>
+            <div className="wrap-loose gap-6">
+              {INTERACTION_RESOLUTIONS.map((r) => (
+                <label key={r} className="row gap-2">
+                  <Radio name="interaction-resolution" value={r} checked={resolution === r} onChange={() => setResolution(r)} />
+                  <span>{r}</span>
+                </label>
+              ))}
+            </div>
+            <Textarea label="Comments" value={comments} onChange={(e) => setComments(e.target.value)} />
+            <p className="caption-muted">{resolution === 'Unresolved' ? 'Create Ticket raises a trouble ticket linked to this interaction.' : resolution === 'Resolved' ? 'Close Interaction ends it as Resolved; no ticket is needed.' : 'Choose Resolved or Unresolved to close the interaction or raise a ticket.'}</p>
+          </fieldset>
+        </SectionCard>
       </div>
-    </Drawer>
+      </div>
+      <div className="actions-end divider-top px-6 py-4">
+        <Button variant="secondary" disabled={creating} onClick={() => onCloseInteraction(resolution, comments)}>
+          Close Interaction
+        </Button>
+        <Button
+          disabled={creating || resolution !== 'Unresolved'}
+          onClick={async () => {
+            setCreating(true);
+            await onCreateTicket(queue, description, comments);
+            setCreating(false);
+          }}
+        >
+          Create Ticket
+        </Button>
+      </div>
+    </section>
   );
 }

@@ -418,7 +418,7 @@ function ActivitiesPanel({
       {/* Additional comments are optional: nothing on the order waits for one. A comment is added to the history as its own activity. */}
       <div className="divider-top mt-4 pt-4 space-y-3">
         <Textarea
-          label="Additional Comments (Optional)"
+          label="Additional Comments"
           rows={3}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
@@ -1069,7 +1069,7 @@ export function OrderApprovalDetail() {
             </div>
           )}
           <p className="text-secondary">Add what the approver asked for and tell them what you provided. The order returns to the approval queue it was routed to.</p>
-          <Textarea label="What Was Provided (Required)" value={resubmitComment} onChange={(e) => setResubmitComment(e.target.value)} />
+          <Textarea label="What Was Provided" required value={resubmitComment} onChange={(e) => setResubmitComment(e.target.value)} />
         </div>
         <div className="actions-end mt-6">
           <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
@@ -1084,7 +1084,7 @@ export function OrderApprovalDetail() {
             <li>Rejecting ends this order.</li>
             <li>The agent who submitted it is notified with your reason.</li>
           </ul>
-          <Textarea label="Reason / Comments (Required)" required value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} />
+          <Textarea label="Reason / Comments" required value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} />
         </div>
         <div className="actions-end mt-6">
           <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
@@ -1101,7 +1101,7 @@ export function OrderApprovalDetail() {
             The order goes back to the agent who submitted it, who can reopen it, add the documents you ask for and resubmit it for approval.
           </p>
           <fieldset className="space-y-2">
-            <legend className="title title-sm font-semibold">What Is Needed From The Agent (Optional)</legend>
+            <legend className="title title-sm font-semibold">What Is Needed From The Agent</legend>
             {(order.attachments ?? []).map((a, i) => (
               <Label key={`${a.label}-${i}`} className="row-start gap-2 body-text">
                 <Checkbox
@@ -1120,7 +1120,7 @@ export function OrderApprovalDetail() {
               Additional supporting documents, with their document type
             </Label>
           </fieldset>
-          <Textarea label="Reason / Comments (Required)" required helperText="Say which documents or details are missing." value={missingComment} onChange={(e) => setMissingComment(e.target.value)} />
+          <Textarea label="Reason / Comments" required helperText="Say which documents or details are missing." value={missingComment} onChange={(e) => setMissingComment(e.target.value)} />
         </div>
         <div className="actions-end mt-6">
           <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>

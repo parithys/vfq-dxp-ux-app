@@ -4,7 +4,8 @@ import { RestrictedCustomerNotice } from '../../../components/patterns/Restricte
 import { Card, EntityMissing, Tabs } from '@vfq-it-stack/dxp-ui';
 import { evaluateRule } from '../../../engines/ruleEngine';
 import { canResolveTicket, canReassignTicketQueue, canSeeTicketAuditTrail } from '../../../engines/agentPrivilegeEngine';
-import { REOPEN_WINDOW_DAYS } from '../../../data/reference/ticketReferenceData';
+import { useTicketRules } from '../../../workspace/support/ticketRules';
+import { DEFAULT_TICKET_RULES } from '../../../workspace/support/createTicketModel';
 import { TicketCommunicationTab } from './TicketCommunicationTab';
 import { useTicketDetailState } from './useTicketDetailState';
 import { createTicketActions } from './ticketDetailActions';
@@ -17,6 +18,8 @@ import { TicketAttachmentsTab } from './TicketAttachmentsTab';
 import { TicketAuditTab } from './TicketAuditTab';
 import { TicketActionsCard } from './TicketActionsCard';
 import { TicketOverviewCard } from './TicketOverviewCard';
+import { TicketCustomerHistoryCard } from './TicketCustomerHistoryCard';
+import { TicketInteractionCard } from './TicketInteractionCard';
 import { TicketDrawers } from './TicketDrawers';
 import { useKindPending } from '../../../services/entityHooks';
 
@@ -35,6 +38,8 @@ export function TicketDetail() {
   const { guard } = useSubmitGuard();
   const ticketsPending = useKindPending('trouble-tickets');
   const restricted = useRestrictedCustomers();
+  // The reopen window is the one configured for the Create Ticket rules (ticket-rules.json), the same window the duplicate check uses.
+  const reopenWindowDays = (useTicketRules() ?? DEFAULT_TICKET_RULES).duplicateCheck.reopenWindowDays;
   if (!ticket) {
     return <EntityMissing what="ticket" loading={ticketsPending} backTo="/trouble-ticketing-complaints/tickets-dashboard" backLabel="Back to tickets" />;
   }
@@ -80,7 +85,7 @@ export function TicketDetail() {
   // status to "Not Solved" (not a separate "Reopened" state) and incrementing
   // reopenCount.
   // oxlint-disable-next-line react/purity -- the reopen window is a wall-clock check that must be re-evaluated on every render; freezing it would let a stale window stay open
-  const withinReopenWindow = ticket.closedAt ? Date.now() - new Date(ticket.closedAt).getTime() <= REOPEN_WINDOW_DAYS * 24 * 60 * 60 * 1000 : false;
+  const withinReopenWindow = ticket.closedAt ? Date.now() - new Date(ticket.closedAt).getTime() <= reopenWindowDays * 24 * 60 * 60 * 1000 : false;
 
   const {
     notify, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
@@ -125,6 +130,7 @@ export function TicketDetail() {
             canReassignQueue={canReassignQueue}
             openActivities={openActivities}
             withinReopenWindow={withinReopenWindow}
+            reopenWindowDays={reopenWindowDays}
             reassignQueue={s.reassignQueue}
             setReassignQueue={s.setReassignQueue}
             setEscalateOpen={s.setEscalateOpen}
@@ -140,6 +146,10 @@ export function TicketDetail() {
           />
 
           <TicketOverviewCard ticket={ticket} />
+
+          <TicketInteractionCard ticket={ticket} />
+
+          <TicketCustomerHistoryCard ticket={ticket} />
         </div>
       </div>
 

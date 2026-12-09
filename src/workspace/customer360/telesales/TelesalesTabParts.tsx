@@ -37,7 +37,7 @@ export function DeepDiveRow({ title, children }: { title: string; children: Reac
         className="list-row justify-between pad-row body-text"
       >
         {title}
-        <Icon path={open ? CHEVRON_UP : CHEVRON_DOWN} className="size-4 text-muted" />
+        <Icon path={open ? CHEVRON_UP : CHEVRON_DOWN} className="icon-sm text-muted" />
       </button>
       {open && <div className="px-4 pb-4">{children}</div>}
     </div>

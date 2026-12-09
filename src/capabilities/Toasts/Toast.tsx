@@ -215,7 +215,7 @@ export function ToastContainer() {
                       aria-label="Dismiss notification"
                       className="text-on-dark-2 hover:text-on-dark"
                     >
-                      <Icon path={CLEAR_ICON} className="size-5 " />
+                      <Icon path={CLEAR_ICON} className="icon-md " />
                     </button>
                   </span>
                 </div>
@@ -304,7 +304,7 @@ export function ToastContainer() {
             ) : (
               <div className="toast-row">
                 <span className="eligibility-alert-icon toast-icon" aria-hidden="true">
-                  <Icon path={ROW_ICON[KIND_OUTCOME[t.kind]]} className="size-5 " />
+                  <Icon path={ROW_ICON[KIND_OUTCOME[t.kind]]} className="icon-md " />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="toast-subject">{t.message}</p>
@@ -325,7 +325,7 @@ export function ToastContainer() {
                   aria-label="Dismiss notification"
                   className="icon-button-bare"
                 >
-                  <Icon path={CLEAR_ICON} className="size-4 " />
+                  <Icon path={CLEAR_ICON} className="icon-sm " />
                 </button>
               </div>
             )}

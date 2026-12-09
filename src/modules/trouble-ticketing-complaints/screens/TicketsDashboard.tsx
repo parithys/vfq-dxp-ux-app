@@ -1,22 +1,29 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, Select, TabStrip } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, Select, TabStrip, Tooltip } from '@vfq-it-stack/dxp-ui';
+import { Pagination, usePagination } from '../../../capabilities';
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { useMemo, useState } from 'react';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { downloadCsv } from '../../../engines/csvExport';
+import { downloadPdf } from '../../../engines/pdfExport';
+import { TicketExportMenu } from './TicketExportMenu';
 import { TicketCreationModal } from '../../../components/patterns/TicketCreationModal';
 import type { NewTicketValue } from '../../../components/patterns/TicketCreationModal';
-import { TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
+import { TICKET_QUEUES, TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
+import { canReassignTicketQueue } from '../../../engines/agentPrivilegeEngine';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
 import { callbackCounts } from '../ticketCallbackModel';
-import { REPEAT_WINDOW_DAYS, agentIndicators, createdByPeriod, managementCounts, nextTicketFor, rankBy, repeatCount, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
+import { agentIndicators, canReassignTo, createdByPeriod, matchesIndicator, type IndicatorKey, managementCounts, nextTicketFor, rankBy, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
 const CURRENT_AGENT = 'Current Agent';
+/** How an assignee reads on this page: the signed-in agent's own tickets say "You" (the record, the filters and the CSV keep the stored name). */
+const assigneeLabel = (a: string): string => (a === CURRENT_AGENT ? 'You' : a);
+const TICKETS_PER_PAGE = 20;
 
 interface Activity {
   type: 'Manual' | 'Auto';
@@ -43,6 +50,23 @@ interface Ticket {
   escalations?: { escalatedBy: string }[];
   activities?: Activity[];
   closedAt?: string | null;
+}
+
+/** The Priority LOV's own values ("1-ASAP" ... "4-Low"), each with a filled (tinted) tone; a value outside the list gets the neutral one and shows as written. */
+const PRIORITY_TONE: Record<string, 'tag-red' | 'tag-amber' | 'tag-violet' | 'filled-neutral'> = { '1-ASAP': 'tag-red', '2-High': 'tag-amber', '3-Medium': 'tag-violet', '4-Low': 'filled-neutral' };
+
+/** The priority as its number on a coloured badge, with the full value on hover (and for screen readers). */
+function PriorityBadge({ priority }: { priority: string }) {
+  const rank = /^(\d+)-/.exec(priority)?.[1];
+  if (!rank) return <>{priority}</>;
+  return (
+    <Tooltip content={priority} placement="top">
+      <Badge variant={PRIORITY_TONE[priority] ?? 'filled-neutral'}>
+        <span aria-hidden="true">{rank}</span>
+        <span className="sr-only">{priority}</span>
+      </Badge>
+    </Tooltip>
+  );
 }
 
 const RAG_BADGE = { Red: 'danger', Amber: 'warning', Green: 'success' } as const;
@@ -137,8 +161,11 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [typeFilter, setTypeFilter] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [slaFilter, setSlaFilter] = useState('');
+  // A headline card chosen as the filter (its count is the list it opens).
+  const [indicator, setIndicator] = useState<IndicatorKey | ''>('');
   const me = useAppSelector((s) => s.auth.profile?.userId); // the signed-in agent, read reactively (a createdBy match needs a real id)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkQueue, setBulkQueue] = useState('');
   // What the role's Tickets dashboard grant allows: a ticket is raised at Create, changed in bulk at Edit; below that the lists are read-only.
   const dashboardPersona = useAppSelector((s) => s.persona.activePersonaId);
   const canBulkChange = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Edit');
@@ -170,14 +197,34 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     });
   }, [tickets, search, statusFilter, priorityFilter, queueFilter, typeFilter, assigneeFilter, view, me]);
   // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
-  const filtered = slaFilter ? matching.filter((t) => slaRagOf(t) === slaFilter) : matching;
+  const bySla = slaFilter ? matching.filter((t) => slaRagOf(t) === slaFilter) : matching;
+  const filtered = indicator ? bySla.filter((t) => matchesIndicator(t, indicator, CURRENT_AGENT)) : bySla;
+  const paging = usePagination(filtered, TICKETS_PER_PAGE);
   const indicators = agentIndicators(tickets, CURRENT_AGENT);
+  // Choosing a card lists exactly the tickets it counts: the other filters are cleared so the list and the count agree; choosing it again clears it.
+  const pickIndicator = (key: IndicatorKey) => {
+    const next = indicator === key ? '' : key;
+    setIndicator(next);
+    if (next) {
+      setView('all');
+      setSearch('');
+      setStatusFilter('');
+      setPriorityFilter('');
+      setQueueFilter('');
+      setTypeFilter('');
+      setAssigneeFilter('');
+      setSlaFilter('');
+      requestAnimationFrame(() => document.querySelector('[aria-label="Ticket Views"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
+  };
   const callbacks = callbackCounts(tickets.filter((t) => t.assignedTo === CURRENT_AGENT));
   const mgmt = managementCounts(tickets);
   const trend = createdByPeriod(tickets);
   const byAgent = workloadByAgent(tickets);
   const topIssues = rankBy(tickets, (t) => t.actualIssue);
   const topResolutions = rankBy(tickets, (t) => t.resolutionCode);
+  // Issue trends grouped by Trouble Ticket category: every category that has tickets, the busiest first.
+  const byCategory = rankBy(tickets, (t) => t.category, Infinity);
 
   // Drops selections that scrolled out of the current filter/search rather
   // than carrying them along invisibly - there's no existing selection
@@ -194,6 +241,18 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     });
   }
 
+  // Select All (in the table header) covers the tickets on the page being shown; the box is partly ticked when only some of them are selected.
+  const pageIds = paging.slice.map((t) => t.ticketId);
+  const pageSelected = pageIds.filter((id) => selectedIds.has(id)).length;
+  const toggleAllOnPage = (checked: boolean) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of pageIds) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   const toggleSelected = (ticketId: string, checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -230,6 +289,34 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     pushToast('success', `Assigned ${eligible.length} of ${targets.length} selected ticket(s)${skipped ? ` (${skipped} skipped - already assigned or terminal)` : ''}.`);
   };
 
+  // Bulk Reassign Queue: the single ticket's Reassign Queue (same capability, same queues, same activity and audit record) for every selected ticket it applies to.
+  const canReassignQueue = canReassignTicketQueue(dashboardPersona);
+  const bulkReassign = async () => {
+    if (!bulkQueue || !canReassignQueue) return;
+    const targets = filtered.filter((t) => selectedIds.has(t.ticketId));
+    const eligible = targets.filter((t) => canReassignTo(t, bulkQueue));
+    await Promise.all(
+      eligible.map(async (t, i) => {
+        await updateRecord('trouble-tickets', 'ticketId', t.ticketId, {
+          queue: bulkQueue,
+          activities: addBulkActivity(t, `Reassigned from ${t.queue} to ${bulkQueue} by supervisor (bulk action).`),
+        });
+        await createRecord('audit-trail', {
+          auditId: `AUD-TT-${Date.now().toString().slice(-6)}-${i + 1}`,
+          recordType: 'Ticket',
+          recordId: t.ticketId,
+          employeeUser: CURRENT_AGENT,
+          fieldModified: 'Queue',
+          newValue: bulkQueue,
+          timestamp: new Date().toISOString(),
+        });
+      })
+    );
+    const skipped = targets.length - eligible.length;
+    pushToast('success', `Moved ${eligible.length} of ${targets.length} selected ticket(s) to ${bulkQueue}${skipped ? ` (${skipped} skipped - closed, cancelled, awaiting approval or already there)` : ''}.`);
+    setBulkQueue('');
+  };
+
   // Reuses closeTicket's exact precondition (status === 'Completed' only)
   // for the same consistency reason as bulkAssign above.
   const bulkClose = async () => {
@@ -256,19 +343,27 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     setModalOpen(false);
   };
 
-  const exportList = () => {
-    downloadCsv(
-      `trouble-tickets-${new Date().toISOString().slice(0, 10)}.csv`,
-      filtered.map((t) => ({
-        'Ticket #': t.ticketId,
-        Customer: t.customerId,
-        Category: t.category,
-        Queue: t.queue,
-        Priority: t.priority,
-        Status: t.status,
-        'Assigned To': t.assignedTo ?? '',
-      }))
-    );
+  // What both exports carry: the tickets the current search and filters list.
+  const exportRows = () =>
+    filtered.map((t) => ({
+      'Ticket #': t.ticketId,
+      Customer: t.customerId,
+      Category: t.category,
+      Queue: t.queue,
+      Priority: t.priority,
+      Status: t.status,
+      'Assigned To': t.assignedTo ?? '',
+    }));
+  const exportStamp = () => new Date().toISOString().slice(0, 10);
+  const exportCsv = () => downloadCsv(`trouble-tickets-${exportStamp()}.csv`, exportRows());
+  const exportPdf = () => {
+    const rows = exportRows();
+    downloadPdf(`trouble-tickets-${exportStamp()}.pdf`, {
+      title: 'Trouble Tickets',
+      subtitle: `${rows.length} ticket${rows.length === 1 ? '' : 's'} - exported ${exportStamp()}`,
+      columns: Object.keys(rows[0] ?? {}),
+      rows: rows.map((r) => Object.values(r)),
+    });
   };
 
   return (
@@ -276,38 +371,61 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       {/* Embedded in the Support workspace, that page's own header carries the title and the New Ticket button. */}
       {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
-      {/* Summary: the agent's work and the headline ticket counts in one card, with the remaining statuses beneath. */}
-      <Card className="p-4 mb-6" aria-label="Ticket summary">
-        <div className="pair-grid sm:grid-cols-4" aria-label="My work">
-          {[
-            { label: 'My Open Tickets', value: indicators.open, sub: 'Follow-up Required', subValue: indicators.followUp },
-            { label: 'Escalated', value: indicators.escalated, sub: 'Escalate', subValue: counts.Escalate ?? 0 },
-            { label: 'At Risk / Breached SLA', value: indicators.atRisk, sub: indicators.atRisk > 0 ? 'Requires attention' : undefined, alert: indicators.atRisk > 0 },
-            { label: 'Closed', value: counts.Closed ?? 0, sub: 'Completed', subValue: counts.Completed ?? 0 },
-          ].map((k) => (
-            <div key={k.label}>
+      {/* Summary: one card per headline count, with the remaining statuses beneath. */}
+      <div aria-label="Ticket summary" className="mb-6">
+        <div className="pair-grid sm:grid-cols-4 mb-4" aria-label="My work">
+          {([
+            { key: 'open', label: 'My Open Tickets', value: indicators.open, sub: 'Follow-up Required', subValue: indicators.followUp },
+            { key: 'escalated', label: 'Escalated', value: indicators.escalated, sub: 'Escalate', subValue: counts.Escalate ?? 0 },
+            { key: 'atRisk', label: 'At Risk / Breached SLA', value: indicators.atRisk, sub: indicators.atRisk > 0 ? 'Requires attention' : undefined, alert: indicators.atRisk > 0 },
+            { key: 'closed', label: 'Closed', value: counts.Closed ?? 0, sub: 'Completed', subValue: counts.Completed ?? 0 },
+          ] as const).map((k) => (
+            <button
+              key={k.key}
+              type="button"
+              className={`card card-button ${indicator === k.key ? 'card-selected' : ''}`}
+              aria-pressed={indicator === k.key}
+              aria-label={`${indicator === k.key ? 'Clear filter' : 'List'} ${k.label}, ${k.value} tickets`}
+              onClick={() => pickIndicator(k.key)}
+            >
               <div className="caption-muted">{k.label}</div>
-              <div className={`text-[length:var(--fs-h3)] font-medium ${k.alert ? 'text-danger' : 'text-fg'}`}>{k.value}</div>
-              {k.sub && <div className={`caption-secondary ${k.alert ? 'text-danger' : ''}`}>{k.sub}{k.subValue !== undefined && <> <b>{k.subValue}</b></>}</div>}
+              <div className={`text-[length:var(--fs-h3)] font-medium ${'alert' in k && k.alert ? 'text-danger' : 'text-fg'}`}>{k.value}</div>
+              {k.sub && <div className={`caption-secondary ${'alert' in k && k.alert ? 'text-danger' : ''}`}>{k.sub}{'subValue' in k && k.subValue !== undefined && <> <b>{k.subValue}</b></>}</div>}
+            </button>
+          ))}
+        </div>
+        <div className="split-2-1">
+          <Card className="p-4">
+            <div className="body-text">
+              <h2 className="title title-md font-semibold mb-3">Ticket Status</h2>
+              <div className="wrap-loose">
+                {TICKET_STATUSES.filter((st) => !['Escalate', 'Closed', 'Completed'].includes(st)).map((st) => (
+                  <button
+                      key={st}
+                      type="button"
+                      className="chip-soft chip-action font-normal"
+                      aria-pressed={statusFilter === st}
+                      aria-label={`${statusFilter === st ? 'Clear filter' : 'Filter tickets by status'} ${st}, ${counts[st] ?? 0} tickets`}
+                      onClick={() => setStatusFilter(statusFilter === st ? '' : st)}
+                    >
+                      {st}: <b>{counts[st] ?? 0}</b>
+                    </button>
+                ))}
+              </div>
             </div>
-          ))}
+          </Card>
+          <Card className="p-4" aria-label="My callbacks">
+            <div className="body-text">
+              <h2 className="title title-md font-semibold mb-3">My Callbacks</h2>
+              <div className="wrap-loose">
+                <span className="chip-soft font-normal">Done <b>{callbacks.done}</b></span>
+                <span className="chip-soft font-normal">Pending <b>{callbacks.pending}</b></span>
+                <span className="chip-soft font-normal">Missed <b>{callbacks.missed}</b></span>
+              </div>
+            </div>
+          </Card>
         </div>
-        <div className="wrap-loose gap-x-6 mt-4 pt-3 divider-top caption-secondary">
-          <b>Ticket status</b>
-          {TICKET_STATUSES.filter((st) => !['Escalate', 'Closed', 'Completed'].includes(st)).map((st) => (
-            <span key={st}>{st}: <b>{counts[st] ?? 0}</b></span>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="p-4 mb-6">
-        <div className="wrap-center gap-x-10 gap-y-2 body-text">
-          <h2 className="title title-md font-semibold">My Callbacks</h2>
-          <span>Done <b>{callbacks.done}</b></span>
-          <span>Pending <b>{callbacks.pending}</b></span>
-          <span>Missed <b>{callbacks.missed}</b></span>
-        </div>
-      </Card>
+      </div>
 
       {isManagement && (
         <Card className="p-3 mb-6" aria-label="Management view">
@@ -336,13 +454,17 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             <span className="caption-muted">Open by agent (select to list):</span>
             {byAgent.length === 0 ? <span className="text-muted">None</span> : byAgent.map((a) => (
               <Button key={a.agent} size="sm" variant={assigneeFilter === a.agent ? 'default' : 'secondary'} onClick={() => setAssigneeFilter(assigneeFilter === a.agent ? '' : a.agent)}>
-                {a.agent} {a.open}
+                {assigneeLabel(a.agent)} {a.open}
               </Button>
             ))}
           </div>
           <div className="wrap-loose gap-x-8 gap-y-2 body-text mt-2">
             <span className="caption-muted">Top issues:</span>
             {topIssues.length === 0 ? <span className="text-muted">None</span> : topIssues.map((i) => <span key={i.name}>{i.name} <b>{i.count}</b></span>)}
+          </div>
+          <div className="wrap-loose gap-x-8 gap-y-2 body-text mt-2">
+            <span className="caption-muted">Tickets by category:</span>
+            {byCategory.length === 0 ? <span className="text-muted">None</span> : byCategory.map((c) => <span key={c.name}>{c.name} <b>{c.count}</b></span>)}
           </div>
           <div className="wrap-loose gap-x-8 gap-y-2 body-text mt-1">
             <span className="caption-muted">Commonly used resolutions:</span>
@@ -378,7 +500,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
           <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...new Set(tickets.map((t) => t.category))].sort().map((c) => ({ value: c, label: c })))} />
           <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
-          <Select aria-label="Filter by assigned to" {...filterProps(assigneeFilter, setAssigneeFilter, 'All Assignees', [...new Set(tickets.map((t) => t.assignedTo).filter((a): a is string => !!a))].sort().map((a) => ({ value: a, label: a })))} />
+          <Select aria-label="Filter by assigned to" {...filterProps(assigneeFilter, setAssigneeFilter, 'All Assignees', [...new Set(tickets.map((t) => t.assignedTo).filter((a): a is string => !!a))].sort().map((a) => ({ value: a, label: assigneeLabel(a) })))} />
           <Select aria-label="Filter by queue" {...filterProps(queueFilter, setQueueFilter, 'All Queues', ['FL Agents', 'Complaints Team'].map((q) => ({ value: q, label: q })))} />
           {(search || statusFilter || priorityFilter || queueFilter || typeFilter || slaFilter || assigneeFilter) && (
             <Button
@@ -396,9 +518,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
               Reset filters
             </Button>
           )}
-          <Button variant="secondary" onClick={exportList} disabled={filtered.length === 0}>
-            Export (CSV)
-          </Button>
+          <TicketExportMenu disabled={filtered.length === 0} onCsv={exportCsv} onPdf={exportPdf} />
         </div>
       </div>
 
@@ -407,6 +527,14 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           <span className="body-text">{selectedIds.size} selected</span>
           <Button variant="secondary" size="sm" onClick={bulkAssign}>Bulk Assign to Me</Button>
           <Button variant="secondary" size="sm" onClick={bulkClose}>Bulk Close</Button>
+          {canReassignQueue && (
+            <>
+              <div className="w-48">
+                <Select aria-label="Reassign selected tickets to queue" value={bulkQueue} onChange={(e) => setBulkQueue(e.target.value)} placeholder="Reassign queue…" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} />
+              </div>
+              <Button variant="secondary" size="sm" onClick={bulkReassign} disabled={!bulkQueue}>Reassign</Button>
+            </>
+          )}
           <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
         </Card>
       )}
@@ -416,7 +544,17 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         columns={[
           {
             key: 'select',
-            header: '',
+            // Select All sits in the column's own header cell. dxp-ui types `header` as a string but renders what it is given for a column that is not sortable
+            // (see LIBRARY_GAPS.md), hence the cast; the box carries its own accessible name.
+            header: (
+              <Checkbox
+                className="align-[1px]"
+                aria-label="Select all tickets on this page"
+                checked={pageIds.length > 0 && pageSelected === pageIds.length ? true : pageSelected > 0 ? 'indeterminate' : false}
+                disabled={pageIds.length === 0}
+                onCheckedChange={(checked) => toggleAllOnPage(checked === true)}
+              />
+            ) as unknown as string,
             sortable: false,
             cellClassName: '!pr-0 w-10',
             render: (r) => (
@@ -438,20 +576,14 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           { key: 'customerId', header: 'Customer', linkTo: (r) => (r.customerId ? `/customer/${r.customerId}` : undefined) },
           { key: 'category', header: 'Category' },
           { key: 'queue', header: 'Queue' },
-          { key: 'priority', header: 'Priority' },
-          { key: 'assignedTo', header: 'Assigned To', render: (r) => r.assignedTo ?? '-' },
+          { key: 'priority', header: 'Priority', render: (r) => <PriorityBadge priority={r.priority} /> },
+          { key: 'assignedTo', header: 'Assigned To', render: (r) => (r.assignedTo ? assigneeLabel(r.assignedTo) : '-') },
           { key: 'status', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
           {
             key: 'slaDueAt',
             header: 'Target Due',
             render: (r) => (r.slaDueAt && slaRemainingText(r) ? new Date(r.slaDueAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-'),
             sortValue: (r) => r.slaDueAt ?? '',
-          },
-          {
-            key: 'repeats',
-            header: `Repeats (${REPEAT_WINDOW_DAYS}d)`,
-            render: (r) => repeatCount(r, tickets) ?? '-',
-            sortValue: (r) => repeatCount(r, tickets) ?? 0,
           },
           { key: 'remaining', header: 'Time Left', render: (r) => slaRemainingText(r) ?? '-', sortable: false },
           {
@@ -461,12 +593,13 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             sortValue: (r) => ({ danger: 0, warning: 1, success: 2, 'filled-neutral': 3 }[ragVariant(r)]),
           },
         ]}
-        rows={filtered}
+        rows={paging.slice}
         rowKey={(r) => r.ticketId}
         emptyMessage="No trouble tickets match the current filters."
         loading={loading || !guard.ready}
       />
       <p className="caption-secondary mt-3" role="status">{filtered.length} {filtered.length === 1 ? 'ticket' : 'tickets'}</p>
+      <Pagination page={paging.page} total={paging.total} pageSize={paging.pageSize} onPage={paging.setPage} />
 
       <TicketCreationModal open={modalOpen} onClose={() => setModalOpen(false)} onSubmit={createTicket} initialCustomerId={createForCustomer} />
     </div>
