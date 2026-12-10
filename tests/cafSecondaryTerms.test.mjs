@@ -13,9 +13,9 @@ test('CAF terms: the two-column layout is tied to the Supplementary Form (a Seco
   // The two-column branch is guarded by the prop, so without it the original panel below is the one rendered.
   assert.match(terms, /if \(supplementaryTerms && \(content\.secondary\?\.sections \?\? supplementaryTerms\.terms\)\.length > 0\) \{/);
   const branch = terms.slice(terms.indexOf('if (supplementaryTerms'), terms.indexOf('return (\n    <section aria-label="Full Terms and Conditions" className="card ">\n      <div className="split-nowrap'));
-  // The headings are the signing screen's own words in the customer's language (English: Key Terms & Conditions / Supplementary Key Terms & Conditions).
-  assert.match(branch, /\{content\.primary\?\.heading \?\? t\('keyTerms'\)\}/);
-  assert.match(branch, /\{content\.secondary\?\.heading \?\? t\('supplementaryKeyTerms'\)\}/);
+  // The headings are the signing screen's own words, always English (Key Terms & Conditions / Supplementary Key Terms & Conditions): only the terms' content is translated.
+  assert.match(branch, /\{t\('keyTerms'\)\}/);
+  assert.match(branch, /\{t\('supplementaryKeyTerms'\)\}/);
   // Agreements and signature (children) come after the columns, outside the two-column container, at full width.
   assert.ok(branch.indexOf('{children}') > branch.indexOf('two-col-top'), 'children follow the columns');
   assert.doesNotMatch(branch, /Agreements and signature/, 'the agreements and signature have no frame of their own');

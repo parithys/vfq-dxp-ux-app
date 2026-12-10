@@ -57,25 +57,32 @@ test('the toast: the breakdown rows, the threshold statement and whether approva
   assert.match(toast.limitStatement({ type: 'fixed', count: 4, freeUpTo: 2, approvalUpTo: null, level: 'approval' }), /approval is required$/);
 });
 
-test('the whole customer population: counts conserve, levels follow the table, and nothing unknown is reported', async () => {
+test('the whole customer population: counts conserve, levels follow the table where they are judged, and what is held is still reported where they are not', async () => {
   const customers = JSON.parse(fs.readFileSync('public/mock-data/customers.json', 'utf8'));
   const docs = JSON.parse(fs.readFileSync('public/mock-data/identity-documents.json', 'utf8'));
-  let covered = 0, over = 0, unknown = 0;
+  let judged = 0, heldOnly = 0, over = 0;
   for (const c of customers) {
     const doc = docs.find((d) => d.customerId === c.customerId);
     const r = await eng.connectionLimitsFor({ customerId: c.customerId, nationality: c.nationality, idType: doc?.documentType ?? c.idType, dob: c.dob });
-    if (!r) { unknown += 1; continue; }
-    covered += 1;
+    assert.ok(r, `${c.customerId}: an existing customer always has what they hold reported`);
     assert.equal(r.postpaid + r.prepaid + r.fixed, r.total, c.customerId);
+    if (r.segment === undefined) {
+      // GCC ID, Diplomatic ID, Other: no limit is judged on them, so none is reported - never assumed within limits - but their connections are shown.
+      heldOnly += 1;
+      assert.deepEqual(r.limits, [], c.customerId);
+      assert.equal(r.exceeded, false, c.customerId);
+      continue;
+    }
+    judged += 1;
     const seg = c.nationality === 'Qatari' ? 'QATARI' : 'EXPATRIATE';
     assert.equal(r.segment, seg, c.customerId);
     for (const l of r.limits) assert.equal(l.level, level(seg, l.type, l.count), `${c.customerId} ${l.type}`);
     assert.equal(r.exceeded, r.limits.some((l) => l.level !== 'within'), c.customerId);
     if (r.exceeded) over += 1;
   }
-  assert.equal(covered + unknown, customers.length);
-  assert.ok(covered > 0 && unknown > 0, 'ID types the engine does not cover (GCC, Diplomatic, Other) are left unreported, not assumed within limits');
+  assert.ok(judged > 0 && heldOnly > 0, 'ID types the engine does not cover (GCC, Diplomatic, Other) are reported as held only, with no limit judged');
   assert.ok(over > 0, 'the seeded data has customers over a limit to demonstrate it');
+  assert.equal(await eng.connectionLimitsFor({ nationality: 'Indian', idType: 'GCC ID', dob: '1990-01-01' }), null, 'a person with no customer record holds nothing to report');
 });
 
 test('wiring: only the Contact page announces, once per identity, for a person with a customer record (also when typed in as a new customer), and keeps the report on the eligibility result for the Existing Connections Summary (no toast)', () => {

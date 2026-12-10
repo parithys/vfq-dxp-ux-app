@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import { CAF_LABELS, CAF_LANGUAGES, type CafContentDoc, type CafLabelKey, type CafLanguage } from '../../data/cafLanguage';
 
-// What the signing screen reads in the language it is shown in: its labels and the business's documents for the language. Outside a provider it is the built-in English.
+// What the signing screen reads in the language it is shown in: the business's Terms & Conditions content for the language. Its headings, labels and statements are always the built-in English. Outside a provider it is the built-in English.
 
 export interface CafContent {
   /** The business's document for the primary contact in the language, when provided. */
@@ -14,7 +14,7 @@ export interface CafLanguageValue {
   lang: CafLanguage;
   dir: 'ltr' | 'rtl';
   content: CafContent;
-  /** One of the screen's labels: the business's wording in the language, else the built-in English. */
+  /** One of the screen's labels: always the built-in English - only the Terms & Conditions content is translated, never the headings, labels or statements. */
   t: (key: CafLabelKey) => string;
 }
 
@@ -22,7 +22,7 @@ export const cafLanguageValue = (lang: CafLanguage, content: CafContent = {}): C
   lang,
   dir: CAF_LANGUAGES.find((l) => l.key === lang)?.dir ?? 'ltr',
   content,
-  t: (key) => content.primary?.labels?.[key] ?? content.secondary?.labels?.[key] ?? CAF_LABELS[key],
+  t: (key) => CAF_LABELS[key],
 });
 
 export const CafLanguageContext = createContext<CafLanguageValue>(cafLanguageValue('en'));

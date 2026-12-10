@@ -11,6 +11,12 @@ import type { EntityKind } from '../../../engines/mockDataEngine';
 export interface CompletedSummaryStep {
   index: number;
   step: WizardStep;
+  /** The step's place in the journey as laid out; entries are listed in this order (a skipped step, which has no index among the active steps, still has one). */
+  order?: number;
+  /** A step the journey skipped that the summary still lists (it has no Edit: it is not part of the journey now). */
+  skipped?: boolean;
+  /** A step the journey's summary rules always list: with nothing chosen on it, it says so rather than showing empty rows. */
+  pinned?: boolean;
 }
 
 const sourceKey = (s: SummaryLabelSource) => `${s.kind}|${s.idField}|${s.labelField}`;
@@ -105,17 +111,19 @@ export function StepSummaryPanel({
   const labels = useSummaryLabels(allFields);
 
   const heading = `Journey Summary`;
-  const count = `${completed.length} of ${totalSteps} steps completed`;
+  const count = `${completed.filter((c) => !c.skipped).length} of ${totalSteps} steps completed`;
 
-  const fieldRows = (step: WizardStep, skipEmpty: boolean, fields: SummaryField[] = step.summary ?? []) =>
+  const fieldValues = (step: WizardStep, fields: SummaryField[] = step.summary ?? []) =>
     fields
       .filter((f) => f.when?.(values) !== false)
-      .map((f) => ({ f, value: formatSummaryValue(f, f.value(values), f.labelFrom ? labels[sourceKey(f.labelFrom)] : undefined, (v) => (v === undefined || v === null || v === '' ? undefined : formatDate(v))) }))
+      .map((f) => ({ f, value: formatSummaryValue(f, f.value(values), f.labelFrom ? labels[sourceKey(f.labelFrom)] : undefined, (v) => (v === undefined || v === null || v === '' ? undefined : formatDate(v))) }));
+  const fieldRows = (step: WizardStep, skipEmpty: boolean, fields: SummaryField[] = step.summary ?? []) =>
+    fieldValues(step, fields)
       .filter(({ value }) => !(skipEmpty && value.empty))
       .map(({ f, value }) => <SummaryFieldRow key={f.key} label={f.label} value={value} />);
 
   // Completed steps and the current page in step order. The current page is a name-only tinted band: no details, no Edit, no toggle.
-  const entries = [...completed.map((c) => ({ ...c, isCurrent: false })), ...(current ? [{ ...current, isCurrent: true }] : [])].sort((a, b) => a.index - b.index);
+  const entries = [...completed.map((c) => ({ ...c, isCurrent: false, pinned: Boolean(c.pinned) })), ...(current ? [{ ...current, isCurrent: true, skipped: false, pinned: false }] : [])].sort((a, b) => (a.order ?? a.index) - (b.order ?? b.index));
   // After going back to edit, the furthest step reached keeps its place after the current page, as a name that goes straight to it.
   const returnEntry = returnTo && !entries.some((e) => e.index === returnTo.index) ? returnTo : undefined;
   const returnRow = returnEntry ? (
@@ -127,8 +135,10 @@ export function StepSummaryPanel({
     entries.length === 0 ? (
       <p className="px-4 py-6 muted-body">Your details will appear here as you complete each step.</p>
     ) : (
-      entries.flatMap(({ index, step, isCurrent }) => {
-        const rows = isCurrent ? [] : fieldRows(step, false);
+      entries.flatMap(({ index, step, isCurrent, skipped, pinned }) => {
+        // A pinned step with nothing chosen on it (skipped, passed over or left empty) says so.
+        const nothingChosen = Boolean(pinned) && !isCurrent && fieldValues(step).every(({ value }) => value.empty);
+        const rows = isCurrent ? [] : nothingChosen ? [] : fieldRows(step, false);
         const section = (
           <StepSummarySection
             key={step.key}
@@ -136,11 +146,11 @@ export function StepSummaryPanel({
             icon={stepIcon(step.key)}
             open={isCurrent ? openOverride[step.key] ?? true : isOpen(step.key)}
             onToggle={() => setOpenOverride((o) => ({ ...o, [step.key]: !(isCurrent ? o[step.key] ?? true : isOpen(step.key)) }))}
-            onEdit={onEdit && !isCurrent ? () => onEdit(index) : undefined}
+            onEdit={onEdit && !isCurrent && !skipped ? () => onEdit(index) : undefined}
             milestone={!isCurrent && milestoneSteps?.has(step.key)}
             current={isCurrent}
           >
-            {rows.length > 0 ? rows : isCurrent ? null : <p className="py-2 caption-muted">Nothing entered on this page yet.</p>}
+            {rows.length > 0 ? rows : isCurrent ? null : <p className="py-2 caption-muted">{nothingChosen ? 'Nothing selected.' : 'Nothing entered on this page yet.'}</p>}
           </StepSummarySection>
         );
         // The sections this step's page adds (the Secondary Contact after SIM Selection): each a step of its own in the list, straight after it.

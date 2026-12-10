@@ -298,9 +298,12 @@ export function CafSignatureCapture({
   }, [autoDetectDeviceType, paperComplete, value.cafType]);
 
   // The terms the customer reads and signs, in the language chosen: the business's document, else the journey's catalogue (also what the signed image and the printed forms carry).
-  const termsSectionsToSign = () =>
-    (termsSections ? Promise.resolve([...termsSections, ...(ipayActivation?.value && ipayTermsSections ? ipayTermsSections : [])]) : listEntities<{ title: string; body: string; journey?: string }>('tnc-full-text').then((all) => all.filter((x) => !x.journey || x.journey === journey)))
+  // The iPAY terms are the language's own too (the business's document), and are part of what is signed whenever iPAY Activation is Yes - they are never dropped for a language.
+  const ipaySectionsInLanguage = content.primary?.ipaySections ?? ipayTermsSections;
+  const mainSections = () =>
+    (termsSections ? Promise.resolve([...termsSections]) : listEntities<{ title: string; body: string; journey?: string }>('tnc-full-text').then((all) => all.filter((x) => !x.journey || x.journey === journey)))
       .then((sections) => content.primary?.sections ?? sections);
+  const termsSectionsToSign = () => mainSections().then((sections) => [...sections, ...(ipayActivation?.value && ipaySectionsInLanguage ? ipaySectionsInLanguage : [])]);
 
   if (autoDetectDeviceType) {
     // Both auto-detected outcomes sign in-app now - see the prop's own note
@@ -338,13 +341,13 @@ export function CafSignatureCapture({
     );
     // Both terms sections print under the same visible label, so the accessible name adds which form (it still starts with the visible text).
     const printFull = () =>
-                void termsSectionsToSign().then((sections) =>
+                void mainSections().then((sections) =>
                   printFullTerms({
                     title: journey === 'prepaid' ? 'Vodafone Prepaid Terms & Conditions' : 'Vodafone Terms & Conditions',
                     keyInformation: (keyInformation ?? []).filter((k): k is string => typeof k === 'string'),
                     sections: sections.map((x) => ({ title: x.title, body: x.body })),
-                    supplementary: supplementaryForm ? { heading: 'Supplementary Terms & Conditions', sections: (content.secondary?.sections ?? SECONDARY_CONTACT_TERMS).map((x) => ({ title: x.title, body: x.body })) } : undefined,
-                    ipay: ipayActivation?.value && ipayTermsSections?.length ? { heading: 'iPAY Terms & Conditions', sections: ipayTermsSections.map((x) => ({ title: x.title, body: x.body })) } : undefined,
+                    supplementary: supplementaryForm ? { heading: t('supplementaryKeyTerms'), sections: (content.secondary?.sections ?? SECONDARY_CONTACT_TERMS).map((x) => ({ title: x.title, body: x.body })) } : undefined,
+                    ipay: ipayActivation?.value && ipaySectionsInLanguage?.length ? { heading: t('ipayTerms'), sections: ipaySectionsInLanguage.map((x) => ({ title: x.title, body: x.body })) } : undefined,
                     fullTermsUrl: termsUrl,
                     // One consolidated document to sign: both contacts' details, the agreements and a signature line for each.
                     primary: { name: customerName, representativeName: authorizedRepresentative?.name, idLabel, idValue, details: formDetails },

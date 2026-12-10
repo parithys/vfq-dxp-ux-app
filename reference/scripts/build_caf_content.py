@@ -13,6 +13,7 @@ e.g. CAF_postpaid_primary_english.docx, CAF_postpaid_primary_arabic.docx, CAF_po
 How a document is read (plain Word styles, nothing else is interpreted):
   * the paragraph in the Title style is the document's heading (e.g. "Key Terms & Conditions");
   * each paragraph in the Heading 1 style starts a section - its title; the paragraphs under it, up to the next Heading 1, are its wording;
+  * a Heading 1 called "iPAY Terms" holds the iPAY Terms & Conditions: its paragraphs are one wording, titled with the document's own `ipayTerms` label (so the panel does not repeat the heading);
   * a Heading 1 called "Labels" is followed by a two-column table: the label's key and its text (the keys are those of CAF_LABELS in src/data/cafLanguage.ts, parsed from
     there - an unknown key stops the build, so a typo never silently drops a label).
 
@@ -52,7 +53,7 @@ def read_docx(path):
     with zipfile.ZipFile(path) as z:
         root = ET.fromstring(z.read('word/document.xml'))
     body = root.find(W + 'body')
-    heading, sections, labels, current, in_labels = None, [], {}, None, False
+    heading, sections, labels, current, in_labels, ipay = None, [], {}, None, False, None
     for el in body:
         if el.tag == W + 'p':
             text, style = para_text(el), para_style(el)
@@ -62,8 +63,11 @@ def read_docx(path):
                 heading = text
             elif style in ('heading1', 'heading 1'):
                 in_labels = text.lower() == 'labels'
+                is_ipay = text.lower() == 'ipay terms'
                 current = None if in_labels else {'title': text, 'parts': []}
-                if current:
+                if is_ipay:
+                    ipay = current
+                elif current:
                     sections.append(current)
             elif current is not None:
                 current['parts'].append(text)
@@ -72,7 +76,8 @@ def read_docx(path):
                 cells = [' '.join(para_text(p) for p in tc.iter(W + 'p')).strip() for tc in tr.iter(W + 'tc')]
                 if len(cells) >= 2 and cells[0] and cells[1]:
                     labels[cells[0]] = cells[1]
-    return heading, [{'title': s['title'], 'body': ' '.join(s['parts'])} for s in sections], labels
+    ipay_sections = [{'title': labels.get('ipayTerms', ipay['title']), 'body': ' '.join(ipay['parts'])}] if ipay and ipay['parts'] else []
+    return heading, [{'title': s['title'], 'body': ' '.join(s['parts'])} for s in sections], labels, ipay_sections
 
 
 def main():
@@ -92,21 +97,21 @@ def main():
             problems.append(f'{path.name}: not named CAF_<postpaid|prepaid>_<primary|secondary>_<english|arabic>.docx')
             continue
         journey, party, language = m.groups()
-        heading, sections, labels = read_docx(path)
+        heading, sections, labels, ipay_sections = read_docx(path)
         unknown = sorted(set(labels) - keys)
         if unknown:
             problems.append(f'{path.name}: unknown label key(s) {", ".join(unknown)} (valid: CAF_LABELS in src/data/cafLanguage.ts)')
             continue
-        if not heading and not sections and not labels:
+        if not heading and not sections and not labels and not ipay_sections:
             problems.append(f'{path.name}: nothing to read (a Title, Heading 1 sections or a Labels table)')
             continue
         doc = {'journey': journey, 'party': party, 'language': LANGUAGE_CODE[language], 'source': path.name,
-               **({'heading': heading} if heading else {}), **({'sections': sections} if sections else {}), **({'labels': labels} if labels else {})}
+               **({'heading': heading} if heading else {}), **({'sections': sections} if sections else {}), **({'ipaySections': ipay_sections} if ipay_sections else {}), **({'labels': labels} if labels else {})}
         if not args.check:
             out.mkdir(parents=True, exist_ok=True)
             (out / path.name.replace('.docx', '.json')).write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
         written += 1
-        print(f'  {path.name}: {"heading, " if heading else ""}{len(sections)} section(s), {len(labels)} label(s)')
+        print(f'  {path.name}: {"heading, " if heading else ""}{len(sections)} section(s), {"iPAY terms, " if ipay_sections else ""}{len(labels)} label(s)')
     for p in problems:
         print('PROBLEM', p, file=sys.stderr)
     print(f'{"checked" if args.check else "wrote"} {written} document(s)' + (f', {len(problems)} problem(s)' if problems else ''))

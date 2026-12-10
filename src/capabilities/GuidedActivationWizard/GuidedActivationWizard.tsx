@@ -3,6 +3,7 @@ import { useBlocker, useLocation } from '../../lib/router';
 import { draftNeedsSaving, workflowActions, selectDraft } from '../../stores/workflowSlice';
 import { SelectedAddonsHeader } from '../../components/patterns/wizard/SelectedAddonsHeader';
 import { StepSummaryPanel } from '../../components/patterns/wizard/StepSummaryPanel';
+import { deriveSummaryEntries } from '../../components/patterns/wizard/summaryRules';
 import { AbandonDialog, Card, CustomerMirrorPanel, deriveWizardNav, LeaveJourneyDialog, SaveExitDialog, useEnterToSubmit, useMinWidth, useStepFocus, WizardFooter, WizardStepHeader, WizardStepPanel, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
 import { useJourneyStartResume } from '../../components/patterns/wizard/useJourneyStartResume';
 import { useDraftStepSync } from '../../components/patterns/wizard/useDraftStepSync';
@@ -31,6 +32,7 @@ export function GuidedActivationWizard({
   allowCustomerView,
   draftActionLabel,
   steps,
+  summaryRules,
   onSubmit,
   onAbandon,
   hideAbandonFrom,
@@ -216,19 +218,18 @@ export function GuidedActivationWizard({
           />
         )
       : undefined;
-  const completedSummarySteps = activeSteps
-    .map((step, index) => ({ step, index }))
-    .filter(({ step, index }) => index < maxReached && index !== currentIndex && Boolean(step.summary?.length));
+  // The journey's own summary rules: its excluded steps are never listed, its pinned ones always are (see deriveSummaryEntries).
+  const summary = deriveSummaryEntries({ steps, activeSteps, currentIndex, maxReached, values: draft.values, rules: summaryRules });
   const summaryProps = {
     // Page-level saving replaces milestone saving: a finished, saved page is the green tick, so no step row is flagged.
-    completed: completedSummarySteps,
+    completed: summary.completed,
     // The page the agent is on, shown (marked as current) among the completed ones.
-    current: currentStep ? { step: currentStep, index: currentIndex } : undefined,
-    totalSteps: activeSteps.length,
+    current: summary.current,
+    totalSteps: summary.totalSteps,
     values: draft.values,
     onEdit: isLocked ? undefined : goToStep,
     // After going back to edit, the furthest step reached stays listed and one click returns to it.
-    returnTo: !isLocked && currentIndex < maxReached && activeSteps[maxReached] ? { label: activeSteps[maxReached].label, key: activeSteps[maxReached].key, onReturn: () => goToStep(maxReached), index: maxReached } : undefined,
+    returnTo: !isLocked && currentIndex < maxReached && activeSteps[maxReached] && !summary.isExcluded(activeSteps[maxReached].key) ? { label: activeSteps[maxReached].label, key: activeSteps[maxReached].key, onReturn: () => goToStep(maxReached), index: maxReached } : undefined,
   };
 
   if (isCustomerFacing) {

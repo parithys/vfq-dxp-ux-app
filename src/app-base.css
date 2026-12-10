@@ -3,6 +3,15 @@
   min-height: 100vh;
 }
 
+/* Arabic: cursive letters join, so tracking (letter-spacing) pulls them apart and must be off; Figtree has no Arabic glyphs, so the system's Arabic faces follow it. */
+[lang='ar'],
+[lang='ar'] * {
+  letter-spacing: normal;
+}
+[lang='ar'] {
+  font-family: var(--font-body), 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Geeza Pro', 'Arabic Typesetting', Arial, sans-serif;
+}
+
 @layer components {
   /* Sign-in fields keep their dark fill when the browser autofills them. Chrome paints autofill pale blue, which left the white
      show/hide-password eye (and the text) unreadable on it - so the toggle looked like it disappeared once a password was filled in. */

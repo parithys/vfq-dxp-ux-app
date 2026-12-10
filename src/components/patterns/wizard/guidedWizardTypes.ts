@@ -1,6 +1,7 @@
 import type { JourneyMilestones } from '../../../engines/milestoneEngine';
 import type { ReactNode } from 'react';
 import type { WizardStep } from '@vfq-it-stack/dxp-ui';
+import type { SummaryRules } from './summaryRules';
 
 /** The draft-specific half of an order record - see orders.json's _note. */
 export interface DraftOrderRecord {
@@ -25,6 +26,12 @@ export interface GuidedActivationWizardProps {
   /** The action named in a saved draft's task, e.g. "Postpaid Activation" -> "<Customer> – Postpaid Activation". Falls back to `title`. */
   draftActionLabel?: string;
   steps: WizardStep[];
+  /**
+   * What the Journey Summary lists for this journey, beyond "the steps already passed that declare a summary". `excluded`: steps never listed (not when completed, and not as the page the agent is on).
+   * `pinned`: steps always listed once the agent has reached their place in the journey - whether completed, passed over or skipped, and whether or not anything was chosen on them.
+   * `when` limits the rules to the journeys they are for (default: always).
+   */
+  summaryRules?: SummaryRules;
   onSubmit: (values: Record<string, unknown>) => void | Promise<void>;
   /**
    * Where to go once the order is thrown away. Providing this is what puts

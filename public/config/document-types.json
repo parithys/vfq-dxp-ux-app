@@ -167,6 +167,19 @@
       ]
     },
     {
+      "id": "other-documents",
+      "label": "Other Documents",
+      "appliesTo": {
+        "journeys": []
+      },
+      "basis": "Added on request (2026-12-10): a card to upload any other supporting document. Never required; offered wherever Additional Documents offers its cards.",
+      "scanner": "ocr",
+      "additionalDocumentsOrder": 4,
+      "notInProducts": [
+        "fixed-line"
+      ]
+    },
+    {
       "id": "authorized-persons-qid",
       "label": "Authorized Person's QID",
       "appliesTo": {

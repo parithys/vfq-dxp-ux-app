@@ -1,0 +1,19 @@
+{
+  "journey": "prepaid",
+  "party": "primary",
+  "language": "ar",
+  "demo": true,
+  "source": "DEMO - a translation of the built-in English Terms & Conditions content only placeholder wording, standing in for CAF_prepaid_primary_arabic.docx until the business provides it",
+  "sections": [
+    {
+      "title": "Prepaid Terms & Conditions",
+      "body": "ستوفّر الجهة المالكة للعمل شروط وأحكام الهاتف المتحرك المدفوع مسبقًا. [نص مؤقت: المحتوى القابل للتهيئة قيد الانتظار.]"
+    }
+  ],
+  "ipaySections": [
+    {
+      "title": "iPAY Terms & Conditions",
+      "body": "ستوفّر الجهة المالكة للعمل شروط وأحكام iPAY التكميلية. [نص مؤقت: المحتوى القابل للتهيئة قيد الانتظار.]"
+    }
+  ]
+}

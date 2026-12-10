@@ -82,7 +82,7 @@ test('Sign on Paper takes several uploaded JPGs or several scanned pages as ONE 
 test('New Prepaid: with iPAY Activation Yes, the iPAY terms have no print button of their own: they are part of the consolidated Print Full T&C', () => {
   const cap = fs.readFileSync('src/components/patterns/CafSignatureCapture.tsx', 'utf8');
   assert.doesNotMatch(cap, /Print Full T&C, iPAY|printIpay|headerActions/);
-  assert.match(cap, /ipay: ipayActivation\?\.value && ipayTermsSections\?\.length \? \{ heading: 'iPAY Terms & Conditions'/, 'included in the consolidated document when applicable');
+  assert.match(cap, /ipay: ipayActivation\?\.value && ipaySectionsInLanguage\?\.length \? \{ heading: t\('ipayTerms'\)/, 'included in the consolidated document when applicable');
   assert.doesNotMatch(fs.readFileSync('src/components/patterns/CafTerms.tsx', 'utf8'), /headerActions/);
   assert.equal(typeof print.printIpayCaf, 'function');
 });
@@ -222,7 +222,7 @@ test('with a Secondary Contact the iPAY Activation toggle sits above the two-col
   const branch = terms.slice(terms.indexOf('if (supplementaryTerms &&'), terms.indexOf('// Once signed there is nothing left to read'));
   assert.ok(branch.indexOf('{ipayToggle}') !== -1 && branch.indexOf('{ipayToggle}') < branch.indexOf('<Card>'), 'the toggle comes before the frame');
   assert.doesNotMatch(branch, /\{ipayTerms\}/, 'not inside the Key Terms column');
-  assert.ok(branch.indexOf('aria-label="iPAY Terms and Conditions"') > branch.indexOf('</Card>'), 'a row of its own, below both term columns');
-  assert.doesNotMatch(branch.slice(branch.indexOf('aria-label="iPAY Terms and Conditions"') - 80, branch.indexOf('aria-label="iPAY Terms and Conditions"')), /two-col-top/, 'across both columns, not half-width');
+  assert.ok(branch.indexOf("aria-label={t('ipayTerms')}") > branch.indexOf('</Card>'), 'a row of its own, below both term columns');
+  assert.doesNotMatch(branch.slice(branch.indexOf("aria-label={t('ipayTerms')}") - 80, branch.indexOf("aria-label={t('ipayTerms')}")), /two-col-top/, 'across both columns, not half-width');
   assert.doesNotMatch(branch, /\{ipayBlock\}/, 'not buried at the end of the scrolling terms');
 });

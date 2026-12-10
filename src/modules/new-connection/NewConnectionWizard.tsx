@@ -50,6 +50,8 @@ import { listEntities } from '../../services/entityOps';
 // Mobile Postpaid Activation's milestones (see milestones.ts); they apply while the product is Postpaid or not yet chosen.
 const POSTPAID_MILESTONE_CONFIG: JourneyMilestones = { defs: POSTPAID_MILESTONES, applies: postpaidMilestonesApply };
 
+const MOBILE_SUMMARY_RULES = { when: (v: Record<string, unknown>) => v.product === 'postpaid' || v.product === 'prepaid', excluded: ['plan'], pinned: ['planExtras'] } as const;
+
 export function NewConnectionWizard({
   flow = 'new',
   journey = 'connection',
@@ -280,6 +282,8 @@ export function NewConnectionWizard({
         wizardId={WIZARD_ID}
         fixedFooter={fixedFooter}
         showSelectedAddonsTray={product === 'postpaid'}
+        // Mobile Postpaid and Prepaid: the Journey Summary never lists Offers & Plans, and always lists Addons (completed, passed over, skipped or with nothing chosen).
+        summaryRules={MOBILE_SUMMARY_RULES}
         allowCustomerView={device === 'web'} // a second customer-facing window has no use on a tablet or phone
         title={title ?? journeyTitle}
         draftActionLabel={

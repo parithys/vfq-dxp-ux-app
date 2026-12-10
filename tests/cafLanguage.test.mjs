@@ -97,7 +97,7 @@ test('the converter refuses a wrongly named document and an unknown label key, a
 });
 
 test('the loader returns the business\'s document, and nothing (not an error) where it has not been provided', async () => {
-  assert.equal(await engine.loadCafContent('prepaid', 'primary', 'ar'), undefined);
+  assert.equal(await engine.loadCafContent('prepaid', 'secondary', 'ar'), undefined);
   assert.equal(await engine.loadCafContent('prepaid', 'secondary', 'en'), undefined);
   const demo = await engine.loadCafContent('postpaid', 'primary', 'ar');
   assert.equal(demo.demo, true);
@@ -109,32 +109,34 @@ const sections = [{ sectionId: 'TNC-1', title: 'Built-in Title', body: 'Built-in
 const panel = (supplementaryTerms) => React.createElement(terms.FullTerms, { enabled: true, sections, supplementaryTerms }, React.createElement('i', null, 'sign'));
 const withContent = (content, node, l = 'ar') => html(React.createElement(provider.CafLanguageProvider, { lang: l, content, direction: true }, node));
 
-test('with no document the built-in English shows (in either language); a provided document replaces it - heading, sections and labels', () => {
+test('with no document the built-in English shows (in either language); a provided document replaces ONLY the Terms & Conditions content - the headings and labels stay English', () => {
   const builtIn = html(panel());
   assert.match(builtIn, /Built-in Title/);
   assert.match(builtIn, /Key Terms &amp; Conditions/);
   assert.match(withContent({}, panel()), /Built-in Title/, 'Arabic chosen but not provided: English, never blank');
-  const primary = { journey: 'postpaid', party: 'primary', language: 'ar', heading: 'DOC-HEADING', sections: [{ title: 'Doc Section', body: 'Doc wording.' }], labels: { primaryContact: 'PRIMARY-LABEL' } };
+  // A document that also carries a heading and labels (the converter reads them) does not change the screen's own wording.
+  const primary = { journey: 'postpaid', party: 'primary', language: 'ar', heading: 'DOC-HEADING', sections: [{ title: 'Doc Section', body: 'Doc wording.' }], labels: { primaryContact: 'PRIMARY-LABEL', pleaseSign: 'SIGN-LABEL' } };
   const out = withContent({ primary }, panel());
-  assert.match(out, /DOC-HEADING/);
   assert.match(out, /Doc Section/);
   assert.match(out, /Doc wording\./);
-  assert.doesNotMatch(out, /Built-in Title|Key Terms &amp; Conditions/, 'the document replaces the built-in wording');
+  assert.doesNotMatch(out, /Built-in Title/, 'the document replaces the built-in terms');
+  assert.match(out, /Key Terms &amp; Conditions/, 'the heading stays the built-in English');
+  assert.doesNotMatch(out, /DOC-HEADING/);
   assert.match(out, /dir="rtl"/);
-  assert.equal(ctx.cafLanguageValue('ar', { primary }).t('primaryContact'), 'PRIMARY-LABEL');
-  assert.equal(ctx.cafLanguageValue('ar', { primary }).t('pleaseSign'), 'Please Sign', 'a label the document does not give is the built-in one');
+  assert.equal(ctx.cafLanguageValue('ar', { primary }).t('primaryContact'), 'Primary Contact', 'a label is always the built-in English');
+  assert.equal(ctx.cafLanguageValue('ar', { primary }).t('pleaseSign'), 'Please Sign');
   assert.equal(ctx.cafLanguageValue('en').t('save'), 'Save Signature');
 });
 
-test('the secondary contact\'s document supplies the Supplementary terms, their heading and the contact label', () => {
+test('the secondary contact\'s document supplies the Supplementary terms only; their heading and the contact label stay English', () => {
   const supplementary = { terms: [{ title: 'Built-in Supplementary', body: 'x' }], primaryContactName: 'Primary Name', secondaryContactName: 'Secondary Name' };
   assert.match(html(panel(supplementary)), /Built-in Supplementary/);
   const secondary = { journey: 'postpaid', party: 'secondary', language: 'ar', heading: 'SECONDARY-HEADING', sections: [{ title: 'Sec Section', body: 'Sec wording.' }], labels: { secondaryContact: 'SECONDARY-LABEL' } };
   const out = withContent({ secondary }, panel(supplementary));
-  assert.match(out, /SECONDARY-HEADING/);
   assert.match(out, /Sec Section/);
-  assert.match(out, /SECONDARY-LABEL/);
-  assert.doesNotMatch(out, /Built-in Supplementary/);
+  assert.match(out, /Supplementary Key Terms &amp; Conditions/, 'the heading stays English');
+  assert.match(out, /Secondary Contact/, 'the contact label stays English');
+  assert.doesNotMatch(out, /SECONDARY-HEADING|SECONDARY-LABEL|Built-in Supplementary/);
   assert.match(out, /Secondary Name/, 'the contact\'s own name is data, not content');
 });
 
@@ -175,7 +177,10 @@ test('DEMO: Arabic stand-ins for the primary and secondary terms sit in the conf
     assert.match(d.source, /DEMO/);
     for (const s of d.sections) assert.ok(ARABIC.test(s.title) && ARABIC.test(s.body), s.title);
   }
-  assert.ok(!('heading' in primary) && !('labels' in primary), 'only the content shown is supplied; headings and labels stay the built-in until the business provides them');
+  // Only the Terms & Conditions content is translated: the headings and labels of the screen stay the built-in English (the iPAY card's title is the built-in heading, so it is not repeated).
+  for (const d of [primary, secondary]) assert.ok(!('heading' in d) && !('labels' in d), 'headings and labels stay the built-in until the business provides them');
+  assert.ok(primary.ipaySections.length > 0 && ARABIC.test(primary.ipaySections[0].body), 'the iPAY terms content in Arabic');
+  assert.equal(primary.ipaySections[0].title, 'iPAY Terms & Conditions');
 });
 
 test('the terms sit in a dedicated fixed-height container that scrolls, with the contact line outside it', () => {
@@ -213,4 +218,59 @@ test('Arabic terms are set at 16px (the body size), English at the caption size'
   assert.match(css, /:lang\(ar\) \.caf-terms-scroll p,\s*:lang\(ar\) \.caf-terms-scroll li \{\s*font-size: var\(--fs-body\);/);
   assert.match(tokensCss(), /--fs-body: 16px;/);
   assert.match(read('src/components/patterns/cafLanguage.tsx'), /lang=\{lang\}/, 'the Arabic layout is marked lang="ar", which the rule keys on');
+});
+
+// ---- the audit: every language-bound part of the signing screen follows the chosen language ----
+test('every Arabic stand-in document (postpaid and prepaid) translates the Terms & Conditions content only: the terms, and the iPAY terms where there are some', () => {
+  const dir = 'public/config/caf-content/';
+  const files = fs.readdirSync(dir).filter((f) => /^CAF_.*_arabic\.json$/.test(f));
+  assert.ok(files.includes('CAF_prepaid_primary_arabic.json'), 'Prepaid has its Arabic stand-in too');
+  for (const f of files) {
+    const d = JSON.parse(read(dir + f));
+    assert.ok(!('labels' in d) && !('heading' in d), `${f}: no translated headings or labels`);
+    for (const s of [...(d.sections ?? []), ...(d.ipaySections ?? [])]) assert.ok(ARABIC.test(s.body), `${f}: ${s.title} body`);
+  }
+  const prepaid = JSON.parse(read(dir + 'CAF_prepaid_primary_arabic.json'));
+  assert.equal(prepaid.sections[0].title, 'Prepaid Terms & Conditions', 'the section title is the built-in heading, so the panel does not repeat it');
+});
+
+test('in Arabic only the Terms & Conditions content is translated: the iPAY terms come from the document, every heading and label stays English', () => {
+  const doc = { sections: [{ title: 'ع-قسم', body: 'ع-نص' }], ipaySections: [{ title: 'iPAY Terms & Conditions', body: 'ع-نص-ايباي' }] };
+  const out = withContent({ primary: doc, secondary: { sections: [{ title: 'ع-ثانوي', body: 'ع-نص2' }] } }, React.createElement(terms.FullTerms, { enabled: true, sections, ipay: { value: true, onChange() {}, sections: [{ sectionId: 'I', title: 'iPAY Terms & Conditions', body: 'English iPAY body' }] }, supplementaryTerms: { terms: [{ title: 'T', body: 'B' }] } }, React.createElement('i', null, 'sign')));
+  assert.match(out, /ع-نص-ايباي/, 'the iPAY terms content is the Arabic one');
+  assert.doesNotMatch(out, /English iPAY body/);
+  assert.match(out, /iPAY Terms &amp; Conditions/, 'the iPAY heading is English');
+  assert.match(out, /Key Terms &amp; Conditions/);
+  assert.doesNotMatch(out, /[؀-ۿ][^<]*<\/h3>/, 'no card heading is Arabic');
+  assert.match(out, /aria-label="Key Terms &amp; Conditions"/, 'the screen-reader names stay English too');
+});
+
+test('Arabic is laid out right to left: the divider between the two columns is logical (follows the direction), not fixed to the left edge', () => {
+  const src = read('src/components/patterns/CafTerms.tsx');
+  assert.doesNotMatch(src, /border-l\b|border-r\b|text-left|text-right|\bml-|\bmr-|\bpl-|\bpr-/, 'no physical left/right in the terms panel');
+  assert.equal((src.match(/lg:border-s\b/g) ?? []).length, 2, 'both column dividers are logical');
+});
+
+test('the iPAY terms are never dropped from what is signed or printed in Arabic, and the Terms & Conditions content is Arabic', () => {
+  const cap = read('src/components/patterns/CafSignatureCapture.tsx');
+  assert.match(cap, /content\.primary\?\.ipaySections \?\? ipayTermsSections/, 'the iPAY terms in the language, else the journey\'s');
+  assert.match(cap, /termsSectionsToSign = \(\) => mainSections\(\)\.then\(\(sections\) => \[\.\.\.sections, \.\.\.\(ipayActivation\?\.value && ipaySectionsInLanguage/, 'signed = the main terms plus the iPAY terms');
+  assert.match(cap, /heading: t\('ipayTerms'\)/, 'the printed iPAY heading is English');
+  assert.match(cap, /heading: t\('supplementaryKeyTerms'\)/, 'the printed supplementary heading is English');
+});
+
+test('Arabic text takes no letter-spacing (it pulls the joined letters apart) and has an Arabic-capable font stack, scoped to lang="ar"', () => {
+  const css = read('src/app-base.css');
+  assert.match(css, /\[lang='ar'\],\s*\[lang='ar'\] \* \{\s*letter-spacing: normal;/);
+  assert.match(css, /\[lang='ar'\] \{\s*font-family: var\(--font-body\), 'Noto Sans Arabic'/);
+});
+
+test('the converter reads the iPAY terms of a document (a Heading 1 called "iPAY Terms") as ipaySections', () => {
+  const src = tmp(), out = tmp();
+  writeDocx(path.join(src, 'CAF_prepaid_primary_arabic.docx'), [p('Heading1', 'Section One'), p('', 'Body one.'), p('Heading1', 'iPAY Terms'), p('', 'iPAY part one.'), p('', 'iPAY part two.'), p('Heading1', 'Labels'), table([['ipayTerms', 'IPAY-LABEL']])].join(''));
+  const r = run('--source', src, '--out', out);
+  assert.equal(r.status, 0, r.stderr);
+  const doc = JSON.parse(read(path.join(out, 'CAF_prepaid_primary_arabic.json')));
+  assert.deepEqual(doc.sections, [{ title: 'Section One', body: 'Body one.' }]);
+  assert.deepEqual(doc.ipaySections, [{ title: 'IPAY-LABEL', body: 'iPAY part one. iPAY part two.' }], 'titled with the iPAY label, so the panel does not repeat the heading');
 });

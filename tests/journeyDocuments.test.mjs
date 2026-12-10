@@ -104,8 +104,8 @@ test('every document type the business named is configured, with a unique id and
   assert.ok(types.every((t) => t.basis), 'each rule says where it comes from');
 });
 
-test('Additional Documents offers the three configured documents only - Upfront Payment Receipt first, then the two optional ones - whatever the journey, role or customer', () => {
-  const MANDATORY = ['Upfront Payment Receipt', 'Special Needs Card', 'Star Number Discount Approval'];
+test('Additional Documents offers the four configured cards only - Upfront Payment Receipt first, then the three optional ones (the last is Other Documents) - whatever the journey, role or customer', () => {
+  const MANDATORY = ['Upfront Payment Receipt', 'Special Needs Card', 'Star Number Discount Approval', 'Other Documents'];
   assert.deepEqual(jd.mandatoryDocumentLabels(), ['Upfront Payment Receipt'], 'only the Upfront Payment Receipt is mandatory');
   const plain = { product: 'postpaid', contact: { idType: 'QID' }, eligibility: { segment: 'Consumer' } };
   for (const values of [plain, { ...plain, contact: { idType: 'Passport' } }, { ...plain, product: 'mnp' }, { ...plain, eligibility: { segment: 'Enterprise (EBU)' } }, { ...plain, checkoutTotals: { dueTodayQar: 0 } }]) {
@@ -118,7 +118,7 @@ test('Continue waits for the Upfront Payment Receipt only; it counts once upload
   const all = ['Upfront Payment Receipt'];
   assert.deepEqual(jd.missingMandatoryDocuments(undefined), all);
   assert.deepEqual(jd.missingMandatoryDocuments([]), all);
-  assert.deepEqual(jd.missingMandatoryDocuments([{ label: 'Special Needs Card' }, { label: 'Star Number Discount Approval' }]), all, 'the optional two do not count');
+  assert.deepEqual(jd.missingMandatoryDocuments([{ label: 'Special Needs Card' }, { label: 'Star Number Discount Approval' }, { label: 'Other Documents' }]), all, 'the optional ones do not count');
   assert.deepEqual(jd.missingMandatoryDocuments([{ label: 'Trade License' }, ...all.map((label) => ({ label }))]), [], 'the receipt: Continue is enabled');
   assert.match(read('src/capabilities/CafSignature/step.tsx'), /missingMandatoryDocuments\(/, 'the CAF step gates Continue on them');
 });
@@ -201,13 +201,13 @@ test('the document viewer opens every image of the document clicked, one under a
   assert.doesNotMatch(src.slice(src.indexOf('<Drawer open={Boolean(viewing)}')), /detectDeviceType\(\)/);
 });
 
-test('New Home / Fixed Line: Additional Documents offers none of the three general documents and requires none of them; Postpaid, MNP and Prepaid are unchanged', () => {
+test('New Home / Fixed Line: Additional Documents offers none of the four general document cards and requires none of them; Postpaid, MNP and Prepaid are unchanged', () => {
   const home = { product: 'fixed-line', contact: { idType: 'QID' } };
   assert.deepEqual(labels(home), [], 'nothing to offer: the upload list is not shown');
   assert.deepEqual(jd.mandatoryDocumentLabels(home), [], 'the Upfront Payment Receipt is not required');
   assert.deepEqual(jd.missingMandatoryDocuments(undefined, home), [], 'Continue does not wait for it');
   for (const product of ['postpaid', 'prepaid', 'mnp']) {
-    assert.deepEqual(labels({ product }), ['Upfront Payment Receipt', 'Special Needs Card', 'Star Number Discount Approval'], product);
+    assert.deepEqual(labels({ product }), ['Upfront Payment Receipt', 'Special Needs Card', 'Star Number Discount Approval', 'Other Documents'], product);
     assert.deepEqual(jd.missingMandatoryDocuments(undefined, { product }), ['Upfront Payment Receipt'], product);
   }
 });

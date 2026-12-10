@@ -3,7 +3,7 @@
   "party": "primary",
   "language": "ar",
   "demo": true,
-  "source": "DEMO - a translation of the built-in English, standing in for CAF_postpaid_primary_arabic.docx until the business provides it",
+  "source": "DEMO - a translation of the built-in English Terms & Conditions content only, standing in for CAF_postpaid_primary_arabic.docx until the business provides it",
   "sections": [
     {
       "title": "فترة الالتزام بالباقة",
@@ -24,6 +24,12 @@
     {
       "title": "إعادة استخدام الرقم",
       "body": "في حال إلغاء خدمتك، يجوز إعادة تخصيص رقم الهاتف المتحرك بعد 180 يومًا."
+    }
+  ],
+  "ipaySections": [
+    {
+      "title": "iPAY Terms & Conditions",
+      "body": "ستوفّر الجهة المالكة للعمل شروط وأحكام iPAY التكميلية. [نص مؤقت: المحتوى القابل للتهيئة قيد الانتظار.]"
     }
   ]
 }

@@ -70,6 +70,8 @@ export interface CafContentDoc {
   /** The document's own heading (Key Terms & Conditions ...). */
   heading?: string;
   sections?: { title: string; body: string }[];
+  /** The iPAY Terms & Conditions in the document's language (shown, signed and printed in place of the built-in ones while iPAY Activation is Yes). */
+  ipaySections?: { title: string; body: string }[];
   /** The screen's labels, by key (CAF_LABELS), in the document's language. */
   labels?: Partial<Record<CafLabelKey, string>>;
 }

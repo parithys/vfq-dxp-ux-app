@@ -60,6 +60,8 @@ export function FullTerms({
   children: ReactNode;
 }) {
   const { t, content } = useCafLanguage();
+  // The iPAY terms in the language chosen (the business's document), else the journey's own.
+  const ipaySections: readonly TncSection[] | undefined = content.primary?.ipaySections?.map((x, i) => ({ sectionId: `DOC-IPAY-${i}`, ...x })) ?? ipay?.sections;
   const [catalogue, setCatalogue] = useState<TncSection[] | undefined>();
   useEffect(() => {
     if (sectionsOverride) return;
@@ -85,7 +87,7 @@ export function FullTerms({
   ) : null;
   const ipayToggleRow = ipayToggle ? <div className="stack gap-3 divider-top pt-4">{ipayToggle}</div> : null;
   const ipayTerms = ipay?.value
-    ? ipay.sections.map((s) => (
+    ? (ipaySections ?? ipay.sections).map((s) => (
         <div key={s.sectionId}>
           <h4 dir="auto" className="value-text">{s.title}</h4>
           <p dir="auto" className="caption-secondary leading-relaxed mt-1">{s.body}</p>
@@ -102,8 +104,8 @@ export function FullTerms({
   // The unsigned form: the iPAY Activation toggle sits above the Key Terms & Conditions card, which takes the full width; once iPAY Activation is Yes the iPAY terms take a second column beside them (as the Secondary Contact
   // layout's Supplementary terms do), and drop back to full width when it is No.
   // Prepaid has no "Key" terms heading: the card is the Prepaid Terms & Conditions, so a section carrying that same title is not repeated inside it.
-  const termsHeading = content.primary?.heading ?? (journey === 'prepaid' ? t('prepaidTerms') : t('keyTerms'));
-  const ipayBeside = Boolean(ipay?.value && ipay.sections.length > 0);
+  const termsHeading = journey === 'prepaid' ? t('prepaidTerms') : t('keyTerms');
+  const ipayBeside = Boolean(ipay?.value && (ipaySections ?? ipay.sections).length > 0);
   const keyInfo = keyInformation?.length ? (
     <ul className="list-disc list-inside space-y-1 text-secondary">
       {keyInformation.map((item, i) => (
@@ -121,11 +123,11 @@ export function FullTerms({
             the height of the taller one, and each pins its contact block to its bottom edge, so the two line up. */}
         <Card>
           <div className="two-col-top items-stretch gap-0">
-            <section aria-label="General Key Terms and Conditions" className="stack gap-0">
+            <section aria-label={t('keyTerms')} className="stack gap-0">
               <div className="split-nowrap divider-bottom pad-row">
-                <h3 className="title title-sm font-semibold">{content.primary?.heading ?? t('keyTerms')}</h3>
+                <h3 className="title title-sm font-semibold">{t('keyTerms')}</h3>
               </div>
-              <div role="region" aria-label={content.primary?.heading ?? t('keyTerms')} tabIndex={0} className="caf-terms-scroll pad-row stack gap-4 focus-ring">
+              <div role="region" aria-label={t('keyTerms')} tabIndex={0} className="caf-terms-scroll pad-row stack gap-4 focus-ring">
                 {keyInfo}
                 {sections.map((s) => (
                   <div key={s.sectionId}>
@@ -141,11 +143,11 @@ export function FullTerms({
                 </div>
               </div>
             </section>
-            <section aria-label="Supplementary Key Terms and Conditions" className="stack gap-0 lg:border-l border-border-soft">
+            <section aria-label={t('supplementaryKeyTerms')} className="stack gap-0 lg:border-s border-border-soft">
               <div className="split-nowrap divider-bottom pad-row">
-                <h3 className="title title-sm font-semibold">{content.secondary?.heading ?? t('supplementaryKeyTerms')}</h3>
+                <h3 className="title title-sm font-semibold">{t('supplementaryKeyTerms')}</h3>
               </div>
-              <div role="region" aria-label={content.secondary?.heading ?? t('supplementaryKeyTerms')} tabIndex={0} className="caf-terms-scroll pad-row stack gap-4 focus-ring">
+              <div role="region" aria-label={t('supplementaryKeyTerms')} tabIndex={0} className="caf-terms-scroll pad-row stack gap-4 focus-ring">
                 {(content.secondary?.sections ?? supplementaryTerms.terms).map((term) => (
                   <div key={term.title}>
                     <h4 dir="auto" className="value-text">{term.title}</h4>
@@ -164,13 +166,13 @@ export function FullTerms({
         </Card>
         {/* Second row, across both columns: the iPAY Terms & Conditions (while iPAY Activation is Yes) are their own terms, a card of their own - never appended to the Key Terms & Conditions. */}
         {ipayBeside && ipay && (
-          <Card aria-label="iPAY Terms and Conditions" role="group" className="stack gap-0">
+          <Card aria-label={t('ipayTerms')} role="group" className="stack gap-0">
             <div className="split-nowrap divider-bottom pad-row">
               <h3 className="title title-sm font-semibold">{t('ipayTerms')}</h3>
             </div>
             {/* As tall as its text (the iPAY terms are short): no fixed height, no scrolling. */}
             <div role="region" aria-label={t('ipayTerms')} className="pad-row stack gap-4 py-6">
-              {ipay.sections.map((x) => (
+              {(ipaySections ?? ipay.sections).map((x) => (
                 <div key={x.sectionId}>
                   {x.title !== t('ipayTerms') && <h4 dir="auto" className="value-text">{x.title}</h4>}
                   <p dir="auto" className="caption-secondary leading-relaxed mt-1">{x.body}</p>
@@ -190,7 +192,7 @@ export function FullTerms({
   if (signed) {
     return (
       // The signed primary contact, laid out like the secondary contact's form: heading, the key terms as one line each, then who signed and the signature.
-      <section aria-label="Signed application form" className="card p-4 space-y-3">
+      <section aria-label={t('signed')} className="card p-4 space-y-3">
         {closingHeader}
         {keyInfo}
         <ul className="space-y-2 text-[length:var(--fs-caption)]">
@@ -213,7 +215,7 @@ export function FullTerms({
     <div className="space-y-4">
       {ipayToggle}
       <Card>
-        <section aria-label="Full Terms and Conditions">
+        <section aria-label={t('terms')}>
           <div className={ipayBeside ? 'two-col-top items-stretch gap-0' : undefined}>
             <div className="stack gap-0">
               <div className="split-nowrap divider-bottom pad-row">
@@ -231,12 +233,12 @@ export function FullTerms({
               </div>
             </div>
             {ipayBeside && ipay && (
-              <div aria-label="iPAY Terms and Conditions" role="group" className="stack gap-0 lg:border-l border-border-soft">
+              <div aria-label={t('ipayTerms')} role="group" className="stack gap-0 lg:border-s border-border-soft">
                 <div className="split-nowrap divider-bottom pad-row">
                   <h3 className="title title-sm font-semibold">{IPAY_HEADING}</h3>
                 </div>
                 <div role="region" aria-label={IPAY_HEADING} tabIndex={0} className="caf-terms-scroll pad-row stack gap-4 focus-ring">
-                  {ipay.sections.map((x) => (
+                  {(ipaySections ?? ipay.sections).map((x) => (
                     <div key={x.sectionId}>
                       {x.title !== IPAY_HEADING && <h4 dir="auto" className="value-text">{x.title}</h4>}
                       <p dir="auto" className="caption-secondary leading-relaxed mt-1">{x.body}</p>

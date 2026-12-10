@@ -18,7 +18,8 @@ export interface ConnectionLimit {
 }
 
 export interface ConnectionLimitReport {
-  segment: Segment;
+  /** Absent for a report of what is held only: the customer's ID type or date of birth is not one the limits are judged on, so there are no limits to compare with. */
+  segment?: Segment;
   /** Every connection held: mobile (prepaid and postpaid) and fixed / FWA. */
   total: number;
   postpaid: number;

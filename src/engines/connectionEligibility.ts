@@ -88,10 +88,11 @@ interface OrderRecord { orderId: string; customerId?: string; orderType?: string
  * a customer whose date of birth is unknown (the under-18 rule cannot be judged). Lines whose status is not one the app knows are left out, not
  * assumed live.
  */
-async function buildRequest(input: ConnectionEligibilityInput): Promise<{ request: EligibilityRequest; now: Date } | null> {
-  const idType = ENGINE_ID_TYPE[input.idType ?? ''];
+async function buildRequest(input: ConnectionEligibilityInput, countOnly = false): Promise<{ request: EligibilityRequest; now: Date } | null> {
   const now = input.now ?? new Date();
-  const age = input.dob ? ageOn(input.dob, now) : undefined;
+  // Counting what a customer holds does not depend on the ID type or the age (they only matter to the rules); a count-only request stands them in.
+  const idType = ENGINE_ID_TYPE[input.idType ?? ''] ?? (countOnly ? ENGINE_ID_TYPE.QID : undefined);
+  const age = input.dob ? ageOn(input.dob, now) : countOnly ? 30 : undefined;
   if (!idType || age === undefined) return null;
 
   const existingLines: ExistingLine[] = [];
@@ -144,10 +145,15 @@ export async function evaluateConnection(input: ConnectionEligibilityInput): Pro
  */
 export async function connectionLimitsFor(input: Omit<ConnectionEligibilityInput, 'requestedType'>): Promise<ConnectionLimitReport | null> {
   const built = await buildRequest({ ...input, requestedType: 'MOBILE_POSTPAID' });
-  if (!built) return null;
-  const segment = resolveSegment(built.request.customer.nationality, built.request.customer.idType, ruleConfigV1.segmentResolution);
-  if (!segment) return null;
-  return connectionLimitReport(countLines(built.request, ruleConfigV1), segment, ruleConfigV1);
+  const segment = built ? resolveSegment(built.request.customer.nationality, built.request.customer.idType, ruleConfigV1.segmentResolution) : undefined;
+  if (built && segment) return connectionLimitReport(countLines(built.request, ruleConfigV1), segment, ruleConfigV1);
+  // An existing customer whose ID type (GCC ID, Diplomatic ID ...) or date of birth the limits are not judged on still has connections the agent should see: what is held is reported,
+  // with no limit to compare it with and so no warning. A customer with no record has nothing held.
+  if (!input.customerId) return null;
+  const held = await buildRequest({ ...input, requestedType: 'MOBILE_POSTPAID' }, true);
+  if (!held) return null;
+  const c = countLines(held.request, ruleConfigV1);
+  return { total: c.mobileTotal + c.fixedFwa, postpaid: c.postpaid, prepaid: c.prepaid, fixed: c.fixedFwa, limits: [], exceeded: false };
 }
 
 
