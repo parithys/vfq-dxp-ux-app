@@ -4,23 +4,9 @@
     {
       "name": "dxp-ux-app",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev"
-      ],
+      "runtimeArgs": ["run", "dev"],
       "port": 5181,
       "autoPort": true
-    },
-    {
-      "name": "dxp-ux-app-restored",
-      "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "PORT=5182",
-        "npm",
-        "run",
-        "dev"
-      ],
-      "port": 5182
     }
   ]
 }
