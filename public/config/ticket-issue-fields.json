@@ -1,0 +1,32 @@
+{
+  "_note": "The issue-specific fields of Create Ticket and Ticket Details, from the supplied design reference (Roaming Data ticket): a common group on every ticket, a template group for an issue that has one (keyed by the Query Issue's name), and Comments. The drop-down lists (Network Mode, Radio Access Type, Indoor / Outdoor, Preferred Callback Time) are DEMONSTRATION values - the reference shows the fields, not their lists; replace them with the real lists. Zone / Area reads the app's qatar-areas list. A group or field may carry showFor / hideFor (by serviceTypes, categories, issues or ttCategories; a list of entries matches when any one does): the Location, Device & Network group is set to Network Related queries and the Roaming Data issue (the reference), which is an assumption to confirm. A field of type auto is filled by the app and cannot be edited.",
+  "common": {
+    "title": "Location, Device & Network",
+    "showFor": [{ "categories": ["Network Related"] }, { "issues": ["Roaming Data"] }],
+    "fields": [
+      { "key": "addressLandmark", "label": "Address / Landmark", "type": "text" },
+      { "key": "latchedSiteId", "label": "Latched Site ID", "type": "text" },
+      { "key": "coordinates", "label": "Coordinates", "type": "text", "required": true },
+      { "key": "zoneArea", "label": "Zone / Area", "type": "select", "optionsFrom": "qatar-areas" },
+      { "key": "deviceInformation", "label": "Device Information", "type": "text" },
+      { "key": "signalStrength", "label": "Signal Strength", "type": "text" },
+      { "key": "networkMode", "label": "Network Mode", "type": "select", "options": ["2G", "3G", "4G", "5G"] },
+      { "key": "radioAccessType", "label": "Radio Access Type", "type": "select", "options": ["GSM", "UMTS", "LTE", "NR"] },
+      { "key": "indoorOutdoor", "label": "Indoor / Outdoor", "type": "select", "options": ["Indoor", "Outdoor"] },
+      { "key": "problemStartDetails", "label": "Problem Start Details", "type": "text" }
+    ]
+  },
+  "templates": {
+    "Roaming Data": {
+      "title": "Roaming Data Template",
+      "fields": [
+        { "key": "speedTestResults", "label": "Speed Test Results", "type": "text" },
+        { "key": "uploadSpeed", "label": "Upload Speed", "type": "text" },
+        { "key": "downloadSpeed", "label": "Download Speed", "type": "text" },
+        { "key": "currentBalance", "label": "Current Balance", "type": "auto", "helper": "Auto-populated" },
+        { "key": "preferredCallbackTime", "label": "Preferred Callback Time", "type": "select", "required": true, "options": ["Morning", "Afternoon", "Evening"] }
+      ]
+    }
+  },
+  "comments": { "key": "comments", "label": "Comments", "type": "text", "multiline": true, "required": true }
+}

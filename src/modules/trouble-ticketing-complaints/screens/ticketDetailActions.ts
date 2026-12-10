@@ -1,0 +1,309 @@
+import { canEscalate } from './ticketDetailModel';
+import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
+import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
+import { newCallbackActivity, withCallbackStatus } from '../ticketCallbackModel';
+import type { TicketDetailState } from './useTicketDetailState';
+
+export const CURRENT_AGENT = 'Current Agent';
+
+interface TicketActionsInput {
+  ticket: Ticket;
+  s: TicketDetailState;
+  notes: NonNullable<Ticket['publicNotes']>;
+  activities: Activity[];
+  attachments: NonNullable<Ticket['attachments']>;
+  openActivities: Activity[];
+  terminal: boolean;
+  withinReopenWindow: boolean;
+  /** From useSubmitGuard(): one action at a time, a failure becomes a toast, never a silent no-op or an unhandled rejection. */
+  guard: (action: () => Promise<unknown> | unknown) => Promise<boolean>;
+}
+
+// Action handlers for TicketDetail (plain closures, not hooks - called after
+// the "no ticket" early return, exactly as they were declared inline).
+export function createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard }: TicketActionsInput) {
+  const {
+    updateRecord, createRecord, pushToast,
+    noteText, setNoteText,
+    setEscalateOpen, escalateReason, setEscalateReason, escalateSubReason, setEscalateSubReason,
+    setResolveOpen, resolutionCode, resolutionHashtags,
+    setCancelOpen, cancelReason, setCancelReason,
+    setRetentionCloseOpen, setRetentionResolutionCode,
+    setReopenOpen, reopenReason, setReopenReason,
+    reassignQueue, setReassignQueue,
+  } = s;
+
+  const audit = async (fieldModified: string, newValue: string) => {
+    await createRecord('audit-trail', {
+      auditId: `AUD-TT-${Date.now().toString().slice(-6)}`,
+      recordType: 'Ticket',
+      recordId: ticket.ticketId,
+      employeeUser: CURRENT_AGENT,
+      fieldModified,
+      newValue,
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  const addActivity = (description: string, type: Activity['type'] = 'Auto', open = false) => [
+    ...activities,
+    { type, description, createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open },
+  ];
+
+  const notify = async (smsText: string) => {
+    await createRecord('osb-notifications', {
+      messageId: `MSG-TT-${Date.now().toString().slice(-6)}`,
+      orderId: ticket.ticketId,
+      dbTimestamp: new Date().toISOString(),
+      server: 'OSB-PRD-NODE1',
+      state: 'COMPLETED',
+      node: 'Node1',
+      pipeline: 'PS_VFQA_Communication_Pipeline',
+      stage: 'SendSMS',
+      inboundService: 'PS_VFQA_Communication',
+      operation: 'CreateCommunication',
+      smsText,
+    });
+  };
+
+  const addNote = async () => {
+    if (!noteText.trim()) return;
+    const next = [...notes, { author: CURRENT_AGENT, text: noteText, createdAt: new Date().toISOString() }];
+    // BRSD RES-04.2: when someone other than the owner adds a note, the owner is told. The app has no agent inbox, so the notice is recorded on the
+    // ticket's activity log and audit trail, where the owner reads it.
+    const ownerToNotify = ticket.assignedTo && ticket.assignedTo !== CURRENT_AGENT ? ticket.assignedTo : undefined;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      publicNotes: next,
+      ...(ownerToNotify ? { activities: addActivity(`Note added by ${CURRENT_AGENT}; owner ${ownerToNotify} notified.`) } : {}),
+    });
+    if (ownerToNotify) await audit('Note - Owner Notified', ownerToNotify);
+    setNoteText('');
+  };
+
+  // BRSD VEW-03: the agent creates an activity under the ticket (a title and, optionally, when it is due).
+  const addManualActivity = async (text: string, dueAt?: string) => {
+    if (!text.trim()) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      activities: [...activities, { type: 'Manual', description: text.trim(), createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open: true, ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}) }],
+    });
+    await audit('Activity', text.trim());
+  };
+
+  // BRSD VEW-05: record a callback (date, time, status); asking for another callback is simply another activity with the new date and time.
+  const addCallback = async (at: string, title?: string, status: CallbackStatus = 'Scheduled') => {
+    if (!at) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, newCallbackActivity(new Date(at).toISOString(), status, CURRENT_AGENT, undefined, title)] });
+    await audit('Callback', `${status} - ${at}`);
+  };
+
+  // VEW-02 / CRE-09: the agent saves what a fetch returned; earlier fetches stay, and the save is logged on the ticket and its audit trail.
+  const saveNetworkDetails = async (captures: NetworkCapture[]) => {
+    if (captures.length === 0) return;
+    const systems = [...new Set(captures.map((c) => c.system))].join(', ');
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      networkDetails: keepWithEarlier(ticket.networkDetails, captures),
+      activities: addActivity(`Network details fetched manually from ${systems}${ticket.networkDetails?.length ? '; earlier results kept' : ''}.`),
+    });
+    await audit('Network Details', `${systems} - ${captures[0].identifier}`);
+  };
+
+  // VEW-05.2: the agent's action on a callback (Done, Attempted, Missed, Scheduled) is recorded on the callback activity.
+  const setCallbackStatusOf = async (index: number, status: CallbackStatus) => {
+    const next = activities.map((a, i) => (i === index ? withCallbackStatus(a, status) : a));
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: next });
+    await audit('Callback', status);
+  };
+
+  const closeActivity = async (index: number) => {
+    const next = activities.map((a, i) => (i === index ? { ...a, open: false } : a));
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: next });
+  };
+
+  // MPRA_001_ASG-06/07: self-assignment sets Status AND Sub-Status to
+  // "Assigned" per the source's own single-status-field model.
+  const assignToMe = async () => {
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      assignedTo: CURRENT_AGENT,
+      assignedAt: new Date().toISOString(),
+      status: ticket.status === 'Not Solved' ? 'Assigned' : ticket.status,
+      activities: addActivity(`Ticket assigned to ${CURRENT_AGENT}.`),
+    });
+    await audit('Assignment', CURRENT_AGENT);
+    pushToast('success', `Ticket ${ticket.ticketId} assigned to you.`);
+  };
+
+  // MPRA_001_ASG-05: supervisor cross-queue reassignment.
+  const reassignQueueSubmit = async () => {
+    if (!reassignQueue) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      queue: reassignQueue,
+      activities: addActivity(`Reassigned from ${ticket.queue} to ${reassignQueue} by supervisor.`),
+    });
+    await audit('Queue', reassignQueue);
+    pushToast('success', `Ticket ${ticket.ticketId} reassigned to ${reassignQueue}.`);
+    setReassignQueue('');
+  };
+
+  // MPRA_001_ESC-05: manual escalation with mandatory reason. Also models
+  // ESC-06/07's distribution-list/hierarchical notification as a persisted
+  // notification record rather than a real email/DL send.
+  const escalate = async () => {
+    // BRSD ESC-01 (manual): the reason is picked from the list; ASC-01.4: an optional free-text sub-reason. Not offered once the ticket is Resolved or Closed.
+    const reason = escalateReason;
+    if (!reason || !canEscalate(ticket.status)) return;
+    const subReason = escalateSubReason.trim() || undefined;
+    const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT };
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: 'Escalate',
+      escalations: [...(ticket.escalations ?? []), entry],
+      activities: addActivity(`Escalated - reason: ${reason}${subReason ? ` (${subReason})` : ''}.`),
+    });
+    await audit('Status', 'Escalate');
+    await notify(`Ticket ${ticket.ticketId} escalated (${reason}) - distribution list and next-hierarchy-position notified (ESC-06/07).`);
+    pushToast('warning', `Ticket ${ticket.ticketId} escalated.`);
+    setEscalateOpen(false);
+    setEscalateReason('');
+    setEscalateSubReason('');
+  };
+
+  // MPRA_001_RES-01: gated on Resolution Code + Hashtag + Actual Issue.
+  const resolve = async () => {
+    if (!resolutionCode || resolutionHashtags.length === 0) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: 'Solved',
+      resolutionCode,
+      hashtags: resolutionHashtags,
+      activities: addActivity(`Marked Solved - ${resolutionCode}.`),
+    });
+    await audit('Status', 'Solved');
+    pushToast('success', `Ticket ${ticket.ticketId} marked Solved.`);
+    setResolveOpen(false);
+  };
+
+  // MPRA_001_RES-08: gated on no outstanding activities.
+  const complete = async () => {
+    if (openActivities.length > 0) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { status: 'Completed', activities: addActivity('Marked Completed.') });
+    await audit('Status', 'Completed');
+    pushToast('success', `Ticket ${ticket.ticketId} marked Completed.`);
+  };
+
+  // MPRA_001_RES-09: closes all activities on ticket closure. MPRA_001_CSA-01/02:
+  // Medallia (spelled inconsistently across the BRSD as Medilia/Medelia/Medallia)
+  // survey trigger fires only on reaching this terminal state.
+  //
+  // Reconciliation note (Trouble Ticket CBU journey, Wave 1, Screen 14): a
+  // separate build-plan pass assumed this trigger fires on "Resolved" (i.e.
+  // resolve()'s `Solved` status) rather than `Closed`. The VFQ_Trouble_Ticket
+  // _BRSD_v1.0 source that would arbitrate this isn't available in
+  // reference/.knowledge/ - the only evidenced anchor is this file's own
+  // MPRA_001_CSA-01/02 comment, which ties the trigger to Closed. Kept as-is
+  // rather than moved to resolve(), since there's nothing to verify a change
+  // against - not a decision that Closed is "correct," just that it's the
+  // only evidenced behaviour.
+  // R2 (Retention Request Capture) / BR-060: a Disconnection-category
+  // ticket must be closed with a Resolution Code (retention) value before
+  // it can close at all - the general (non-Disconnection) close path below
+  // is unchanged.
+  const closeTicket = async (retentionCode?: string) => {
+    const closedAt = new Date().toISOString();
+    const closedActivities: Activity[] = [
+      ...activities.map((a) => ({ ...a, open: false })),
+      { type: 'Auto', description: 'Ticket closed - all activities closed.', createdAt: closedAt, createdBy: CURRENT_AGENT, open: false },
+    ];
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: 'Closed',
+      closedAt,
+      activities: closedActivities,
+      ...(retentionCode ? { retentionResolutionCode: retentionCode } : {}),
+    });
+    await audit('Status', 'Closed');
+    if (retentionCode) await audit('Resolution Code (retention)', retentionCode);
+    await notify(`Ticket ${ticket.ticketId} closed. A customer satisfaction survey has been triggered (CSA-01/02, Medallia).`);
+    pushToast('success', `Ticket ${ticket.ticketId} closed.`);
+    setRetentionCloseOpen(false);
+    setRetentionResolutionCode('');
+  };
+
+  // MPRA_001_RES-11: mandatory reason code, excluded from performance reporting.
+  const cancel = async () => {
+    if (!cancelReason) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: 'Cancelled',
+      cancelReason,
+      excludedFromReporting: true,
+      activities: addActivity(`Cancelled - reason: ${cancelReason}.`),
+    });
+    await audit('Status', 'Cancelled');
+    pushToast('warning', `Ticket ${ticket.ticketId} cancelled.`);
+    setCancelOpen(false);
+    setCancelReason('');
+  };
+
+  // Screen 16 (Approval Queue & Ticket Review) - no Approval Matrix routes a
+  // ticket into approval automatically (zero source evidence exists for
+  // one), so this is the only way to reach that screen at all. Same
+  // convention as WinCashPaymentStep.tsx's "Simulate session expiry (test)":
+  // a small, always-visible text-link standing in for a real trigger this
+  // mock app has no mechanism to produce.
+  const sendToApproval = async () => {
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: 'Pending Approval',
+      approvalDecision: null,
+      approvalReasonCode: null,
+      approvalNotes: null,
+      activities: addActivity('Sent to approval (test).'),
+    });
+    await audit('Status', 'Pending Approval');
+    pushToast('warning', `Ticket ${ticket.ticketId} sent to approval.`);
+  };
+
+  // MPRA_001_RES-10: reopen only within the configured window (P-12 -
+  // placeholder pending VFQ confirmation), with a mandatory reason, returning
+  // status to "Not Solved" (not a separate "Reopened" state) and incrementing
+  // reopenCount.
+  const reopen = async () => {
+    if (!reopenReason.trim() || !withinReopenWindow) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: 'Not Solved',
+      reopenCount: (ticket.reopenCount ?? 0) + 1,
+      activities: addActivity(`Reopened - reason: ${reopenReason}.`),
+    });
+    await audit('Status', 'Not Solved (Reopened)');
+    pushToast('warning', `Ticket ${ticket.ticketId} reopened.`);
+    setReopenOpen(false);
+    setReopenReason('');
+  };
+
+  // MPRA_001_ATT-01–05: metadata-only capture (name/size) - no real file
+  // storage exists in this mock app, so nothing beyond the metadata a real
+  // <input type="file"> gives us is fabricated.
+  const attach = async (file: File) => {
+    if (terminal) return; // ATT-03
+    const next = [...attachments, { name: file.name, size: file.size, uploadedAt: new Date().toISOString() }];
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { attachments: next });
+    await audit('Attachment', file.name);
+  };
+
+  const guarded = <A extends unknown[]>(fn: (...args: A) => Promise<unknown>) => (...args: A) => guard(() => fn(...args));
+
+  return {
+    notify: guarded(notify),
+    addNote: guarded(addNote),
+    addManualActivity: guarded(addManualActivity),
+    closeActivity: guarded(closeActivity),
+    saveNetworkDetails: guarded(saveNetworkDetails),
+    addCallback: guarded(addCallback),
+    setCallbackStatusOf: guarded(setCallbackStatusOf),
+    assignToMe: guarded(assignToMe),
+    reassignQueueSubmit: guarded(reassignQueueSubmit),
+    escalate: guarded(escalate),
+    resolve: guarded(resolve),
+    complete: guarded(complete),
+    closeTicket: guarded(closeTicket),
+    cancel: guarded(cancel),
+    sendToApproval: guarded(sendToApproval),
+    reopen: guarded(reopen),
+    attach: guarded(attach),
+  };
+}

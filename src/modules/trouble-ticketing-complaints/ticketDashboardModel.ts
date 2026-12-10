@@ -1,0 +1,210 @@
+// Pure rules behind the Tickets Dashboard (BRSD TT-001-VEW-06, TT-001-SLA-01, TT-001-ASG-03). No React, no I/O, so each rule is testable.
+// Nothing here defines a new business rule: SLA position is BR-349's (ruleEngine), "closed" is the shared lifecycle definition (statusTone), and priority
+// order is the Priority LOV (PRIORITY_OPTIONS). What the BRSD leaves open is listed in the implementation report, not guessed at here.
+import { evaluateRule } from '../../engines/ruleEngine';
+import { isClosedTicket, isSlaStopped } from '../../lib/statusTone';
+import { PRIORITY_OPTIONS } from '../../data/reference/ticketReferenceData';
+
+export interface DashboardTicket {
+  ticketId: string;
+  status: string;
+  category: string;
+  queue: string;
+  priority: string;
+  createdAt?: string;
+  createdBy?: string;
+  assignedTo?: string | null;
+  slaDueAt?: string;
+  activities?: { open: boolean }[];
+  approvalDecision?: string | null;
+}
+
+export type SlaRag = 'Red' | 'Amber' | 'Green';
+
+/** The ticket's SLA RAG from BR-349, or undefined when there is no SLA to show (no target, or the clock has stopped). */
+export function slaRagOf(t: Pick<DashboardTicket, 'slaDueAt' | 'status'>): SlaRag | undefined {
+  if (!t.slaDueAt || isSlaStopped(t.status)) return undefined;
+  const rule = evaluateRule('BR-349', { slaDueAt: t.slaDueAt, status: t.status });
+  if (!rule.pass) return 'Red';
+  return rule.message?.includes('Amber') ? 'Amber' : 'Green';
+}
+
+/** Time to the SLA target ("5h 12m left") or past it ("Overdue 2d 3h"); undefined with no SLA to show. */
+export function slaRemainingText(t: Pick<DashboardTicket, 'slaDueAt' | 'status'>, now = Date.now()): string | undefined {
+  if (!t.slaDueAt || isSlaStopped(t.status)) return undefined;
+  const ms = new Date(t.slaDueAt).getTime() - now;
+  if (Number.isNaN(ms)) return undefined;
+  const mins = Math.floor(Math.abs(ms) / 60000);
+  const d = Math.floor(mins / 1440);
+  const h = Math.floor((mins % 1440) / 60);
+  const m = mins % 60;
+  const span = d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+  return ms < 0 ? `Overdue ${span}` : `${span} left`;
+}
+
+/**
+ * Whether a ticket can be moved to this queue: the single-ticket Reassign Queue's own conditions (not Closed, Cancelled or waiting on an approval decision),
+ * and it must not already be in that queue.
+ */
+export const canReassignTo = (t: Pick<DashboardTicket, 'status' | 'queue'>, queue: string): boolean => !isSlaStopped(t.status) && t.status !== 'Pending Approval' && t.queue !== queue;
+
+/** The four headline cards of the dashboard, each a list of tickets: a card's count is the number of tickets `matchesIndicator` accepts for it. */
+export type IndicatorKey = 'open' | 'escalated' | 'atRisk' | 'returned';
+
+export function matchesIndicator(t: DashboardTicket, key: IndicatorKey, agent: string): boolean {
+  // Returned: an approver sent the ticket back (it stays Pending Approval) - the ticket is waiting for the customer's response.
+  if (key === 'returned') return t.status === 'Pending Approval' && t.approvalDecision === 'Returned';
+  if (t.assignedTo !== agent) return false;
+  if (key === 'escalated') return t.status === 'Escalate';
+  if (isClosedTicket(t.status)) return false;
+  return key === 'open' || slaRagOf(t) === 'Amber' || slaRagOf(t) === 'Red';
+}
+
+export interface AgentIndicators {
+  /** Assigned to the agent and not yet Solved / Completed / Closed / Cancelled. */
+  open: number;
+  /** Assigned to the agent with status Escalate. */
+  escalated: number;
+  /** Open and assigned to the agent, with SLA RAG Amber or Red (about to breach, or breached). */
+  atRisk: number;
+  /** Open and assigned to the agent, with at least one open activity (the ticket's own follow-up items). */
+  followUp: number;
+}
+
+export function agentIndicators(tickets: DashboardTicket[], agent: string): AgentIndicators {
+  const mine = tickets.filter((t) => t.assignedTo === agent);
+  const open = mine.filter((t) => !isClosedTicket(t.status));
+  return {
+    open: open.length,
+    escalated: mine.filter((t) => t.status === 'Escalate').length,
+    atRisk: open.filter((t) => slaRagOf(t) === 'Amber' || slaRagOf(t) === 'Red').length,
+    followUp: open.filter((t) => (t.activities ?? []).some((a) => a.open)).length,
+  };
+}
+
+const priorityRank = (p: string): number => {
+  const i = (PRIORITY_OPTIONS as readonly string[]).indexOf(p);
+  return i < 0 ? PRIORITY_OPTIONS.length : i; // an unknown priority is last, never first
+};
+
+/** Whether "Assign Next Ticket to Me" may take this ticket: unassigned and not Closed / Cancelled (the same test as the existing assign-to-me). */
+export const isAssignable = (t: DashboardTicket): boolean => !t.assignedTo && !isSlaStopped(t.status);
+
+/**
+ * The ticket "Assign Next Ticket to Me" gives the agent: the highest priority (1-ASAP first) among the assignable tickets handed in. Ties go to the
+ * ticket created first so the pick is stable. The BRSD's priority matrix is configurable and not enumerated; the Priority LOV is the only ordering
+ * the application has, so that is the order used.
+ */
+export function nextTicketFor(tickets: DashboardTicket[]): DashboardTicket | undefined {
+  return tickets
+    .filter(isAssignable)
+    .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority) || String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')) || a.ticketId.localeCompare(b.ticketId))[0];
+}
+
+export interface Workload {
+  byQueue: { name: string; open: number }[];
+  byCategory: { name: string; open: number }[];
+}
+
+/** Open tickets per queue and per ticket category (the "queue workload and issue trend by category" view), biggest first. */
+export function workloadOf(tickets: DashboardTicket[]): Workload {
+  const open = tickets.filter((t) => !isClosedTicket(t.status));
+  const count = (key: (t: DashboardTicket) => string) => {
+    const m = new Map<string, number>();
+    for (const t of open) m.set(key(t), (m.get(key(t)) ?? 0) + 1);
+    return [...m].map(([name, n]) => ({ name, open: n })).sort((a, b) => b.open - a.open || a.name.localeCompare(b.name));
+  };
+  return { byQueue: count((t) => t.queue), byCategory: count((t) => t.category) };
+}
+
+// ---- Productivity, management view and repeat counts (BRSD TT-001-VEW-06.5, VEW-07.1/07.2/07.5, VEW-08.5/08.6) ----
+
+export type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
+export const PERIODS: { key: Period; label: string }[] = [
+  { key: 'day', label: 'Today' },
+  { key: 'week', label: 'This Week' },
+  { key: 'month', label: 'This Month' },
+  { key: 'quarter', label: 'This Quarter' },
+  { key: 'year', label: 'This Year' },
+];
+
+/** Start of the current calendar period (local time). The week starts on Monday; the BRSD does not say, so this is the stated convention. */
+export function periodStart(period: Period, now = new Date()): number {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (period === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  else if (period === 'month') d.setDate(1);
+  else if (period === 'quarter') d.setMonth(Math.floor(d.getMonth() / 3) * 3, 1);
+  else if (period === 'year') d.setMonth(0, 1);
+  return d.getTime();
+}
+
+const inPeriod = (iso: string | null | undefined, period: Period, now: Date): boolean => {
+  if (!iso) return false;
+  const t = new Date(iso).getTime();
+  return !Number.isNaN(t) && t >= periodStart(period, now) && t <= now.getTime();
+};
+
+/** Tickets the agent closed (status Closed, closedAt inside the period), per period. Average handling time is not computed: the BRSD gives no formula. */
+export function closedByPeriod(tickets: (DashboardTicket & { closedAt?: string | null })[], agent: string, now = new Date()): Record<Period, number> {
+  const mine = tickets.filter((t) => t.assignedTo === agent && t.status === 'Closed');
+  return Object.fromEntries(PERIODS.map((p) => [p.key, mine.filter((t) => inPeriod(t.closedAt, p.key, now)).length])) as Record<Period, number>;
+}
+
+/** Tickets created in the current day / week / month (trend counts for the management view). */
+export function createdByPeriod(tickets: DashboardTicket[], now = new Date()): Record<'day' | 'week' | 'month', number> {
+  const n = (p: Period) => tickets.filter((t) => inPeriod(t.createdAt, p, now)).length;
+  return { day: n('day'), week: n('week'), month: n('month') };
+}
+
+export interface ManagementCounts {
+  newlyOpened: number;
+  inProgress: number;
+  waitingForClosure: number;
+  closed: number;
+  atRisk: number;
+  breached: number;
+}
+
+/**
+ * The management overall view (VEW-07.1) from the ticket statuses: Not Solved = newly opened; Assigned / Escalate / Pending Approval = in progress;
+ * Solved / Completed = waiting for closure (the closing step is still to do, see statusTone); Closed. Cancelled tickets are in none of them. At risk
+ * and breached are BR-349's Amber and Red. The BRSD names the six groups without mapping them to statuses, so this mapping is the stated reading.
+ */
+export function managementCounts(tickets: DashboardTicket[]): ManagementCounts {
+  const n = (statuses: string[]) => tickets.filter((t) => statuses.includes(t.status)).length;
+  return {
+    newlyOpened: n(['Not Solved']),
+    inProgress: n(['Assigned', 'Escalate', 'Pending Approval']),
+    waitingForClosure: n(['Solved', 'Completed']),
+    closed: n(['Closed']),
+    atRisk: tickets.filter((t) => slaRagOf(t) === 'Amber').length,
+    breached: tickets.filter((t) => slaRagOf(t) === 'Red').length,
+  };
+}
+
+/** Open tickets per assignee (VEW-07.2), biggest first; unassigned tickets are listed under no name so they are not mistaken for an agent. */
+export function workloadByAgent(tickets: DashboardTicket[]): { agent: string; open: number }[] {
+  const m = new Map<string, number>();
+  for (const t of tickets) if (t.assignedTo && !isClosedTicket(t.status)) m.set(t.assignedTo, (m.get(t.assignedTo) ?? 0) + 1);
+  return [...m].map(([agent, open]) => ({ agent, open })).sort((a, b) => b.open - a.open || a.agent.localeCompare(b.agent));
+}
+
+/** Values ranked by how many tickets carry them (VEW-08.5 top issues, commonly used resolutions); blanks are left out, not counted as a value. */
+export function rankBy<T>(tickets: T[], value: (t: T) => string | null | undefined, limit = 5): { name: string; count: number }[] {
+  const m = new Map<string, number>();
+  for (const t of tickets) {
+    const v = value(t);
+    if (v) m.set(v, (m.get(v) ?? 0) + 1);
+  }
+  return [...m].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit);
+}
+
+export const REPEAT_WINDOW_DAYS = 90;
+
+/** How many times the same customer raised the same issue in the window ending at this ticket's creation, counting this ticket (VEW-08.6). Undefined without an issue. */
+export function repeatCount(t: DashboardTicket & { customerId: string; actualIssue?: string }, all: (DashboardTicket & { customerId: string; actualIssue?: string })[], days = REPEAT_WINDOW_DAYS): number | undefined {
+  if (!t.actualIssue || !t.createdAt) return undefined;
+  const end = new Date(t.createdAt).getTime();
+  const start = end - days * 86400000;
+  return all.filter((o) => o.customerId === t.customerId && o.actualIssue === t.actualIssue && o.createdAt && new Date(o.createdAt).getTime() >= start && new Date(o.createdAt).getTime() <= end).length;
+}
