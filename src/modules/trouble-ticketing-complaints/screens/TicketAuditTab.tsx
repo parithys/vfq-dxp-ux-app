@@ -34,12 +34,13 @@ export function TicketAuditTab({ activities, auditRecords, ticketId }: Props) {
   if (rows.length === 0) return <EmptyState compact message="No audit events yet." />;
   return (
     <div className="stack">
-      <div className="actions-end">
-        <Button variant="secondary" size="sm" onClick={() => downloadCsv(`${ticketId}-audit-trail.csv`, rows.map((r) => ({ When: formatDateTime(r.at), By: r.by, Change: r.change, Audit: r.recorded ? 'Recorded' : '-' })))}>
+      {/* The explanation and the export on one row. */}
+      <div className="split-top gap-4">
+        <p className="text-secondary">Every change and automatic update is logged for the life of the ticket and also written to the audit trail.</p>
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => downloadCsv(`${ticketId}-audit-trail.csv`, rows.map((r) => ({ When: formatDateTime(r.at), By: r.by, Change: r.change, Audit: r.recorded ? 'Recorded' : '-' })))}>
           Export (CSV)
         </Button>
       </div>
-      <p className="text-secondary">Every change and automatic update is logged for the life of the ticket and also written to the audit trail.</p>
       <DataTable<Row>
         columns={[
           { key: 'at', header: 'When', render: (r) => formatDateTime(r.at) },

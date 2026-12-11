@@ -16,7 +16,9 @@ What the export setting (`APK_EXPORT=1`, in `next.config.mjs`) changes - nothing
 
 ## Then wrap `out/` with Capacitor (the `dxp-apk` skill does this on a copy of the project)
 
-- `webDir: 'out'`, `server: { androidScheme: 'https' }`.
+- `capacitor.config.ts` (project root; `npx cap init` writes it, and it now also holds `server.androidScheme: "https"`): app id `com.wipro.vfqdxpapp`, name "Vodafone DXP", `webDir: "out"`.
+  `npm install --no-save @capacitor/core @capacitor/cli @capacitor/android`, then **`npm run lib:install`** (a plain npm install removes the design-system library), then `npx cap add android` and `npx cap sync android`.
+- It sets no orientation: the screen rotates unless the generated manifest adds a lock (see below).
 - **Orientation:** do not set `android:screenOrientation` on the main activity (or use `fullSensor`), so the app rotates. The skill's default is `landscape` / `sensorLandscape`, which locks it.
 - Build: `cd android && ./gradlew assembleDebug` -> `android/app/build/outputs/apk/debug/app-debug.apk`. Needs JDK 21 and the Android SDK (`JAVA_HOME`, `ANDROID_HOME`).
 

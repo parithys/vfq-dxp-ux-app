@@ -19,6 +19,7 @@ import type { QTicketRecord } from '../navigation/sessionReferenceLookups';
 import { formatDate } from '../lib/format';
 import { useAppSelector } from '../stores/hooks';
 import { listEntities } from '../services/entityOps';
+import { BarcodeScanButton } from '../components/domain/BarcodeScanButton';
 
 interface CustomerRecord {
   customerId: string;
@@ -175,6 +176,14 @@ export function Dashboard() {
               }}
               placeholder="Search a customer by mobile, QID, account number…"
               className="search-input-bare"
+            />
+            <BarcodeScanButton
+              afterHint={customerQuery === ''}
+              onScan={(value) => {
+                setCustomerQuery(value);
+                // The dialog hands focus back to the scan icon as it closes; the field takes it after.
+                window.setTimeout(() => searchRef.current?.focus(), 100);
+              }}
             />
             {customerQuery === '' && (
               <kbd className="hint-pill">Press /</kbd>

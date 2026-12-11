@@ -16,7 +16,7 @@ export function TicketNotesCard({ notes, noteText, setNoteText, addNote }: Props
       {notes.length > 0 && (
         <div className="space-y-2 mb-3">
           {notes.map((n, i) => (
-            <div key={i} className="quote-accent row-rule pb-3">
+            <div key={i} className="row-rule pb-3">
               <p className="text-fg">{n.text}</p>
               <p className="caption-muted">{n.author} - {formatDateTime(n.createdAt)}</p>
             </div>

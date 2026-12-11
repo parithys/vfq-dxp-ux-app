@@ -1,0 +1,285 @@
+// Query flow Preview Details against 'Ticket Type Categorization.xlsx' (Auto-Fetch Requirements FR-01..FR-08, Ticket Type Preview Details, the Fixed/5G auto-stamp).
+// Expectations are read from the knowledge base copy of the workbook and the mock data, not from the code under test.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { boot, load, close } from './harness.mjs';
+
+let m;
+let q;
+let services;
+before(async () => {
+  await boot();
+  m = await load('/src/workspace/customer360/queryFlow/lineDetailsModel.ts');
+  q = await load('/src/workspace/customer360/queryFlow/queryFlowModel.ts');
+  services = await load('/src/engines/customerServicesEngine.ts');
+});
+after(close);
+
+const json = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+const catalogue = json('public/config/query-issues.json');
+const details = json('reference/knowledge/trouble-tickets/ticket-details.json');
+const rules = details.autoFetchRequirements.sections['4. Query Type + Service Type Field Rules'];
+const lines = json('public/mock-data/ticket-line-details.json');
+const fmt = { qar: (n) => `QAR ${n}`, date: (v) => String(v) };
+
+test('FR-03: every Query Type + Service Type rule of the workbook resolves to exactly its configured combination', () => {
+  assert.equal(rules.length, 13);
+  for (const r of rules) {
+    const hit = m.resolvePreviewRule(catalogue, r['Query Type'], r['Service Type']);
+    assert.ok(hit, `${r['Rule ID']} resolves`);
+    assert.equal(hit.ruleId, r['Rule ID']);
+    assert.equal(hit.matchKey, r['Backend Match Key']);
+    assert.equal(hit.fields.length, Number(r['Field Count']), `${r['Rule ID']} field count`);
+  }
+});
+
+test('FR-06: a category with no combination for the service type has no rule, and never gets another category\'s fields', () => {
+  // The workbook has Digital & eShop for Mobile Complaints only.
+  assert.equal(m.resolvePreviewRule(catalogue, 'Digital & eShop Related', 'Fixed/5G Complaints'), undefined);
+  assert.equal(m.resolvePreviewRule(catalogue, 'Digital & eShop Related', 'Mobile Requests'), undefined);
+  assert.equal(m.resolvePreviewRule(catalogue, 'Not A Category', 'Mobile Complaints'), undefined);
+  assert.equal(m.resolvePreviewRule(catalogue, undefined, 'Mobile Complaints'), undefined);
+  // Billing has one combination, Mobile/Fixed/5G Complaints, which serves a Mobile or a Fixed/5G complaint but not a request.
+  assert.equal(m.resolvePreviewRule(catalogue, 'Billing & Payment Related', 'Mobile Complaints').ruleId, 'MAP-06');
+  assert.equal(m.resolvePreviewRule(catalogue, 'Billing & Payment Related', 'Fixed/5G Complaints').ruleId, 'MAP-06');
+  assert.equal(m.resolvePreviewRule(catalogue, 'Billing & Payment Related', 'Mobile Requests'), undefined);
+  // Conservation over every category and every offered type: a rule is only ever its own category's, and an exact or "Any" or combined one.
+  for (const cat of new Set(rules.map((r) => r['Query Type']))) {
+    for (const t of q.QUERY_SERVICE_TYPES) {
+      const hit = m.resolvePreviewRule(catalogue, cat, t);
+      if (!hit) continue;
+      assert.equal(hit.category, cat);
+      assert.ok(hit.serviceType === t || hit.serviceType === 'Any' || hit.serviceType === 'Mobile/Fixed/5G Complaints', `${cat} | ${t} -> ${hit.serviceType}`);
+    }
+  }
+  assert.match(m.noRuleMessage('Digital & eShop Related', 'Fixed/5G Complaints'), /Digital & eShop Related.*Fixed\/5G Complaints/);
+});
+
+test('every Details field of every rule has an answer: a Customer 360 record, an alias of one, or the service\'s own record - none is left "Not on file" for want of a source', () => {
+  const src = fs.readFileSync('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx', 'utf8');
+  const resolverBlock = src.slice(src.indexOf('const resolve: Record'), src.indexOf('const canon = '));
+  const aliasBlock = src.slice(src.indexOf('const ALIASES'), src.indexOf('const resolvers = new Map'));
+  const names = new Set();
+  for (const k of resolverBlock.matchAll(/^\s{4}(?:'([^']+)'|([A-Za-z]+)): \(\) =>/gm)) names.add(m.canonField(k[1] ?? k[2]));
+  for (const k of aliasBlock.matchAll(/^\s{4}(?:'([^']+)'|([A-Za-z]+)): '/gm)) names.add(m.canonField(k[1] ?? k[2]));
+  for (const f of m.LINE_DETAIL_FIELDS) names.add(m.canonField(f));
+  const unanswered = [];
+  for (const col of catalogue.preview) for (const f of col.fields) if (!names.has(m.canonField(f))) unanswered.push(`${col.ruleId}: ${f}`);
+  assert.deepEqual(unanswered, []);
+});
+
+test('the service records answer a postpaid, a prepaid and a fixed service differently, and say when a field does not apply', () => {
+  const post = lines.find((r) => r.kind === 'mobile' && r.billingType === 'Postpaid' && r.oobCharge);
+  const pre = lines.find((r) => r.kind === 'mobile' && r.billingType === 'Prepaid');
+  const fixed = lines.find((r) => r.kind === 'fixed');
+  const p = m.lineDetailValues(post, fmt);
+  assert.match(p['Recent OOB Charge Type & Amount & Date'], new RegExp(`${post.oobCharge.type} - QAR ${post.oobCharge.amountQar}`));
+  assert.equal(p['Advance Credit Taken'], 'Not applicable (postpaid)');
+  const r = m.lineDetailValues(pre, fmt);
+  assert.equal(r['Recent OOB Charge Type & Amount & Date'], 'Not applicable (prepaid)');
+  assert.equal(r['VAS Charges (Last 3 Months)'], 'Not applicable (prepaid)');
+  assert.match(r['Advance Credit Taken'], /^(No|Yes - QAR \d+)$/);
+  const f = m.lineDetailValues(fixed, fmt);
+  assert.equal(f['FUP (applicable to 5G/FWA)'], 'Not applicable (fibre service)');
+  assert.ok(f['Device Serial Number'] && f['Mesh Count'] !== undefined && f['Installation Remarks']);
+  // No record: nothing is invented.
+  assert.ok(Object.values(m.lineDetailValues(undefined, fmt)).every((v) => v === undefined));
+});
+
+test('ticket-line-details.json: one record per service identifier, covering every mobile and fixed service the app lists', () => {
+  const ids = lines.map((r) => r.identifier);
+  assert.equal(new Set(ids).size, ids.length, 'identifiers are unique');
+  const have = new Set(ids);
+  const missing = [];
+  for (const c of json('public/mock-data/customers.json')) if (c.lineType && c.phone && !have.has(c.phone)) missing.push(`customer ${c.customerId} ${c.phone}`);
+  for (const a of json('public/mock-data/installed-assets.json')) {
+    if (!services.LIVE_SERVICE_STATUSES.includes(a.status ?? '')) continue;
+    const { tab } = services.classifyProductName(a.productServiceName);
+    const id = a.serviceId ?? a.installedAssetId;
+    if ((tab === 'mobile' || tab === 'fibre') && id && !have.has(id)) missing.push(`asset ${id} ${a.productServiceName}`);
+  }
+  for (const s of json('public/mock-data/gigahome-osntv-subscriptions.json')) if (!have.has(s.id)) missing.push(`gigahome ${s.id}`);
+  for (const b of json('public/mock-data/iptv-stb-bundles.json')) if (!b.removedByCustomer && !have.has(b.iptvBundleId)) missing.push(`iptv ${b.iptvBundleId}`);
+  assert.deepEqual(missing, []);
+  // A line's billing type is what its product name says (the engine's reading), and prepaid carries no postpaid-only field.
+  const assets = new Map(json('public/mock-data/installed-assets.json').map((a) => [a.serviceId ?? a.installedAssetId, a.productServiceName]));
+  for (const r of lines.filter((x) => x.kind === 'mobile')) {
+    const name = assets.get(r.identifier);
+    if (name) assert.equal(r.billingType, services.classifyProductName(name).category, r.identifier);
+    if (r.billingType === 'Prepaid') assert.ok(!r.oobCharge && !r.vasCharges && !r.lockIn, `${r.identifier} prepaid`);
+    else assert.ok(!('advanceCreditQar' in r), `${r.identifier} postpaid`);
+  }
+  // The corpus has no 5G / FWA line, so the 5G-only fields are never given a value.
+  for (const r of lines.filter((x) => x.kind === 'fixed')) for (const k of ['fup', 'throttling', 'siteLock']) assert.equal(r[k], 'Not applicable (fibre service)');
+});
+
+test('the Fixed/5G auto-stamp: only the rules the workbook gives a template (not a formula over the Details list) use it, and it lists every line of the template', () => {
+  const own = details.ticketTypeVsDetailsView.rows.filter((r) => r.autoStampIsFormula === false);
+  assert.deepEqual(own.map((r) => `${r.queryType} | ${r.serviceType}`).sort(), ['Network Related | Fixed/5G Complaints', 'Service Related | Fixed/5G Complaints']);
+  for (const col of catalogue.preview) assert.equal(m.usesFixedStamp(col), own.some((r) => r.queryType === col.category && r.serviceType === col.serviceType), col.ruleId);
+  assert.equal(m.usesFixedStamp(undefined), false);
+  // The template's lines: the workbook's text has 20 label lines, in this order.
+  const text = own[0].ticketDescriptionAutoStamp.split('\n').filter((l) => /:/.test(l));
+  assert.equal(text.length, m.FIXED_STAMP_LABELS.length);
+  const lead = (s) => s.replace(/^[•\s]+/, '').toLowerCase().slice(0, 4);
+  m.FIXED_STAMP_LABELS.forEach((label, i) => assert.equal(lead(label).slice(0, 3), lead(text[i]).slice(0, 3), `line ${i + 1}: ${label} vs ${text[i]}`));
+  const out = m.fixedStampLines({ MSISDN: '+97444000001' });
+  assert.equal(out.length, 20);
+  assert.equal(out[0].value, '+97444000001');
+  assert.ok(out.slice(1).every((l) => l.value === 'Not on file'));
+});
+
+test('FR-08: a retrieval is audited with the MSISDN, Query Type, Service Type, rule and status', () => {
+  assert.equal(m.retrievalStatus(false, 12, 12), 'No match');
+  assert.equal(m.retrievalStatus(true, 12, 12), 'Retrieved');
+  assert.equal(m.retrievalStatus(true, 12, 9), 'Partial');
+  const line = m.retrievalAuditDetail({ msisdn: '+97455512001', category: 'Network Related', serviceType: 'Mobile Complaints', ruleId: 'MAP-01', status: 'Partial', fields: 12, answered: 9 });
+  for (const part of ['+97455512001', 'Network Related', 'Mobile Complaints', 'MAP-01', 'Partial', '9/12']) assert.ok(line.includes(part), part);
+  const none = m.retrievalAuditDetail({ serviceType: 'Fixed/5G Complaints', category: 'Digital & eShop Related', status: 'No match', fields: 0, answered: 0 });
+  assert.match(none, /MSISDN not selected/);
+  assert.match(none, /No rule/);
+  assert.match(none, /Status No match/);
+});
+
+test('the Preview carries the Refresh (FR-07) and no-match (FR-06) controls and reports each retrieval (FR-08)', () => {
+  const src = fs.readFileSync('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx', 'utf8');
+  assert.match(src, /Refresh/);
+  assert.match(src, /onRefresh\(\)/);
+  assert.match(src, /noRuleMessage\(/);
+  assert.match(src, /onRetrieval\(/);
+  assert.match(src, /resolvePreviewRule\(catalogue, issue\.category, serviceType\)/);
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  assert.match(card, /getCustomer360\(data\.customer\.customerId\)/);
+  assert.match(card, /onRetrieval=\{logRetrieval\}/);
+});
+
+test('Recent Tickets rows carry only what the ticket\'s record says: subject, queue, priority, dates, SLA state and status', async () => {
+  const r = await load('/src/workspace/customer360/queryFlow/recentTicketsModel.ts');
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const t = tickets.find((x) => x.ticketId === 'TT-40302');
+  const row = r.recentTicketRow(t);
+  assert.equal(row.subject, t.actualIssue);
+  assert.equal(row.queue, t.queue);
+  assert.equal(row.priority, t.priority);
+  assert.equal(row.assignedTo, undefined, 'an unassigned ticket has no assignee');
+  assert.equal(row.createdAt, t.createdAt);
+  assert.equal(row.lastUpdatedAt, t.publicNotes[0].createdAt, 'the latest note after creation');
+  assert.equal(row.sla, 'Breached', 'its SLA target is long past');
+  // No SLA target or a stopped clock: no SLA state. Nothing after creation: no last-updated.
+  assert.equal(r.recentTicketRow({ ticketId: 'X', status: 'Open', createdAt: '2026-01-01T00:00:00Z', activities: [{ createdAt: '2026-01-01T00:00:00Z' }] }).sla, undefined);
+  assert.equal(r.recentTicketRow({ ticketId: 'X', status: 'Open', createdAt: '2026-01-01T00:00:00Z', activities: [{ createdAt: '2026-01-01T00:00:00Z' }] }).lastUpdatedAt, undefined);
+  assert.equal(r.recentTicketRow({ ticketId: 'X', status: 'Closed', slaDueAt: '2020-01-01T00:00:00Z' }).sla, undefined);
+  assert.equal(r.recentTicketRow({ ticketId: 'X', status: 'Open', category: 'Billing' }).subject, 'Billing');
+  // Every ticket of the corpus maps without inventing a value.
+  for (const x of tickets) {
+    const y = r.recentTicketRow(x);
+    assert.equal(y.ticketId, x.ticketId);
+    if (!x.queue) assert.equal(y.queue, undefined);
+  }
+});
+
+test('every service a customer holds has at least one ticket from the last three months, so the Preview\'s Recent Tickets is never empty for a line', () => {
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const customers = json('public/mock-data/customers.json');
+  const phone = new Map(customers.map((c) => [c.customerId, c.phone]));
+  const accountOwner = new Map(json('public/mock-data/accounts.json').map((a) => [a.accountId, a.customerId]));
+  // Independent of the seed: the services a customer holds, by the app's own linkage (the customer's own number, installed assets by account, GigaHome by customer, IPTV by account).
+  const held = new Set();
+  for (const c of customers) if (c.lineType && c.phone) held.add(c.phone);
+  for (const a of json('public/mock-data/installed-assets.json')) if (accountOwner.has(a.accountId) && services.LIVE_SERVICE_STATUSES.includes(a.status ?? '')) {
+    const { tab } = services.classifyProductName(a.productServiceName);
+    if (tab === 'mobile' || tab === 'fibre') held.add(a.serviceId ?? a.installedAssetId);
+  }
+  for (const s of json('public/mock-data/gigahome-osntv-subscriptions.json')) held.add(s.id);
+  for (const b of json('public/mock-data/iptv-stb-bundles.json')) if (accountOwner.has(b.accountId) && !b.removedByCustomer) held.add(b.iptvBundleId);
+  const since = new Date('2026-12-11T00:00:00+03:00').getTime() - 92 * 86400000;
+  const names = (t) => (t.msisdns?.length ? t.msisdns : t.serviceDetails?.length ? t.serviceDetails.map((s) => s.msisdn) : [phone.get(t.customerId)]);
+  const without = [...held].filter((id) => !tickets.some((t) => names(t).includes(id) && Date.parse(t.createdAt) >= since));
+  assert.deepEqual(without, []);
+  // The seed is only ever for a service a customer holds, and keeps to the dates and statuses of a recent ticket.
+  for (const t of tickets.filter((x) => String(x._note ?? '').startsWith('Line ticket seed'))) {
+    assert.ok(held.has(t.msisdns[0]), `${t.ticketId} names a held service`);
+    assert.ok(Date.parse(t.createdAt) >= since && Date.parse(t.createdAt) <= Date.parse('2026-12-11T09:00:00+03:00'), `${t.ticketId} is recent`);
+  }
+});
+
+test('a Preview retrieval\'s audit line is shown as labelled rows on the ticket; any other step detail is left as written', async () => {
+  const m2 = await load('/src/modules/trouble-ticketing-complaints/screens/troubleshootingStepModel.ts');
+  const line = m.retrievalAuditDetail({ msisdn: '+97455513050', category: 'Network Related', serviceType: 'Mobile Complaints', ruleId: 'MAP-01', status: 'Partial', fields: 12, answered: 11 });
+  assert.deepEqual(m2.parseAuditDetail(line), [
+    { label: 'MSISDN', value: '+97455513050' },
+    { label: 'Query Type', value: 'Network Related' },
+    { label: 'Service Type', value: 'Mobile Complaints' },
+    { label: 'Rule', value: 'MAP-01' },
+    { label: 'Status', value: 'Partial (11/12 fields)' },
+  ]);
+  const none = m2.parseAuditDetail(m.retrievalAuditDetail({ serviceType: 'Fixed/5G Complaints', category: 'Digital & eShop Related', status: 'No match', fields: 0, answered: 0 }));
+  assert.deepEqual(none.filter((r) => ['MSISDN', 'Rule', 'Status'].includes(r.label)), [{ label: 'MSISDN', value: 'not selected' }, { label: 'Rule', value: 'None' }, { label: 'Status', value: 'No match' }]);
+  for (const other of ['Slow Data Performance - Network Related', 'AM retrieved for +97455513050', '3 fields', undefined, 'A | B | C', 'MSISDN +974 | Query Type X']) assert.equal(m2.parseAuditDetail(other), undefined, String(other));
+});
+
+test('a ticket\'s Other Tickets are those of its own number(s) only - never another number of the same customer', async () => {
+  const hm = await load('/src/modules/trouble-ticketing-complaints/screens/ticketHistoryModel.ts');
+  const nm = await load('/src/modules/trouble-ticketing-complaints/networkDetailsModel.ts');
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const phone = new Map(json('public/mock-data/customers.json').map((c) => [c.customerId, c.phone]));
+  const digits = (n) => String(n).replace(/\D/g, '');
+  let listed = 0;
+  for (const t of tickets) {
+    const { numbers, others } = hm.otherTicketsOfNumbers(t, tickets, phone.get(t.customerId));
+    assert.deepEqual(numbers, nm.ticketServiceIdentifiers(t, phone.get(t.customerId)));
+    for (const o of others) {
+      listed++;
+      assert.equal(o.customerId, t.customerId);
+      assert.notEqual(o.ticketId, t.ticketId);
+      const theirs = nm.ticketServiceIdentifiers(o, phone.get(o.customerId)).map(digits);
+      assert.ok(numbers.map(digits).some((n) => theirs.includes(n)), `${o.ticketId} shares a number with ${t.ticketId}`);
+    }
+    // Conservation: every same-customer ticket on one of the numbers is listed, none left out.
+    const expected = tickets.filter((o) => o.customerId === t.customerId && o.ticketId !== t.ticketId && nm.ticketServiceIdentifiers(o, phone.get(o.customerId)).some((id) => numbers.map(digits).includes(digits(id))));
+    assert.deepEqual(others.map((o) => o.ticketId).sort(), expected.map((o) => o.ticketId).sort(), t.ticketId);
+  }
+  assert.ok(listed > 0, 'the data has at least one ticket with another on the same number');
+  // A same-customer ticket on a different number is not listed.
+  const a = tickets.find((x) => x.msisdns?.length && tickets.some((y) => y.customerId === x.customerId && y.ticketId !== x.ticketId && y.msisdns?.length && y.msisdns[0] !== x.msisdns[0]));
+  assert.ok(a, 'the data has a customer with tickets on two numbers');
+  const b = tickets.find((y) => y.customerId === a.customerId && y.ticketId !== a.ticketId && y.msisdns?.length && y.msisdns[0] !== a.msisdns[0]);
+  assert.ok(!hm.otherTicketsOfNumbers(a, tickets, phone.get(a.customerId)).others.some((o) => o.ticketId === b.ticketId));
+});
+
+test('SMS templates: every merge field of every template, in both languages, is one the model knows and fills', async () => {
+  const sm = await load('/src/modules/trouble-ticketing-complaints/screens/smsTemplateModel.ts');
+  const templates = json('public/mock-data/sms-templates.json');
+  const values = { ticketId: 'TT-40001', customerName: 'Ahmed', number: '+97455512001', installationAt: '2026-12-12T10:30' };
+  const fieldPattern = /\{[A-Za-z_]+\}|\[Service Request\.[^\]]+\]/g;
+  for (const t of templates) {
+    for (const body of [t.bodyEn, t.bodyAr]) {
+      if (!body) continue;
+      const parts = sm.renderTemplate(body, values);
+      // Written independently: the fields found by a plain scan are exactly the fields the model marks, and none is left unfilled once every value is given.
+      assert.deepEqual(parts.filter((p) => p.field).length, (body.match(fieldPattern) ?? []).length, t.templateId);
+      assert.ok(parts.filter((p) => p.field).every((p) => p.filled), `${t.templateId} every field filled`);
+      assert.doesNotMatch(sm.plainText(parts), fieldPattern, `${t.templateId} no field left as written`);
+      // The English and Arabic bodies of a template ask the agent for the same things.
+    }
+    if (t.bodyEn && t.bodyAr) assert.deepEqual(sm.templateInputs(t.bodyEn).map((i) => i.id).sort(), sm.templateInputs(t.bodyAr).map((i) => i.id).sort(), `${t.templateId} English and Arabic need the same entries`);
+  }
+  // The data holds an Arabic body wherever it holds an English one.
+  assert.deepEqual(templates.filter((t) => t.bodyEn && !t.bodyAr).map((t) => t.templateId), []);
+});
+
+test('SMS template entries: the appointment fills both {Date} and {Time}; a missing entry is reported; segments count 160 then 153', async () => {
+  const sm = await load('/src/modules/trouble-ticketing-complaints/screens/smsTemplateModel.ts');
+  const body = '{Customer_Name}, installation on {Date} at {Time}. Ticket: {Ticket_ID}.';
+  assert.deepEqual(sm.templateInputs(body).map((i) => i.id), ['installationAt', 'ticketId']);
+  assert.equal(sm.plainText(sm.renderTemplate(body, { customerName: 'Ahmed', ticketId: 'TT-1', installationAt: '2026-12-12T10:30' })), 'Ahmed, installation on 12/12/2026 at 10:30. Ticket: TT-1.');
+  // A value that is not given leaves its field as written, marked unfilled.
+  const open = sm.renderTemplate(body, { ticketId: 'TT-1' });
+  assert.deepEqual(open.filter((p) => p.field && !p.filled).map((p) => p.text), ['{Customer_Name}', '{Date}', '{Time}']);
+  assert.deepEqual(sm.missingInputs(body, { ticketId: 'TT-1' }).map((i) => i.id), ['installationAt']);
+  assert.deepEqual(sm.missingInputs(body, { ticketId: 'TT-1', installationAt: '2026-12-12T10:30' }), []);
+  assert.equal(sm.templateInputs('[Service Request.SR Number] and [Service Request.Serial Number]').map((i) => i.id).join(), 'ticketId,number');
+  assert.equal(sm.templateInputs('No fields here.').length, 0);
+  assert.deepEqual([0, 1, 160, 161, 306, 307].map(sm.smsSegments), [0, 1, 1, 2, 2, 3]);
+});

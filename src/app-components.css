@@ -420,6 +420,17 @@
   .tile-pill {
     @apply inline-block whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-1 text-[length:var(--fs-2xs)] font-bold uppercase tracking-wide;
   }
+  /* The barcode-scan icon inside a search field's right edge (left of the clear button; further left again where the "Press /" hint sits). */
+  .search-scan {
+    @apply absolute top-1/2 right-11 z-10 size-8 -translate-y-1/2;
+  }
+  .search-scan-hint {
+    @apply right-24;
+  }
+  /* The live camera picture in the scan dialog. */
+  .barcode-video {
+    @apply aspect-video w-full rounded-[var(--radius-card)] bg-surface object-cover;
+  }
   .hint-pill {
     @apply rounded-[var(--radius-sm)] bg-[var(--icon-tile-bg)] px-2.5 py-1 text-[length:var(--fs-xs)] font-medium text-fg-2 pointer-events-none absolute right-5 hidden sm:block top-1/2 -translate-y-1/2;
   }
@@ -654,6 +665,69 @@
 
   .list-frame {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] divide-y divide-border-soft overflow-hidden;
+  }
+  /* Search results as a tree: a Service Type, its Categories (.issue-tree-category), each with its issues as separated rows. */
+  .issue-tree-body {
+    @apply py-4 space-y-4;
+  }
+  .issue-tree-category h4 {
+    @apply px-4 pb-2;
+  }
+  .issue-tree-list {
+    @apply divide-y divide-border-soft border-t border-border-soft;
+  }
+  .issue-tree-row {
+    @apply block w-full pl-8 pr-4 py-2.5 text-left hover:bg-surface;
+  }
+  /* One bordered container: a common header (.split-panel-head) over its body (.split-panel-body). */
+  .split-panel {
+    @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-[var(--icon-tile-bg)];
+  }
+  .split-panel-head {
+    @apply flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--field-card-border)];
+  }
+  .split-panel-body > div {
+    @apply p-4 space-y-3;
+  }
+  /* Option cards side by side on one row, wrapping only when a card would get narrower than 10rem. auto-fill, not auto-fit: a lone card keeps its own column and is never stretched to the full width. */
+  .option-card-row {
+    @apply grid gap-3 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))];
+  }
+  /* A long run of option cards scrolls inside its own box; the padding keeps the selected tick and focus ring from being clipped. */
+  /* Not full width: a short row of option cards (the two Query Service Types) stops at a readable width. */
+  .option-card-row-narrow {
+    @apply max-w-xl;
+  }
+  .option-card-scroll {
+    @apply max-h-72 overflow-y-auto pt-2 pr-2;
+  }
+  /* An option card whose text reads from the left (a recipient, an SMS template). */
+  .option-card-left {
+    @apply text-left;
+  }
+  /* A merge field in an SMS preview: marked, so what the agent fills in stands out from the template's own words. */
+  .sms-field {
+    @apply rounded-[var(--radius-sm)] bg-tone-warn-soft px-1 text-fg;
+  }
+  /* A recipient card: a readable fixed width, never stretched or squeezed by the grid. */
+  .recipient-card {
+    @apply w-72 max-w-full text-left;
+  }
+  /* An option card whose text is centred (the Query Service Type and Selected MSISDN cards). */
+  .option-card-center {
+    @apply items-center justify-center text-center;
+  }
+  /* Wider spacing between the groups of a details card (Additional Details): a modifier on .fields. */
+  .detail-groups {
+    @apply gap-x-10 gap-y-8;
+  }
+  /* A section of the Preview Details card: its heading sits on a rule and the content follows, with no box of its own. */
+  .flat-section-head {
+    @apply pb-2 border-b border-border-soft;
+  }
+  /* The Query Summary rows in two columns, filled down the first and then the second (8 rows: 4 and 4). */
+  .summary-columns {
+    @apply grid @4xl:grid-cols-2 @4xl:grid-flow-col @4xl:grid-rows-4 gap-x-10;
   }
   .card-frame {
     @apply rounded-[var(--radius-card)] border;
@@ -895,16 +969,9 @@
   .note-box {
     @apply m-4 rounded-[var(--radius-button)] bg-surface p-3 text-[length:var(--fs-body)] break-words;
   }
-  /* A rule down the left of a quote: .quote-note is the muted italic aside, .quote-accent the plain one (no coloured rule). */
-  .quote-note,
-.quote-accent {
-    @apply border-l-2 pl-3 text-[length:var(--fs-body)];
-  }
+  /* A rule down the left of a quote: the muted italic aside. */
   .quote-note {
-    @apply text-muted italic border-border-soft;
-  }
-  .quote-accent {
-    @apply border-border-soft;
+    @apply border-l-2 pl-3 text-[length:var(--fs-body)] text-muted italic border-border-soft;
   }
   .status-disc-success {
     @apply w-5 h-5 rounded-[var(--radius-pill)] bg-success-solid text-on-dark flex shrink-0 items-center justify-center;
@@ -986,18 +1053,12 @@
   .list-row-spread {
     @apply w-full flex items-center text-left hover:bg-surface justify-between gap-4 px-4 py-2.5;
   }
-  .labelled-grid {
-    @apply grid grid-cols-1 sm:grid-cols-[12rem_1fr] gap-x-4 gap-y-2 items-center text-[length:var(--fs-body)];
-  }
   .list-button {
     @apply w-full flex items-center gap-3 py-2.5 text-left text-[length:var(--fs-body)] rounded-[var(--radius-sm)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
   }
   /* A list-button whose lines stack (ticket and status, subject, date) instead of sitting in one row. */
   .list-button-stacked {
     @apply flex-col items-stretch gap-1;
-  }
-  .truncate-secondary {
-    @apply flex-1 min-w-0 truncate text-fg-2;
   }
   .kit-title {
     @apply flex items-center gap-2.5 font-semibold text-[length:var(--fs-body-lg)] text-fg min-w-[var(--size-kit-title-min-w)];
@@ -1380,7 +1441,394 @@
   .bullet-list {
     @apply list-disc list-inside text-fg text-[length:var(--fs-caption)];
   }
-  /* A template in the list: a flat row ruled only above and below (no side borders, no corners). */
+  .list-button {
+    @apply w-full flex items-center gap-3 py-2.5 text-left text-[length:var(--fs-body)] rounded-[var(--radius-sm)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
+  }
+  /* A list-button whose lines stack (ticket and status, subject, date) instead of sitting in one row. */
+  .list-button-stacked {
+    @apply flex-col items-stretch gap-1;
+  }
+  .kit-title {
+    @apply flex items-center gap-2.5 font-semibold text-[length:var(--fs-body-lg)] text-fg min-w-[var(--size-kit-title-min-w)];
+  }
+
+  /* ---- Text, layout, panels and component parts added by the semantic-class conversion ---- */
+  .app-main {
+    @apply relative flex-1 overflow-y-auto bg-[var(--page-bg)] focus:outline-none;
+  }
+  /* Universal Search: the round search button at the right end of the breadcrumb row, on every signed-in page. */
+  .universal-search-btn {
+    @apply size-8! p-0! shrink-0 rounded-[var(--radius-pill)]! bg-[image:var(--accent-gradient)] text-accent-on;
+  }
+  .identity-grid {
+    @apply grid grid-cols-1 divide-y @lg:divide-y-0 @lg:divide-x divide-border-soft;
+  }
+  .identity-fields {
+    @apply grid grid-cols-1 @lg:grid-cols-3 gap-y-3 items-center;
+  }
+  .success-note {
+    @apply text-success font-medium text-[length:var(--fs-caption)];
+  }
+  .split-7-3 {
+    @apply grid gap-4 sm:grid-cols-[7fr_3fr] items-start;
+  }
+  /* The UI Components Library's OverlayPortal specimen: a card pinned to the page's bottom-right corner, to show it is drawn on the body. */
+  .portal-specimen {
+    @apply fixed bottom-4 right-4 z-[var(--z-overlay)] p-4;
+  }
+  /* A plain toast: the eligibility card's border and wash (set by the outcome class beside it) around a smaller icon tile. */
+  .toast-plain {
+    @apply border;
+  }
+  .toast-row .toast-icon {
+    @apply size-9 rounded-[var(--radius-card)];
+  }
+  .toast-card {
+    @apply pointer-events-auto w-full overflow-hidden rounded-[var(--radius-card)] shadow-raised;
+  }
+  .toast-detail-grid {
+    @apply grid grid-rows-[auto_auto] grid-flow-col auto-cols-fr gap-x-6 gap-y-1.5;
+  }
+  .feature-tile {
+    @apply flex shrink-0 items-center justify-center shadow-[var(--shadow-icon-tile)] rounded-[var(--radius-card)] bg-bg;
+  }
+  .badge-round {
+    @apply inline-flex shrink-0 items-center justify-center rounded-[var(--radius-pill)];
+  }
+  .panel-warm {
+    @apply relative overflow-hidden rounded-[var(--radius-card)] bg-surface-warm;
+  }
+  .decor-right {
+    @apply absolute right-0 top-0 h-full w-28;
+  }
+  .data-grid {
+    @apply w-full text-left text-[length:var(--fs-body)];
+  }
+  .data-grid {
+    @apply border-collapse;
+  }
+  .link-block {
+    @apply text-link hover:underline focus:outline-none focus-visible:shadow-[var(--focus-ring)] block text-left rounded-[var(--radius-sm)];
+  }
+  .option-row {
+    @apply min-h-28 p-4 sm:gap-5 sm:p-5;
+  }
+  /* What sits under an option row's text (an add-on's billing toggle on the home Add-ons page): indented to start where the row's title starts, past the icon box (.option-glyph-lg: 14 units) and the row's own
+     padding and gap (.option-row: 4 + 3 units below sm, 5 + 5 above). */
+  .option-row-aside {
+    @apply py-3 pr-3 pl-[calc(var(--space-unit)*21)] sm:pl-[calc(var(--space-unit)*24)];
+  }
+  /* The choices inside an add-on's card (how it is billed, a fixed term), under the card's divider, starting where the card's title starts (past the icon box, as .option-row-aside): bordered boxes sized to their label, each with a radio mark; the chosen one takes the
+     selected-card border and wash. */
+  /* While the header tray's panel is open, the selected-card ticks (they hang 10px past their card's corner) are hidden: the one that falls at the panel's edge would otherwise show beside it. */
+  body:has([data-addons-tray='header']) .card-tick {
+    visibility: hidden;
+  }
+  .addon-choice-row {
+    @apply flex flex-wrap items-center gap-3 py-4 pr-4 pl-[calc(var(--space-unit)*21)] sm:pr-5 sm:pl-[calc(var(--space-unit)*24)];
+  }
+  .addon-choice-group {
+    @apply flex min-w-0 flex-wrap gap-2;
+  }
+  .addon-choice-box {
+    @apply flex items-center gap-2 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg px-3 py-2.5 text-left text-[length:var(--fs-body)] whitespace-nowrap text-fg hover:bg-surface focus:outline-none focus-visible:shadow-[var(--focus-ring)];
+  }
+  .addon-choice-box-chosen {
+    @apply border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] font-semibold hover:bg-[var(--field-card-selected-bg)];
+  }
+  .addon-choice-dot {
+    @apply size-4 shrink-0 rounded-full border-2 border-[var(--field-card-border)] bg-bg;
+  }
+  .addon-choice-box-chosen .addon-choice-dot {
+    @apply border-[var(--field-card-selected)] shadow-[inset_0_0_0_2px_var(--field-card-selected-bg),inset_0_0_0_8px_var(--field-card-selected)];
+  }
+  .aside-value {
+    @apply min-w-0 max-w-[50%] shrink-0 text-right;
+  }
+  .caption-note {
+    @apply text-[length:var(--fs-caption)] text-fg-2 max-w-48 ml-auto leading-snug;
+  }
+  .login-logo {
+    @apply block w-[28%] min-w-32 max-w-48 h-auto;
+  }
+  .login-shell {
+    @apply min-h-screen flex flex-col md:flex-row font-sans bg-charcoal-panel;
+  }
+  .login-title {
+    @apply text-[length:var(--fs-h3)] font-bold leading-tight text-on-dark;
+  }
+  .cover-fill {
+    @apply absolute inset-0 w-full h-full object-cover;
+  }
+  .login-footnote {
+    @apply relative pt-8 text-on-dark-2 text-[length:var(--fs-caption)];
+  }
+  .cover-image {
+    @apply block w-full aspect-[5/3] object-cover;
+  }
+  .announcement-body {
+    @apply block px-[6%] pt-4 pb-5 space-y-1.5;
+  }
+  .priority-marker {
+    @apply absolute -left-6 top-1/2 -translate-y-1/2 inline-flex text-[var(--priority)];
+  }
+  .axis-labels {
+    @apply flex flex-col justify-between text-muted text-[length:var(--fs-micro)] text-right;
+  }
+  .inline-title-row {
+    @apply inline-flex items-center gap-2.5 font-semibold;
+  }
+  .menu-option {
+    @apply cursor-pointer whitespace-nowrap px-3 py-2 text-[length:var(--fs-body)] text-fg;
+  }
+  .bar-soft {
+    @apply px-4 py-2 bg-surface;
+  }
+  .search-shell {
+    @apply rounded-[var(--radius-card-lg)] bg-bg p-2 shadow-[var(--shadow-dash-card-hover)];
+  }
+  .search-input-bare {
+    @apply !border-transparent !bg-transparent !py-4 !text-[length:var(--fs-body-lg)] focus-visible:!border-[var(--field-focus-border)] focus-visible:!bg-[var(--field-focus-bg)];
+  }
+  /* The Customer Search form is one size up: the field and the Search button both read --field-height. */
+  .search-form-lg {
+    --field-height: var(--control-h-lg);
+  }
+  .search-submit {
+    @apply shrink-0 !h-[var(--field-height)] !min-h-0 !px-6 !rounded-[var(--field-radius)];
+  }
+  .spinner-ring {
+    @apply size-4 motion-safe:animate-spin rounded-[var(--radius-pill)] border-2 border-current border-t-transparent;
+  }
+  .dropzone-card {
+    @apply w-full aspect-[1.585] flex flex-col items-center justify-center gap-3 p-4 text-center;
+  }
+  .path-text {
+    @apply text-[length:var(--fs-caption)] text-fg flex-1 break-all;
+  }
+  .definition-grid {
+    @apply grid grid-cols-[10rem_1fr] gap-y-2 text-[length:var(--fs-body)];
+  }
+  .sidebar-grid {
+    @apply grid grid-cols-[18rem_1fr] gap-6 items-start;
+  }
+  .notice-warn-solid {
+    @apply rounded-[var(--radius-card)] border border-warn bg-tone-warn;
+  }
+  .specimen-row {
+    @apply rounded-[var(--radius-card)] bg-[var(--surface)] min-h-[var(--size-specimen-row-min-h)];
+  }
+  .specimen-card {
+    @apply relative min-w-[var(--size-specimen-card-min-w)] rounded-[var(--radius-card)] border text-left transition-colors;
+  }
+  .scroll-list {
+    @apply overflow-y-auto divide-y divide-border-soft;
+  }
+  .header-menu-btn {
+    @apply md:hidden col-start-1 size-9 -ml-1 shrink-0;
+  }
+  .header-brand-slot {
+    @apply hidden md:flex col-start-1 -ml-1 shrink-0;
+  }
+  .header-center-slot {
+    @apply hidden md:flex col-start-3 justify-self-center items-center gap-3;
+  }
+  .header-end-slot {
+    @apply col-start-3 md:col-start-4 justify-self-end ml-auto;
+  }
+  .label-caption {
+    @apply text-[length:var(--fs-caption)] text-fg block;
+  }
+  .nav-scrim {
+    @apply fixed inset-0 z-[var(--z-scrim)] bg-scrim md:hidden;
+  }
+  .nav-subtree {
+    @apply mt-0.5 ml-[var(--size-nav-subtree-indent)] border-l border-[var(--nav-border)];
+  }
+  .dropdown-card {
+    @apply absolute z-[var(--z-popover)] top-full overflow-y-auto shadow-raised left-0 right-0 mt-1 max-h-96;
+  }
+  .status-row {
+    @apply rounded-[var(--radius-button)] border border-border-soft bg-bg px-3 py-2;
+  }
+  .line-value {
+    @apply block text-fg font-medium truncate;
+  }
+  /* A date field kept only for its calendar: the field itself is not shown (zero height, invisible) while its calendar opens as usual under the button that drives it, aligned to the right. */
+  .date-picker-proxy [class*="field-wrap"],
+  .date-picker-proxy label {
+    @apply h-0 overflow-hidden opacity-0 pointer-events-none border-0;
+  }
+  .date-picker-proxy-field {
+    @apply absolute right-0 top-full w-72 h-0;
+  }
+  /* The hidden field takes no room, so its calendar opens right under the button. */
+  .date-picker-proxy-field > div {
+    @apply h-0;
+  }
+  /* The Earliest chip is a button: the soft chip with a hover wash. */
+  .chip-action {
+    @apply cursor-pointer transition-colors hover:bg-[var(--field-card-hover-bg)] focus-visible:shadow-[var(--focus-ring)] focus:outline-none;
+  }
+  .chip-action[aria-pressed='true'] {
+    @apply bg-accent text-on-dark;
+  }
+  .calendar-grid {
+    @apply grid grid-cols-4 sm:grid-cols-7 gap-3;
+  }
+  /* The date strip with its arrows beside it: the arrows run the full height of the date cards. */
+  .date-strip {
+    @apply flex items-stretch gap-3;
+  }
+  .date-strip-arrow {
+    @apply h-auto w-10 shrink-0 self-stretch rounded-[var(--radius-card)];
+  }
+  .option-cell {
+    @apply relative rounded-[var(--radius-card)] border px-2 py-3 text-center;
+  }
+  .option-block {
+    @apply relative text-left rounded-[var(--radius-card)] border p-4 disabled:cursor-not-allowed;
+  }
+  .link-note {
+    @apply text-link hover:underline inline-block pt-1 text-[length:var(--fs-caption)] font-semibold;
+  }
+  .on-dark-link-body {
+    @apply text-on-dark font-medium hover:underline text-[length:var(--fs-body)];
+  }
+  .caps-label {
+    @apply font-bold text-[length:var(--fs-caption)] uppercase tracking-wide;
+  }
+  .grid-3-end {
+    @apply grid grid-cols-3 items-end gap-4;
+  }
+  /* A centred reading column: .reading-column bare, .narrow-panel padded and centred text. */
+
+  .narrow-panel {
+    @apply w-full p-5 text-center;
+  }
+  .note-dashed {
+    @apply rounded-[var(--radius-sm)] border border-dashed border-border-soft p-3;
+  }
+  .price-row {
+    @apply flex flex-wrap items-baseline gap-x-1.5 text-[var(--accent-text)];
+  }
+  .card-features {
+    @apply border-t border-[var(--field-card-border)] pt-4 mt-auto space-y-1.5 order-4;
+  }
+  .feature-line {
+    @apply text-fg font-medium text-[length:var(--fs-caption)];
+  }
+  .pick-row {
+    @apply px-4 py-2.5 cursor-pointer hover:bg-surface;
+  }
+  .tray-toggle {
+    @apply w-full justify-between text-left shadow-raised;
+  }
+  .scroll-list-ruled {
+    @apply overflow-y-auto divide-y divide-border-soft min-h-0 border-y border-border-soft;
+  }
+  .addon-line-grid {
+    @apply grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-3;
+  }
+  .addon-name {
+    @apply break-words text-[length:var(--fs-body)] font-semibold leading-snug;
+  }
+  .addon-price {
+    @apply shrink-0 whitespace-nowrap text-right text-[length:var(--fs-caption)];
+  }
+  .tray-empty {
+    @apply text-muted text-[length:var(--fs-body)] border-y border-border-soft px-5 py-5;
+  }
+  .summary-head {
+    @apply shrink-0 border-b border-on-dark-line-2 bg-[var(--title-band-bg)] px-4 py-4;
+  }
+  .nav-hover-fill {
+    @apply text-[var(--nav-fg-muted)] hover:bg-[var(--nav-hover-bg)];
+  }
+  .field-readonly-text {
+    @apply flex-1 min-w-0 px-3 py-2 text-[length:var(--fs-body)] text-fg bg-surface cursor-default select-none;
+  }
+  .notice-body-sm {
+    @apply p-3 space-y-1 text-[length:var(--fs-caption)];
+  }
+  .qr-frame {
+    @apply rounded-[var(--radius-card)] bg-paper p-2 shrink-0;
+  }
+  .pick-group {
+    @apply min-w-0 flex-1 basis-80;
+  }
+  .field-choice-label {
+    @apply flex h-[var(--field-height)] shrink-0 cursor-pointer items-center gap-2 text-fg text-[length:var(--fs-body)] whitespace-nowrap;
+  }
+  .attribute-grid {
+    @apply relative grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-6 gap-y-4;
+  }
+  .price-figure {
+    @apply font-bold text-[length:var(--fs-h5,20px)] text-fg whitespace-nowrap;
+  }
+  .meter-fill {
+    @apply h-full rounded-[var(--radius-pill)] bg-accent transition-[width] duration-[var(--motion-base)] ease-out;
+  }
+  .scan-pair-grid {
+    @apply grid grid-cols-2 gap-8 max-w-[var(--size-scan-pair-max-w)] mx-auto w-full;
+  }
+  .row-bottom {
+    @apply flex items-end gap-2;
+  }
+  .on-dark-label {
+    @apply text-on-dark font-semibold text-[length:var(--fs-caption)];
+  }
+  .hero-footer {
+    @apply flex flex-wrap justify-between items-end gap-x-8 gap-y-6;
+  }
+  .hero-title {
+    @apply text-[length:clamp(1.75rem,4vw,2.25rem)] leading-tight font-extrabold tracking-tight break-words;
+  }
+  .hero-overlap {
+    @apply relative z-[var(--z-raised)] -mt-8 mb-10 mx-auto w-[94%];
+  }
+  .icon-hover-accent {
+    @apply text-muted group-hover:text-accent transition-colors;
+  }
+  .grid-3-tight {
+    @apply grid grid-cols-3 gap-2;
+  }
+  .sheet-box {
+    @apply w-full max-w-md p-5 text-left;
+  }
+  .placeholder-center {
+    @apply flex h-24 items-center justify-center;
+  }
+  .warn-title {
+    @apply block text-[var(--warn-text)] font-semibold text-[length:var(--fs-body)];
+  }
+  .row-baseline {
+    @apply flex items-baseline gap-3;
+  }
+  .two-col-top {
+    @apply grid gap-4 lg:grid-cols-2 items-start;
+  }
+  .divided-pair {
+    @apply grid grid-cols-2 divide-x divide-border-soft border-b border-border-soft pb-4;
+  }
+  .fields-rows {
+    @apply grid grid-cols-1 gap-y-3 text-[length:var(--fs-body)];
+  }
+  .btn-danger-block {
+    @apply w-full justify-center !text-danger !border-danger;
+  }
+  .row-pick {
+    @apply w-full text-left px-2 py-2 hover:bg-surface flex justify-between;
+  }
+  .stat-figure {
+    @apply text-[length:var(--fs-stat)] leading-none font-extrabold text-fg;
+  }
+  .page-lead {
+    @apply text-fg-2 px-8 pt-8;
+  }
+  .bullet-list {
+    @apply list-disc list-inside text-fg text-[length:var(--fs-caption)];
+  }
   /* The ticket header's facts: four columns on a wide card (two, then one, as it narrows), each an icon and caption over its value. */
   .fact-grid {
     @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
@@ -1395,13 +1843,6 @@
   /* The ticket count laid over the middle of the pagination row ("Page 1 of 2" at its left, the pager at its right). */
   .pager-count {
     @apply pointer-events-none absolute inset-x-0 bottom-0 flex h-[var(--control-h-md)] items-center justify-center;
-  }
-  /* A template in the list: a flat row ruled only above and below (no side borders, no corners). */
-  .template-row {
-    @apply w-full text-left rounded-none border-x-0 border-y p-2 text-[length:var(--fs-body)];
-  }
-  .template-row + .template-row {
-    @apply border-t-0;
   }
   .icon-button-quiet {
     @apply disabled:opacity-50 disabled:hover:text-muted;

@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { Button } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
 
@@ -8,6 +10,7 @@ interface Props {
 }
 
 export function TicketAttachmentsTab({ attachments, terminal, attach }: Props) {
+  const uploadRef = useRef<HTMLInputElement>(null);
   return (
       <div className="space-y-2">
         {attachments.length === 0 && <p className="text-secondary">No attachments.</p>}
@@ -24,12 +27,24 @@ export function TicketAttachmentsTab({ attachments, terminal, attach }: Props) {
         {terminal ? (
           <p className="caption-muted">Attachments are blocked on Closed/Cancelled tickets (ATT-03).</p>
         ) : (
-          <input
-            type="file"
-            aria-label="Upload attachment"
-            className="caption-secondary"
-            onChange={(e) => e.target.files?.[0] && attach(e.target.files[0])}
-          />
+          // The same upload control as the other document attachments: a secondary button over a hidden file input.
+          <div className="document-slot">
+            <input
+              ref={uploadRef}
+              type="file"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="Upload attachment"
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = '';
+                if (file) attach(file);
+              }}
+            />
+            <Button variant="secondary" size="sm" onClick={() => uploadRef.current?.click()}>
+              Upload Documents
+            </Button>
+          </div>
         )}
       </div>
   );

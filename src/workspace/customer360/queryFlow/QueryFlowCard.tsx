@@ -1,23 +1,30 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, GRID, Icon, Select, BACK_ICON, CHEVRON_RIGHT } from '@vfq-it-stack/dxp-ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, EmptyState, GRID, Icon, BACK_ICON, CHEVRON_RIGHT } from '@vfq-it-stack/dxp-ui';
 import type { Customer360Data } from '../../../engines/customer360Engine';
-import type { CustomerService } from '../../../engines/customerServicesEngine';
+import { isActiveService, type CustomerService } from '../../../engines/customerServicesEngine';
 import { IconTile, SearchBox } from '../sections/C360Kit';
 import { IC } from '../sections/c360KitModel';
+import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../../components/primitives/offerCardParts';
 import { QueryPreviewModal } from './QueryPreviewModal';
 import { QueryCategoriesDrawer } from './QueryCategoriesDrawer';
-import { CloseInteractionModal } from './CloseInteractionModal';
-import type { CloseInteractionDetails } from './CloseInteractionModal';
+import { CloseInteractionDrawer } from './CloseInteractionDrawer';
+import type { CloseInteractionDetails } from './CloseInteractionDrawer';
 import { loadConfigFile } from '../../../engines/configEngine';
 import { revealContainer, revealField, searchHierarchy, useFieldIndex, type HitLevel } from './containerIndex';
 import { QUERY_SERVICE_TYPES, meaningful, deriveQueryServiceType, lineFitsServiceType, pruneOverrides, scopedClassificationChoices, serviceTypesForCategory, MIN_SEARCH_LENGTH, highlightRanges, isEmptySnapshot, isSearchable, parseSnapshot, queryFlowKey, queryKeywords, routeTicket, searchQueryCategories, searchQueryIssuesRanked, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
 import type { QueryIssue } from './queryFlowModel';
 import { useNavigate } from '../../../lib/router';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
-import { useAppSelector } from '../../../stores/hooks';
+import { getCustomer360 } from '../../../engines/customer360Engine';
+import { lineDetailsOf } from './lineDetailsModel';
+import type { LineDetails } from './lineDetailsModel';
+import { useAction, useAppSelector } from '../../../stores/hooks';
+import { notificationActions } from '../../../stores/notificationSlice';
 import { canOverrideInteractionFields, canSeeCtiReferenceNumber, canSeeQnomyTicketNumber } from '../../../engines/agentPrivilegeEngine';
-import { CLASSIFICATION_LABELS, OVERRIDABLE_FIELDS, addStep, buildInteractionRecord, classificationOf, interactionClosure, interactionKey, interactionUpdate, parseInteraction, withOverrides, type InteractionResolution, type InteractionState, type OverridableField } from './interactionModel';
-import { isPresentLine, lineStatusLabel, numberMatchMessage, presentMsisdn, verifyPresentNumber, type CtiCallRecord } from '../../../engines/presentMsisdn';
+import { addStep, buildInteractionRecord, classificationOf, interactionClosure, interactionKey, interactionUpdate, parseInteraction, withOverrides, type InteractionResolution, type InteractionState } from './interactionModel';
+import { SYNTHETIC_CLASS } from '../../../data/synthetic/syntheticMarker';
+import { sameNumber } from '../../support/createTicketModel';
+import { PRESENT_LABEL, isPresentLine, numberMatchMessage, presentMsisdn, verifyPresentNumber, type CtiCallRecord } from '../../../engines/presentMsisdn';
 import type { CreateTicketContext } from '../../support/CreateTicketPage';
 
 // Service type is always blue, so a category never uses blue: Network Related red, every other category purple.
@@ -114,7 +121,7 @@ export function QueryFlowCard({
     }
   }, [storeKey, query, issueId, msisdnRef, manualType, browseCategory, browseType]);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [note, setNote] = useState<string | undefined>();
+  const pushToast = useAction(notificationActions.pushToast);
 
   const cardRef = useRef<HTMLElement>(null);
   // "New Ticket" returns to the search step: state reset during render when the signal (or catalogue) changes, not in an effect.
@@ -163,15 +170,16 @@ export function QueryFlowCard({
   }, [sectionHits, hitsShown]);
   // Results grouped by Service Type > Category, in the order each group first appears (best match first).
   const resultGroups = useMemo(() => {
-    const groups = new Map<string, { key: string; serviceType?: string; category?: string; issues: QueryIssue[] }>();
+    const types = new Map<string, { key: string; serviceType?: string; categories: Map<string, { category?: string; issues: QueryIssue[] }> }>();
     for (const r of visible) {
       const serviceType = r.serviceType ? serviceTypeLabel(r.serviceType) : undefined;
-      const key = `${serviceType ?? ''}|${r.category ?? ''}`;
-      const g = groups.get(key) ?? { key, serviceType, category: r.category, issues: [] };
-      g.issues.push(r);
-      groups.set(key, g);
+      const t = types.get(serviceType ?? '') ?? { key: serviceType ?? '', serviceType, categories: new Map() };
+      const c = t.categories.get(r.category ?? '') ?? { category: r.category, issues: [] };
+      c.issues.push(r);
+      t.categories.set(r.category ?? '', c);
+      types.set(serviceType ?? '', t);
     }
-    return [...groups.values()];
+    return [...types.values()].map((t) => ({ key: t.key, serviceType: t.serviceType, categories: [...t.categories.values()] }));
   }, [visible]);
   const lines = useMemo(() => services.filter((s) => s.tab === 'mobile' || s.tab === 'fibre'), [services]);
   const service = lines.find((s) => s.ref === msisdnRef);
@@ -209,18 +217,22 @@ export function QueryFlowCard({
   // The approved categorisation mapping decides what fits together: the Query Service Types of the issue's category, the lines those types can carry, and (below) the
   // Topic / Sub-Topic / Area that go with them. A choice that stops being valid when another changes is dropped.
   const validTypes = useMemo(() => (catalogue ? serviceTypesForCategory(catalogue.issues, issue?.category) : [...QUERY_SERVICE_TYPES]), [catalogue, issue?.category]);
+  // Only one Query Service Type applies to the issue (a Mobile-only category): it is the type, nothing to choose. Otherwise the agent's pick.
+  const chosenType = manualType || (issue && validTypes.length === 1 ? validTypes[0] : '');
   const lineOptions = useMemo(
     () =>
+      // Only active lines are offered: a suspended or otherwise inactive number is not one the query can be raised on (the match message above says when the number the customer is on is one).
       [...lines]
-        .filter((l) => (manualType ? lineFitsServiceType(l.tab, manualType) : validTypes.some((t) => lineFitsServiceType(l.tab, t))))
+        .filter(isActiveService)
+        .filter((l) => (chosenType ? lineFitsServiceType(l.tab, chosenType) : validTypes.some((t) => lineFitsServiceType(l.tab, t))))
         .sort((a, b) => Number(isPresentLine(b.identifier, present)) - Number(isPresentLine(a.identifier, present))),
-    [lines, present, manualType, validTypes],
+    [lines, present, chosenType, validTypes],
   );
   if (msisdnRef && !lineOptions.some((l) => l.ref === msisdnRef)) setMsisdnRef('');
   if (manualType && !validTypes.includes(manualType)) setManualType('');
   const rawDerived = issue ? deriveQueryServiceType(issue, service) : undefined;
   const derivedType = rawDerived && validTypes.includes(rawDerived) ? rawDerived : undefined;
-  const serviceType = derivedType ?? (manualType || undefined);
+  const serviceType = derivedType ?? (chosenType || undefined);
   // ---- The interaction: created when the agent selects a query, then kept up to date with what the Knowledge Base gives for it (and what a permitted agent changes).
   const ops = useEntityOps();
   const [interaction, setInteraction] = useState<InteractionState | undefined>(() => {
@@ -237,7 +249,6 @@ export function QueryFlowCard({
     () => (issue ? withOverrides(classificationOf(issue), canOverride && catalogue ? pruneOverrides(interaction?.overrides ?? {}, catalogue.issues, scope) : {}) : undefined),
     [issue, canOverride, interaction, catalogue, scope],
   );
-  const choices = useMemo(() => (catalogue ? scopedClassificationChoices(catalogue.issues, scope, classification?.topic, classification?.subTopic) : undefined), [catalogue, scope, classification?.topic, classification?.subTopic]);
   const storedInteraction = useRef<string | undefined>(interaction?.id);
   const channel = canSeeQnomyTicketNumber(personaId) ? 'Store' : 'Call Center';
   const agentId = useAppSelector((s) => s.auth.profile?.userId);
@@ -258,13 +269,6 @@ export function QueryFlowCard({
     storedInteraction.current = interactionId;
     void (exists ? ops.updateRecord('customer-activities', 'activityNumber', interactionId, interactionUpdate(input)) : ops.createRecord('customer-activities', buildInteractionRecord(input)));
   }, [ops, issue, interactionId, classification, accountId, customerId, channel, agentId, serviceType, service?.identifier, interaction?.steps, interaction?.external]);
-  const setOverride = (field: OverridableField, value: string) =>
-    setInteraction((prev) => {
-      if (!prev) return prev;
-      const next = { ...prev.overrides, [field]: value };
-      if (field === 'topic') delete next.subTopic; // the Sub-topic belonged to the old Topic
-      return { ...prev, overrides: next };
-    });
 
   const routing = issue ? routeTicket(issue, data.customer, (data.contacts[0] as { preferredLanguage?: string } | undefined)?.preferredLanguage) : undefined;
 
@@ -277,15 +281,18 @@ export function QueryFlowCard({
     setManualType('');
   };
 
-  // The Preview shows as soon as there is a service type; each distinct preview shown is a troubleshooting step ("Customer details reviewed in Preview").
-  const previewKey = issue && serviceType ? `${issue.id}|${serviceType}|${service?.identifier ?? ''}` : '';
-  const stepLogged = useRef('');
-  useEffect(() => {
-    if (!previewKey || stepLogged.current === previewKey) return;
-    stepLogged.current = previewKey;
-    setInteraction((prev) => (prev ? addStep(prev, 'Customer details reviewed in Preview', [serviceType && serviceTypeLabel(serviceType), service?.identifier].filter(Boolean).join(' - ')) : prev));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewKey]);
+  // The Preview shows as soon as there is a service type (FR-01: no separate lookup). Each retrieval is a troubleshooting step carrying its audit line (FR-08: MSISDN, Query Type,
+  // Service Type, rule, status; the step's own time), reported by the Preview when it reads the customer's values.
+  const logRetrieval = useCallback((step: string, detail: string) => setInteraction((prev) => (prev ? addStep(prev, step, detail) : prev)), []);
+  // FR-07: Refresh reads the customer's latest values again (the Preview keeps and shows the time it read them).
+  const [fresh, setFresh] = useState<Customer360Data | undefined>();
+  const refreshPreview = useCallback(async () => {
+    const latest = await getCustomer360(data.customer.customerId);
+    if (latest) setFresh(latest);
+  }, [data.customer.customerId]);
+  const lineDetailRecords = useEntityRecords<LineDetails>('ticket-line-details');
+  const bellRecords = useEntityRecords<{ customerId?: string; status?: string; message?: string; publishedAt?: string; expiresAt?: string }>('bell-notifications');
+  const gigahomeRecords = useEntityRecords<{ customerId?: string; kahramaaId?: string }>('gigahome-osntv-subscriptions');
   // Close Interaction: the agent's resolution and comments are recorded on the interaction, then the card starts over.
   // Close Interaction opens the closure form (Preview's resolution and comments carry over); submitting it records everything the agent entered on the interaction.
   const [closeForm, setCloseForm] = useState<{ resolution: InteractionResolution; comments: string } | null>(null);
@@ -310,7 +317,7 @@ export function QueryFlowCard({
     setManualType('');
     setBrowseCategory('');
     setBrowseType('');
-    setNote(message);
+    if (message) pushToast('success', message);
   };
 
   // Create Ticket in the Preview opens the Create Ticket page (Tickets & Support) with the query, the customer and the preview's description.
@@ -352,7 +359,7 @@ export function QueryFlowCard({
             </button>
           </div>
           <div className="cluster">
-            <SearchBox value={query} onChange={(v) => { setQuery(v); setNote(undefined); }} placeholder="Search for customer issues, queries or requests" />
+            <SearchBox value={query} onChange={(v) => { setQuery(v); }} placeholder="Search for customer issues, queries or requests" />
           </div>
           <div className="cluster gap-2 text-[length:var(--fs-caption)]">
             <span className="text-on-dark-2">Examples:</span>
@@ -360,7 +367,7 @@ export function QueryFlowCard({
               <button
                 key={e}
                 type="button"
-                onClick={() => { setQuery(e); setNote(undefined); }}
+                onClick={() => { setQuery(e); }}
                 className="on-dark-pill-btn"
               >
                 {e}
@@ -368,9 +375,8 @@ export function QueryFlowCard({
             ))}
           </div>
           </div>
-          {(note || query.trim()) && (
+          {query.trim() && (
           <div className="p-5 space-y-4">
-          {note && <Banner tone="success">{note}</Banner>}
           {query.trim() && !isSearchable(query) && (
             <p className="muted-body" role="status">Type at least {MIN_SEARCH_LENGTH} characters to search.</p>
           )}
@@ -387,7 +393,7 @@ export function QueryFlowCard({
                         type="button"
                         className="chip-soft chip-action font-normal"
                         aria-label={`Browse ${c.category}, ${c.count} query issues`}
-                        onClick={() => { setQuery(''); setNote(undefined); setBrowseCategory(c.category); setBrowseType(''); }}
+                        onClick={() => { setQuery(''); setBrowseCategory(c.category); setBrowseType(''); }}
                       >
                         <Highlighted text={c.category} keywords={keywords} /> <b>{c.count}</b>
                       </button>
@@ -402,34 +408,27 @@ export function QueryFlowCard({
               ) : (
                 <>
                 <div className="space-y-3">
+                  {/* The hierarchy: Service Type, then each Category under it, then the issues as a bulleted list. */}
                   {resultGroups.map((g) => (
-                    <div key={g.key} className="list-frame">
-                      {/* One header per Service Type > Category, then its issues. */}
-                      <div className="cluster gap-2 bar-soft">
-                        {g.serviceType && (
-                          <>
-                            <span className="value-text font-bold">{g.serviceType}</span>
-                            <Icon path={CHEVRON_RIGHT} className="icon-xs text-fg-2" />
-                          </>
-                        )}
-                        <span className="value-text font-bold">{g.category ?? PENDING}</span>
-                        <span className="caption-secondary">{g.issues.length}</span>
-                      </div>
-                      <ul className="divide-y divide-border-soft">
-                        {g.issues.map((r) => (
-                          <li key={r.id}>
-                            <button
-                              type="button"
-                              onClick={() => chooseIssue(r)}
-                              className="list-row gap-3 px-4 py-2.5 focus-ring"
-                            >
-                              <span className="flex-1 min-w-0 body-text"><Highlighted text={r.name} keywords={keywords} /></span>
-                              <Icon path={CHEVRON_RIGHT} className="icon-sm text-fg" />
-                            </button>
-                          </li>
+                    <section key={g.key} aria-label={g.serviceType ?? PENDING} className="list-frame">
+                      <h3 className="bar-soft title title-md">{g.serviceType ?? PENDING}</h3>
+                      <div className="issue-tree-body">
+                        {g.categories.map((c) => (
+                          <div key={c.category ?? ''} className="issue-tree-category">
+                            <h4 className="title title-md">{c.category ?? PENDING}</h4>
+                            <ul className="issue-tree-list">
+                              {c.issues.map((r) => (
+                                <li key={r.id}>
+                                  <button type="button" onClick={() => chooseIssue(r)} className="issue-tree-row body-text focus-ring">
+                                    <Highlighted text={r.name} keywords={keywords} />
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         ))}
-                      </ul>
-                    </div>
+                      </div>
+                    </section>
                   ))}
                 </div>
                 {results.length > visible.length && (
@@ -446,7 +445,7 @@ export function QueryFlowCard({
                 <div>
                   <p className="title title-lg row gap-2 mb-3">Pages, Sections & Fields<span className="chip-plain caption-secondary font-medium">{sectionHits.length}</span></p>
                   {sectionHits.length === 0 ? (
-                    <p className="muted-body">No pages, sections or fields match "{query.trim()}". Search by name, e.g., Credit Score.</p>
+                    <EmptyState compact title="No Matches Found" message={`No pages, sections or fields match "${query.trim()}". Search by name, e.g., Credit Score.`} />
                   ) : (
                     <>
                       {/* One container per page, like the issues per category: the page in its header, then what was found on it with the route from the page down. */}
@@ -508,99 +507,81 @@ export function QueryFlowCard({
             Back to Search
           </Button>
 
-          <div className="fields @4xl:grid-cols-3 items-stretch">
-          <div className="card-outline bg-[var(--icon-tile-bg)] p-4 space-y-3">
-            <div className="row bar-soft rounded-[var(--radius-card)]">
-              <IconTile icon={IC.tag} tone="blue" size="sm" />
-              <h3 className="title title-md font-semibold">Selected Query Issue</h3>
+          <div className="split-panel">
+            <div className="split-panel-head">
+              <div className="row">
+                <IconTile icon={IC.layers} tone="purple" size="sm" />
+                <h3 className="title title-md font-semibold">Interaction Details</h3>
+              </div>
+              {interactionId && (
+                <p className="caption-secondary">
+                  Interaction ID: <b className="text-fg">{interactionId}</b>
+                </p>
+              )}
             </div>
-            <div className="row">
-              <IconTile icon={IC.phone} tone="red" />
-              <span className="title title-lg">{issue.name}</span>
-            </div>
-            <dl className="labelled-grid">
-              <dt className="text-fg-2">Query Category</dt>
-              <dd className={issue.category ? 'text-fg font-semibold' : 'text-muted'}>{issue.category ?? PENDING}</dd>
-              <dt className="text-fg-2">Query Service Type</dt>
-              <dd className={serviceType ? 'text-fg font-semibold' : 'text-muted'}>{serviceType ? serviceTypeLabel(serviceType) : 'Not Selected'}</dd>
-            </dl>
-            {!issue.category && <Banner tone="warn">No Query Category is mapped for this issue yet.</Banner>}
-          </div>
-            {classification && (
-              <div className="card-outline bg-[var(--icon-tile-bg)] p-4 space-y-3">
-                <div className="row bar-soft rounded-[var(--radius-card)]">
-                  <IconTile icon={IC.layers} tone="purple" size="sm" />
-                  <h3 className="title title-md font-semibold">Interaction Details</h3>
-                </div>
-                <dl className="labelled-grid">
-                  <dt className="text-fg-2">{CLASSIFICATION_LABELS.interactionType}</dt>
-                  <dd className={classification.interactionType ? 'text-fg font-semibold' : 'text-muted'}>{classification.interactionType ?? '-'}</dd>
-                  {OVERRIDABLE_FIELDS.map((f) => {
-                    const options = f === 'topic' ? choices?.topics : f === 'subTopic' ? choices?.subTopics : choices?.areas;
-                    const value = classification[f] ?? '';
+            <div className="split-panel-body">
+            {/* Service Information: which customer service is affected. (The classification - Interaction Type, Topic, Sub-Topic, Area - is shown in the Preview's Query Summary.) */}
+            <div>
+              <h4 className="title title-md font-semibold">Service Information</h4>
+              {/* Always cards. The chosen type is the one a selected line implies, else the agent's pick; picking another type drops a line that does not fit it. */}
+              <div className="stack" role="radiogroup" aria-label="Query Service Type">
+                <p className="text-fg-2">Query Service Type</p>
+                <div className="option-card-row option-card-row-narrow">
+                  {validTypes.map((t) => {
+                    const selected = serviceType === t;
                     return (
-                      <Fragment key={f}>
-                        <dt className="text-fg-2">{CLASSIFICATION_LABELS[f]}</dt>
-                        {canOverride && options ? (
-                          <dd>
-                            <Select
-                              aria-label={CLASSIFICATION_LABELS[f]}
-                              value={value}
-                              onChange={(e) => setOverride(f, e.target.value)}
-                              options={[...(f === 'topic' ? [] : [{ value: '', label: 'Not Set' }]), ...[...(value && !options.includes(value) ? [value] : []), ...options].map((o) => ({ value: o, label: o }))]}
-                            />
-                          </dd>
-                        ) : (
-                          <dd className={value ? 'text-fg font-semibold' : 'text-muted'}>{value || '-'}</dd>
-                        )}
-                      </Fragment>
+                      <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => setManualType(t)} className={`option-card option-card-center gap-1 p-4 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
+                        {selected && <SelectedTick />}
+                        <span className="title title-md font-semibold">{t}</span>
+                      </button>
                     );
                   })}
-                  {interactionId && (
-                    <>
-                      <dt className="text-fg-2">Interaction ID</dt>
-                      <dd className="text-fg font-semibold">{interactionId}</dd>
-                    </>
-                  )}
-                </dl>
+                </div>
               </div>
-            )}
-
-          <div className="card-outline bg-[var(--icon-tile-bg)] p-4 space-y-3">
-            <div className="row bar-soft rounded-[var(--radius-card)]">
-              <IconTile icon={IC.phone} tone="red" size="sm" />
-              <h3 className="title title-md font-semibold">Service Line</h3>
+              <div className="stack" role="radiogroup" aria-label="Selected MSISDN">
+                <p className="text-fg-2">Selected MSISDN</p>
+                {lineOptions.length === 0 ? (
+                  <p className="muted-body">No active line matches {manualType ? serviceTypeLabel(manualType) : 'this issue'}.</p>
+                ) : (
+                  <div className="option-card-row option-card-scroll">
+                    {lineOptions.map((l) => {
+                      const selected = msisdnRef === l.ref;
+                      return (
+                        <button key={l.ref} type="button" role="radio" aria-checked={selected} onClick={() => setMsisdnRef(selected ? '' : l.ref)} className={`option-card option-card-center p-4 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
+                          {selected && <SelectedTick />}
+                          <span className="body-text font-semibold">{l.identifier}</span>
+                          {l === presentLine && present ? (
+                            <span className="badge badge-tag-blue mt-1">{PRESENT_LABEL[present.source]}</span>
+                          ) : (
+                            // Demo only: with no real call or counter ticket, the customer's own number shows as the one at the counter (hidden when demo content is off).
+                            !present && data.customer.phone && sameNumber(l.identifier, data.customer.phone) && <span className={`badge badge-tag-blue mt-1 ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              {matchMessage && <Banner tone={matchMessage.tone}>{matchMessage.text}</Banner>}
             </div>
-            {(!service || !derivedType) && (
-              <>
-                <Select
-                  label="Query Service Type"
-                  value={manualType}
-                  onChange={(e) => setManualType(e.target.value)}
-                  options={[{ value: '', label: 'Select Query Service Type' }, ...validTypes.map((t) => ({ value: t, label: t }))]}
-                />
-              </>
-            )}
-            <Select
-              label="Selected MSISDN"
-              value={msisdnRef}
-              onChange={(e) => setMsisdnRef(e.target.value)}
-              options={[{ value: '', label: 'Select MSISDN' }, ...lineOptions.map((l) => ({ value: l.ref, label: `${l.identifier} (${lineStatusLabel(l.status, l === presentLine ? present?.source : undefined)})` }))]}
-            />
-            {matchMessage && <Banner tone={matchMessage.tone}>{matchMessage.text}</Banner>}
-          </div>
+            </div>
           </div>
 
           {serviceType && (
             <QueryPreviewModal
               key={`${issue.id}|${serviceType}|${msisdnRef}`}
-              open
               issue={issue}
               serviceType={serviceType}
+              classification={classification}
               service={service}
-              data={data}
+              data={fresh ?? data}
               services={services}
               catalogue={catalogue}
+              lineDetails={lineDetailsOf(lineDetailRecords, service?.identifier)}
+              bellNotifications={bellRecords?.filter((b) => b.customerId === data.customer.customerId)}
+              kahramaaId={gigahomeRecords?.find((g) => g.customerId === data.customer.customerId && g.kahramaaId)?.kahramaaId}
+              onRefresh={refreshPreview}
+              onRetrieval={logRetrieval}
               onCloseInteraction={(resolution, comments) => setCloseForm({ resolution: resolution ?? 'Resolved', comments })}
               onOpenTicket={(ticketId) => {
                 navigate(`/trouble-ticketing-complaints/ticket-homepage?id=${encodeURIComponent(ticketId)}`);
@@ -612,17 +593,9 @@ export function QueryFlowCard({
         </div>
       )}
       {closeForm && issue && catalogue && (
-        <CloseInteractionModal
+        <CloseInteractionDrawer
           open
           title={issue.name}
-          prefill={{
-            account: data.accounts[0]?.accountId,
-            serviceIdentifier: service?.identifier,
-            plan: service?.label,
-            product: service ? (service.tab === 'fibre' ? 'Fixed/5G' : 'Mobile') : undefined,
-            segment: data.customer.segment,
-            language: (data.contacts[0] as { preferredLanguage?: string } | undefined)?.preferredLanguage ?? data.customer.preferredLanguage,
-          }}
           initial={{
             resolution: closeForm.resolution,
             activityType: closureConfig.activityTypes[0] ?? '',
@@ -638,7 +611,6 @@ export function QueryFlowCard({
           topics={scopedClassificationChoices(catalogue.issues, scope).topics}
           subTopicsOf={(t) => scopedClassificationChoices(catalogue.issues, scope, t).subTopics}
           interactionTypes={[...new Set(catalogue.issues.filter((i) => i.category === issue.category).map((i) => meaningful(i.ticketCategory)).filter((x): x is string => !!x))].sort()}
-          autoClosureDays={closureConfig.autoClosureDays}
           onClose={() => setCloseForm(null)}
           onSubmit={closeInteraction}
         />

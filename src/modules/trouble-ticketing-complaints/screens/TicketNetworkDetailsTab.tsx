@@ -77,7 +77,7 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
       {!terminal && (
         <div className="stack">
           <div className="wrap-loose gap-4 items-end">
-            <div className="w-64">
+            <div className="w-full">
               <Select label="Service" value={identifier} onChange={(e) => setService(e.target.value)} options={services.map((s) => ({ value: s, label: s }))} />
             </div>
             <fieldset className="row">
