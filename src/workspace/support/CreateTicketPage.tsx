@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { compactStepDetail } from '../../modules/trouble-ticketing-complaints/screens/troubleshootingStepModel';
+import { formatTime } from '../../lib/format';
 import { Badge, Button, Card, Input, Modal, Select, Textarea, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
 import { DocumentCaptureActions } from '../../capabilities';
 import { Link, useLocation, useNavigate } from '../../lib/router';
@@ -12,7 +14,7 @@ import { currentAgentId } from '../../stores/currentAgent';
 import { CANCELLATION_REASONS, DEFAULT_QUEUE, TICKET_QUEUES, TT_ACTUAL_ISSUES, buildNewTicketRecord, derivePriorityFromSegment, slaTargetHours } from '../../data/reference/ticketReferenceData';
 import { interactionKey } from '../customer360/queryFlow/interactionModel';
 import type { ExternalCapture, TroubleshootingStep } from '../customer360/queryFlow/interactionModel';
-import { queryFlowKey, routeTicket, useQueryIssueCatalogue } from '../customer360/queryFlow/queryFlowModel';
+import { meaningful, queryFlowKey, routeTicket, useQueryIssueCatalogue } from '../customer360/queryFlow/queryFlowModel';
 import type { QueryIssue } from '../customer360/queryFlow/queryFlowModel';
 import { TICKET_TYPES, addAttachments, classificationOptions, cpeForCustomer, draftKey, findDuplicates, isVisibleFor, issueFieldEntries, issueFieldGroups, missingFields, missingIssueFields, parseBulkNumbers, present, severityFor, ticketTypeOf } from './createTicketModel';
 import type { CpeRecord, IssueFieldDef, IssueFieldsConfig, TicketRules } from './createTicketModel';
@@ -105,6 +107,9 @@ function SectionTitle({ children }: { children: string }) {
  * MSISDNs (CRE-05); priority, severity, SLA and queue are derived and read-only (CRE-07/08, ASG-01/02); documents are scanned or uploaded (ATT-01);
  * a duplicate stops the submit (ASC-01); every edit is kept as a draft (CRE-06.1).
  */
+/** The Actual Issue a ticket starts with: the workbook's own value for the query issue, else the query issue's name (the agent can choose another). */
+const defaultActualIssue = (issue: { name: string; ticketActualIssue?: string }): string => meaningful(issue.ticketActualIssue) ?? issue.name;
+
 export function CreateTicketPage() {
   const rules = useTicketRules();
   const issueFields = useIssueFieldsConfig();
@@ -135,8 +140,9 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const key = ctx ? draftKey(ctx.customer.customerId, ctx.issue.id) : '';
   const [draft] = useState(() => (key ? readDraft(key) : undefined));
   const [description, setDescription] = useState(draft?.description ?? ctx?.description ?? '');
-  const [actualIssue, setActualIssue] = useState(draft?.actualIssue ?? ctx?.issue.ticketActualIssue ?? '');
-  const [refs, setRefs] = useState<string[]>(draft?.refs ?? (ctx?.lineRef ? [ctx.lineRef] : []));
+  const [actualIssue, setActualIssue] = useState(draft?.actualIssue ?? (ctx ? defaultActualIssue(ctx.issue) : ''));
+  // The number chosen in the Preview is the ticket's service line; a saved draft only overrides it when the draft holds a selection of its own.
+  const [refs, setRefs] = useState<string[]>(draft?.refs?.length ? draft.refs : ctx?.lineRef ? [ctx.lineRef] : []);
   const [queue, setQueue] = useState(draft?.queue ?? '');
   const [source, setSource] = useState(draft?.source ?? (auto('source') ? present(ctx?.issue.source) : undefined) ?? '');
   const [ttCategory, setTtCategory] = useState(draft?.ttCategory ?? (auto('ttCategory') ? present(ctx?.issue.ticketCategory) : undefined) ?? '');
@@ -269,7 +275,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const issueField = (f: IssueFieldDef) => {
     const value = f.type === 'auto' ? issueEntered[f.key] || NO : issueValues[f.key] ?? '';
     const error = flag(f.label);
-    if (f.type === 'auto') return <Input key={f.key} label={f.label} value={value} disabled readOnly helperText={f.helper} />;
+    if (f.type === 'auto') return <Input key={f.key} label={f.label} value={value} disabled readOnly />;
     if (f.type === 'select') {
       const options = (f.optionsFrom === 'qatar-areas' ? areaOptions : f.options ?? []).map((o) => ({ value: o, label: o }));
       return <Select key={f.key} label={f.label} required={f.required} error={error} value={value} onChange={(e) => setIssueValue(f.key, e.target.value)} placeholder={`Select ${f.label}`} options={options} />;
@@ -400,16 +406,6 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         <div className="ticket-form">
           <Card className="ticket-section p-6">
             <SectionTitle>Classification</SectionTitle>
-            <dl className="ticket-strip">
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Type</dt>
-                <dd className="font-medium">{ticketType ?? NO}</dd>
-              </div>
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Service</dt>
-                <dd className="font-medium">{/fixed/i.test(serviceType) ? 'Fixed/5G' : 'Mobile'}</dd>
-              </div>
-            </dl>
             {!derivedType && (
               <Select
                 label="Ticket Type"
@@ -420,7 +416,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
                 helperText={ticketType ? `${rules.ticketTypeGuide[ticketType].whenToUse} Examples: ${rules.ticketTypeGuide[ticketType].examples}.` : 'Query: information or clarification. Complaint: a problem or dissatisfaction. Request: an action or change.'}
               />
             )}
-            <div className="fields fields-2">
+            <div className="fields fields-3">
               <Select label="Source" required error={flag('Source')} value={source} onChange={(e) => { setSource(e.target.value); stamp(); }} placeholder="Select a source" options={withCurrent(options.sources, source).map((v) => ({ value: v, label: v }))} />
               {!ttDerived && (
                 <Select label="TT Category" required error={flag('TT Category')} value={ttCategory} onChange={(e) => { setTtCategory(e.target.value); stamp(); }} placeholder="Select a category" options={withCurrent(options.ttCategories, ttCategory).map((v) => ({ value: v, label: v }))} />
@@ -441,6 +437,14 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
               <Select label="Sub Area" required error={flag('Sub Area')} value={subArea} onChange={(e) => { setSubArea(e.target.value); stamp(); }} placeholder="Select a sub area" options={withCurrent(options.subAreas, subArea).map((v) => ({ value: v, label: v }))} />
             </div>
             <dl className="ticket-strip">
+              <div className="ticket-strip-pair">
+                <dt className="text-muted">Type</dt>
+                <dd className="font-medium">{ticketType ?? NO}</dd>
+              </div>
+              <div className="ticket-strip-pair">
+                <dt className="text-muted">Service</dt>
+                <dd className="font-medium">{/fixed/i.test(serviceType) ? 'Fixed/5G' : 'Mobile'}</dd>
+              </div>
               {ttDerived && (
                 <div className="ticket-strip-pair">
                   <dt className="text-muted">TT Category</dt>
@@ -472,24 +476,23 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
 
           <Card className="ticket-section p-6">
             <SectionTitle>Issue Details</SectionTitle>
-            <Textarea label="Ticket Description" required error={flag('Ticket Description')} value={description} onChange={(e) => { setDescription(e.target.value); stamp(); }} placeholder="Describe the issue and what has been checked." helperText="Carries the troubleshooting context of the linked activity." />
+            <Textarea className="ticket-description" label="Ticket Description" required error={flag('Ticket Description')} value={description} onChange={(e) => { setDescription(e.target.value); stamp(); }} placeholder="Describe the issue and what has been checked." />
             <Select
               label="Actual Issue"
               value={actualIssue}
               onChange={(e) => { setActualIssue(e.target.value); stamp(); }}
               placeholder="Select the actual issue"
-              options={[...new Set([...TT_ACTUAL_ISSUES, ...(ctx.issue.ticketActualIssue ? [ctx.issue.ticketActualIssue] : [])])].map((i) => ({ value: i, label: i }))}
+              options={[...new Set([defaultActualIssue(ctx.issue), ...TT_ACTUAL_ISSUES])].filter(Boolean).map((i) => ({ value: i, label: i }))}
             />
-            <Input label="Severity" value={severity ? `${severity} · derived by system` : NO} disabled readOnly helperText="From issue type, area and sub-area." />
+            <Input label="Severity" value={severity ? `${severity} · derived by system` : NO} disabled readOnly />
             {groups.length > 0 && (
               <div className="stack gap-3">
                 <div className="split-top gap-4">
                   <h3 className="title title-md font-semibold">{issue.name} &middot; issue-specific fields</h3>
-                  <span className="caption-secondary">Common + variable fields on one screen</span>
                 </div>
                 {groups.map((g) => (
                   <div key={g.title} className="stack gap-2">
-                    <h4 className="caption-heading">{g.title}</h4>
+                    {g.title !== 'Comments' && <h4 className="caption-heading pt-4">{g.title}</h4>}
                     <div className="fields fields-2">
                       {g.fields.map((f) => issueField(f))}
                     </div>
@@ -521,11 +524,8 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         <aside className="ticket-aside" aria-label="Customer and assignment">
           <Card className="ticket-section p-6">
           <div className="stack">
-            <div className="split-nowrap">
-              <p className="eyebrow">Customer</p>
-              {customer.segment && <Badge variant="danger">{customer.segment}</Badge>}
-            </div>
             <h2 className="title title-lg font-semibold">{customer.name ?? NO}</h2>
+            {customer.segment && <Badge variant="danger" className="self-start">{customer.segment}</Badge>}
           </div>
           <dl className="border-t border-border-soft">
             <Fact label="Account Number" value={customer.accountId} />
@@ -547,17 +547,23 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
 
           {rules.transferTroubleshooting && (
             <Card className="ticket-section p-6">
-              <h2 className="ticket-section-title">Interaction Troubleshooting</h2>
+              <div className="split-nowrap timeline-head">
+                <h2 className="ticket-section-title">Troubleshooting</h2>
+                <span className="caption-secondary">{transfer ? 'Copied on submit' : 'Not copied: a matching ticket was found'}</span>
+              </div>
               {steps.length === 0 && external.length === 0 ? (
                 <p className="muted-body">No troubleshooting steps or external-system details were captured on this interaction.</p>
               ) : (
                 <>
-                  <p className="caption-secondary">{transfer ? 'Copied to the ticket when it is submitted.' : 'Not copied: a matching ticket was found.'}</p>
-                  <ol className="stack">
+                  <ol className="timeline">
                     {steps.map((st, i) => (
-                      <li key={i} className="caption-secondary">
-                        <span className="font-semibold text-fg">{st.step}</span>
-                        {st.detail ? ` - ${st.detail}` : ''}
+                      <li key={i} className="timeline-item">
+                        <span className="timeline-dot" aria-hidden="true" />
+                        <span className="timeline-body">
+                          <span className="body-text font-semibold">{st.step}</span>
+                          {st.detail && <span className="caption-secondary">{compactStepDetail(st.detail)}</span>}
+                        </span>
+                        {st.at && <time className="caption-secondary shrink-0" dateTime={st.at}>{formatTime(st.at)}</time>}
                       </li>
                     ))}
                   </ol>
@@ -580,13 +586,14 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
           <Card className="ticket-section p-6">
           <h2 className="ticket-section-title">Priority, Severity and Assignment</h2>
           <dl>
-            <Fact label="Agent ID" value={currentAgentId()} />
-            <Fact label="Linked Activity" value={ctx.interactionId} />
+            {/* How urgent it is and when, then who handles it, then where it came from. */}
             <Fact label="Priority" value={priority} />
             <Fact label="Severity" value={severity} />
             {severityNote && <Fact stacked label="Severity Condition" value={severityNote} />}
             <Fact label="SLA Target" value={`${slaHours} hours`} />
             <Fact label="Queue" value={queueRequired ? queue || undefined : finalQueue} />
+            <Fact label="Agent ID" value={currentAgentId()} />
+            <Fact label="Linked Activity" value={ctx.interactionId} />
           </dl>
           {queueRequired && (
             <Select label="Queue" required error={flag('Queue')} value={queue} onChange={(e) => { setQueue(e.target.value); stamp(); }} placeholder="Select a queue" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} helperText={routing?.basis} />

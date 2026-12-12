@@ -1,6 +1,7 @@
 import { Card } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
+import { parseAuditDetail } from './troubleshootingStepModel';
 
 interface Step {
   at?: string;
@@ -64,13 +65,29 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
           <section>
             <h3 className="caption-heading">Troubleshooting Steps</h3>
             <ol>
-              {steps.map((s, i) => (
-                <li key={i} className="caption-secondary">
-                  <span className="font-semibold text-fg">{s.step}</span>
-                  {s.detail ? ` - ${s.detail}` : ''}
-                  {s.at ? ` (${formatDateTime(s.at)})` : ''}
-                </li>
-              ))}
+              {steps.map((s, i) => {
+                const rows = parseAuditDetail(s.detail);
+                return (
+                  <li key={i} className="py-2 row-rule">
+                    <div className="split-top gap-3">
+                      <span className="caption-secondary font-semibold text-fg">{s.step}</span>
+                      {s.at && <span className="caption-muted shrink-0">{formatDateTime(s.at)}</span>}
+                    </div>
+                    {rows ? (
+                      <dl className="mt-1">
+                        {rows.map((r) => (
+                          <div key={r.label} className="split-top gap-3 py-0.5 caption-secondary">
+                            <dt className="text-muted">{r.label}</dt>
+                            <dd className="value-right">{r.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      s.detail && <p className="caption-secondary">{s.detail}</p>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
           </section>
         )}

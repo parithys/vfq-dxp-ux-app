@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 import { formatDateTime } from '../../../lib/format';
 import { Input } from '@vfq-it-stack/dxp-ui';
 import type { EntityKind } from '../../../engines/mockDataEngine';
@@ -11,6 +12,21 @@ interface Props {
   updateRecord: (kind: EntityKind, key: string, id: string, patch: Record<string, unknown>) => Promise<unknown> | unknown;
 }
 
+// One list in the Overview card's style: the label at the left in the muted colour, the value at the right, a rule between rows. A long text (the description, comments) has its
+// label above it instead, so a paragraph is not right-aligned.
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="detail-row">
+    <dt className="detail-row-label">{label}</dt>
+    <dd className="detail-row-value">{children}</dd>
+  </div>
+);
+const LongRow = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="detail-row-long">
+    <dt className="detail-row-label detail-row-label-above">{label}</dt>
+    <dd className="detail-row-text">{children}</dd>
+  </div>
+);
+
 export function TicketDetailsTab({ ticket, updateRecord }: Props) {
   const information = ticketInformationRows(ticket);
   const issueGroups = issueFieldGroupsOf(ticket);
@@ -21,38 +37,27 @@ export function TicketDetailsTab({ ticket, updateRecord }: Props) {
     if (!l3Editable) return;
     void updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { l3Reference: value });
   };
+  const isLong = (label: string) => label === 'Ticket Description' || label === 'Comments';
   return (
-    <dl className="pair-grid text-[length:var(--fs-body)]">
-      <div><dt className="text-[length:var(--fs-caption)] text-fg">Issue</dt><dd className="text-fg">{ticket.actualIssue ?? '-'}</dd></div>
-      <div><dt className="text-[length:var(--fs-caption)] text-fg">Priority</dt><dd className="text-fg">{ticket.priority}</dd></div>
-      <div><dt className="text-[length:var(--fs-caption)] text-fg">Resolution Code</dt><dd className="text-fg">{ticket.resolutionCode ?? '-'}</dd></div>
-      <div><dt className="text-[length:var(--fs-caption)] text-fg">Hashtags</dt><dd className="text-fg">{(ticket.hashtags ?? []).join(', ') || '-'}</dd></div>
-      <div><dt className="text-[length:var(--fs-caption)] text-fg">SLA Target</dt><dd className="text-fg">{ticket.slaTargetHours ? `${ticket.slaTargetHours}h, due ${ticket.slaDueAt ? formatDateTime(ticket.slaDueAt) : '-'}` : '-'}</dd></div>
-      <div><dt className="text-[length:var(--fs-caption)] text-fg">Reopen Count</dt><dd className="text-fg">{ticket.reopenCount ?? 0}</dd></div>
-      {information.map((r) => (
-        <div key={r.label} className={r.label === 'Ticket Description' ? 'col-span-2' : undefined}>
-          <dt className="text-[length:var(--fs-caption)] text-fg">{r.label}</dt>
-          <dd className="text-fg whitespace-pre-line">{r.value}</dd>
-        </div>
-      ))}
+    <dl className="detail-grid text-[length:var(--fs-body)]">
+      <Row label="Issue">{ticket.actualIssue ?? '-'}</Row>
+      <Row label="Priority">{ticket.priority}</Row>
+      <Row label="Resolution Code">{ticket.resolutionCode ?? '-'}</Row>
+      <Row label="Hashtags">{(ticket.hashtags ?? []).join(', ') || '-'}</Row>
+      <Row label="SLA Target">{ticket.slaTargetHours ? `${ticket.slaTargetHours}h, due ${ticket.slaDueAt ? formatDateTime(ticket.slaDueAt) : '-'}` : '-'}</Row>
+      <Row label="Reopen Count">{ticket.reopenCount ?? 0}</Row>
+      {information.map((r) => (isLong(r.label) ? <LongRow key={r.label} label={r.label}>{r.value}</LongRow> : <Row key={r.label} label={r.label}>{r.value}</Row>))}
       {issueGroups.map((g) => (
         <Fragment key={g.title}>
-          <div className="col-span-2">
+          <div className="detail-group-head">
             <dt className="caption-heading">{g.title}</dt>
           </div>
-          {g.rows.map((r) => (
-            <div key={`${g.title}-${r.label}`} className={r.label === 'Comments' ? 'col-span-2' : undefined}>
-              <dt className="text-[length:var(--fs-caption)] text-fg">{r.label}</dt>
-              <dd className="text-fg whitespace-pre-line">{r.value}</dd>
-            </div>
-          ))}
+          {g.rows.map((r) => (isLong(r.label) ? <LongRow key={`${g.title}-${r.label}`} label={r.label}>{r.value}</LongRow> : <Row key={`${g.title}-${r.label}`} label={r.label}>{r.value}</Row>))}
         </Fragment>
       ))}
-      {ticket.category === 'Disconnection' && (
-        <div><dt className="text-[length:var(--fs-caption)] text-fg">Resolution Code (Retention)</dt><dd className="text-fg">{ticket.retentionResolutionCode ?? '-'}</dd></div>
-      )}
-      <div className="col-span-2">
-        <dt className="text-[length:var(--fs-caption)] text-fg mb-1">L3 Reference (RES-07 - editable by the owner while Not Solved or Assigned)</dt>
+      {ticket.category === 'Disconnection' && <Row label="Resolution Code (Retention)">{ticket.retentionResolutionCode ?? '-'}</Row>}
+      <div className="detail-row-long">
+        <dt className="detail-row-label detail-row-label-above">L3 Reference (RES-07 - editable by the owner while Not Solved or Assigned)</dt>
         <Input
           aria-label="L3 Reference"
           placeholder="External L3 ticket reference"
@@ -62,8 +67,8 @@ export function TicketDetailsTab({ ticket, updateRecord }: Props) {
         />
       </div>
       {(ticket.escalations ?? []).length > 0 && (
-        <div className="col-span-2">
-          <dt className="text-[length:var(--fs-caption)] text-fg mb-1">Escalation History</dt>
+        <div className="detail-row-long">
+          <dt className="detail-row-label detail-row-label-above">Escalation History</dt>
           <ul className="bullet-list">
             {(ticket.escalations ?? []).map((e, i) => (
               <li key={i}>{e.reason} - {formatDateTime(e.escalatedAt)} by {e.escalatedBy}</li>

@@ -97,7 +97,7 @@ export function TicketDetail() {
 
   const {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
-    escalate, resolve, complete, closeTicket, cancel, reopen, attach,
+    escalate, resolve, complete, closeTicket, cancel, reopen, attach, removeAttachment,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
   return (
@@ -105,6 +105,8 @@ export function TicketDetail() {
       <div className="split-pane">
         <div className="flex-1 min-w-0 space-y-6">
           <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} notesCount={notes.length} slaMessage={slaRule.message} surveyNotifications={surveyNotifications} />
+
+          <TicketOverviewCard ticket={ticket} />
 
           <Card className="p-5">
             <Tabs
@@ -117,12 +119,11 @@ export function TicketDetail() {
                   label: 'Activities',
                   content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
-                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} /> },
-                { key: 'network', label: 'Network Details', content: <TicketNetworkDetailsTab ticket={ticket} terminal={terminal} save={saveNetworkDetails} /> },
+                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} remove={removeAttachment} /> },
                 {
                   key: 'communication',
                   label: 'Communication',
-                  content: <TicketCommunicationTab ticketId={ticket.ticketId} customerId={ticket.customerId} onSend={notify} />,
+                  content: <TicketCommunicationTab ticketId={ticket.ticketId} customerId={ticket.customerId} ticket={ticket} onSend={notify} />,
                 },
                 { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab activities={ticket.activities ?? []} auditRecords={auditRecords} ticketId={ticket.ticketId} /> },
               ]}
@@ -160,7 +161,11 @@ export function TicketDetail() {
             closeTicket={closeTicket}
           />
 
-          <TicketOverviewCard ticket={ticket} />
+          {/* Network Details is a container of its own in this column, not a tab of the main card. */}
+          <Card className="p-5" aria-label="Network details">
+            <h2 className="title title-md mb-3">Network Details</h2>
+            <TicketNetworkDetailsTab ticket={ticket} terminal={terminal} save={saveNetworkDetails} />
+          </Card>
 
           <TicketInteractionCard ticket={ticket} />
 

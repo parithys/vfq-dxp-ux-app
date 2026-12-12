@@ -1,0 +1,4678 @@
+[
+ {
+  "identifier": "+97455512001",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 11,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00001"
+ },
+ {
+  "identifier": "+97455512002",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 12,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00002"
+ },
+ {
+  "identifier": "+97455512006",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00003"
+ },
+ {
+  "identifier": "+97455513001",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 48,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00004"
+ },
+ {
+  "identifier": "+97455513002",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 7,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00005"
+ },
+ {
+  "identifier": "+97455513003",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 106,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00006"
+ },
+ {
+  "identifier": "+97455513004",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00007"
+ },
+ {
+  "identifier": "+97455513005",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 92,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00008"
+ },
+ {
+  "identifier": "+97455513006",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 115,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 20
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00009"
+ },
+ {
+  "identifier": "+97455513007",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00010"
+ },
+ {
+  "identifier": "+97455513008",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 65,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00011"
+ },
+ {
+  "identifier": "+97455513009",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00012"
+ },
+ {
+  "identifier": "+97455513010",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00013"
+ },
+ {
+  "identifier": "+97455513012",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 76,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00014"
+ },
+ {
+  "identifier": "+97455513013",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00015"
+ },
+ {
+  "identifier": "+97455513014",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00016"
+ },
+ {
+  "identifier": "+97455513015",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 95,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00017"
+ },
+ {
+  "identifier": "+97455513016",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00018"
+ },
+ {
+  "identifier": "+97455513017",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00019"
+ },
+ {
+  "identifier": "+97455513018",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00020"
+ },
+ {
+  "identifier": "+97455513019",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 43,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00021"
+ },
+ {
+  "identifier": "+97455513024",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 32,
+   "date": "2026-12-07"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00022"
+ },
+ {
+  "identifier": "+97455513025",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00023"
+ },
+ {
+  "identifier": "+97455513026",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 34,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 20
+   },
+   {
+    "name": "Video Pass",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00024"
+ },
+ {
+  "identifier": "+97455513027",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 119,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 15
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00025"
+ },
+ {
+  "identifier": "+97455513032",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 17,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00026"
+ },
+ {
+  "identifier": "+97455513033",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 56,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00027"
+ },
+ {
+  "identifier": "+97455513034",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 75,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00028"
+ },
+ {
+  "identifier": "+97455513035",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00029"
+ },
+ {
+  "identifier": "+97455513036",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00030"
+ },
+ {
+  "identifier": "+97455513037",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00031"
+ },
+ {
+  "identifier": "+97455513038",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00032"
+ },
+ {
+  "identifier": "+97455513039",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00033"
+ },
+ {
+  "identifier": "+97455513040",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00034"
+ },
+ {
+  "identifier": "+97455513041",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 17,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00035"
+ },
+ {
+  "identifier": "+97455513042",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00036"
+ },
+ {
+  "identifier": "+97455513043",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00037"
+ },
+ {
+  "identifier": "+97455513047",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00038"
+ },
+ {
+  "identifier": "+97455513048",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00039"
+ },
+ {
+  "identifier": "+97455513049",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 17,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 25
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00040"
+ },
+ {
+  "identifier": "+97455513050",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 59,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00041"
+ },
+ {
+  "identifier": "+97455513051",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 118,
+   "date": "2026-12-07"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00042"
+ },
+ {
+  "identifier": "+97455513052",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00043"
+ },
+ {
+  "identifier": "+97455513053",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00044"
+ },
+ {
+  "identifier": "+97455513060",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 30
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00045"
+ },
+ {
+  "identifier": "+97455513061",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00046"
+ },
+ {
+  "identifier": "+97455513062",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 51,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00047"
+ },
+ {
+  "identifier": "+97455513063",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 54,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00048"
+ },
+ {
+  "identifier": "+97455513064",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 10
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00049"
+ },
+ {
+  "identifier": "+97455513065",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 80,
+   "date": "2026-12-07"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00050"
+ },
+ {
+  "identifier": "+97455513066",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00051"
+ },
+ {
+  "identifier": "+97455513067",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00052"
+ },
+ {
+  "identifier": "+97455513068",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 53,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 30
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00053"
+ },
+ {
+  "identifier": "+97455513069",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 84,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00054"
+ },
+ {
+  "identifier": "+97455513070",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 114,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00055"
+ },
+ {
+  "identifier": "+97455513071",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 31,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00056"
+ },
+ {
+  "identifier": "+97455513094",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 87,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00057"
+ },
+ {
+  "identifier": "+97455513095",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 82,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 30
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00058"
+ },
+ {
+  "identifier": "+97455513096",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 121,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00059"
+ },
+ {
+  "identifier": "+97455513100",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 15
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00060"
+ },
+ {
+  "identifier": "+97455513102",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 47,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00061"
+ },
+ {
+  "identifier": "+97455520001",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00062"
+ },
+ {
+  "identifier": "+97455520002",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 30,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00063"
+ },
+ {
+  "identifier": "+97455520003",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 35,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00064"
+ },
+ {
+  "identifier": "+97455520004",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00065"
+ },
+ {
+  "identifier": "+97455520005",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00066"
+ },
+ {
+  "identifier": "+97455520006",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 58,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00067"
+ },
+ {
+  "identifier": "+97455520007",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 15
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00068"
+ },
+ {
+  "identifier": "+97455520008",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00069"
+ },
+ {
+  "identifier": "+97455520009",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 93,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00070"
+ },
+ {
+  "identifier": "+97455520010",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 39,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 15
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00071"
+ },
+ {
+  "identifier": "+97455520011",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 74,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00072"
+ },
+ {
+  "identifier": "+97455520012",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 65,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00073"
+ },
+ {
+  "identifier": "+97455520013",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 32,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00074"
+ },
+ {
+  "identifier": "+97455520014",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 75,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00075"
+ },
+ {
+  "identifier": "+97455520015",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00076"
+ },
+ {
+  "identifier": "+97455520016",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 45,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00077"
+ },
+ {
+  "identifier": "+97455520017",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00078"
+ },
+ {
+  "identifier": "+97455520018",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 23,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 5
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00079"
+ },
+ {
+  "identifier": "+97455520019",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 106,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00080"
+ },
+ {
+  "identifier": "+97455520020",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00081"
+ },
+ {
+  "identifier": "+97455520021",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00082"
+ },
+ {
+  "identifier": "+97455520022",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00083"
+ },
+ {
+  "identifier": "+97455520023",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00084"
+ },
+ {
+  "identifier": "+97455520024",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00085"
+ },
+ {
+  "identifier": "+97455520025",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 84,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 25
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00086"
+ },
+ {
+  "identifier": "+97455520026",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00087"
+ },
+ {
+  "identifier": "+97455520027",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00088"
+ },
+ {
+  "identifier": "+97455520028",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 65,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 30
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00089"
+ },
+ {
+  "identifier": "+97455520029",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 112,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00090"
+ },
+ {
+  "identifier": "+97455520030",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00091"
+ },
+ {
+  "identifier": "+97455520031",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00092"
+ },
+ {
+  "identifier": "+97455520032",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 36,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00093"
+ },
+ {
+  "identifier": "+97455520033",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00094"
+ },
+ {
+  "identifier": "+97455520034",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00095"
+ },
+ {
+  "identifier": "+97455520035",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00096"
+ },
+ {
+  "identifier": "+97455520036",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00097"
+ },
+ {
+  "identifier": "+97455520037",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00098"
+ },
+ {
+  "identifier": "+97455520038",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00099"
+ },
+ {
+  "identifier": "+97455520039",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00100"
+ },
+ {
+  "identifier": "+97455520040",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00101"
+ },
+ {
+  "identifier": "+97455520041",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 116,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00102"
+ },
+ {
+  "identifier": "+97455520042",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00103"
+ },
+ {
+  "identifier": "+97455520043",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 118,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00104"
+ },
+ {
+  "identifier": "+97455520044",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 9,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 10
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00105"
+ },
+ {
+  "identifier": "+97455520045",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00106"
+ },
+ {
+  "identifier": "+97455520046",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 47,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00107"
+ },
+ {
+  "identifier": "+97455520047",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 18,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00108"
+ },
+ {
+  "identifier": "+97455520048",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 5,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00109"
+ },
+ {
+  "identifier": "+97455520049",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00110"
+ },
+ {
+  "identifier": "+97455520050",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 42,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00111"
+ },
+ {
+  "identifier": "+97455520051",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00112"
+ },
+ {
+  "identifier": "+97455520052",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 40,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00113"
+ },
+ {
+  "identifier": "+97455520053",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 81,
+   "date": "2026-12-05"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00114"
+ },
+ {
+  "identifier": "+97455520054",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 30,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 15
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00115"
+ },
+ {
+  "identifier": "+97455520055",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 35,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00116"
+ },
+ {
+  "identifier": "+97455520056",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00117"
+ },
+ {
+  "identifier": "+97455520057",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00118"
+ },
+ {
+  "identifier": "+97455520058",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00119"
+ },
+ {
+  "identifier": "+97455520059",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00120"
+ },
+ {
+  "identifier": "+97455520060",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00121"
+ },
+ {
+  "identifier": "+97455520061",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00122"
+ },
+ {
+  "identifier": "+97455520062",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00123"
+ },
+ {
+  "identifier": "+97455520063",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00124"
+ },
+ {
+  "identifier": "+97455520064",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00125"
+ },
+ {
+  "identifier": "+97455520065",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00126"
+ },
+ {
+  "identifier": "+97455520066",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00127"
+ },
+ {
+  "identifier": "+97455520067",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00128"
+ },
+ {
+  "identifier": "+97455520068",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00129"
+ },
+ {
+  "identifier": "+97455520069",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00130"
+ },
+ {
+  "identifier": "+97455520070",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00131"
+ },
+ {
+  "identifier": "+97455520071",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 14,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 20
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00132"
+ },
+ {
+  "identifier": "+97455520072",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 13,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00133"
+ },
+ {
+  "identifier": "+97455520073",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 68,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00134"
+ },
+ {
+  "identifier": "+97455520074",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 15,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00135"
+ },
+ {
+  "identifier": "+97455520075",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 10,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 10
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00136"
+ },
+ {
+  "identifier": "+97455520076",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 49,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 15
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00137"
+ },
+ {
+  "identifier": "+97455520077",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 80,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00138"
+ },
+ {
+  "identifier": "+97455520078",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 67,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00139"
+ },
+ {
+  "identifier": "+97455520079",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 86,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00140"
+ },
+ {
+  "identifier": "+97455520080",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00141"
+ },
+ {
+  "identifier": "+97455520081",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 60,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00142"
+ },
+ {
+  "identifier": "+97455520082",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 123,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00143"
+ },
+ {
+  "identifier": "+97455520083",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 62,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00144"
+ },
+ {
+  "identifier": "+97455520084",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 89,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00145"
+ },
+ {
+  "identifier": "+97455520085",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00146"
+ },
+ {
+  "identifier": "+97455520086",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00147"
+ },
+ {
+  "identifier": "+97455520087",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 90,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00148"
+ },
+ {
+  "identifier": "+97455520088",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 29,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 10
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00149"
+ },
+ {
+  "identifier": "+97455520089",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 28,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00150"
+ },
+ {
+  "identifier": "+97455520090",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00151"
+ },
+ {
+  "identifier": "+97455520091",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00152"
+ },
+ {
+  "identifier": "+97455520092",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00153"
+ },
+ {
+  "identifier": "+97455520093",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00154"
+ },
+ {
+  "identifier": "+97455520094",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00155"
+ },
+ {
+  "identifier": "+97455520095",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00156"
+ },
+ {
+  "identifier": "+97455520096",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00157"
+ },
+ {
+  "identifier": "+97455520097",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00158"
+ },
+ {
+  "identifier": "+97455520098",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00159"
+ },
+ {
+  "identifier": "+97455520099",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00160"
+ },
+ {
+  "identifier": "+97455520100",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00161"
+ },
+ {
+  "identifier": "+97455520101",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00162"
+ },
+ {
+  "identifier": "+97455520102",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00163"
+ },
+ {
+  "identifier": "+97455520103",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00164"
+ },
+ {
+  "identifier": "+97455520104",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00165"
+ },
+ {
+  "identifier": "+97455520105",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00166"
+ },
+ {
+  "identifier": "+97455520106",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00167"
+ },
+ {
+  "identifier": "+97455520107",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00168"
+ },
+ {
+  "identifier": "+97455520108",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00169"
+ },
+ {
+  "identifier": "+97455520109",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00170"
+ },
+ {
+  "identifier": "+97455520110",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00171"
+ },
+ {
+  "identifier": "+97455520111",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00172"
+ },
+ {
+  "identifier": "+97455520112",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00173"
+ },
+ {
+  "identifier": "+97455520113",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00174"
+ },
+ {
+  "identifier": "+97455520114",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00175"
+ },
+ {
+  "identifier": "+97455520115",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 86,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 15
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00176"
+ },
+ {
+  "identifier": "+97455520116",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 53,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00177"
+ },
+ {
+  "identifier": "+97455520117",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 92,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00178"
+ },
+ {
+  "identifier": "+97455520118",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 23,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 30
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00179"
+ },
+ {
+  "identifier": "+97455520119",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00180"
+ },
+ {
+  "identifier": "+97455520120",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00181"
+ },
+ {
+  "identifier": "+97455520121",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00182"
+ },
+ {
+  "identifier": "+97455520122",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00183"
+ },
+ {
+  "identifier": "+97455520123",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00184"
+ },
+ {
+  "identifier": "+97455520124",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00185"
+ },
+ {
+  "identifier": "+97455520125",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00186"
+ },
+ {
+  "identifier": "+97455520126",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": 20,
+  "id": "TLD-00187"
+ },
+ {
+  "identifier": "+97455520127",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00188"
+ },
+ {
+  "identifier": "+97455520128",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00189"
+ },
+ {
+  "identifier": "+97455520129",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 8,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 10
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00190"
+ },
+ {
+  "identifier": "+97455520130",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00191"
+ },
+ {
+  "identifier": "+97455520131",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00192"
+ },
+ {
+  "identifier": "+97455520132",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00193"
+ },
+ {
+  "identifier": "+97455520133",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 117,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00194"
+ },
+ {
+  "identifier": "+97455520134",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 30
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00195"
+ },
+ {
+  "identifier": "+97455520135",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 15,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00196"
+ },
+ {
+  "identifier": "+97455520136",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 112,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00197"
+ },
+ {
+  "identifier": "+97455520137",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 33,
+   "date": "2026-12-07"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00198"
+ },
+ {
+  "identifier": "+97455520138",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00199"
+ },
+ {
+  "identifier": "+97455520139",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 107,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00200"
+ },
+ {
+  "identifier": "+97455520140",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 109,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00201"
+ },
+ {
+  "identifier": "+97455520141",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 12,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 20
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00202"
+ },
+ {
+  "identifier": "+97455520142",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 27,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 15
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00203"
+ },
+ {
+  "identifier": "+97455520143",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 46,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00204"
+ },
+ {
+  "identifier": "+97455520144",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 89,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 25
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00205"
+ },
+ {
+  "identifier": "+97455520145",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 32,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 10
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 30
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00206"
+ },
+ {
+  "identifier": "+97455520146",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Roaming data",
+   "amountQar": 31,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 5
+   },
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00207"
+ },
+ {
+  "identifier": "+97455520147",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 50,
+   "date": "2026-12-07"
+  },
+  "vasCharges": [
+   {
+    "name": "Caller Tunes",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00208"
+ },
+ {
+  "identifier": "+97455520148",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 109,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00209"
+ },
+ {
+  "identifier": "+97455520149",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 36,
+   "date": "2026-12-07"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00210"
+ },
+ {
+  "identifier": "+97455520150",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 26,
+   "date": "2026-12-03"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00211"
+ },
+ {
+  "identifier": "+97455520151",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 79,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00212"
+ },
+ {
+  "identifier": "+97455520152",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Out-of-bundle data",
+   "amountQar": 120,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 10
+   },
+   {
+    "name": "Video Pass",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00213"
+ },
+ {
+  "identifier": "+97455520153",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "International call",
+   "amountQar": 105,
+   "date": "2026-12-08"
+  },
+  "vasCharges": [],
+  "lockIn": "None",
+  "id": "TLD-00214"
+ },
+ {
+  "identifier": "+97455520154",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 86,
+   "date": "2026-12-04"
+  },
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 20
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00215"
+ },
+ {
+  "identifier": "+97455520155",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 67,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [
+   {
+    "name": "News Alerts",
+    "amountQar": 5
+   },
+   {
+    "name": "Caller Tunes",
+    "amountQar": 25
+   }
+  ],
+  "lockIn": "24-month contract - 3 months remaining (breaching if cancelled)",
+  "id": "TLD-00216"
+ },
+ {
+  "identifier": "+97455520156",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 84,
+   "date": "2026-12-09"
+  },
+  "vasCharges": [],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00217"
+ },
+ {
+  "identifier": "+97455520157",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "iPhone 13 / iOS 17.6",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 45,
+   "date": "2026-12-02"
+  },
+  "vasCharges": [
+   {
+    "name": "Cricket Alerts",
+    "amountQar": 15
+   },
+   {
+    "name": "Music Pass",
+    "amountQar": 5
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00218"
+ },
+ {
+  "identifier": "SVC-30012",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Google Pixel 8 / Android 15",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "advanceCreditQar": null,
+  "id": "TLD-00219"
+ },
+ {
+  "identifier": "SVC-30013",
+  "kind": "mobile",
+  "billingType": "Prepaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "No",
+  "deviceVersion": "iPhone 15 / iOS 18.1",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "advanceCreditQar": null,
+  "id": "TLD-00220"
+ },
+ {
+  "identifier": "SVC-30020",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "No",
+  "odsSyncStatus": "Yes",
+  "deviceVersion": "Huawei P60 / Android 13",
+  "campaignLanguage": "English",
+  "balanceLanguage": "Arabic",
+  "oobCharge": {
+   "type": "Directory enquiry",
+   "amountQar": 56,
+   "date": "2026-12-06"
+  },
+  "vasCharges": [
+   {
+    "name": "Music Pass",
+    "amountQar": 25
+   },
+   {
+    "name": "Video Pass",
+    "amountQar": 15
+   }
+  ],
+  "lockIn": "12-month contract - 7 months remaining",
+  "id": "TLD-00221"
+ },
+ {
+  "identifier": "SVC-30045",
+  "kind": "mobile",
+  "billingType": "Postpaid",
+  "networkBarring": "Yes - Outgoing calls",
+  "odsSyncStatus": "No",
+  "deviceVersion": "Samsung Galaxy S24 / Android 15",
+  "campaignLanguage": "Arabic",
+  "balanceLanguage": "English",
+  "oobCharge": {
+   "type": "Premium SMS",
+   "amountQar": 25,
+   "date": "2026-12-01"
+  },
+  "vasCharges": [
+   {
+    "name": "Video Pass",
+    "amountQar": 10
+   },
+   {
+    "name": "News Alerts",
+    "amountQar": 10
+   }
+  ],
+  "lockIn": "None",
+  "id": "TLD-00222"
+ },
+ {
+  "identifier": "+97444083046",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU83191327",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT17699280",
+  "cpeSerial": "CPE40045435",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-01-26",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-561446",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00223"
+ },
+ {
+  "identifier": "+97444083101",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT97470433",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT28877870",
+  "cpeSerial": "CPE61148549",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 1,
+  "spendLimitQar": 500,
+  "installationDate": "2026-09-04",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-978520",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00224"
+ },
+ {
+  "identifier": "+97444083102",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO63579426",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT84831341",
+  "cpeSerial": "CPE66972358",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-06-07",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-582651",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00225"
+ },
+ {
+  "identifier": "GHO-15001",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU59537110",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT38166425",
+  "cpeSerial": "CPE61518002",
+  "stbCount": 2,
+  "stbSerial": "STB46768292",
+  "meshCount": 0,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-04-10",
+  "installationRemarks": "Installed on the first floor; ONT mounted behind the TV unit.",
+  "notificationNo": "NTF-775855",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00226"
+ },
+ {
+  "identifier": "GHO-15002",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Huawei HG8010H",
+  "deviceSerial": "HU31282581",
+  "ontType": "Huawei HG8010H",
+  "ontSerial": "ONT10002138",
+  "cpeSerial": "CPE61706353",
+  "stbCount": 2,
+  "stbSerial": "STB41904103",
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-06-05",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-616460",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00227"
+ },
+ {
+  "identifier": "GHO-15003",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT94304724",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT69772187",
+  "cpeSerial": "CPE87651504",
+  "stbCount": 2,
+  "stbSerial": "STB14377126",
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-01-16",
+  "installationRemarks": "Customer asked for the router in the majlis; extender added.",
+  "notificationNo": "NTF-629805",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00228"
+ },
+ {
+  "identifier": "GHSVC-3046-1",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU88552142",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT64019585",
+  "cpeSerial": "CPE48259882",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-01-02",
+  "installationRemarks": "Installed on the first floor; ONT mounted behind the TV unit.",
+  "notificationNo": "NTF-394999",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00229"
+ },
+ {
+  "identifier": "GHSVC-3081-1",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO38628470",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT17382713",
+  "cpeSerial": "CPE85567122",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-06-27",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-560591",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00230"
+ },
+ {
+  "identifier": "GHSVC-3081-2",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT60133429",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT38732154",
+  "cpeSerial": "CPE79678033",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-07-24",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-269548",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00231"
+ },
+ {
+  "identifier": "GHSVC-3081-3",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Huawei HG8010H",
+  "deviceSerial": "HU92337652",
+  "ontType": "Huawei HG8010H",
+  "ontSerial": "ONT67930043",
+  "cpeSerial": "CPE48506512",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-08-09",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-982317",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00232"
+ },
+ {
+  "identifier": "GHSVC-3081-4",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU84543923",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT15793788",
+  "cpeSerial": "CPE54382423",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-08-26",
+  "installationRemarks": "Customer asked for the router in the majlis; extender added.",
+  "notificationNo": "NTF-607274",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00233"
+ },
+ {
+  "identifier": "GHSVC-3083-1",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO33238909",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT11825202",
+  "cpeSerial": "CPE81611033",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-08-27",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-100932",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00234"
+ },
+ {
+  "identifier": "GHSVC-3083-2",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT40559934",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT19318385",
+  "cpeSerial": "CPE58671066",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 1,
+  "spendLimitQar": 500,
+  "installationDate": "2026-08-12",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-957927",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00235"
+ },
+ {
+  "identifier": "GHSVC-3084-1",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO10408516",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT31791371",
+  "cpeSerial": "CPE47841952",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-07-27",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-699037",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00236"
+ },
+ {
+  "identifier": "GHSVC-3084-2",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT73274375",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT94550856",
+  "cpeSerial": "CPE59357667",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 0,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-06-04",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-760638",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00237"
+ },
+ {
+  "identifier": "GHSVC-3084-3",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Huawei HG8010H",
+  "deviceSerial": "HU42504262",
+  "ontType": "Huawei HG8010H",
+  "ontSerial": "ONT67048969",
+  "cpeSerial": "CPE89096098",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 0,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-06-01",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-581727",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00238"
+ },
+ {
+  "identifier": "GHSVC-3084-4",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU61383553",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT40004814",
+  "cpeSerial": "CPE97172965",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 0,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-09-02",
+  "installationRemarks": "Customer asked for the router in the majlis; extender added.",
+  "notificationNo": "NTF-506296",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00239"
+ },
+ {
+  "identifier": "GHSVC-3084-5",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO37133504",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT12764815",
+  "cpeSerial": "CPE32454692",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-02-27",
+  "installationRemarks": "Installed on the first floor; ONT mounted behind the TV unit.",
+  "notificationNo": "NTF-955929",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00240"
+ },
+ {
+  "identifier": "GHSVC-3084-6",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT96395907",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT71855308",
+  "cpeSerial": "CPE33026919",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-04-20",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-113466",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00241"
+ },
+ {
+  "identifier": "GHSVC-3084-7",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Huawei HG8010H",
+  "deviceSerial": "HU66673858",
+  "ontType": "Huawei HG8010H",
+  "ontSerial": "ONT45401485",
+  "cpeSerial": "CPE63813414",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-05-17",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-982619",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00242"
+ },
+ {
+  "identifier": "GHSVC-3084-8",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU63075341",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT87575106",
+  "cpeSerial": "CPE64223593",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 0,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-05-22",
+  "installationRemarks": "Second visit needed for mesh placement; completed.",
+  "notificationNo": "NTF-845716",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00243"
+ },
+ {
+  "identifier": "GHSVC-3085-1",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO32918561",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT57461358",
+  "cpeSerial": "CPE97590085",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 0,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-02-19",
+  "installationRemarks": "Customer asked for the router in the majlis; extender added.",
+  "notificationNo": "NTF-241080",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00244"
+ },
+ {
+  "identifier": "GHSVC-3085-2",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT93746658",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT28117293",
+  "cpeSerial": "CPE96598662",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-05-28",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-964059",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00245"
+ },
+ {
+  "identifier": "GHSVC-3085-3",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Huawei HG8010H",
+  "deviceSerial": "HU67669795",
+  "ontType": "Huawei HG8010H",
+  "ontSerial": "ONT89050732",
+  "cpeSerial": "CPE33707207",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 1,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-02-01",
+  "installationRemarks": "Installed on the first floor; ONT mounted behind the TV unit.",
+  "notificationNo": "NTF-111418",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00246"
+ },
+ {
+  "identifier": "GHSVC-3085-4",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU88110692",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT63572011",
+  "cpeSerial": "CPE40216320",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-04-14",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-701437",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00247"
+ },
+ {
+  "identifier": "GHSVC-3085-5",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO56038053",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT34767850",
+  "cpeSerial": "CPE71257281",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 1,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-05-19",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-495964",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00248"
+ },
+ {
+  "identifier": "GHSVC-3085-6",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT30469606",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT99092777",
+  "cpeSerial": "CPE81209346",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-02-28",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-323007",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00249"
+ },
+ {
+  "identifier": "IPTV-2001",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT65132112",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT43861791",
+  "cpeSerial": "CPE65409076",
+  "stbCount": 1,
+  "stbSerial": "STB50249506",
+  "meshCount": 0,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-08-24",
+  "installationRemarks": "Installed on the first floor; ONT mounted behind the TV unit.",
+  "notificationNo": "NTF-285641",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00250"
+ },
+ {
+  "identifier": "IPTV-2002",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO35925523",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT14548828",
+  "cpeSerial": "CPE64383223",
+  "stbCount": 1,
+  "stbSerial": "STB44433761",
+  "meshCount": 1,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-08-19",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-140234",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00251"
+ },
+ {
+  "identifier": "IPTV-2003",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "Huawei HG8145X6",
+  "deviceSerial": "HU98014290",
+  "ontType": "Huawei HG8145X6",
+  "ontSerial": "ONT73647645",
+  "cpeSerial": "CPE93327158",
+  "stbCount": 1,
+  "stbSerial": "STB20200480",
+  "meshCount": 1,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-01-06",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-528683",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00252"
+ },
+ {
+  "identifier": "OSNTV-3081-1",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Nokia G-010G-A",
+  "deviceSerial": "NO26768678",
+  "ontType": "Nokia G-010G-A",
+  "ontSerial": "ONT95357161",
+  "cpeSerial": "CPE73576386",
+  "stbCount": 3,
+  "stbSerial": "STB54151252",
+  "meshCount": 1,
+  "spendLimitQar": 1000,
+  "installationDate": "2026-03-19",
+  "installationRemarks": "No issues at handover; speed test passed.",
+  "notificationNo": "NTF-324319",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00253"
+ },
+ {
+  "identifier": "OSNTV-3081-2",
+  "kind": "fixed",
+  "deviceType": "Combo Box",
+  "deviceModel": "ZTE F670L",
+  "deviceSerial": "ZT55416677",
+  "ontType": "ZTE F670L",
+  "ontSerial": "ONT34177066",
+  "cpeSerial": "CPE75092225",
+  "stbCount": 3,
+  "stbSerial": "STB59408407",
+  "meshCount": 1,
+  "spendLimitQar": 1500,
+  "installationDate": "2026-07-12",
+  "installationRemarks": "Fibre drop from the roof; cable run through the balcony duct.",
+  "notificationNo": "NTF-125244",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "24-month fibre lock-in - 14 months remaining",
+  "id": "TLD-00254"
+ },
+ {
+  "identifier": "SVC-30011",
+  "kind": "fixed",
+  "deviceType": "ONT",
+  "deviceModel": "Huawei HG8010H",
+  "deviceSerial": "HU12486052",
+  "ontType": "Huawei HG8010H",
+  "ontSerial": "ONT77949547",
+  "cpeSerial": "CPE43589952",
+  "stbCount": 0,
+  "stbSerial": null,
+  "meshCount": 2,
+  "spendLimitQar": 500,
+  "installationDate": "2026-04-01",
+  "installationRemarks": "Customer asked for the router in the majlis; extender added.",
+  "notificationNo": "NTF-988285",
+  "lastBucketUsed": "Home data bucket",
+  "fup": "Not applicable (fibre service)",
+  "throttling": "Not applicable (fibre service)",
+  "siteLock": "Not applicable (fibre service)",
+  "lockIn": "12-month fibre lock-in - 7 months remaining",
+  "id": "TLD-00255"
+ }
+]

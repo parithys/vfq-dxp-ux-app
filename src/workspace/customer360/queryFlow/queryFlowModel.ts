@@ -248,18 +248,6 @@ export function deriveQueryServiceType(issue: QueryIssue, service: CustomerServi
   return line === 'Mobile' ? 'Mobile Requests' : 'Fixed/5G Request';
 }
 
-/**
- * The Details fields for a category + service type. Exact match first; then the category's "Any" column; then a
- * column of the same category on the same line (Mobile / Fixed); then the category's first column.
- */
-export function previewFieldsFor(catalogue: QueryIssueCatalogue, category: string | undefined, serviceType: string): string[] {
-  const cols = catalogue.preview.filter((c) => c.category === category);
-  if (cols.length === 0) return ['Account Number', 'MSISDN', 'Plan Name'];
-  const line = /fixed/i.test(serviceType) ? /fixed/i : /mobile/i;
-  const hit = cols.find((c) => c.serviceType === serviceType) ?? cols.find((c) => c.serviceType === 'Any') ?? cols.find((c) => line.test(c.serviceType)) ?? cols[0];
-  return hit.fields;
-}
-
 export interface TicketRouting {
   /** The queue to pre-select; absent when the workbook leaves the choice to the team / outlet. */
   queue?: string;
@@ -403,6 +391,9 @@ export function lineFitsServiceType(tab: string, serviceType: string | undefined
   if (!serviceType || serviceType === 'Any' || serviceType === 'Mobile/Fixed/5G Complaints') return true;
   return /fixed/i.test(serviceType) ? tab === 'fibre' : tab === 'mobile';
 }
+
+/** The Query Service Types a customer can use: those of `types` that at least one of the lines (tab: mobile or fibre, active or not as the caller has filtered) can carry. */
+export const serviceTypesWithLines = (types: string[], lines: { tab: string }[]): string[] => types.filter((t) => lines.some((l) => lineFitsServiceType(l.tab, t)));
 
 export interface ChoiceScope {
   category?: string;

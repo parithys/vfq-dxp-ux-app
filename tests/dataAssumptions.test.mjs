@@ -101,7 +101,13 @@ test('a balance counts issued unsettled invoices only: not a hot bill, a simulat
 
 // ---- statuses ---------------------------------------------------------------------------------------------------------------
 test('ticket statuses: a ticket is open unless Solved, Completed, Closed or Cancelled - over every ticket in the data', () => {
-  const tickets = rows('trouble-tickets');
+  const all = rows('trouble-tickets');
+  // The line-ticket seed (reference/scripts/seed_line_tickets.py) gives every service Recent Tickets; it writes only these four statuses.
+  const seeded = all.filter((t) => String(t._note ?? '').startsWith('Line ticket seed'));
+  const tickets = all.filter((t) => !seeded.includes(t));
+  assert.ok(seeded.every((t) => ['Assigned', 'Not Solved', 'Solved', 'Closed'].includes(t.status)));
+  assert.deepEqual(seeded.filter((t) => !tone.isClosedTicket(t.status)).map((t) => t.status).filter((s) => !['Assigned', 'Not Solved'].includes(s)), [], 'a seeded open ticket is Assigned or Not Solved');
+  assert.deepEqual(seeded.filter((t) => tone.isClosedTicket(t.status)).map((t) => t.status).filter((s) => !['Solved', 'Closed'].includes(s)), [], 'a seeded closed ticket is Solved or Closed');
   const open = tickets.filter((t) => !tone.isClosedTicket(t.status));
   // Written from the data by hand: the original 8 (incl. TT-40101, the protected-segment demo ticket) plus the 14 dashboard samples TT-40501..40514 (2026-12-08).
   assert.deepEqual(open.map((t) => t.status).sort(), [
@@ -109,7 +115,7 @@ test('ticket statuses: a ticket is open unless Solved, Completed, Closed or Canc
   ]);
   const closed = tickets.filter((t) => tone.isClosedTicket(t.status)).map((t) => t.status).sort();
   assert.deepEqual(closed, ['Cancelled', 'Cancelled', 'Cancelled', 'Closed', 'Closed', 'Solved', 'Solved']);
-  assert.equal(tickets.length, open.length + closed.length, 'conservation: every ticket is open or closed');
+  assert.equal(all.length, open.length + closed.length + seeded.length, 'conservation: every ticket is open, closed or a seeded line ticket');
 });
 
 test('order lifecycle over every order: cancelled, completed or in progress, and nothing is left out', () => {

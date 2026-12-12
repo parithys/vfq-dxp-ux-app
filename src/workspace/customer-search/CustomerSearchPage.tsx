@@ -3,6 +3,7 @@ import { useLocation } from '../../lib/router';
 import { CustomerSearchResults, MIN_QUERY_LENGTH } from './CustomerSearchResults';
 import { useCustomerSearch } from './useCustomerSearch';
 import { Button, Icon, PageHeader, SEARCH_LARGE, SearchField } from '@vfq-it-stack/dxp-ui';
+import { BarcodeScanButton } from '../../components/domain/BarcodeScanButton';
 
 
 
@@ -73,6 +74,13 @@ export function CustomerSearchPage() {
           onClear={() => {
             setQuery('');
             setSubmitted('');
+          }}
+        />
+        <BarcodeScanButton
+          onScan={(value) => {
+            setQuery(value);
+            // The dialog hands focus back to the scan icon as it closes; the field takes it after.
+            window.setTimeout(() => inputRef.current?.focus(), 100);
           }}
         />
         </div>
