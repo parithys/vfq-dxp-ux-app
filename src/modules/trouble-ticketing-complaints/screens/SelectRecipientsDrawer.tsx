@@ -89,8 +89,8 @@ export function SelectRecipientsDrawer({
             const status = l.status ?? 'Active';
             return (
               <li key={l.ref} className="row-rule">
-                <div className="row gap-3 px-4 py-3">
-                  <Checkbox aria-label={`Select ${l.identifier}`} checked={already || picked.includes(l.ref)} disabled={already} onCheckedChange={(c) => toggle(l.ref, c === true)} />
+                <label htmlFor={`sms-recipient-${l.ref}`} className={`row gap-3 px-4 py-3 ${already ? '' : 'select-row'}`}>
+                  <Checkbox id={`sms-recipient-${l.ref}`} aria-label={`Select ${l.identifier}`} checked={already || picked.includes(l.ref)} disabled={already} onCheckedChange={(c) => toggle(l.ref, c === true)} />
                   <span className="fill-start">
                     <span className="block font-semibold">{l.identifier}</span>
                     <span className="block caption-secondary">{l.label}</span>
@@ -98,7 +98,7 @@ export function SelectRecipientsDrawer({
                   <Badge variant={badgeVariantFor(status)}>{status}</Badge>
                   {l.identifier === primaryPhone && <Badge variant="tag-blue">Account Primary</Badge>}
                   {already && <Badge variant="filled-neutral">Recipient</Badge>}
-                </div>
+                </label>
               </li>
             );
           })}

@@ -23,17 +23,10 @@ import { sameNumber } from '../../support/createTicketModel';
 type Rec = Record<string, unknown>;
 const NOT_ON_FILE = 'Not on file';
 const NOT_BLACKLISTED = 'Not blacklisted';
-const DASH = '—';
-/** A date and, when the value has a time, the time under it on its own line: "09/12/2026" over "19:35". */
-const dateTime = (v: string | undefined): ReactNode => {
+/** A date and, when the value has a time, the time after it on the same line: "09/12/2026 19:00". */
+const dateTime = (v: string | undefined): string => {
   const { date, time } = fmtDateTime(v);
-  if (!date) return DASH;
-  return (
-    <span className="stack gap-0 leading-tight">
-      <span>{date}</span>
-      {time && <span>{time}</span>}
-    </span>
-  );
+  return date ? [date, time].filter(Boolean).join(' ') : '';
 };
 const text = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 
@@ -325,26 +318,13 @@ export function QueryPreviewModal({
               dense
               pageSize={Infinity}
               columns={[
-                { key: 'ticketId', header: 'Ticket ID', sortable: false, strong: true },
-                { key: 'subject', header: 'Subject', sortable: false, render: (r) => r.subject ?? DASH },
-                { key: 'assignedTo', header: 'Assigned To', sortable: false, render: (r) => (r.assignedTo ? r.assignedTo : <span className="text-muted">Unassigned</span>) },
-                { key: 'queue', header: 'Queue', sortable: false, render: (r) => r.queue ?? DASH },
-                { key: 'priority', header: 'Priority', sortable: false, render: (r) => (r.priority ? <Badge variant="filled-neutral">{r.priority}</Badge> : DASH) },
+                { key: 'ticketId', header: 'Ticket', sortable: false, strong: true, cellClassName: 'whitespace-nowrap' },
+                { key: 'subject', header: 'Subject', sortable: false, render: (r) => r.subject ?? '' },
+                { key: 'queue', header: 'Queue', sortable: false, render: (r) => r.queue ?? '' },
+                { key: 'priority', header: 'Priority', sortable: false, render: (r) => (r.priority ? <Badge variant="filled-neutral">{r.priority}</Badge> : null) },
                 { key: 'createdAt', header: 'Created', sortable: false, cellClassName: 'whitespace-nowrap', render: (r) => dateTime(r.createdAt) },
-                { key: 'lastUpdatedAt', header: 'Last Updated', sortable: false, cellClassName: 'whitespace-nowrap', render: (r) => dateTime(r.lastUpdatedAt) },
-                { key: 'sla', header: 'SLA Status', sortable: false, render: (r) => (r.sla ? <Badge variant={r.sla === 'Breached' ? 'danger' : r.sla === 'At risk' ? 'warning' : 'success'}>{r.sla}</Badge> : DASH) },
-                {
-                  key: 'status',
-                  header: 'Actions',
-                  sortable: false,
-                  cellClassName: 'whitespace-nowrap',
-                  render: (r) => (
-                    <span className="row gap-2">
-                      <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge>
-                      <Icon path={IC.chevRight} className="icon-sm text-fg" />
-                    </span>
-                  ),
-                },
+                { key: 'sla', header: 'SLA', sortable: false, render: (r) => (r.sla ? <Badge variant={r.sla === 'Breached' ? 'danger' : r.sla === 'At risk' ? 'warning' : 'success'}>{r.sla}</Badge> : null) },
+                { key: 'status', header: 'Status', sortable: false, render: (r) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
               ]}
               rows={recentTickets.map(recentTicketRow)}
               rowKey={(r) => r.ticketId}

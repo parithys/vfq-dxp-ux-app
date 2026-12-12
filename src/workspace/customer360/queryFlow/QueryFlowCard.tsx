@@ -3,15 +3,17 @@ import { Button, EmptyState, GRID, Icon, BACK_ICON, CHEVRON_RIGHT } from '@vfq-i
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import { isActiveService, type CustomerService } from '../../../engines/customerServicesEngine';
 import { IconTile, SearchBox } from '../sections/C360Kit';
+import type { Tone } from '../sections/c360KitModel';
 import { IC } from '../sections/c360KitModel';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../../components/primitives/offerCardParts';
 import { QueryPreviewModal } from './QueryPreviewModal';
+import { issueAppearanceOf, issueAreaOf } from './issueAppearance';
 import { QueryCategoriesDrawer } from './QueryCategoriesDrawer';
 import { CloseInteractionDrawer } from './CloseInteractionDrawer';
 import type { CloseInteractionDetails } from './CloseInteractionDrawer';
 import { loadConfigFile } from '../../../engines/configEngine';
 import { revealContainer, revealField, searchHierarchy, useFieldIndex, type HitLevel } from './containerIndex';
-import { QUERY_SERVICE_TYPES, meaningful, deriveQueryServiceType, lineFitsServiceType, pruneOverrides, scopedClassificationChoices, serviceTypesForCategory, MIN_SEARCH_LENGTH, highlightRanges, isEmptySnapshot, isSearchable, parseSnapshot, queryFlowKey, queryKeywords, routeTicket, searchQueryCategories, searchQueryIssuesRanked, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
+import { QUERY_SERVICE_TYPES, meaningful, deriveQueryServiceType, lineFitsServiceType, pruneOverrides, scopedClassificationChoices, serviceTypesForCategory, serviceTypesWithLines, MIN_SEARCH_LENGTH, highlightRanges, isEmptySnapshot, isSearchable, parseSnapshot, queryFlowKey, queryKeywords, routeTicket, searchQueryIssuesRanked, serviceTypeLabel, useQueryIssueCatalogue } from './queryFlowModel';
 import type { QueryIssue } from './queryFlowModel';
 import { useNavigate } from '../../../lib/router';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
@@ -35,6 +37,8 @@ const RESULT_PAGE = 50;
 /** How many pages, sections and fields a search shows before "Show more". */
 const HIT_PAGE = 15;
 const LEVEL_LABEL: Record<HitLevel, string> = { page: 'Page', section: 'Section', field: 'Field' };
+/** The icon and colour of a page, a section and a field in the search results. */
+const HIT_APPEARANCE: Record<HitLevel, { icon: string; tone: Tone }> = { page: { icon: IC.file, tone: 'blue' }, section: { icon: IC.layers, tone: 'purple' }, field: { icon: IC.tag, tone: 'amber' } };
 
 /** The issue name with every matched keyword wrapped in <mark> (the app's search-match highlight). */
 
@@ -147,7 +151,6 @@ export function QueryFlowCard({
   const sectionHits = useMemo(() => (goToTab ? searchHierarchy(query, hasTab ?? (() => true), fieldIndex) : []), [query, goToTab, hasTab, fieldIndex]);
   const search = useMemo(() => (catalogue ? searchQueryIssuesRanked(catalogue.issues, query) : { issues: [], closeMatches: false }), [catalogue, query]);
   const results = search.issues;
-  const categoryHits = useMemo(() => (catalogue ? searchQueryCategories(catalogue.issues, query) : []), [catalogue, query]);
   // The best RESULT_PAGE suggestions show first, the rest on request; a new search starts again from the first page (state adjusted during render).
   const [shown, setShown] = useState(RESULT_PAGE);
   const [hitsShown, setHitsShown] = useState(HIT_PAGE);
@@ -158,31 +161,7 @@ export function QueryFlowCard({
     setHitsShown(HIT_PAGE);
   }
   const visible = useMemo(() => results.slice(0, shown), [results, shown]);
-  // The pages, sections and fields shown, grouped by page (the results of one page are already together).
-  const hitGroups = useMemo(() => {
-    const groups: { tab: string; page: string; hits: typeof sectionHits }[] = [];
-    for (const h of sectionHits.slice(0, hitsShown)) {
-      const last = groups[groups.length - 1];
-      if (last && last.tab === h.tab) last.hits.push(h);
-      else groups.push({ tab: h.tab, page: h.path[0], hits: [h] });
-    }
-    return groups;
-  }, [sectionHits, hitsShown]);
-  // Results grouped by Service Type > Category, in the order each group first appears (best match first).
-  const resultGroups = useMemo(() => {
-    const types = new Map<string, { key: string; serviceType?: string; categories: Map<string, { category?: string; issues: QueryIssue[] }> }>();
-    for (const r of visible) {
-      const serviceType = r.serviceType ? serviceTypeLabel(r.serviceType) : undefined;
-      const t = types.get(serviceType ?? '') ?? { key: serviceType ?? '', serviceType, categories: new Map() };
-      const c = t.categories.get(r.category ?? '') ?? { category: r.category, issues: [] };
-      c.issues.push(r);
-      t.categories.set(r.category ?? '', c);
-      types.set(serviceType ?? '', t);
-    }
-    return [...types.values()].map((t) => ({ key: t.key, serviceType: t.serviceType, categories: [...t.categories.values()] }));
-  }, [visible]);
   const lines = useMemo(() => services.filter((s) => s.tab === 'mobile' || s.tab === 'fibre'), [services]);
-  const service = lines.find((s) => s.ref === msisdnRef);
   // The number the customer is present on: the Qnomy ticket's number (Retail Sales) or the call in progress (Customer Care). It is marked in the list and
   // listed first, so it stands out among the customer's other active lines; nothing is selected for the agent.
   const personaId = useAppSelector((s) => s.persona.activePersonaId);
@@ -218,7 +197,9 @@ export function QueryFlowCard({
   // Topic / Sub-Topic / Area that go with them. A choice that stops being valid when another changes is dropped.
   const validTypes = useMemo(() => (catalogue ? serviceTypesForCategory(catalogue.issues, issue?.category) : [...QUERY_SERVICE_TYPES]), [catalogue, issue?.category]);
   // Only one Query Service Type applies to the issue (a Mobile-only category): it is the type, nothing to choose. Otherwise the agent's pick.
-  const chosenType = manualType || (issue && validTypes.length === 1 ? validTypes[0] : '');
+  // A Query Service Type is offered only when the customer has an active line it can be raised on: it is never shown with an empty MSISDN list.
+  const offeredTypes = useMemo(() => serviceTypesWithLines(validTypes, lines.filter(isActiveService)), [validTypes, lines]);
+  const chosenType = manualType || (issue && offeredTypes.length === 1 ? offeredTypes[0] : '');
   const lineOptions = useMemo(
     () =>
       // Only active lines are offered: a suspended or otherwise inactive number is not one the query can be raised on (the match message above says when the number the customer is on is one).
@@ -229,7 +210,10 @@ export function QueryFlowCard({
     [lines, present, chosenType, validTypes],
   );
   if (msisdnRef && !lineOptions.some((l) => l.ref === msisdnRef)) setMsisdnRef('');
-  if (manualType && !validTypes.includes(manualType)) setManualType('');
+  // With one active line the query can be raised on, that line is the selected MSISDN: there is nothing to choose (the agent's own pick, when they made one, still wins).
+  const effectiveRef = msisdnRef || (lineOptions.length === 1 ? lineOptions[0].ref : '');
+  const service = lines.find((s) => s.ref === effectiveRef);
+  if (manualType && !offeredTypes.includes(manualType)) setManualType('');
   const rawDerived = issue ? deriveQueryServiceType(issue, service) : undefined;
   const derivedType = rawDerived && validTypes.includes(rawDerived) ? rawDerived : undefined;
   const serviceType = derivedType ?? (chosenType || undefined);
@@ -329,7 +313,7 @@ export function QueryFlowCard({
       issue,
       serviceType,
       lines: lines.map((l) => ({ ref: l.ref, identifier: l.identifier, label: l.label, status: l.status ?? 'Active' })),
-      lineRef: msisdnRef || undefined,
+      lineRef: effectiveRef || undefined,
       description: previewDescription,
       // The interaction (activity) this query was started on, which the ticket is linked to (BRSD CRE-03.1g).
       interactionId: interactionId ?? newInteractionId(),
@@ -383,116 +367,82 @@ export function QueryFlowCard({
           {query.trim() && isSearchable(query) && (
             <div aria-live="polite" className="fields @2xl:grid-cols-2 items-start">
               <div>
-              {categoryHits.length > 0 && (
-                <div className="mb-4" aria-label="Matching query categories">
-                  <p className="title title-lg row gap-2 mb-3">Query Categories<span className="chip-plain caption-secondary font-medium">{categoryHits.length}</span></p>
-                  <div className="wrap-loose">
-                    {categoryHits.map((c) => (
-                      <button
-                        key={c.category}
-                        type="button"
-                        className="chip-soft chip-action font-normal"
-                        aria-label={`Browse ${c.category}, ${c.count} query issues`}
-                        onClick={() => { setQuery(''); setBrowseCategory(c.category); setBrowseType(''); }}
-                      >
-                        <Highlighted text={c.category} keywords={keywords} /> <b>{c.count}</b>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <p className="title title-lg row gap-2 mb-3">Query Issues<span className="chip-plain caption-secondary font-medium">{results.length}</span></p>
+              <h3 className="title title-lg mb-3">Matching issues ({results.length})</h3>
               {search.closeMatches && results.length > 0 && <p className="caption-secondary mb-2">No exact match for "{query.trim()}": showing close matches.</p>}
-              {results.length === 0 ? (
-                <p className="muted-body">No Query Issues match "{query.trim()}". Try fewer or different keywords.</p>
-              ) : (
-                <>
-                <div className="space-y-3">
-                  {/* The hierarchy: Service Type, then each Category under it, then the issues as a bulleted list. */}
-                  {resultGroups.map((g) => (
-                    <section key={g.key} aria-label={g.serviceType ?? PENDING} className="list-frame">
-                      <h3 className="bar-soft title title-md">{g.serviceType ?? PENDING}</h3>
-                      <div className="issue-tree-body">
-                        {g.categories.map((c) => (
-                          <div key={c.category ?? ''} className="issue-tree-category">
-                            <h4 className="title title-md">{c.category ?? PENDING}</h4>
-                            <ul className="issue-tree-list">
-                              {c.issues.map((r) => (
-                                <li key={r.id}>
-                                  <button type="button" onClick={() => chooseIssue(r)} className="issue-tree-row body-text focus-ring">
-                                    <Highlighted text={r.name} keywords={keywords} />
-                                  </button>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  ))}
-                </div>
+              <section className="card overflow-hidden" aria-label="Matching issues">
+                {results.length === 0 ? (
+                  <EmptyState compact title="No Matching Issues" message={`No Query Issues match "${query.trim()}". Try fewer or different keywords.`} />
+                ) : (
+                  <ul>
+                    {visible.map((r) => {
+                      const look = issueAppearanceOf(r.category);
+                      return (
+                        <li key={r.id} className="row-rule">
+                          <button type="button" onClick={() => chooseIssue(r)} aria-label={`${r.name}, ${r.category ?? PENDING}`} className="issue-result focus-ring">
+                            <IconTile icon={look.icon} tone={look.tone} size="lg" />
+                            <span className="issue-result-text">
+                              <span className="body-text font-semibold"><Highlighted text={r.name} keywords={keywords} /></span>
+                              <span className="caption-secondary truncate">{issueAreaOf(r, PENDING)}</span>
+                            </span>
+                            <Icon path={IC.chevRight} className="icon-sm text-fg" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
                 {results.length > visible.length && (
-                  <div className="mt-3">
+                  <div className="px-5 py-3">
                     <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + RESULT_PAGE)}>
                       Show more ({results.length - visible.length} left)
                     </Button>
                   </div>
                 )}
-                </>
-              )}
+              </section>
               </div>
               {goToTab && (
                 <div>
-                  <p className="title title-lg row gap-2 mb-3">Pages, Sections & Fields<span className="chip-plain caption-secondary font-medium">{sectionHits.length}</span></p>
+                <h3 className="title title-lg mb-3">Pages, Sections & Fields ({sectionHits.length})</h3>
+                <section className="card overflow-hidden" aria-label="Pages, sections and fields">
                   {sectionHits.length === 0 ? (
                     <EmptyState compact title="No Matches Found" message={`No pages, sections or fields match "${query.trim()}". Search by name, e.g., Credit Score.`} />
                   ) : (
-                    <>
-                      {/* One container per page, like the issues per category: the page in its header, then what was found on it with the route from the page down. */}
-                      <div className="space-y-3">
-                        {hitGroups.map((g) => (
-                          <div key={g.tab} className="list-frame">
-                            <div className="cluster gap-2 bar-soft">
-                              <span className="value-text font-bold">{g.page}</span>
-                              <span className="caption-secondary">{g.hits.length}</span>
-                            </div>
-                            <ul className="divide-y divide-border-soft">
-                              {g.hits.map((h) => (
-                                <li key={`${h.level}|${h.path.join('>')}`}>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      goToTab(h.tab);
-                                      if (h.level === 'field' && h.field) revealField(h.field, h.sectionId);
-                                      else if (h.sectionId) revealContainer(h.sectionId);
-                                    }}
-                                    className="list-row-wrap"
-                                    aria-label={`${LEVEL_LABEL[h.level]}: ${h.path.join(' > ')}`}
-                                  >
-                                    <span className="flex-1 min-w-48 body-text">
-                                      {h.path.slice(1, -1).map((seg) => (
-                                        <span key={seg} className="text-muted">{seg} &gt; </span>
-                                      ))}
-                                      <Highlighted text={h.path[h.path.length - 1]} keywords={keywords} />
-                                    </span>
-                                    <span className="caption-muted">{LEVEL_LABEL[h.level]}</span>
-                                    <Icon path={CHEVRON_RIGHT} className="icon-sm text-fg" />
-                                  </button>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                      {sectionHits.length > hitsShown && (
-                        <div className="mt-3">
-                          <Button variant="secondary" size="sm" onClick={() => setHitsShown((n) => n + HIT_PAGE)}>
-                            Show more ({sectionHits.length - hitsShown} left)
-                          </Button>
-                        </div>
-                      )}
-                    </>
+                    <ul>
+                      {sectionHits.slice(0, hitsShown).map((h) => {
+                        const look = HIT_APPEARANCE[h.level];
+                        const route = h.path.slice(0, -1).join(' > ');
+                        return (
+                          <li key={`${h.level}|${h.path.join('>')}`} className="row-rule">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                goToTab(h.tab);
+                                if (h.level === 'field' && h.field) revealField(h.field, h.sectionId);
+                                else if (h.sectionId) revealContainer(h.sectionId);
+                              }}
+                              className="issue-result focus-ring"
+                              aria-label={`${LEVEL_LABEL[h.level]}: ${h.path.join(' > ')}`}
+                            >
+                              <IconTile icon={look.icon} tone={look.tone} size="lg" />
+                              <span className="issue-result-text">
+                                <span className="body-text font-semibold"><Highlighted text={h.path[h.path.length - 1]} keywords={keywords} /></span>
+                                <span className="caption-secondary truncate">{route ? `${LEVEL_LABEL[h.level]} · ${route}` : LEVEL_LABEL[h.level]}</span>
+                              </span>
+                              <Icon path={CHEVRON_RIGHT} className="icon-sm text-fg" />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
+                  {sectionHits.length > hitsShown && (
+                    <div className="px-5 py-3">
+                      <Button variant="secondary" size="sm" onClick={() => setHitsShown((n) => n + HIT_PAGE)}>
+                        Show more ({sectionHits.length - hitsShown} left)
+                      </Button>
+                    </div>
+                  )}
+                </section>
                 </div>
               )}
             </div>
@@ -523,21 +473,7 @@ export function QueryFlowCard({
             {/* Service Information: which customer service is affected. (The classification - Interaction Type, Topic, Sub-Topic, Area - is shown in the Preview's Query Summary.) */}
             <div>
               <h4 className="title title-md font-semibold">Service Information</h4>
-              {/* Always cards. The chosen type is the one a selected line implies, else the agent's pick; picking another type drops a line that does not fit it. */}
-              <div className="stack" role="radiogroup" aria-label="Query Service Type">
-                <p className="text-fg-2">Query Service Type</p>
-                <div className="option-card-row option-card-row-narrow">
-                  {validTypes.map((t) => {
-                    const selected = serviceType === t;
-                    return (
-                      <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => setManualType(t)} className={`option-card option-card-center gap-1 p-4 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
-                        {selected && <SelectedTick />}
-                        <span className="title title-md font-semibold">{t}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* The line first: it decides the type where it can (a selected line implies it). */}
               <div className="stack" role="radiogroup" aria-label="Selected MSISDN">
                 <p className="text-fg-2">Selected MSISDN</p>
                 {lineOptions.length === 0 ? (
@@ -545,7 +481,7 @@ export function QueryFlowCard({
                 ) : (
                   <div className="option-card-row option-card-scroll">
                     {lineOptions.map((l) => {
-                      const selected = msisdnRef === l.ref;
+                      const selected = effectiveRef === l.ref;
                       return (
                         <button key={l.ref} type="button" role="radio" aria-checked={selected} onClick={() => setMsisdnRef(selected ? '' : l.ref)} className={`option-card option-card-center p-4 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
                           {selected && <SelectedTick />}
@@ -563,13 +499,29 @@ export function QueryFlowCard({
                 )}
               </div>
               {matchMessage && <Banner tone={matchMessage.tone}>{matchMessage.text}</Banner>}
+              {/* Always cards. The chosen type is the one a selected line implies, else the agent's pick; picking another type drops a line that does not fit it. */}
+              <div className="stack" role="radiogroup" aria-label="Query Service Type">
+                <p className="text-fg-2">Query Service Type</p>
+                {offeredTypes.length === 0 && <p className="muted-body">This customer has no active line this query can be raised on.</p>}
+                <div className="option-card-row option-card-row-narrow">
+                  {offeredTypes.map((t) => {
+                    const selected = serviceType === t;
+                    return (
+                      <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => setManualType(t)} className={`option-card option-card-center gap-1 p-4 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
+                        {selected && <SelectedTick />}
+                        <span className="title title-md font-semibold">{t}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
             </div>
           </div>
 
           {serviceType && (
             <QueryPreviewModal
-              key={`${issue.id}|${serviceType}|${msisdnRef}`}
+              key={`${issue.id}|${serviceType}|${effectiveRef}`}
               issue={issue}
               serviceType={serviceType}
               classification={classification}

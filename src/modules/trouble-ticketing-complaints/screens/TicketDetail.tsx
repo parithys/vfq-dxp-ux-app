@@ -97,7 +97,7 @@ export function TicketDetail() {
 
   const {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
-    escalate, resolve, complete, closeTicket, cancel, reopen, attach,
+    escalate, resolve, complete, closeTicket, cancel, reopen, attach, removeAttachment,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
   return (
@@ -119,7 +119,7 @@ export function TicketDetail() {
                   label: 'Activities',
                   content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
-                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} /> },
+                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} remove={removeAttachment} /> },
                 {
                   key: 'communication',
                   label: 'Communication',

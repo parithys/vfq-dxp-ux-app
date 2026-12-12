@@ -25,11 +25,11 @@ function Capture({ c }: { c: NetworkCapture }) {
       {entries.length === 0 ? (
         <p className="text-secondary">{c.system} returned no data for this service.</p>
       ) : (
-        <dl className="pair-grid text-[length:var(--fs-body)]">
+        <dl className="text-[length:var(--fs-body)]">
           {entries.map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-[length:var(--fs-caption)] text-fg">{k}</dt>
-              <dd className="text-fg">{v}</dd>
+            <div key={k} className="detail-row">
+              <dt className="detail-row-label">{k}</dt>
+              <dd className="detail-row-value">{v}</dd>
             </div>
           ))}
         </dl>

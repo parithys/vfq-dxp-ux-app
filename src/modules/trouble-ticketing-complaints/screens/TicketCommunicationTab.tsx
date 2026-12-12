@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Badge, EmptyState, Icon, Input, SearchField, Select, CARD_IDLE, CARD_SELECTED, SelectedTick, FILTER, PLUS_ICON, USERS } from '@vfq-it-stack/dxp-ui';
+import { Button, Badge, EmptyState, Icon, Input, SearchField, Select, CARD_IDLE, CARD_SELECTED, SelectedTick, PLUS_ICON, USERS } from '@vfq-it-stack/dxp-ui';
 import type { BadgeVariant } from '@vfq-it-stack/dxp-ui';
 import { isActiveService, listCustomerServices } from '../../../engines/customerServicesEngine';
 import type { ServiceSources } from '../../../engines/customerServicesEngine';
@@ -72,7 +72,6 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   const [language, setLanguage] = useState<string | null>(null);
   const [edits, setEdits] = useState<Values>({});
   const [category, setCategory] = useState('');
-  const [filterOpen, setFilterOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [extra, setExtra] = useState<Contact[]>([]);
   const customers = useEntityRecords('customers');
@@ -163,7 +162,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
             <h3 className="caption-heading">Recipients</h3>
             <p className="caption-secondary">Choose one or more.</p>
             {recipients.length === 0 && <p className="text-secondary">No contact numbers on file for this customer.</p>}
-            <div className="cluster gap-3">
+            <div className="fields fields-3">
               {recipients.map((c) => {
                 const on = chosen.has(c.id);
                 return (
@@ -177,6 +176,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
                   </button>
                 );
               })}
+            </div>
+            <div>
               <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
                 <Icon path={PLUS_ICON} className="icon-sm" />
                 Add Recipient
@@ -191,16 +192,11 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
         <section className="card p-5" aria-label="SMS templates">
           <div className="split-top gap-3 mb-3">
             <h3 className="title title-md">SMS Templates ({matches.length})</h3>
-            <Button variant="ghost" size="icon" aria-label="Filter templates by category" aria-pressed={filterOpen || !!category} onClick={() => setFilterOpen((o) => !o)}>
-              <Icon path={FILTER} className="icon-sm" />
-            </Button>
           </div>
           <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} wrapperClassName="mb-3" />
-          {filterOpen && (
-            <div className="mb-3">
+          <div className="mb-3">
               <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="All Categories" options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />
             </div>
-          )}
           <div className="stack gap-2 option-card-scroll">
             {matches.length === 0 && <p className="text-secondary">No matching templates.</p>}
             {matches.map((t) => {

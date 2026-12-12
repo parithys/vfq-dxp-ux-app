@@ -25,9 +25,9 @@ export function TicketCustomerHistoryCard({ ticket }: Props) {
   return (
     <Card className="p-5" aria-label="Other tickets for this number">
       <h2 className="title title-md">Other Tickets ({others.length})</h2>
-      {numbers.length > 0 && <p className="caption-secondary mb-3">For {numbers.join(', ')}</p>}
+      {numbers.length > 0 && <p className="caption-secondary mb-3">For {numbers[0]}</p>}
       {others.length === 0 ? (
-        <p className="muted-body">No other tickets for {numbers.length === 1 ? 'this number' : 'these numbers'}.</p>
+        <p className="muted-body">No other tickets for this number.</p>
       ) : (
         <ul>
           {others.map((t) => (

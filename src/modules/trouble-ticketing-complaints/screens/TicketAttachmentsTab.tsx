@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Button } from '@vfq-it-stack/dxp-ui';
+import { Button, Icon, CLEAR_ICON as CLOSE_ICON } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
 
@@ -7,9 +7,11 @@ interface Props {
   attachments: NonNullable<Ticket['attachments']>;
   terminal: boolean;
   attach: (file: File) => void;
+  /** Removes the attachment at this position. */
+  remove: (index: number) => void;
 }
 
-export function TicketAttachmentsTab({ attachments, terminal, attach }: Props) {
+export function TicketAttachmentsTab({ attachments, terminal, attach, remove }: Props) {
   const uploadRef = useRef<HTMLInputElement>(null);
   return (
       <div className="space-y-2">
@@ -19,7 +21,14 @@ export function TicketAttachmentsTab({ attachments, terminal, attach }: Props) {
             {attachments.map((a, i) => (
               <div key={i} role="listitem" className="data-row">
                 <span className="text-fg">{a.name} ({Math.round(a.size / 1024)} KB)</span>
-                <span className="caption-muted">{formatDateTime(a.uploadedAt)}</span>
+                <span className="row gap-3">
+                  <span className="caption-muted">{formatDateTime(a.uploadedAt)}</span>
+                  {!terminal && (
+                    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${a.name}`} onClick={() => remove(i)}>
+                      <Icon path={CLOSE_ICON} className="icon-sm" />
+                    </Button>
+                  )}
+                </span>
               </div>
             ))}
           </div>

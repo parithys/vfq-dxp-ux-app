@@ -402,9 +402,6 @@
   .scan-frame {
     @apply relative w-full rounded-[var(--radius-card)] border border-border-soft bg-bg shadow-[var(--shadow-dash-card)] flex items-center justify-center text-muted text-[length:var(--fs-micro)] uppercase tracking-wide;
   }
-  .chip-plain {
-    @apply rounded-[var(--radius-pill)] bg-surface px-2.5 py-0.5;
-  }
   .chip-field {
     @apply inline-flex items-center gap-2 rounded-[var(--radius-button)] border border-[var(--field-card-border)] bg-bg px-3 py-1.5 text-fg text-[length:var(--fs-caption)];
   }
@@ -666,18 +663,59 @@
   .list-frame {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] divide-y divide-border-soft overflow-hidden;
   }
-  /* Search results as a tree: a Service Type, its Categories (.issue-tree-category), each with its issues as separated rows. */
-  .issue-tree-body {
-    @apply py-4 space-y-4;
+  /* A ticket's Details rows, in the Overview card's style: the label at the left, the value at the right, a thin rule between rows. */
+  /* The rows in two columns on a wide card (one on a narrow one); a long row or a group heading spans both. */
+  .detail-grid {
+    @apply grid grid-cols-1 gap-x-10 md:grid-cols-2;
   }
-  .issue-tree-category h4 {
-    @apply px-4 pb-2;
+  .detail-grid > .detail-row-long,
+  .detail-grid > .detail-group-head {
+    @apply col-span-full;
   }
-  .issue-tree-list {
-    @apply divide-y divide-border-soft border-t border-border-soft;
+  .detail-row {
+    @apply flex items-start justify-between gap-4 border-b border-border-soft py-2.5 last:border-0;
   }
-  .issue-tree-row {
-    @apply block w-full pl-8 pr-4 py-2.5 text-left hover:bg-surface;
+  .detail-row-label {
+    @apply shrink-0 text-muted;
+  }
+  .detail-row-value {
+    @apply min-w-0 break-words text-right text-fg;
+  }
+  /* A long text (the description, comments): its label above it, the text from the left. */
+  .detail-row-long {
+    @apply border-b border-border-soft py-2.5 last:border-0;
+  }
+  .detail-row-label-above {
+    @apply mb-1 block;
+  }
+  .detail-row-text {
+    @apply whitespace-pre-line break-words text-fg;
+  }
+  .detail-group-head {
+    @apply pb-1 pt-5;
+  }
+  /* A list row that is one big target for its checkbox: the whole row toggles it, and fills on hover like every card. */
+  .select-row {
+    @apply cursor-pointer transition-colors hover:bg-[var(--field-card-hover-bg)];
+  }
+  /* A sub-heading inside an expanded list (the Query Service Type in a category): a tinted bar, so it reads apart from the rows under it. */
+  .sub-heading-bar {
+    @apply bg-surface py-3 pl-16 pr-5;
+  }
+  /* A search box that stays at the top of a scrolling drawer: full width of the drawer, ruled below, its own background covering what scrolls under it. */
+  .sticky-search {
+    @apply sticky -top-6 z-10 -mx-6 -mt-6 border-b border-border-soft bg-bg px-6 pb-4 pt-6;
+  }
+  /* A matching Query Issue in the search results: its category's icon tile, the issue and its area, and a chevron; the row fills on hover like every card. */
+  .issue-result {
+    @apply flex w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-[var(--field-card-hover-bg)];
+  }
+  /* An issue under a sub-heading of an expanded category: indented past the category's own icon edge. */
+  .issue-result-nested {
+    @apply pl-16;
+  }
+  .issue-result-text {
+    @apply flex min-w-0 flex-1 flex-col;
   }
   /* One bordered container: a common header (.split-panel-head) over its body (.split-panel-body). */
   .split-panel {
@@ -709,9 +747,9 @@
   .sms-field {
     @apply rounded-[var(--radius-sm)] bg-tone-warn-soft px-1 text-fg;
   }
-  /* A recipient card: a readable fixed width, never stretched or squeezed by the grid. */
+  /* A recipient card: fills its column of the three-column recipients grid. */
   .recipient-card {
-    @apply w-72 max-w-full text-left;
+    @apply w-full text-left;
   }
   /* An option card whose text is centred (the Query Service Type and Selected MSISDN cards). */
   .option-card-center {
@@ -1047,9 +1085,6 @@
   .highlight-mark {
     @apply rounded-[var(--radius-sm)] bg-[var(--highlight-bg)] text-inherit;
   }
-  .list-row-wrap {
-    @apply w-full flex items-center text-left hover:bg-surface flex-wrap gap-3 px-4 py-2.5 focus:outline-none focus-visible:shadow-[var(--focus-ring)];
-  }
   .list-row-spread {
     @apply w-full flex items-center text-left hover:bg-surface justify-between gap-4 px-4 py-2.5;
   }
@@ -1192,9 +1227,6 @@
   }
   .menu-option {
     @apply cursor-pointer whitespace-nowrap px-3 py-2 text-[length:var(--fs-body)] text-fg;
-  }
-  .bar-soft {
-    @apply px-4 py-2 bg-surface;
   }
   .search-shell {
     @apply rounded-[var(--radius-card-lg)] bg-bg p-2 shadow-[var(--shadow-dash-card-hover)];
@@ -1580,9 +1612,6 @@
   }
   .menu-option {
     @apply cursor-pointer whitespace-nowrap px-3 py-2 text-[length:var(--fs-body)] text-fg;
-  }
-  .bar-soft {
-    @apply px-4 py-2 bg-surface;
   }
   .search-shell {
     @apply rounded-[var(--radius-card-lg)] bg-bg p-2 shadow-[var(--shadow-dash-card-hover)];
@@ -2312,11 +2341,31 @@
   }
   /* The query's own issue and category, read-only, on a tinted strip. */
   .ticket-strip {
-    @apply flex flex-wrap gap-x-8 gap-y-2 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)];
+    @apply grid grid-cols-1 gap-x-8 gap-y-3 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)] sm:grid-cols-3;
+  }
+  /* A timeline: a rule down the left, a dot per step, the step and its detail, and its time at the right. */
+  .timeline-head {
+    @apply mb-4;
+  }
+  .timeline {
+    @apply flex flex-col gap-5 border-l border-border-soft pl-5;
+  }
+  .timeline-item {
+    @apply relative flex items-start justify-between gap-3;
+  }
+  .timeline-dot {
+    @apply absolute -left-[1.6rem] top-1.5 size-2.5 rounded-[var(--radius-pill)] bg-accent;
+  }
+  .timeline-body {
+    @apply flex min-w-0 flex-col;
+  }
+  /* The auto-stamped ticket description: a fixed-width face, so each "Label: value" line reads like a record. */
+  .ticket-description {
+    @apply font-mono text-[length:var(--fs-caption)] leading-relaxed;
   }
   /* Each value sits below its label. */
   .ticket-strip-pair {
-    @apply flex min-w-32 flex-1 flex-col gap-1;
+    @apply flex min-w-0 flex-col gap-1;
   }
   /* A list set off by a hairline above and below only (no side borders). */
   .ticket-lines {

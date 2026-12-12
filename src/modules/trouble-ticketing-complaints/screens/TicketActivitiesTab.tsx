@@ -65,6 +65,8 @@ export function TicketActivitiesTab({ activities, closeActivity, addManualActivi
         <div className="min-w-0 flex-1">
           <Input aria-label="Activity title" placeholder="Activity title" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
+      </div>
+      <div className="wrap-loose gap-2 items-end">
         <DateInput aria-label="Due date" format="iso" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         <div className="w-28">
           <Input aria-label="Due time (HH:MM)" placeholder="HH:MM" inputMode="numeric" maxLength={5} value={dueTime} onChange={(e) => setDueTime(e.target.value)} error={dueTime && !TIME.test(dueTime) ? 'Use HH:MM.' : undefined} />

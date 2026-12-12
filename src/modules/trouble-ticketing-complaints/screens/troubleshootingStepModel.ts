@@ -19,3 +19,17 @@ export function parseAuditDetail(detail: string | undefined): { label: string; v
   }
   return rows.some((r) => r.label === 'Status') ? rows : undefined;
 }
+
+/**
+ * A Preview retrieval's audit line as one short line for a timeline ("MSISDN not selected · MAP-01 · Partial 8/12"): the MSISDN, the rule and the status with its field count.
+ * Any other detail is returned as written; nothing is dropped from the stored step, only from this line.
+ */
+export function compactStepDetail(detail: string | undefined): string | undefined {
+  const rows = parseAuditDetail(detail);
+  if (!rows) return detail;
+  const get = (l: string) => rows.find((r) => r.label === l)?.value;
+  const status = (get('Status') ?? '').replace(/\s*\((\d+\/\d+) fields\)/, ' $1');
+  const rule = get('Rule');
+  const msisdn = get('MSISDN');
+  return [msisdn === 'not selected' ? 'MSISDN not selected' : msisdn, rule && rule !== 'None' ? rule : 'No rule', status].filter(Boolean).join(' · ');
+}

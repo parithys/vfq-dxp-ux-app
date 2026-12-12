@@ -285,6 +285,15 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     await audit('Attachment', file.name);
   };
 
+  // An attachment is removed like it is added: not on a Closed or Cancelled ticket (ATT-03), and the removal is audited.
+  const removeAttachment = async (index: number) => {
+    if (terminal) return;
+    const gone = attachments[index];
+    if (!gone) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { attachments: attachments.filter((_, i) => i !== index) });
+    await audit('Attachment removed', gone.name);
+  };
+
   const guarded = <A extends unknown[]>(fn: (...args: A) => Promise<unknown>) => (...args: A) => guard(() => fn(...args));
 
   return {
@@ -305,5 +314,6 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     sendToApproval: guarded(sendToApproval),
     reopen: guarded(reopen),
     attach: guarded(attach),
+    removeAttachment: guarded(removeAttachment),
   };
 }

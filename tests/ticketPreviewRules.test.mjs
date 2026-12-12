@@ -228,7 +228,7 @@ test('a ticket\'s Other Tickets are those of its own number(s) only - never anot
   let listed = 0;
   for (const t of tickets) {
     const { numbers, others } = hm.otherTicketsOfNumbers(t, tickets, phone.get(t.customerId));
-    assert.deepEqual(numbers, nm.ticketServiceIdentifiers(t, phone.get(t.customerId)));
+    assert.deepEqual(numbers, nm.ticketServiceIdentifiers(t, phone.get(t.customerId)).slice(0, 1), 'only the ticket\'s primary number');
     for (const o of others) {
       listed++;
       assert.equal(o.customerId, t.customerId);
@@ -282,4 +282,42 @@ test('SMS template entries: the appointment fills both {Date} and {Time}; a miss
   assert.equal(sm.templateInputs('[Service Request.SR Number] and [Service Request.Serial Number]').map((i) => i.id).join(), 'ticketId,number');
   assert.equal(sm.templateInputs('No fields here.').length, 0);
   assert.deepEqual([0, 1, 160, 161, 306, 307].map(sm.smsSegments), [0, 1, 1, 2, 2, 3]);
+});
+
+test('every Query Category of the workbook has its own icon and colour in the search results; an unknown one gets the neutral tag', async () => {
+  const ia = await load('/src/workspace/customer360/queryFlow/issueAppearance.ts');
+  const categories = [...new Set(catalogue.issues.map((i) => i.category))];
+  assert.equal(categories.length, 8);
+  for (const c of categories) {
+    const look = ia.issueAppearanceOf(c);
+    assert.ok(look.icon && look.tone !== 'grey' || c === 'Account & Order Related', `${c} has a look`);
+    assert.ok(ia.ISSUE_APPEARANCE[c], `${c} is in the table`);
+  }
+  assert.equal(new Set(categories.map((c) => ia.ISSUE_APPEARANCE[c].icon)).size, categories.length, 'each category has its own icon');
+  assert.equal(ia.issueAppearanceOf('Not A Category').tone, 'grey');
+  assert.equal(ia.issueAppearanceOf(undefined).tone, 'grey');
+});
+
+test('a Query Service Type is offered only when the customer has a line it can be raised on', async () => {
+  const qm = await load('/src/workspace/customer360/queryFlow/queryFlowModel.ts');
+  const types = ['Mobile Complaints', 'Fixed/5G Complaints', 'Any'];
+  assert.deepEqual(qm.serviceTypesWithLines(types, [{ tab: 'mobile' }]), ['Mobile Complaints', 'Any'], 'mobile-only customer: no Fixed/5G');
+  assert.deepEqual(qm.serviceTypesWithLines(types, [{ tab: 'fibre' }]), ['Fixed/5G Complaints', 'Any']);
+  assert.deepEqual(qm.serviceTypesWithLines(types, [{ tab: 'mobile' }, { tab: 'fibre' }]), types);
+  assert.deepEqual(qm.serviceTypesWithLines(types, []), [], 'no lines: nothing is offered');
+  // Every type offered has at least one line, over a spread of customers' line mixes.
+  for (const mix of [[], [{ tab: 'mobile' }], [{ tab: 'fibre' }], [{ tab: 'mobile' }, { tab: 'fibre' }]]) {
+    for (const t of qm.serviceTypesWithLines([...qm.QUERY_SERVICE_TYPES], mix)) assert.ok(mix.some((l) => qm.lineFitsServiceType(l.tab, t)), t);
+  }
+});
+
+test('an attachment of a ticket can be removed, except on a Closed or Cancelled ticket, and the removal is audited', () => {
+  const actions = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8');
+  const fn = actions.slice(actions.indexOf('const removeAttachment'), actions.indexOf('const guarded'));
+  assert.match(fn, /if \(terminal\) return;/);
+  assert.match(fn, /attachments\.filter\(\(_, i\) => i !== index\)/);
+  assert.match(fn, /audit\('Attachment removed', gone\.name\)/);
+  assert.match(actions, /removeAttachment: guarded\(removeAttachment\)/);
+  const tab = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8');
+  assert.match(tab, /\{!terminal && \(\s*<Button[^>]*aria-label=\{`Remove \$\{a\.name\}`\} onClick=\{\(\) => remove\(i\)\}/);
 });

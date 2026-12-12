@@ -69,10 +69,10 @@ test('a selection that stops being valid is dropped when another changes; valid 
 
 test('the card applies them: service types, MSISDN list, derived type and Topic / Sub-Topic / Area follow the category and chosen type', () => {
   const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /role="radiogroup" aria-label="Query Service Type">[\s\S]*?\{validTypes\.map\(\(t\) => \{/, 'the Query Service Type cards offer only the valid types');
+  assert.match(card, /role="radiogroup" aria-label="Query Service Type">[\s\S]*?\{offeredTypes\.map\(\(t\) => \{/, 'the Query Service Type cards offer only the valid types the customer has a line for');
   assert.match(card, /onClick=\{\(\) => setManualType\(t\)\}/, 'choosing a card sets the manual type');
   assert.match(card, /if \(msisdnRef && !lineOptions\.some\(\(l\) => l\.ref === msisdnRef\)\) setMsisdnRef\(''\)/);
-  assert.match(card, /if \(manualType && !validTypes\.includes\(manualType\)\) setManualType\(''\)/);
+  assert.match(card, /if \(manualType && !offeredTypes\.includes\(manualType\)\) setManualType\(''\)/);
   assert.match(card, /const derivedType = rawDerived && validTypes\.includes\(rawDerived\)/);
   assert.match(card, /pruneOverrides\(interaction\?\.overrides \?\? \{\}, catalogue\.issues, scope\)/);
   assert.match(card, /topics=\{scopedClassificationChoices\(catalogue\.issues, scope\)\.topics\}/, 'the closure form offers only the Topics of the category and type');

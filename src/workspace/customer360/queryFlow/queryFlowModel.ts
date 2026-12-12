@@ -392,6 +392,9 @@ export function lineFitsServiceType(tab: string, serviceType: string | undefined
   return /fixed/i.test(serviceType) ? tab === 'fibre' : tab === 'mobile';
 }
 
+/** The Query Service Types a customer can use: those of `types` that at least one of the lines (tab: mobile or fibre, active or not as the caller has filtered) can carry. */
+export const serviceTypesWithLines = (types: string[], lines: { tab: string }[]): string[] => types.filter((t) => lines.some((l) => lineFitsServiceType(l.tab, t)));
+
 export interface ChoiceScope {
   category?: string;
   serviceType?: string;

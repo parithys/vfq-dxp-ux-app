@@ -46,7 +46,7 @@ export function SelectMsisdnsDrawer({
       subtitle=""
       footer={
         <div className="actions-end">
-          <Button onClick={onAddBulk} disabled={!bulk.trim()}>Add Numbers</Button>
+          <Button onClick={() => { if (bulk.trim()) onAddBulk(); onClose(); }}>{bulk.trim() ? 'Add Numbers' : 'Done'}</Button>
         </div>
       }
     >
@@ -76,15 +76,15 @@ export function SelectMsisdnsDrawer({
             const status = l.status ?? 'Active';
             return (
               <li key={l.ref} className="row-rule">
-                <div className="row gap-3 px-4 py-3">
-                  <Checkbox aria-label={`Select ${l.identifier}`} checked={on} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
+                <label htmlFor={`tt-drawer-line-${l.ref}`} className="row gap-3 px-4 py-3 select-row">
+                  <Checkbox id={`tt-drawer-line-${l.ref}`} aria-label={`Select ${l.identifier}`} checked={on} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
                   <span className="fill-start">
                     <span className="block font-semibold">{l.identifier}</span>
                     <span className="block caption-secondary">{l.label}</span>
                   </span>
                   <Badge variant={badgeVariantFor(status)}>{status}</Badge>
                   {on && l.ref === primary && <Badge variant="tag-blue">Primary on Ticket</Badge>}
-                </div>
+                </label>
               </li>
             );
           })}

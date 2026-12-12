@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Badge, CHEVRON_DOWN, Icon } from '@vfq-it-stack/dxp-ui';
+import { CHEVRON_DOWN, Icon } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
-import { SearchBox } from '../sections/C360Kit';
+import { IconTile, SearchBox } from '../sections/C360Kit';
 import { categoryAccordion } from './queryFlowModel';
+import { issueAppearanceOf, issueAreaOf } from './issueAppearance';
 import type { QueryIssue } from './queryFlowModel';
 
 /**
@@ -29,8 +30,11 @@ export function QueryCategoriesDrawer({ open, issues, onClose, onPick }: { open:
 
   return (
     <Drawer open={open} onClose={onClose} title="Query Categories">
-      <div className="space-y-4">
-        <SearchBox value={term} onChange={search} placeholder="Search categories" />
+      <div className="stack gap-4">
+        {/* Stays at the top of the drawer while the categories scroll under it. */}
+        <div className="sticky-search">
+          <SearchBox value={term} onChange={search} placeholder="Search categories" />
+        </div>
         {groups.length === 0 ? (
           <p className="muted-body">No category matches the search.</p>
         ) : (
@@ -38,22 +42,32 @@ export function QueryCategoriesDrawer({ open, issues, onClose, onPick }: { open:
             {groups.map((g) => {
               const isOpen = expanded.has(g.category);
               const panel = `qcat-${g.category.replace(/\W+/g, '-')}`;
+              const look = issueAppearanceOf(g.category);
               return (
                 <li key={g.category} className="row-rule">
-                  <button type="button" className="list-button px-4" aria-expanded={isOpen} aria-controls={panel} onClick={() => toggle(g.category)}>
-                    <span className="fill-start text-fg">{g.category}</span>
-                    <Badge variant="filled-neutral">{g.count}</Badge>
+                  <button type="button" className="issue-result focus-ring" aria-expanded={isOpen} aria-controls={panel} onClick={() => toggle(g.category)}>
+                    <IconTile icon={look.icon} tone={look.tone} size="lg" />
+                    <span className="issue-result-text">
+                      <span className="body-text font-semibold">{g.category}</span>
+                      <span className="caption-secondary">{g.count} {g.count === 1 ? 'issue' : 'issues'}</span>
+                    </span>
                     <Icon path={CHEVRON_DOWN} className={`icon-sm text-fg transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isOpen && (
-                    <div id={panel} role="region" aria-label={g.category} className="px-4 pb-3 divider-top">
+                    <div id={panel} role="region" aria-label={g.category} className="divider-top">
                       {g.byServiceType.map((t, n) => (
                         <div key={t.serviceType} className={n > 0 ? 'divider-top' : ''}>
-                          <p className="caption-heading py-3">{t.label}</p>
+                          <p className="caption-heading sub-heading-bar">{t.label}</p>
                           <ul>
                             {t.issues.map((i) => (
                               <li key={i.id} className="divider-top">
-                                <button type="button" className="menu-item" onClick={() => onPick(i)}>{i.name}</button>
+                                <button type="button" className="issue-result issue-result-nested focus-ring" onClick={() => onPick(i)}>
+                                  <IconTile icon={look.icon} tone={look.tone} size="md" />
+                                  <span className="issue-result-text">
+                                    <span className="body-text font-semibold">{i.name}</span>
+                                    <span className="caption-secondary truncate">{issueAreaOf(i, g.category)}</span>
+                                  </span>
+                                </button>
                               </li>
                             ))}
                           </ul>

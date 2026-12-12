@@ -178,7 +178,8 @@ test('the ticket\'s Agent ID, Linked Activity and Priority sit in the Priority, 
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
   const card = page.slice(page.indexOf('Priority, Severity and Assignment</h2>'));
   const facts = [...card.matchAll(/<Fact label="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(facts.slice(0, 4), ['Agent ID', 'Linked Activity', 'Priority', 'Severity']);
+  // How urgent it is and when, then who handles it, then where it came from.
+  assert.deepEqual(facts.filter((f) => f !== 'Severity Condition').slice(0, 6), ['Priority', 'Severity', 'SLA Target', 'Queue', 'Agent ID', 'Linked Activity']);
   assert.doesNotMatch(page, /aria-label="Ticket summary"/);
   assert.match(page, /\{flag\('Service MSISDN'\) && \(\s*<p[^>]*data-invalid="true">Select at least one service MSISDN\./, 'the missing-MSISDN message sits by Add More');
 });
@@ -270,7 +271,7 @@ test('Add More opens the Select MSISDNs drawer: search, selected count, primary 
   for (const text of ['Select MSISDNs for This Ticket', 'Search by MSISDN or Plan', 'Primary on Ticket', 'Add MSISDNs in Bulk']) assert.ok(d.includes(text), text);
   assert.match(d, /\{chosen\} of \{lines\.length\} selected/);
   assert.doesNotMatch(d, /Make Primary|bulkNote|keeps its own tracking|Clear All|onClear: \(\) => void/);
-  assert.match(d, /footer=\{\s*<div className="actions-end">\s*<Button onClick=\{onAddBulk\} disabled=\{!bulk\.trim\(\)\}>Add Numbers<\/Button>/, 'Add Numbers floats at the bottom of the drawer');
+  assert.match(d, /footer=\{\s*<div className="actions-end">\s*<Button onClick=\{\(\) => \{ if \(bulk\.trim\(\)\) onAddBulk\(\); onClose\(\); \}\}>\{bulk\.trim\(\) \? 'Add Numbers' : 'Done'\}<\/Button>/, 'the footer button is always enabled: Add Numbers when numbers were typed, Done otherwise, and it closes the drawer');
 });
 
 test('the MSISDN drawer has a Select All for the services listed, partly ticked when only some are selected', () => {
@@ -358,7 +359,7 @@ test('Ticket Type: a configured rule wins, else the service type says Complaint 
 
 test('Create Ticket shows the troubleshooting preview and a Ticket Type chooser when the type is not derived', () => {
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
-  assert.match(page, /<h2 className="ticket-section-title">Interaction Troubleshooting<\/h2>/);
+  assert.match(page, /<h2 className="ticket-section-title">Troubleshooting<\/h2>/);
   assert.match(page, /\{!derivedType && \(\s*<Select\s+label="Ticket Type"/);
 });
 
@@ -369,4 +370,9 @@ test('the ticket actions add Send SMS (opens the Communication tab) and Return /
   const detail = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketDetail.tsx', 'utf8');
   assert.match(detail, /openSms=\{\(\) => setActiveTab\('communication'\)\}/);
   assert.match(detail, /canDecide=\{canPerformFeature\(activePersonaId, 'tickets\.approval-detail', 'Approve'\) && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES\.includes\(jobTitle \?\? ''\)\}/);
+});
+
+test('the number chosen in the Preview is the ticket\'s service MSISDN even when a saved draft holds no selection', () => {
+  const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
+  assert.match(page, /useState<string\[\]>\(draft\?\.refs\?\.length \? draft\.refs : ctx\?\.lineRef \? \[ctx\.lineRef\] : \[\]\)/);
 });
