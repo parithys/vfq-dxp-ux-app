@@ -5,8 +5,9 @@ import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 interface SweepTicket {
   ticketId: string;
   status: string;
+  queue?: string;
   slaDueAt?: string;
-  escalations?: { reason: string; escalatedAt: string; escalatedBy: string }[];
+  escalations?: { reason: string; escalatedAt: string; escalatedBy: string; team?: string }[];
   activities?: { type: 'Manual' | 'Auto'; description: string; createdAt: string; createdBy: string; open: boolean }[];
 }
 
@@ -37,7 +38,7 @@ async function escalateForSlaBreach(
   updateRecord: (kind: 'trouble-tickets' | 'audit-trail' | 'osb-notifications', idField: string, id: string, patch: Record<string, unknown>) => Promise<void>,
   createRecord: (kind: 'audit-trail' | 'osb-notifications', record: Record<string, unknown>) => Promise<void>
 ) {
-  const entry = { reason: SYSTEM_ESCALATION_REASON, escalatedAt: new Date().toISOString(), escalatedBy: SYSTEM_ACTOR };
+  const entry = { reason: SYSTEM_ESCALATION_REASON, escalatedAt: new Date().toISOString(), escalatedBy: SYSTEM_ACTOR, team: ticket.queue };
   const activities = [
     ...(ticket.activities ?? []),
     { type: 'Auto' as const, description: `Auto-escalated - ${SYSTEM_ESCALATION_REASON}.`, createdAt: new Date().toISOString(), createdBy: SYSTEM_ACTOR, open: false },

@@ -209,7 +209,10 @@ export function repeatCount(t: DashboardTicket & { customerId: string; actualIss
   return all.filter((o) => o.customerId === t.customerId && o.actualIssue === t.actualIssue && o.createdAt && new Date(o.createdAt).getTime() >= start && new Date(o.createdAt).getTime() <= end).length;
 }
 
-/** The criteria an agent can apply on the All Tickets view: a search, a date range, and the ticket filters. Dates are ISO (YYYY-MM-DD), blank when not set. */
+/** A text search starts at three characters (as the "How can we help today?" search does): one or two give a list too broad to mean anything. */
+export const MIN_TICKET_SEARCH = 3;
+
+/** The criteria an agent can apply on the All Tickets view: a search, the dates, and the ticket filters. Dates are ISO (YYYY-MM-DD), blank when not set. */
 export interface TicketCriteria {
   search?: string;
   from?: string;
@@ -220,10 +223,48 @@ export interface TicketCriteria {
   sla?: string;
   assignee?: string;
   indicator?: string;
+  /** Every other filter (assignee, queue, ticket type, source, area ...): any one set counts. */
+  more?: Record<string, string>;
 }
 
-/** Whether the agent has explicitly searched or applied a filter: the All Tickets view lists nothing until they have (a blank or spaces-only search is not a search). */
-export const hasCriteria = (c: TicketCriteria): boolean => !!(c.search?.trim() || c.from || c.to || c.status || c.priority || c.category || c.sla || c.assignee || c.indicator);
+/** Whether the agent has explicitly searched or applied a filter: the All Tickets view lists nothing until they have (a search needs three characters; spaces are not a search). */
+export const hasCriteria = (c: TicketCriteria): boolean =>
+  !!((c.search?.trim().length ?? 0) >= MIN_TICKET_SEARCH || c.from || c.to || c.status || c.priority || c.category || c.sla || c.assignee || c.indicator || Object.values(c.more ?? {}).some(Boolean));
+
+/** The value of the Assignee filter that means "no one is assigned". */
+export const UNASSIGNED = '__unassigned__';
+
+/** The distinct values a field holds across the tickets, sorted, as filter options (a value shown on one line; the stored value is what is matched). */
+export function optionsOf<T>(tickets: T[], pick: (t: T) => string | null | undefined): { value: string; label: string }[] {
+  return [...new Set(tickets.map(pick).filter((v): v is string => !!v?.trim()))].sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value.replace(/\s*\n\s*/g, ' / ') }));
+}
+
+/** What the page remembers of the agent's view while they open a ticket and come back. Anything missing or of the wrong shape falls back to the empty view. */
+export interface TicketView {
+  tab: string;
+  search: string;
+  status: string;
+  priority: string;
+  category: string;
+  sla: string;
+  from: string;
+  to: string;
+  more: Record<string, string>;
+}
+export const EMPTY_VIEW: TicketView = { tab: 'all', search: '', status: '', priority: '', category: '', sla: '', from: '', to: '', more: {} };
+export const TICKET_VIEW_KEY = 'vfq-tickets-dashboard-view';
+export function parseTicketView(raw: string | null | undefined, tabs: string[]): TicketView {
+  try {
+    const v = JSON.parse(raw ?? 'null') as Partial<Record<keyof TicketView, unknown>> | null;
+    if (!v || typeof v !== 'object') return EMPTY_VIEW;
+    const str = (x: unknown): string => (typeof x === 'string' ? x : '');
+    const more: Record<string, string> = {};
+    if (v.more && typeof v.more === 'object') for (const [k, x] of Object.entries(v.more as Record<string, unknown>)) if (typeof x === 'string' && x) more[k] = x;
+    return { tab: tabs.includes(str(v.tab)) ? str(v.tab) : EMPTY_VIEW.tab, search: str(v.search), status: str(v.status), priority: str(v.priority), category: str(v.category), sla: str(v.sla), from: str(v.from), to: str(v.to), more };
+  } catch {
+    return EMPTY_VIEW;
+  }
+}
 
 /** Whether a ticket was created within the range (both ends inclusive, either may be open), by the date its createdAt states. */
 export function createdWithin(createdAt: string | undefined, from?: string, to?: string): boolean {
@@ -236,7 +277,7 @@ export function createdWithin(createdAt: string | undefined, from?: string, to?:
 const digitsOf = (v: string): string => v.replace(/\D/g, '');
 
 /**
- * Whether a typed search is an MSISDN search that matches one of the ticket's numbers: the typed value holds at least three digits and its digits are found in a number the ticket
+ * Whether a typed search is an MSISDN search that matches one of the ticket's numbers: the typed value holds at least six digits and its digits are found in a number the ticket
  * names (so "55512001", "+974 5551 2001" and "97455512001" all find the same ticket). A service id such as SVC-30011 is compared as typed, as it has no digits-only form.
  */
 export function matchesTicketNumber(numbers: string[], typed: string): boolean {
@@ -244,5 +285,33 @@ export function matchesTicketNumber(numbers: string[], typed: string): boolean {
   if (!q) return false;
   const d = digitsOf(q);
   const isId = /[a-z]/i.test(q);
-  return numbers.some((n) => (d.length >= 3 && digitsOf(n).includes(d)) || (isId && n.toLowerCase().includes(q.toLowerCase())));
+  return numbers.some((n) => (d.length >= MIN_MSISDN_DIGITS && digitsOf(n).includes(d)) || (isId && n.toLowerCase().includes(q.toLowerCase())));
 }
+
+/**
+ * Whether a typed search matches a ticket's identifiers: its ticket #, customer ID, account numbers and QID. An identifier matches from its start (typing "TT-4000" or "28710" finds
+ * it) and never from the middle, so a ticket number such as 40001 does not find a customer whose QID merely contains it. Letters and digits are compared as typed, ignoring case.
+ */
+export function matchesIdentifier(identifiers: (string | null | undefined)[], typed: string): boolean {
+  const q = typed.trim().toLowerCase();
+  if (!q) return false;
+  return identifiers.some((id) => !!id && id.toLowerCase().startsWith(q));
+}
+
+/** A typed value is read as part of an MSISDN only when it holds enough digits to be one: six or more (a real number has eight after +974). */
+export const MIN_MSISDN_DIGITS = 6;
+
+/**
+ * The team that escalated a ticket: the team recorded on its latest escalation, else (an escalation made before teams were recorded) the queue the ticket is in now.
+ * A ticket that was never escalated has none.
+ */
+export function escalatedByTeam(t: { queue?: string; escalations?: { team?: string }[] }): string | undefined {
+  const last = t.escalations?.[t.escalations.length - 1];
+  return last ? (last.team ?? t.queue) : undefined;
+}
+
+/** The ticket queues an agent belongs to (public/config/ticket-queue-membership.json); none when the agent is not listed. */
+export const queuesOfAgent = (config: { byUserId?: Record<string, string[]> } | undefined, userId: string | undefined): string[] => (userId ? (config?.byUserId?.[userId] ?? []) : []);
+
+/** Whether a ticket is in one of the agent's queues, whether or not it is assigned to a person (My Queues). */
+export const inAgentQueues = (ticket: { queue?: string }, queues: string[]): boolean => !!ticket.queue && queues.includes(ticket.queue);

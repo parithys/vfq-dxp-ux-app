@@ -152,7 +152,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     const reason = escalateReason;
     if (!reason || !canEscalate(ticket.status)) return;
     const subReason = escalateSubReason.trim() || undefined;
-    const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT };
+    const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT, team: ticket.queue };
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Escalate',
       escalations: [...(ticket.escalations ?? []), entry],

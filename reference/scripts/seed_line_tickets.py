@@ -62,6 +62,9 @@ def ticket(n, ident, kind, customer, issue, k, hours):
     t = {
         'ticketId': f'TT-{60000 + n}', 'customerId': customer, 'msisdns': [ident], 'status': status,
         'category': issue['serviceType'], 'area': issue.get('area') if issue.get('area') not in (None, 'N/A', '#N/A') else issue.get('summary', 'General'),
+        'ticketType': 'Complaint' if 'Complaint' in issue['serviceType'] else 'Request', 'source': issue.get('source') or 'Customer',
+        'ttCategory': issue.get('ticketCategory'), 'subArea': issue.get('subArea') if issue.get('subArea') not in (None, 'N/A', '#N/A') else None,
+        'severity': issue.get('severity') if issue.get('severity') not in (None, 'N/A', '#N/A') else None, 'queryCategory': issue.get('category'),
         'hashtags': [], 'actualIssue': issue['ticketActualIssue'] if issue.get('ticketActualIssue') not in (None, 'N/A', '#N/A') else issue['name'],
         'queue': 'FL Agents' if kind == 'fixed' else 'Complaints Team',
         'priority': ['2-High', '3-Medium', '3-Medium', '4-Low'][h(key + 'p', 4)],

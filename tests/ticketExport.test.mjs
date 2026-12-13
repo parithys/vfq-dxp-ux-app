@@ -53,7 +53,7 @@ test('the Export button opens a CSV / PDF menu under it that closes on an outsid
   assert.match(menu, /role="menuitem"[^>]*onClick=\{\(\) => choose\(onPdf\)\}>PDF</);
   assert.match(menu, /aria-haspopup="menu" aria-expanded=\{open\}/);
   const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(dash, /<TicketExportMenu disabled=\{filtered\.length === 0\} onCsv=\{exportCsv\} onPdf=\{exportPdf\} \/>/);
+  assert.match(dash, /<TicketExportMenu disabled=\{filtered\.length === 0\} selectedCount=\{selectedIds\.size > 0 \? exportTickets\.length : 0\} onCsv=\{exportCsv\} onPdf=\{exportPdf\} \/>/);
   assert.match(dash, /const exportCsv = \(\) => downloadCsv\(`trouble-tickets-\$\{exportStamp\(\)\}\.csv`, exportRows\(\)\)/);
   assert.doesNotMatch(dash, /Export \(CSV\)/);
 });

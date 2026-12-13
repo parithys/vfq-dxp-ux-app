@@ -1,3 +1,4 @@
+import { Link } from '../../../lib/router';
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
 import { BELL, Badge, CHECK_CIRCLE, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
@@ -47,7 +48,7 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, notesCount, sla
         </Badge>
       </div>
       <div className="fact-grid">
-      <Fact label="Customer">{ticket.customerId}</Fact>
+      <Fact label="Customer"><Link to={`/customer/${ticket.customerId}`} className="link focus-ring" aria-label={`Open customer ${ticket.customerId}`}>{ticket.customerId}</Link></Fact>
       <Fact label="Queue">{ticket.category}{ticket.area ? ` - ${ticket.area}` : ''}</Fact>
       <Fact label="Assigned To">{ticket.assignedTo ?? 'Unassigned'}</Fact>
       <Fact label="SLA / RAG">{slaMessage}</Fact>

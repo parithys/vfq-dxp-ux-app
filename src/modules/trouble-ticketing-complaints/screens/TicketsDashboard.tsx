@@ -3,7 +3,8 @@ import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
 import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip, Tooltip } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
 import { useNavigate, useSearchParams } from '../../../lib/router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ComponentProps } from 'react';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { downloadCsv } from '../../../engines/csvExport';
 import { downloadPdf } from '../../../engines/pdfExport';
@@ -13,9 +14,11 @@ import type { NewTicketValue } from '../../../components/patterns/TicketCreation
 import { TICKET_QUEUES, TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
 import { canReassignTicketQueue } from '../../../engines/agentPrivilegeEngine';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
+import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/queryFlowModel';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
+import { loadConfigFile } from '../../../engines/configEngine';
 import { callbackCounts, followUpRows } from '../ticketCallbackModel';
-import { agentIndicators, canReassignTo, createdWithin, hasCriteria, matchesTicketNumber, createdByPeriod, matchesIndicator, type IndicatorKey, managementCounts, nextTicketFor, rankBy, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
+import { agentIndicators, canReassignTo, createdWithin, escalatedByTeam, hasCriteria, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, matchesIndicator, type IndicatorKey, managementCounts, nextTicketFor, rankBy, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -49,12 +52,22 @@ interface Ticket {
   assignedTo?: string | null;
   assignedAt?: string | null;
   slaDueAt?: string;
-  escalations?: { escalatedBy: string }[];
+  escalations?: { escalatedBy: string; team?: string }[];
   activities?: Activity[];
   closedAt?: string | null;
   approvalDecision?: string | null;
   /** The numbers the ticket names (its MSISDNs, else its service details, else the customer's own), for the search. */
   numbers?: string[];
+  /** The words the search box looks in, lower-cased: ticket #, category, issue, queue, assignee, creator. */
+  searchText?: string;
+  /** The identifiers the search matches from their start: customer ID, account numbers, QID. */
+  identifiers?: (string | null | undefined)[];
+  ticketType?: string | null;
+  source?: string | null;
+  ttCategory?: string | null;
+  area?: string | null;
+  subArea?: string | null;
+  severity?: string | null;
   msisdns?: string[];
   serviceDetails?: { msisdn: string }[];
   /** The approver who decided (set when a ticket is rejected). */
@@ -148,24 +161,41 @@ const filterProps = (value: string, set: (v: string) => void, allLabel: string, 
   options: [{ value: ALL, label: allLabel }, ...options],
 });
 
-type Scope = 'all' | 'queues' | 'created' | 'rejected' | 'escalated';
-/** The page's tabs: My Tickets (all of mine) and its four parts, then every ticket last. The tab keys are the scope keys, with 'every' for the whole list and 'all' for all of mine. */
+type Scope = 'all' | 'queues' | 'assigned' | 'created' | 'rejected' | 'escalated';
+/** The page's tabs: My Tickets (with its parts as filter tabs: all of mine, created, assigned, rejected, escalated), My Queues, then All Tickets. The tab keys are the scope keys, with 'every' for the whole list and 'all' for all of mine. */
 type PageTab = 'every' | Scope;
+const TAB_KEYS = ['every', 'all', 'queues', 'assigned', 'created', 'rejected', 'escalated'];
+/** The scopes shown as filter tabs under My Tickets; My Queues is a page tab of its own. */
+type TicketColumns = ComponentProps<typeof DataTable<Ticket>>['columns'];
+const MINE_SCOPES: Scope[] = ['all', 'created', 'assigned', 'rejected', 'escalated'];
+/** The filters of the More Filters panel that match one stored value of the ticket. */
+const MORE_SELECTS: { key: string; label: string; all: string; pick: (t: Ticket) => string | null | undefined }[] = [
+  { key: 'queue', label: 'Queue', all: 'All Queues', pick: (t) => t.queue },
+  { key: 'ticketType', label: 'Ticket Type', all: 'All Ticket Types', pick: (t) => t.ticketType },
+  { key: 'source', label: 'Source', all: 'All Sources', pick: (t) => t.source },
+  { key: 'ttCategory', label: 'TT Category', all: 'All TT Categories', pick: (t) => t.ttCategory },
+  { key: 'area', label: 'Area', all: 'All Areas', pick: (t) => t.area },
+  { key: 'subArea', label: 'Sub Area', all: 'All Sub Areas', pick: (t) => t.subArea },
+  { key: 'severity', label: 'Severity', all: 'All Severities', pick: (t) => t.severity },
+  { key: 'createdBy', label: 'Created By', all: 'All Creators', pick: (t) => t.createdBy },
+];
+/** The Category filter lists the workbook's Query Service Types first, then any other category the tickets carry. */
+const KNOWN_CATEGORIES = QUERY_SERVICE_TYPES.filter((t) => t !== 'Any');
 const SCOPES: { key: Scope; label: string }[] = [
-  { key: 'all', label: 'My Tickets' },
-  { key: 'queues', label: 'My Queues' },
+  { key: 'all', label: 'All' },
   { key: 'created', label: 'Created by Me' },
-  { key: 'rejected', label: 'Rejected by Me' },
-  { key: 'escalated', label: 'Escalated to Me' },
+  { key: 'assigned', label: 'Assigned to Me' },
+  { key: 'rejected', label: 'Rejected' },
+  { key: 'escalated', label: 'Escalated' },
 ];
 
 /** What each tab lists. My Tickets is what I created or am responsible for (assigned to me), each ticket once. My Queues is what is assigned to me, Created by Me what I raised (whoever owns it now), Rejected by Me what I rejected as approver, Escalated to Me every escalated ticket. */
-function inScope(t: { assignedTo?: string | null; createdBy?: string; status: string; approvalDecision?: string | null; approvalDecidedBy?: string | null }, scope: Scope, me: string | undefined): boolean {
+function inScope(t: { queue?: string; assignedTo?: string | null; createdBy?: string; status: string; approvalDecision?: string | null; approvalDecidedBy?: string | null }, scope: Scope, me: string | undefined, myQueues: string[]): boolean {
   const owned = t.assignedTo === CURRENT_AGENT;
   const created = !!me && t.createdBy === me;
   const escalated = t.status === 'Escalate';
   const rejected = !!me && t.approvalDecision === 'Rejected' && t.approvalDecidedBy === me;
-  return scope === 'queues' ? owned : scope === 'created' ? created : scope === 'rejected' ? rejected : scope === 'escalated' ? escalated : owned || created;
+  return scope === 'queues' ? inAgentQueues(t, myQueues) : scope === 'assigned' ? owned : scope === 'created' ? created : scope === 'rejected' ? rejected : scope === 'escalated' ? escalated : owned || created;
 }
 
 export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
@@ -173,10 +203,14 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
   const guard = useRestrictedCustomers();
-  const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string; phone?: string }[];
+  const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string; phone?: string; qid?: string }[];
+  const accounts = (useEntityRecords('accounts') ?? []) as unknown as { customerId?: string; accountId?: string }[];
   const nameOf = new Map(customers.map((c) => [c.customerId, c.name]));
   const phoneOf = new Map(customers.map((c) => [c.customerId, c.phone]));
-  const tickets = guard.filter(allTickets, (t) => t.customerId).visible.map((t) => ({ ...t, customerName: nameOf.get(t.customerId) ?? t.customerId, numbers: ticketServiceIdentifiers(t, phoneOf.get(t.customerId)) }));
+  const qidOf = new Map(customers.map((c) => [c.customerId, c.qid]));
+  const accountsOf = new Map<string, string[]>();
+  for (const a of accounts) if (a.customerId && a.accountId) accountsOf.set(a.customerId, [...(accountsOf.get(a.customerId) ?? []), a.accountId]);
+  const tickets = guard.filter(allTickets, (t) => t.customerId).visible.map((t) => ({ ...t, customerName: nameOf.get(t.customerId) ?? t.customerId, numbers: ticketServiceIdentifiers(t, phoneOf.get(t.customerId)), searchText: [t.ticketId, nameOf.get(t.customerId), t.category, t.actualIssue, t.queue, t.assignedTo, t.createdBy].filter(Boolean).join(' ').toLowerCase(), identifiers: [t.customerId, ...(accountsOf.get(t.customerId) ?? []), qidOf.get(t.customerId)] }));
   const loading = useKindPending('trouble-tickets'); // true until the list has arrived, so the table never flashes "empty" first
   const loadError = useEntityError('trouble-tickets');
   const createRecord = useEntityOps().createRecord;
@@ -186,19 +220,42 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [params] = useSearchParams();
   const [modalOpen, setModalOpen] = useState(params.get('create') === '1');
   const createForCustomer = params.get('customerId') ?? undefined;
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('');
-  const [tab, setTab] = useState<PageTab>('all');
+  // The agent's view (search, filters, tab) is kept while they open a ticket and come back.
+  const [saved] = useState(() => {
+    try {
+      return parseTicketView(sessionStorage.getItem(TICKET_VIEW_KEY), TAB_KEYS);
+    } catch {
+      return EMPTY_VIEW;
+    }
+  });
+  const [search, setSearch] = useState(saved.search);
+  const [statusFilter, setStatusFilter] = useState(saved.status);
+  const [priorityFilter, setPriorityFilter] = useState(saved.priority);
+  const [tab, setTab] = useState<PageTab>(saved.tab as PageTab);
   // Within My Tickets: all of mine, the ones in my queue (assigned to me), the ones I created, the escalated ones.
-  const [typeFilter, setTypeFilter] = useState('');
-  const [assigneeFilter, setAssigneeFilter] = useState('');
-  const [slaFilter, setSlaFilter] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [typeFilter, setTypeFilter] = useState(saved.category);
+  const [slaFilter, setSlaFilter] = useState(saved.sla);
+  const [dateFrom, setDateFrom] = useState(saved.from);
+  const [dateTo, setDateTo] = useState(saved.to);
+  // The More Filters: assignee, queue, ticket type, source, TT category, area, sub area, severity, creator, and the closed and updated dates, by key.
+  const [more, setMoreState] = useState<Record<string, string>>(saved.more);
+  const setMore = (key: string, value: string) => setMoreState((m) => { const n = { ...m }; if (value) n[key] = value; else delete n[key]; return n; });
+  const [moreOpen, setMoreOpen] = useState(Object.keys(saved.more).length > 0);
+  const anyMore = Object.values(more).some(Boolean);
+  // What the list is built from. The controls above only edit a draft; nothing is retrieved until the agent applies it (Apply Filters / Search, or Enter in the search box).
+  const [applied, setApplied] = useState({ search: saved.search, status: saved.status, priority: saved.priority, category: saved.category, sla: saved.sla, from: saved.from, to: saved.to, more: saved.more });
+  const draft = { search, status: statusFilter, priority: priorityFilter, category: typeFilter, sla: slaFilter, from: dateFrom, to: dateTo, more };
+  const applyNow = () => setApplied(draft);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
   // A headline card chosen as the filter (its count is the list it opens).
   const [indicator, setIndicator] = useState<IndicatorKey | ''>('');
-  const me = useAppSelector((s) => s.auth.profile?.userId); // the signed-in agent, read reactively (a createdBy match needs a real id)
+  const me = useAppSelector((s) => s.auth.profile?.userId);
+  // The queues the signed-in agent belongs to (local mock data): My Queues lists the tickets in them.
+  const [membership, setMembership] = useState<{ byUserId?: Record<string, string[]> } | undefined>();
+  useEffect(() => {
+    void loadConfigFile<{ byUserId?: Record<string, string[]> }>('ticket-queue-membership.json').then(setMembership, () => undefined);
+  }, []);
+  const myQueues = useMemo(() => queuesOfAgent(membership, me), [membership, me]); // the signed-in agent, read reactively (a createdBy match needs a real id)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkQueue, setBulkQueue] = useState('');
   // What the role's Tickets dashboard grant allows: a ticket is raised at Create, changed in bulk at Edit; below that the lists are read-only.
@@ -214,30 +271,38 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   }, {});
 
   // What each My Tickets filter holds (before the search and the other filters), so the tab shows how many it would list.
-  const scopeCounts = SCOPES.reduce((acc, o) => ({ ...acc, [o.key]: tickets.filter((t) => inScope(t, o.key, me)).length }), {} as Record<Scope, number>);
+  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: tickets.filter((t) => inScope(t, k, me, myQueues)).length }), {} as Record<Scope, number>);
 
   // Tickets this agent created, whoever owns them now: creator and owner are separate fields, so a ticket handed to another agent stays here.
   const matching = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = applied.search.trim().toLowerCase();
     return tickets.filter((t) => {
-      if (tab !== 'every' && !inScope(t, tab, me)) return false;
-      if (typeFilter && t.category !== typeFilter) return false;
-      if (assigneeFilter && t.assignedTo !== assigneeFilter) return false;
-      if (statusFilter && t.status !== statusFilter) return false;
-      if (priorityFilter && t.priority !== priorityFilter) return false;
-      if (!createdWithin(t.createdAt, dateFrom, dateTo)) return false;
-      if (q && !(t.ticketId.toLowerCase().includes(q) || (t.customerName ?? '').toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || (t.actualIssue ?? '').toLowerCase().includes(q) || matchesTicketNumber(t.numbers ?? [], q))) {
+      if (tab !== 'every' && !inScope(t, tab, me, myQueues)) return false;
+      if (applied.category && t.category !== applied.category) return false;
+      if (applied.more.assignee && (applied.more.assignee === UNASSIGNED ? !!t.assignedTo : t.assignedTo !== applied.more.assignee)) return false;
+      for (const f of MORE_SELECTS) if (applied.more[f.key] && f.pick(t) !== applied.more[f.key]) return false;
+      if (applied.status && t.status !== applied.status) return false;
+      if (applied.priority && t.priority !== applied.priority) return false;
+      if (!createdWithin(t.createdAt, applied.from, applied.to)) return false;
+      if (q && !((t.searchText ?? '').includes(q) || matchesIdentifier(t.identifiers ?? [], q) || matchesTicketNumber(t.numbers ?? [], q))) {
         return false;
       }
       return true;
     });
-  }, [tickets, search, statusFilter, priorityFilter, typeFilter, assigneeFilter, dateFrom, dateTo, tab, me]);
+  }, [tickets, applied, tab, me, myQueues]);
   // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
-  const bySla = slaFilter ? matching.filter((t) => slaRagOf(t) === slaFilter) : matching;
+  const bySla = applied.sla ? matching.filter((t) => slaRagOf(t) === applied.sla) : matching;
   const retrieved = indicator ? bySla.filter((t) => matchesIndicator(t, indicator, CURRENT_AGENT)) : bySla;
   // All Tickets is an on-demand search: nothing is listed (or exported) until the agent searches or applies a filter. The other tabs list their own tickets as before.
-  const searched = hasCriteria({ search, from: dateFrom, to: dateTo, status: statusFilter, priority: priorityFilter, category: typeFilter, sla: slaFilter, assignee: assigneeFilter, indicator });
+  const searched = hasCriteria({ search: applied.search, from: applied.from, to: applied.to, status: applied.status, priority: applied.priority, category: applied.category, sla: applied.sla, assignee: '', indicator, more: applied.more });
   const filtered = tab === 'every' && !searched ? [] : retrieved;
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(TICKET_VIEW_KEY, JSON.stringify({ tab, ...applied }));
+    } catch {
+      /* storage blocked: the view simply is not remembered */
+    }
+  }, [tab, applied]);
   const paging = usePagination(filtered, TICKETS_PER_PAGE);
   const indicators = agentIndicators(tickets, CURRENT_AGENT);
   // Choosing a card lists exactly the tickets it counts: the other filters are cleared so the list and the count agree; choosing it again clears it.
@@ -250,10 +315,11 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       setStatusFilter('');
       setPriorityFilter('');
       setTypeFilter('');
-      setAssigneeFilter('');
+      setMoreState({});
       setSlaFilter('');
       setDateFrom('');
       setDateTo('');
+      setApplied({ search: '', status: '', priority: '', category: '', sla: '', from: '', to: '', more: {} });
       requestAnimationFrame(() => document.querySelector('[aria-label="Ticket Views"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     }
   };
@@ -384,9 +450,10 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     setModalOpen(false);
   };
 
-  // What both exports carry: the tickets the current search and filters list.
+  // What both exports carry: the tickets ticked in the table when any are, else the tickets the current search and filters list.
+  const exportTickets = selectedIds.size > 0 ? filtered.filter((t) => selectedIds.has(t.ticketId)) : filtered;
   const exportRows = () =>
-    filtered.map((t) => ({
+    exportTickets.map((t) => ({
       'Ticket #': t.ticketId,
       Customer: t.customerName ?? t.customerId,
       Category: t.category,
@@ -461,9 +528,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
                       key={st}
                       type="button"
                       className="chip-soft chip-action font-normal"
-                      aria-pressed={statusFilter === st}
-                      aria-label={`${statusFilter === st ? 'Clear filter' : 'Filter tickets by status'} ${st}, ${counts[st] ?? 0} tickets`}
-                      onClick={() => setStatusFilter(statusFilter === st ? '' : st)}
+                      aria-pressed={applied.status === st}
+                      aria-label={`${applied.status === st ? 'Clear filter' : 'Filter tickets by status'} ${st}, ${counts[st] ?? 0} tickets`}
+                      onClick={() => { const next = applied.status === st ? '' : st; setStatusFilter(next); setApplied({ ...applied, status: next }); }}
                     >
                       {st}: <b>{counts[st] ?? 0}</b>
                     </button>
@@ -510,7 +577,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           <div className="wrap-loose gap-x-4 gap-y-2 body-text mt-2">
             <span className="caption-muted">Open by agent (select to list):</span>
             {byAgent.length === 0 ? <span className="text-muted">None</span> : byAgent.map((a) => (
-              <Button key={a.agent} size="sm" variant={assigneeFilter === a.agent ? 'default' : 'secondary'} onClick={() => setAssigneeFilter(assigneeFilter === a.agent ? '' : a.agent)}>
+              <Button key={a.agent} size="sm" variant={more.assignee === a.agent ? 'default' : 'secondary'} onClick={() => setMore('assignee', more.assignee === a.agent ? '' : a.agent)}>
                 {assigneeLabel(a.agent)} {a.open}
               </Button>
             ))}
@@ -530,24 +597,58 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         </Card>
       )}
 
-      <TabStrip
-        label="Ticket Views"
-        items={[...SCOPES.map((o) => ({ key: o.key, label: `${o.label} (${scopeCounts[o.key]})` })), { key: 'every', label: `All Tickets (${tickets.length})` }]}
-        active={tab}
-        onChange={(k) => setTab(k as PageTab)}
-      />
-      <div className="wrap-loose items-end mb-4">
+      {/* The tabs at the left, Export at the right, on one row. */}
+      <div className="tabs-row">
+        <TabStrip
+          label="Ticket Views"
+          items={[
+            { key: 'mine', label: `My Tickets (${scopeCounts.all})` },
+            { key: 'queues', label: `My Queues (${scopeCounts.queues})` },
+            { key: 'every', label: 'All Tickets' },
+          ]}
+          active={tab === 'every' || tab === 'queues' ? tab : 'mine'}
+          onChange={(k) => setTab(k === 'mine' ? (MINE_SCOPES.includes(tab as Scope) ? tab : 'all') : (k as PageTab))}
+        />
+        <div className="tabs-row-action"><TicketExportMenu disabled={filtered.length === 0} selectedCount={selectedIds.size > 0 ? exportTickets.length : 0} onCsv={exportCsv} onPdf={exportPdf} /></div>
+      </div>
+      {/* Under My Tickets: its parts as filter tabs - what I created, what is assigned to me, what I rejected, what is escalated. */}
+      {MINE_SCOPES.includes(tab as Scope) && (
+        <div className="mb-4">
+          <TabStrip
+            variant="filter"
+            label="Show My Tickets"
+            items={SCOPES.map((o) => ({ key: o.key, label: `${o.label} (${scopeCounts[o.key]})` }))}
+            active={tab}
+            onChange={(k) => setTab(k as PageTab)}
+          />
+        </div>
+      )}
+      <div className="wrap-loose items-end mb-3">
         <SearchField
           aria-label="Search ticket #, customer, MSISDN, category, issue"
-          placeholder="Search ticket #, customer, MSISDN, category, issue…"
+          placeholder="Search ticket #, customer, MSISDN, issue…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          wrapperClassName="w-80"
+          onKeyDown={(e) => { if (e.key === 'Enter') applyNow(); }}
+          wrapperClassName="w-96"
         />
-        <div className="ml-auto wrap-loose gap-2 items-end">
+        {/* The created-date range: one labelled group: the label at the left of the from and to dates. */}
+        <div className="ml-auto row gap-3 items-center" role="group" aria-label="Date Range">
+          <span className="text-[length:var(--fs-label)] text-fg shrink-0">Date Range</span>
+          <div className="wrap-loose gap-2">
+            <div className="w-44">
+              <DateInput aria-label="Created from" format="iso" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
+            </div>
+            <div className="w-44">
+              <DateInput aria-label="Created to" format="iso" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
+            </div>
+          </div>
+        </div>
+      </div>
+        <div className="wrap-loose gap-2 items-end mb-4">
           <div className="w-44">
-            <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...new Set(tickets.map((t) => t.category))].sort().map((c) => ({ value: c, label: c })))} />
+            <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...KNOWN_CATEGORIES.map((c) => ({ value: c, label: c })), ...optionsOf(tickets, (t) => t.category).filter((o) => !KNOWN_CATEGORIES.some((k) => k === o.value))])} />
           </div>
           <div className="w-44">
             <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((st) => ({ value: st, label: st })))} />
@@ -556,34 +657,32 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
           </div>
           <div className="w-44">
-            <DateInput aria-label="Created from" format="iso" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
-          </div>
-          <div className="w-44">
-            <DateInput aria-label="Created to" format="iso" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
-          </div>
-          <div className="w-44">
             <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
           </div>
-          {(search || statusFilter || priorityFilter || typeFilter || slaFilter || assigneeFilter || dateFrom || dateTo) && (
+          <Button variant="secondary" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+            More Filters{anyMore ? ` (${Object.values(more).filter(Boolean).length})` : ''}
+          </Button>
+          <span className="ml-auto row gap-2">
+            {/* Reset clears the filters (category, status, priority, SLA and the More Filters) and closes the More Filters panel; the search keyword and the date range stay. */}
+          {(statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || applied.status || applied.priority || applied.category || applied.sla || Object.values(applied.more).some(Boolean) || moreOpen) && (
             <Button
               variant="secondary"
               onClick={() => {
-                setSearch('');
                 setStatusFilter('');
                 setPriorityFilter('');
                 setTypeFilter('');
-                setAssigneeFilter('');
                 setSlaFilter('');
-                setDateFrom('');
-                setDateTo('');
+                setMoreState({});
+                setMoreOpen(false);
+                setApplied((a) => ({ ...a, status: '', priority: '', category: '', sla: '', more: {} }));
               }}
             >
               Reset filters
             </Button>
           )}
-          <TicketExportMenu disabled={filtered.length === 0} onCsv={exportCsv} onPdf={exportPdf} />
+            <Button onClick={applyNow}>Apply Filters / Search</Button>
+          </span>
         </div>
-      </div>
 
       {canBulkChange && selectedIds.size > 0 && (
         <Card className="row mb-3 p-3">
@@ -602,75 +701,94 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         </Card>
       )}
 
+      {dirty && <p className="caption-secondary mb-3" role="status">Filters changed. Select Apply Filters / Search to update the results.</p>}
+      {search.trim() && search.trim().length < MIN_TICKET_SEARCH && tab === 'every' && <p className="caption-secondary mb-3" role="status">Type at least {MIN_TICKET_SEARCH} characters to search.</p>}
+      {moreOpen && (
+        <Card className="p-4 mb-4" aria-label="More filters">
+          <div className="fields fields-3">
+            <Select label="Assignee" {...filterProps(more.assignee ?? '', (v) => setMore('assignee', v), 'All Assignees', [{ value: UNASSIGNED, label: 'Unassigned' }, ...optionsOf(tickets, (t) => t.assignedTo).map((o) => ({ value: o.value, label: assigneeLabel(o.value) }))])} />
+            {MORE_SELECTS.map((f) => (
+              <Select key={f.key} label={f.label} {...filterProps(more[f.key] ?? '', (v) => setMore(f.key, v), f.all, optionsOf(tickets, f.pick))} />
+            ))}
+          </div>
+        </Card>
+      )}
+
       <ErrorBanner message={loadError} />
-      <DataTable<Ticket>
-        columns={[
-          {
-            key: 'select',
-            // Select All sits in the column's own header cell. dxp-ui types `header` as a string but renders what it is given for a column that is not sortable
-            // (see LIBRARY_GAPS.md), hence the cast; the box carries its own accessible name.
-            header: (
-              <Checkbox
-                className="align-[1px]"
-                aria-label="Select all tickets on this page"
-                checked={pageIds.length > 0 && pageSelected === pageIds.length ? true : pageSelected > 0 ? 'indeterminate' : false}
-                disabled={pageIds.length === 0}
-                onCheckedChange={(checked) => toggleAllOnPage(checked === true)}
-              />
-            ) as unknown as string,
-            sortable: false,
-            cellClassName: '!pr-0 min-w-14 w-14',
-            render: (r) => (
-              <Checkbox
-                className="align-[1px]" // sits where the old inline wrapper did: a button's baseline is 1px lower in a table cell
-                aria-label={`Select ticket ${r.ticketId}`}
-                checked={selectedIds.has(r.ticketId)}
-                onCheckedChange={(checked) => toggleSelected(r.ticketId, (checked === true))}
-                onClick={(e) => e.stopPropagation()}
-              />
-            ),
-          },
-          {
-            key: 'ticketId',
-            header: 'Ticket #',
-            cellClassName: '!pl-1', // sits right after the checkbox column
-            linkTo: (r) => `/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`,
-          },
-          { key: 'customerName', header: 'Customer Name', linkTo: (r) => (r.customerId ? `/customer/${r.customerId}` : undefined) },
-          { key: 'category', header: 'Category' },
-          { key: 'queue', header: 'Queue' },
-          { key: 'priority', header: 'Priority', cellClassName: 'text-center', render: (r) => <PriorityBadge priority={r.priority} /> },
-          {
-            key: 'assignedTo',
-            header: 'Assigned To',
-            // A ticket I raised stays identifiable when it now sits with another agent (or with no one yet).
-            render: (r) => (
-              <span className="cluster gap-2">
-                {r.assignedTo ? assigneeLabel(r.assignedTo) : '-'}
-                {!!me && r.createdBy === me && r.assignedTo !== CURRENT_AGENT && <Badge variant="tag-blue">Created by You</Badge>}
-              </span>
-            ),
-          },
-          { key: 'status', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
-          {
-            key: 'slaDueAt',
-            header: 'Target Due',
-            render: (r) => (r.slaDueAt && slaRemainingText(r) ? new Date(r.slaDueAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-'),
-            sortValue: (r) => r.slaDueAt ?? '',
-          },
-          { key: 'remaining', header: 'Time Left', render: (r) => slaRemainingText(r) ?? '-', sortable: false },
-          {
-            key: 'rag',
-            header: 'SLA',
-            render: (r) => <Badge variant={ragVariant(r)}>{ragVariant(r) === 'danger' ? 'Red' : ragVariant(r) === 'warning' ? 'Amber' : ragVariant(r) === 'success' ? 'Green' : '-'}</Badge>,
-            sortValue: (r) => ({ danger: 0, warning: 1, success: 2, 'filled-neutral': 3 }[ragVariant(r)]),
-          },
-        ]}
-        rows={paging.slice}
-        rowKey={(r) => r.ticketId}
-        emptyMessage={tab === 'every' && !searched ? 'Apply filters or search by Ticket ID to view tickets.' : tab === 'every' ? 'No tickets found matching your search criteria.' : 'No trouble tickets match the current filters.'}
-        loading={loading || !guard.ready}
-      />
+      {/* The same column widths on every tab (set by column position in .ticket-table), so moving between tabs never shifts the table. */}
+      <div className="ticket-table">
+        <DataTable<Ticket>
+          columns={([
+            {
+              key: 'select',
+              // Select All sits in the column's own header cell. dxp-ui types `header` as a string but renders what it is given for a column that is not sortable
+              // (see LIBRARY_GAPS.md), hence the cast; the box carries its own accessible name.
+              header: (
+                <Checkbox
+                  className="align-[1px]"
+                  aria-label="Select all tickets on this page"
+                  checked={pageIds.length > 0 && pageSelected === pageIds.length ? true : pageSelected > 0 ? 'indeterminate' : false}
+                  disabled={pageIds.length === 0}
+                  onCheckedChange={(checked) => toggleAllOnPage(checked === true)}
+                />
+              ) as unknown as string,
+              sortable: false,
+              cellClassName: '!pr-0 min-w-14 w-14',
+              render: (r) => (
+                <Checkbox
+                  className="align-[1px]" // sits where the old inline wrapper did: a button's baseline is 1px lower in a table cell
+                  aria-label={`Select ticket ${r.ticketId}`}
+                  checked={selectedIds.has(r.ticketId)}
+                  onCheckedChange={(checked) => toggleSelected(r.ticketId, (checked === true))}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ),
+            },
+            {
+              key: 'ticketId',
+              header: 'Ticket #',
+              cellClassName: '!pl-1', // sits right after the checkbox column
+              linkTo: (r) => `/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`,
+            },
+            { key: 'customerName', header: 'Customer Name', linkTo: (r) => (r.customerId ? `/customer/${r.customerId}` : undefined) },
+            { key: 'category', header: 'Category' },
+            { key: 'queue', header: 'Queue' },
+            { key: 'priority', header: 'Priority', cellClassName: 'text-center', render: (r) => <PriorityBadge priority={r.priority} /> },
+            // Who raised the ticket (You for my own): it stays visible whoever holds the ticket now.
+            { key: 'createdBy', header: 'Created By', render: (r) => (r.createdBy ? (!!me && r.createdBy === me ? 'You' : r.createdBy) : '-') },
+            { key: 'assignedTo', header: 'Assigned To', render: (r) => (r.assignedTo ? assigneeLabel(r.assignedTo) : '-') },
+            { key: 'status', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
+            {
+              key: 'slaDueAt',
+              header: 'Target Due',
+              render: (r) => (r.slaDueAt && slaRemainingText(r) ? new Date(r.slaDueAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-'),
+              sortValue: (r) => r.slaDueAt ?? '',
+            },
+            { key: 'remaining', header: 'Time Left', render: (r) => slaRemainingText(r) ?? '-', sortable: false },
+            {
+              key: 'rag',
+              header: 'SLA',
+              render: (r) => <Badge variant={ragVariant(r)}>{ragVariant(r) === 'danger' ? 'Red' : ragVariant(r) === 'warning' ? 'Amber' : ragVariant(r) === 'success' ? 'Green' : '-'}</Badge>,
+              sortValue: (r) => ({ danger: 0, warning: 1, success: 2, 'filled-neutral': 3 }[ragVariant(r)]),
+            },
+          ] as TicketColumns)
+            // The Customer Name column is not shown on any of the three page tabs (My Tickets, My Queues, All Tickets); the customer is still searchable by name.
+            .filter((c) => c.key !== 'customerName')
+            // One standard table on every tab: Created By and Assigned To always show (the tabs overlap, so each row says who raised it and who holds it). Rejected and Escalated add one
+            // column of their own after SLA - who rejected the ticket, which team escalated it.
+            .concat(
+              tab === 'rejected'
+                ? [{ key: 'approvalDecidedBy', header: 'Rejected By', render: (r: Ticket) => (r.approvalDecidedBy === me ? 'You' : (r.approvalDecidedBy ?? '')) }]
+                : tab === 'escalated'
+                  ? [{ key: 'escalatedTeam', header: 'Escalated By', render: (r: Ticket) => escalatedByTeam(r) ?? '' }]
+                  : [],
+            ) as TicketColumns}
+          rows={paging.slice}
+          rowKey={(r) => r.ticketId}
+          emptyMessage={tab === 'every' && !searched ? 'Apply filters or search by Ticket ID to view tickets.' : tab === 'every' ? 'No tickets found matching your search criteria.' : 'No trouble tickets match the current filters.'}
+          loading={loading || !guard.ready}
+        />
+      </div>
       <div className="relative">
         <Pagination page={paging.page} total={paging.total} pageSize={paging.pageSize} onPage={paging.setPage} />
         <p className={paging.total > paging.pageSize ? 'caption-secondary pager-count' : 'caption-secondary pt-6'} role="status">

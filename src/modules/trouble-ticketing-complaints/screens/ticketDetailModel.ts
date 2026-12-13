@@ -31,6 +31,8 @@ export interface Escalation {
   subReason?: string;
   escalatedAt: string;
   escalatedBy: string;
+  /** The team (queue) the ticket sat in when it was escalated. */
+  team?: string;
 }
 
 export interface Attachment {

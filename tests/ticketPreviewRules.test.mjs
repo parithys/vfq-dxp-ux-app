@@ -322,14 +322,18 @@ test('an attachment of a ticket can be removed, except on a Closed or Cancelled 
   assert.match(tab, /\{!terminal && \(\s*<Button[^>]*aria-label=\{`Remove \$\{a\.name\}`\} onClick=\{\(\) => remove\(i\)\}/);
 });
 
-test('the Tickets dashboard has one page-level tab strip: My Tickets, My Queues, Created by Me, Rejected by Me, Escalated to Me, All Tickets (last)', () => {
+test('the Tickets dashboard has three page-level tabs, My Tickets, My Queues and All Tickets, and My Tickets holds its parts as filter tabs', () => {
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  const labels = [...src.slice(src.indexOf('const SCOPES')).matchAll(/label: '([^']+)'/g)].slice(0, 5).map((m) => m[1]);
-  assert.deepEqual(labels, ['My Tickets', 'My Queues', 'Created by Me', 'Rejected by Me', 'Escalated to Me']);
-  assert.match(src, /\.\.\.SCOPES\.map\([^\n]*\{ key: 'every', label: `All Tickets \(\$\{tickets\.length\}\)` \}\]/, 'All Tickets is the last tab');
-  assert.equal((src.match(/<TabStrip/g) ?? []).length, 1, 'one strip, not a strip under a strip');
-  assert.doesNotMatch(src, /label="Show My Tickets"|key: 'mine'/);
-  assert.match(src, /useState<PageTab>\('all'\)/, 'the page opens on My Tickets');
+  const labels = [...src.slice(src.indexOf('const SCOPES'), src.indexOf('];', src.indexOf('const SCOPES'))).matchAll(/label: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ['All', 'Created by Me', 'Assigned to Me', 'Rejected', 'Escalated']);
+  assert.match(src, /\{ key: 'mine', label: `My Tickets \(\$\{scopeCounts\.all\}\)` \},\s*\{ key: 'queues', label: `My Queues \(\$\{scopeCounts\.queues\}\)` \},\s*\{ key: 'every', label: 'All Tickets' \}/, 'My Tickets, My Queues, then All Tickets (no count on All Tickets: the total is not shown before a search)');
+  assert.match(src, /\{MINE_SCOPES\.includes\(tab as Scope\) && \(\s*<div className="mb-4">\s*<TabStrip\s*variant="filter"/, 'the parts are filter tabs, shown only under My Tickets');
+  assert.equal((src.match(/<TabStrip/g) ?? []).length, 2);
+  assert.doesNotMatch(src, /label="Show My Tickets"[\s\S]{0,300}'every'/);
+  assert.match(src, /useState<PageTab>\(saved\.tab as PageTab\)/, 'the page opens on the remembered tab');
+  const dm0 = fs.readFileSync('src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts', 'utf8');
+  assert.match(dm0, /EMPTY_VIEW: TicketView = \{ tab: 'all'/, 'with nothing remembered it opens on My Tickets, All');
+  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action"><TicketExportMenu[^\n]*\/><\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
 });
 
 test('My Tickets is what the agent created or is assigned, each ticket once; a ticket they raised stays marked when it sits with someone else', () => {
@@ -337,7 +341,8 @@ test('My Tickets is what the agent created or is assigned, each ticket once; a t
   const fn = src.slice(src.indexOf('function inScope'), src.indexOf('export function TicketsDashboard'));
   assert.match(fn, /: owned \|\| created;/, 'created or assigned, nothing else');
   assert.doesNotMatch(fn.slice(fn.indexOf(': owned || created;') - 120), /escalated \|\||rejected \|\|/);
-  assert.match(src, /r\.createdBy === me && r\.assignedTo !== CURRENT_AGENT && <Badge variant="tag-blue">Created by You<\/Badge>/);
+  assert.match(src, /\{ key: 'createdBy', header: 'Created By', render: \(r\) => \(r\.createdBy \? \(!!me && r\.createdBy === me \? 'You' : r\.createdBy\) : '-'\) \}/, 'a Created By column, before Assigned To, marks the tickets I raised');
+  assert.ok(src.indexOf("key: 'createdBy'") < src.indexOf("key: 'assignedTo', header"));
   // A filter over rows lists a ticket once even when it is both created by and assigned to the agent.
   assert.match(src, /tickets\.filter\(\(t\) =>/);
 });
@@ -369,8 +374,8 @@ test('the All Tickets search finds a ticket by any number it names, however the 
   const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
   const nm = await load('/src/modules/trouble-ticketing-complaints/networkDetailsModel.ts');
   const nums = ['+97455512001', 'SVC-30011'];
-  for (const typed of ['+97455512001', '97455512001', '55512001', '+974 5551 2001', '5551', 'svc-30011', 'SVC-3001']) assert.equal(dm.matchesTicketNumber(nums, typed), true, typed);
-  for (const typed of ['', '  ', '55', '99999', 'SVC-99999', '+97455512002']) assert.equal(dm.matchesTicketNumber(nums, typed), false, JSON.stringify(typed));
+  for (const typed of ['+97455512001', '97455512001', '55512001', '+974 5551 2001', '555120', 'svc-30011', 'SVC-3001']) assert.equal(dm.matchesTicketNumber(nums, typed), true, typed);
+  for (const typed of ['', '  ', '55', '5551', '99999', 'SVC-99999', '+97455512002']) assert.equal(dm.matchesTicketNumber(nums, typed), false, JSON.stringify(typed));
   // Over every ticket: searching its own primary number finds it, and finds only tickets that name that number (written independently with digits).
   const tickets = json('public/mock-data/trouble-tickets.json');
   const phone = new Map(json('public/mock-data/customers.json').map((c) => [c.customerId, c.phone]));
@@ -385,4 +390,141 @@ test('the All Tickets search finds a ticket by any number it names, however the 
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
   assert.match(src, /aria-label="Filter by status" \{\.\.\.filterProps\(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES\.map/);
   assert.match(src, /matchesTicketNumber\(t\.numbers \?\? \[\], q\)/);
+});
+
+test('All Tickets gaps: three-character search, more filters, option lists and the remembered view', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  assert.equal(dm.hasCriteria({ search: 'TT' }), false, 'two characters are not a search');
+  assert.equal(dm.hasCriteria({ search: 'TT-' }), true);
+  assert.equal(dm.hasCriteria({ more: { queue: '' } }), false);
+  for (const k of ['queue', 'assignee', 'ticketType', 'source', 'ttCategory', 'area', 'subArea', 'severity', 'createdBy']) assert.equal(dm.hasCriteria({ more: { [k]: 'x' } }), true, k);
+  // Options: distinct, sorted, blanks left out, a multi-line workbook value shown on one line while the stored value is what is matched.
+  const o = dm.optionsOf([{ a: 'B' }, { a: 'A' }, { a: 'B' }, { a: '' }, { a: null }, { a: 'x\ny' }], (t) => t.a);
+  assert.deepEqual(o, [{ value: 'A', label: 'A' }, { value: 'B', label: 'B' }, { value: 'x\ny', label: 'x / y' }]);
+  // Every filter has options in the data: over the seeded tickets, each field a More Filter reads holds at least one value.
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  for (const k of ['queue', 'ticketType', 'source', 'ttCategory', 'area', 'subArea', 'severity', 'createdBy', 'assignedTo']) assert.ok(dm.optionsOf(tickets, (t) => t[k]).length > 0, k);
+  // The remembered view: valid values come back, anything else is the empty view.
+  const tabs = ['every', 'all', 'queues'];
+  assert.deepEqual(dm.parseTicketView(JSON.stringify({ tab: 'queues', search: 'x', status: 'Closed', more: { queue: 'FL Agents', area: '' } }), tabs), { ...dm.EMPTY_VIEW, tab: 'queues', search: 'x', status: 'Closed', more: { queue: 'FL Agents' } });
+  assert.equal(dm.parseTicketView('not json', tabs), dm.EMPTY_VIEW);
+  assert.equal(dm.parseTicketView(JSON.stringify({ tab: 'nope' }), tabs).tab, 'all');
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /sessionStorage\.setItem\(TICKET_VIEW_KEY/);
+  assert.match(src, /aria-label="More filters"/);
+  assert.match(src, /\.\.\.KNOWN_CATEGORIES\.map/, 'the Category list starts with the workbook\'s service types');
+});
+
+test('the search matches customer ID, account and QID from their start only, so a ticket number does not find a customer whose QID contains it', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const ids = ['CUST-3072', 'ACC-5608', '28710014400014'];
+  for (const typed of ['CUST-30', 'cust-3072', 'ACC-56', '28710', '28710014400014']) assert.equal(dm.matchesIdentifier(ids, typed), true, typed);
+  for (const typed of ['', '40001', '14400', '3072', '5608']) assert.equal(dm.matchesIdentifier(ids, typed), false, typed);
+  // Over every customer: a ticket-number search (the digits of a ticket id) never matches by QID, account or customer id.
+  const customers = json('public/mock-data/customers.json');
+  const accounts = json('public/mock-data/accounts.json');
+  for (const t of json('public/mock-data/trouble-tickets.json')) {
+    const typed = t.ticketId.replace('TT-', '');
+    if (typed.length < 5) continue;
+    const c = customers.find((x) => x.customerId === t.customerId);
+    const mine = [c?.customerId, c?.qid, ...accounts.filter((a) => a.customerId === t.customerId).map((a) => a.accountId)];
+    assert.equal(dm.matchesIdentifier(mine, typed), false, `${typed} does not find ${t.customerId} by its identifiers`);
+  }
+});
+
+test('the Tickets dashboard filters and searches on demand: the controls edit a draft, and the list reads only what was applied', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  const matching = src.slice(src.indexOf('const matching = useMemo'), src.indexOf('const paging = usePagination'));
+  // The list, its SLA filter, the on-demand check and the saved view read `applied` only: none of the draft controls' state.
+  const code = matching.replace(/\/\/[^\n]*/g, '').replace(/applied\.[a-zA-Z.]+/g, '').replace(/\bsearch:/g, '');
+  for (const draftState of ['search', 'statusFilter', 'priorityFilter', 'typeFilter', 'slaFilter', 'dateFrom', 'dateTo']) assert.doesNotMatch(code, new RegExp(`\\b${draftState}\\b`), `${draftState} does not drive the list`);
+  assert.doesNotMatch(code.replace(/\bmore:/g, ''), /\bmore\b/, 'nor does the draft of the More Filters');
+  assert.match(src, /const applyNow = \(\) => setApplied\(draft\)/);
+  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action"><TicketExportMenu[^\n]*\/><\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
+  assert.match(src, /if \(e\.key === 'Enter'\) applyNow\(\)/, 'Enter in the search box applies');
+  assert.doesNotMatch(src, /<Button onClick=\{applyNow\}>Search<\/Button>/, 'one apply button, beside Export');
+  assert.match(src, /Filters changed\. Select Apply Filters \/ Search to update the results\./);
+  // The headline cards clear everything, applied and draft; Reset filters keeps the search keyword and the date range.
+  assert.equal((src.match(/setApplied\(\{ search: '', status: ''/g) ?? []).length, 1);
+  const reset = src.slice(src.indexOf('Reset clears the filters'), src.indexOf('Reset filters\n'));
+  assert.match(reset, /setMoreOpen\(false\)/);
+  assert.match(reset, /setApplied\(\(a\) => \(\{ \.\.\.a, status: '', priority: '', category: '', sla: '', more: \{\} \}\)\)/);
+  assert.doesNotMatch(reset, /setSearch|setDateFrom|setDateTo/, 'the search keyword and the date range are kept');
+  assert.ok(src.indexOf('Reset filters\n') < src.indexOf('Apply Filters / Search</Button>'), 'Reset filters sits just before Apply Filters / Search');
+});
+
+test('the More Filters panel has no closed or updated date fields', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.doesNotMatch(src, /Closed From|Closed To|Updated From|Updated To|closedFrom|updatedFrom|updatedAtOf/);
+});
+
+test('on the Escalated tab an Escalated By column follows SLA: the team that escalated, recorded at escalation, else the ticket\'s queue', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  assert.equal(dm.escalatedByTeam({ queue: 'FL Agents', escalations: [{ team: 'Complaints Team' }] }), 'Complaints Team', 'the team recorded at escalation, not the queue now');
+  assert.equal(dm.escalatedByTeam({ queue: 'FL Agents', escalations: [{}] }), 'FL Agents', 'an older record without a team: the queue');
+  assert.equal(dm.escalatedByTeam({ queue: 'FL Agents', escalations: [{ team: 'A' }, { team: 'B' }] }), 'B', 'the latest escalation');
+  assert.equal(dm.escalatedByTeam({ queue: 'FL Agents' }), undefined, 'never escalated: none');
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  for (const t of tickets.filter((x) => x.escalations?.length)) assert.ok(dm.escalatedByTeam(t), t.ticketId);
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /tab === 'escalated'\s*\? \[\{ key: 'escalatedTeam', header: 'Escalated By', render: \(r: Ticket\) => escalatedByTeam\(r\) \?\? ''/);
+  assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8'), /escalatedBy: CURRENT_AGENT, team: ticket\.queue/);
+  assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/slaEscalationSweep.ts', 'utf8'), /escalatedBy: SYSTEM_ACTOR, team: ticket\.queue/);
+});
+
+test('the customer in the ticket header is a link to that customer\'s 360 page', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketHeaderCard.tsx', 'utf8');
+  assert.match(src, /<Fact label="Customer"><Link to=\{`\/customer\/\$\{ticket\.customerId\}`\} className="link focus-ring"/);
+});
+
+test('the Tickets dashboard table has no Customer Name column on My Tickets, My Queues or All Tickets, and the customer is still searchable by name', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /\.filter\(\(c\) => c\.key !== 'customerName'\)/);
+  assert.match(src, /searchText: \[t\.ticketId, nameOf\.get\(t\.customerId\)/, 'the customer name is still in what the search reads');
+});
+
+test('My Queues lists the tickets in the agent\'s queues (assigned to a person or not); Assigned to Me lists those assigned to the agent; Created by Me those they raised', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const cfg = json('public/config/ticket-queue-membership.json');
+  assert.deepEqual(dm.queuesOfAgent(cfg, 'USR-1101'), ['Complaints Team', 'FL Agents']);
+  assert.deepEqual(dm.queuesOfAgent(cfg, 'USR-9999'), [], 'an agent not listed belongs to no queue');
+  assert.deepEqual(dm.queuesOfAgent(undefined, 'USR-1101'), []);
+  assert.equal(dm.inAgentQueues({ queue: 'FL Agents' }, ['Complaints Team']), false);
+  assert.equal(dm.inAgentQueues({ queue: 'FL Agents' }, ['FL Agents']), true);
+  assert.equal(dm.inAgentQueues({}, ['FL Agents']), false);
+  // Every queue a ticket can be in is a real queue, and the demo agent's queues are real ones.
+  const ref = fs.readFileSync('src/data/reference/ticketReferenceData.ts', 'utf8');
+  for (const q of cfg.byUserId['USR-1101']) assert.ok(ref.includes(`'${q}'`), q);
+  // Over every ticket: My Queues keeps exactly those in the agent's queues - an unassigned ticket and one assigned to someone else included - and moving a ticket's queue moves it out.
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const mine = tickets.filter((t) => dm.inAgentQueues(t, ['FL Agents']));
+  assert.deepEqual(mine.map((t) => t.ticketId).sort(), tickets.filter((t) => t.queue === 'FL Agents').map((t) => t.ticketId).sort());
+  assert.ok(mine.some((t) => !t.assignedTo) && mine.some((t) => t.assignedTo && t.assignedTo !== 'Current Agent'), 'it includes unassigned tickets and tickets held by others');
+  assert.equal(dm.inAgentQueues({ ...mine[0], queue: 'Complaints Team' }, ['FL Agents']), false);
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /scope === 'queues' \? inAgentQueues\(t, myQueues\) : scope === 'assigned' \? owned/);
+});
+
+test('every tab has the same standard columns, in the same order; Rejected and Escalated add one column after SLA', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  const table = src.slice(src.indexOf('<DataTable<Ticket>'), src.indexOf('rows={paging.slice}'));
+  const headers = [...table.matchAll(/header: '([^']+)'/g)].map((m) => m[1]).filter((h) => h !== 'Customer Name');
+  assert.deepEqual(headers.slice(0, 10), ['Ticket #', 'Category', 'Queue', 'Priority', 'Created By', 'Assigned To', 'Status', 'Target Due', 'Time Left', 'SLA']);
+  assert.deepEqual(headers.slice(10), ['Rejected By', 'Escalated By']);
+  assert.doesNotMatch(table, /\.filter\(\(c\) => !\(c\.key ===/, 'no tab hides a standard column');
+  assert.doesNotMatch(src, /ASSIGNED_TO_ME_TABS/);
+  assert.match(table, /\.filter\(\(c\) => c\.key !== 'customerName'\)/);
+  assert.match(table, /tab === 'rejected'[\s\S]*header: 'Rejected By'[\s\S]*tab === 'escalated'[\s\S]*header: 'Escalated By'[\s\S]*: \[\],\s*\) as TicketColumns/);
+});
+
+test('the Export button shows how many tickets are ticked, "Export (n)", and exports just those; with none ticked it exports the listed tickets', () => {
+  const menu = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketExportMenu.tsx', 'utf8');
+  assert.match(menu, /\{selectedCount > 0 \? `Export \(\$\{selectedCount\}\)` : 'Export'\}/);
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /const exportTickets = selectedIds\.size > 0 \? filtered\.filter\(\(t\) => selectedIds\.has\(t\.ticketId\)\) : filtered;/);
+  assert.match(src, /selectedCount=\{selectedIds\.size > 0 \? exportTickets\.length : 0\}/);
+  // CSV and PDF both read exportRows, which reads exportTickets: one selection, two formats.
+  assert.match(src.slice(src.indexOf('const exportRows')), /^const exportRows = \(\) =>\s*exportTickets\.map/);
+  assert.match(src, /const exportPdf = \(\) => \{\s*const rows = exportRows\(\);/);
+  assert.match(src, /const exportCsv = \(\) => downloadCsv\([^\n]*exportRows\(\)\)/);
 });
