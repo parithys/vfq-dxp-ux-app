@@ -321,3 +321,68 @@ test('an attachment of a ticket can be removed, except on a Closed or Cancelled 
   const tab = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8');
   assert.match(tab, /\{!terminal && \(\s*<Button[^>]*aria-label=\{`Remove \$\{a\.name\}`\} onClick=\{\(\) => remove\(i\)\}/);
 });
+
+test('the Tickets dashboard has one page-level tab strip: My Tickets, My Queues, Created by Me, Rejected by Me, Escalated to Me, All Tickets (last)', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  const labels = [...src.slice(src.indexOf('const SCOPES')).matchAll(/label: '([^']+)'/g)].slice(0, 5).map((m) => m[1]);
+  assert.deepEqual(labels, ['My Tickets', 'My Queues', 'Created by Me', 'Rejected by Me', 'Escalated to Me']);
+  assert.match(src, /\.\.\.SCOPES\.map\([^\n]*\{ key: 'every', label: `All Tickets \(\$\{tickets\.length\}\)` \}\]/, 'All Tickets is the last tab');
+  assert.equal((src.match(/<TabStrip/g) ?? []).length, 1, 'one strip, not a strip under a strip');
+  assert.doesNotMatch(src, /label="Show My Tickets"|key: 'mine'/);
+  assert.match(src, /useState<PageTab>\('all'\)/, 'the page opens on My Tickets');
+});
+
+test('My Tickets is what the agent created or is assigned, each ticket once; a ticket they raised stays marked when it sits with someone else', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  const fn = src.slice(src.indexOf('function inScope'), src.indexOf('export function TicketsDashboard'));
+  assert.match(fn, /: owned \|\| created;/, 'created or assigned, nothing else');
+  assert.doesNotMatch(fn.slice(fn.indexOf(': owned || created;') - 120), /escalated \|\||rejected \|\|/);
+  assert.match(src, /r\.createdBy === me && r\.assignedTo !== CURRENT_AGENT && <Badge variant="tag-blue">Created by You<\/Badge>/);
+  // A filter over rows lists a ticket once even when it is both created by and assigned to the agent.
+  assert.match(src, /tickets\.filter\(\(t\) =>/);
+});
+
+test('All Tickets is an on-demand search: nothing is listed or exported until a search or filter is applied, and the date range is inclusive', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  assert.equal(dm.hasCriteria({}), false);
+  assert.equal(dm.hasCriteria({ search: '   ' }), false, 'spaces are not a search');
+  for (const c of [{ search: 'TT-40001' }, { from: '2026-12-01' }, { to: '2026-12-31' }, { status: 'Closed' }, { priority: '2-High' }, { category: 'Billing' }, { sla: 'Red' }, { assignee: 'x' }, { indicator: 'atRisk' }]) assert.equal(dm.hasCriteria(c), true, JSON.stringify(c));
+  // Date range: both ends inclusive, either end open, a ticket with no usable date never matches a range.
+  const at = '2026-12-09T08:35:00+03:00';
+  assert.equal(dm.createdWithin(at), true);
+  assert.equal(dm.createdWithin(at, '2026-12-09', '2026-12-09'), true);
+  assert.equal(dm.createdWithin(at, '2026-12-10'), false);
+  assert.equal(dm.createdWithin(at, undefined, '2026-12-08'), false);
+  assert.equal(dm.createdWithin(undefined, '2026-12-01'), false);
+  // Over every ticket: a range keeps exactly those whose date is inside it (written independently with Date strings).
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const kept = tickets.filter((t) => dm.createdWithin(t.createdAt, '2026-12-05', '2026-12-09'));
+  assert.deepEqual(kept.map((t) => t.ticketId).sort(), tickets.filter((t) => t.createdAt.slice(0, 10) >= '2026-12-05' && t.createdAt.slice(0, 10) <= '2026-12-09').map((t) => t.ticketId).sort());
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /const filtered = tab === 'every' && !searched \? \[\] : retrieved;/, 'the table, the count, the selection and the export all read this one list');
+  assert.match(src, /Apply filters or search by Ticket ID to view tickets\./);
+  assert.match(src, /No tickets found matching your search criteria\./);
+  assert.match(src, /<TicketExportMenu disabled=\{filtered\.length === 0\}/);
+});
+
+test('the All Tickets search finds a ticket by any number it names, however the number is typed; the Status dropdown offers every status', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const nm = await load('/src/modules/trouble-ticketing-complaints/networkDetailsModel.ts');
+  const nums = ['+97455512001', 'SVC-30011'];
+  for (const typed of ['+97455512001', '97455512001', '55512001', '+974 5551 2001', '5551', 'svc-30011', 'SVC-3001']) assert.equal(dm.matchesTicketNumber(nums, typed), true, typed);
+  for (const typed of ['', '  ', '55', '99999', 'SVC-99999', '+97455512002']) assert.equal(dm.matchesTicketNumber(nums, typed), false, JSON.stringify(typed));
+  // Over every ticket: searching its own primary number finds it, and finds only tickets that name that number (written independently with digits).
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const phone = new Map(json('public/mock-data/customers.json').map((c) => [c.customerId, c.phone]));
+  const numbersOf = (t) => nm.ticketServiceIdentifiers(t, phone.get(t.customerId));
+  for (const t of tickets) {
+    const mine = numbersOf(t)[0];
+    if (!mine || !/\d{3}/.test(mine)) continue;
+    const hits = tickets.filter((x) => dm.matchesTicketNumber(numbersOf(x), mine));
+    assert.ok(hits.some((x) => x.ticketId === t.ticketId), `${t.ticketId} finds itself`);
+    for (const h of hits) assert.ok(numbersOf(h).some((n) => n.replace(/\D/g, '').includes(mine.replace(/\D/g, '')) || n.toLowerCase().includes(mine.toLowerCase())), `${h.ticketId} names ${mine}`);
+  }
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /aria-label="Filter by status" \{\.\.\.filterProps\(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES\.map/);
+  assert.match(src, /matchesTicketNumber\(t\.numbers \?\? \[\], q\)/);
+});

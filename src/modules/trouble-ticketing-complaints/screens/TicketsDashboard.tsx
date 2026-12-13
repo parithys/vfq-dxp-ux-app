@@ -1,6 +1,6 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, Select, TabStrip, Tooltip } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip, Tooltip } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { useMemo, useState } from 'react';
@@ -13,8 +13,9 @@ import type { NewTicketValue } from '../../../components/patterns/TicketCreation
 import { TICKET_QUEUES, TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
 import { canReassignTicketQueue } from '../../../engines/agentPrivilegeEngine';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
+import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { callbackCounts, followUpRows } from '../ticketCallbackModel';
-import { agentIndicators, canReassignTo, createdByPeriod, matchesIndicator, type IndicatorKey, managementCounts, nextTicketFor, rankBy, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
+import { agentIndicators, canReassignTo, createdWithin, hasCriteria, matchesTicketNumber, createdByPeriod, matchesIndicator, type IndicatorKey, managementCounts, nextTicketFor, rankBy, slaRagOf, slaRemainingText, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -52,6 +53,10 @@ interface Ticket {
   activities?: Activity[];
   closedAt?: string | null;
   approvalDecision?: string | null;
+  /** The numbers the ticket names (its MSISDNs, else its service details, else the customer's own), for the search. */
+  numbers?: string[];
+  msisdns?: string[];
+  serviceDetails?: { msisdn: string }[];
   /** The approver who decided (set when a ticket is rejected). */
   approvalDecidedBy?: string | null;
 }
@@ -102,7 +107,7 @@ export function NewTicketButton() {
   const persona = useAppSelector((s) => s.persona.activePersonaId);
   if (!canPerformFeature(persona, 'tickets.dashboard', 'Create')) return null;
   // size="sm" (32px) fits inside the header's 36px title line; the default 42px button would make this band taller than every other title band.
-  return <Button size="sm" onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>New Ticket</Button>;
+  return <Button size="sm" onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>Create New Ticket</Button>;
 }
 
 /**
@@ -144,21 +149,23 @@ const filterProps = (value: string, set: (v: string) => void, allLabel: string, 
 });
 
 type Scope = 'all' | 'queues' | 'created' | 'rejected' | 'escalated';
+/** The page's tabs: My Tickets (all of mine) and its four parts, then every ticket last. The tab keys are the scope keys, with 'every' for the whole list and 'all' for all of mine. */
+type PageTab = 'every' | Scope;
 const SCOPES: { key: Scope; label: string }[] = [
-  { key: 'all', label: 'All' },
+  { key: 'all', label: 'My Tickets' },
   { key: 'queues', label: 'My Queues' },
   { key: 'created', label: 'Created by Me' },
   { key: 'rejected', label: 'Rejected by Me' },
   { key: 'escalated', label: 'Escalated to Me' },
 ];
 
-/** My Tickets: what each filter lists. My Queues is what is assigned to me, Created by Me what I raised (whoever owns it now), Rejected by Me what I rejected as approver, Escalated to Me every escalated ticket; All is any of them. */
+/** What each tab lists. My Tickets is what I created or am responsible for (assigned to me), each ticket once. My Queues is what is assigned to me, Created by Me what I raised (whoever owns it now), Rejected by Me what I rejected as approver, Escalated to Me every escalated ticket. */
 function inScope(t: { assignedTo?: string | null; createdBy?: string; status: string; approvalDecision?: string | null; approvalDecidedBy?: string | null }, scope: Scope, me: string | undefined): boolean {
   const owned = t.assignedTo === CURRENT_AGENT;
   const created = !!me && t.createdBy === me;
   const escalated = t.status === 'Escalate';
   const rejected = !!me && t.approvalDecision === 'Rejected' && t.approvalDecidedBy === me;
-  return scope === 'queues' ? owned : scope === 'created' ? created : scope === 'rejected' ? rejected : scope === 'escalated' ? escalated : owned || created || escalated || rejected;
+  return scope === 'queues' ? owned : scope === 'created' ? created : scope === 'rejected' ? rejected : scope === 'escalated' ? escalated : owned || created;
 }
 
 export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
@@ -166,9 +173,10 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
   const guard = useRestrictedCustomers();
-  const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string }[];
+  const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string; phone?: string }[];
   const nameOf = new Map(customers.map((c) => [c.customerId, c.name]));
-  const tickets = guard.filter(allTickets, (t) => t.customerId).visible.map((t) => ({ ...t, customerName: nameOf.get(t.customerId) ?? t.customerId }));
+  const phoneOf = new Map(customers.map((c) => [c.customerId, c.phone]));
+  const tickets = guard.filter(allTickets, (t) => t.customerId).visible.map((t) => ({ ...t, customerName: nameOf.get(t.customerId) ?? t.customerId, numbers: ticketServiceIdentifiers(t, phoneOf.get(t.customerId)) }));
   const loading = useKindPending('trouble-tickets'); // true until the list has arrived, so the table never flashes "empty" first
   const loadError = useEntityError('trouble-tickets');
   const createRecord = useEntityOps().createRecord;
@@ -181,12 +189,13 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
-  const [view, setView] = useState<'all' | 'mine'>('all');
+  const [tab, setTab] = useState<PageTab>('all');
   // Within My Tickets: all of mine, the ones in my queue (assigned to me), the ones I created, the escalated ones.
-  const [scope, setScope] = useState<Scope>('all');
   const [typeFilter, setTypeFilter] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [slaFilter, setSlaFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   // A headline card chosen as the filter (its count is the list it opens).
   const [indicator, setIndicator] = useState<IndicatorKey | ''>('');
   const me = useAppSelector((s) => s.auth.profile?.userId); // the signed-in agent, read reactively (a createdBy match needs a real id)
@@ -211,22 +220,24 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const matching = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tickets.filter((t) => {
-      if (view === 'mine') {
-        if (!inScope(t, scope, me)) return false;
-      }
+      if (tab !== 'every' && !inScope(t, tab, me)) return false;
       if (typeFilter && t.category !== typeFilter) return false;
       if (assigneeFilter && t.assignedTo !== assigneeFilter) return false;
       if (statusFilter && t.status !== statusFilter) return false;
       if (priorityFilter && t.priority !== priorityFilter) return false;
-      if (q && !(t.ticketId.toLowerCase().includes(q) || (t.customerName ?? '').toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || (t.actualIssue ?? '').toLowerCase().includes(q))) {
+      if (!createdWithin(t.createdAt, dateFrom, dateTo)) return false;
+      if (q && !(t.ticketId.toLowerCase().includes(q) || (t.customerName ?? '').toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || (t.actualIssue ?? '').toLowerCase().includes(q) || matchesTicketNumber(t.numbers ?? [], q))) {
         return false;
       }
       return true;
     });
-  }, [tickets, search, statusFilter, priorityFilter, typeFilter, assigneeFilter, view, scope, me]);
+  }, [tickets, search, statusFilter, priorityFilter, typeFilter, assigneeFilter, dateFrom, dateTo, tab, me]);
   // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
   const bySla = slaFilter ? matching.filter((t) => slaRagOf(t) === slaFilter) : matching;
-  const filtered = indicator ? bySla.filter((t) => matchesIndicator(t, indicator, CURRENT_AGENT)) : bySla;
+  const retrieved = indicator ? bySla.filter((t) => matchesIndicator(t, indicator, CURRENT_AGENT)) : bySla;
+  // All Tickets is an on-demand search: nothing is listed (or exported) until the agent searches or applies a filter. The other tabs list their own tickets as before.
+  const searched = hasCriteria({ search, from: dateFrom, to: dateTo, status: statusFilter, priority: priorityFilter, category: typeFilter, sla: slaFilter, assignee: assigneeFilter, indicator });
+  const filtered = tab === 'every' && !searched ? [] : retrieved;
   const paging = usePagination(filtered, TICKETS_PER_PAGE);
   const indicators = agentIndicators(tickets, CURRENT_AGENT);
   // Choosing a card lists exactly the tickets it counts: the other filters are cleared so the list and the count agree; choosing it again clears it.
@@ -234,14 +245,15 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     const next = indicator === key ? '' : key;
     setIndicator(next);
     if (next) {
-      setView('all');
-      setScope('all');
+      setTab('every');
       setSearch('');
       setStatusFilter('');
       setPriorityFilter('');
       setTypeFilter('');
       setAssigneeFilter('');
       setSlaFilter('');
+      setDateFrom('');
+      setDateTo('');
       requestAnimationFrame(() => document.querySelector('[aria-label="Ticket Views"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     }
   };
@@ -418,7 +430,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             </button>
           );
         })()}
-        <div className="stack gap-4">
+        {/* The KPIs sit beside the risk tile (row one); Ticket Status and the callbacks run full width under both. */}
+        <div className="summary-body">
           <div className="summary-kpis" aria-label="My work">
             {([
               { key: 'open', label: 'My Open Tickets', value: indicators.open, sub: 'Follow-up Required', subValue: indicators.followUp },
@@ -440,8 +453,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             ))}
           </div>
           <div className="summary-rows">
+            <div className="summary-row">
             <h2 className="summary-label">Ticket Status</h2>
-            <div className="wrap-loose">
+            <div className="summary-chips">
                 {TICKET_STATUSES.filter((st) => st !== 'Closed').map((st) => (
                   <button
                       key={st}
@@ -455,13 +469,16 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
                     </button>
                 ))}
             </div>
+            </div>
+            <div className="summary-row">
             <h2 className="summary-label">My Callback / Follow-Up</h2>
-            <div className="wrap-loose">
+            <div className="summary-chips">
               {([['todo', 'To Do', todoCount], ['done', 'Done', callbacks.done], ['pending', 'Pending', callbacks.pending], ['missed', 'Missed', callbacks.missed]] as const).map(([key, label, n]) => (
                 <button key={key} type="button" className="chip-soft chip-action font-normal" aria-label={`Open ${label} follow-ups, ${n}`} onClick={() => navigate(`/trouble-ticketing-complaints/follow-ups?view=${key}`)}>
                   {label} <b>{n}</b>
                 </button>
               ))}
+            </div>
             </div>
           </div>
         </div>
@@ -515,28 +532,14 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
 
       <TabStrip
         label="Ticket Views"
-        items={[
-          { key: 'all', label: 'All Tickets' },
-          { key: 'mine', label: 'My Tickets' },
-        ]}
-        active={view}
-        onChange={setView}
+        items={[...SCOPES.map((o) => ({ key: o.key, label: `${o.label} (${scopeCounts[o.key]})` })), { key: 'every', label: `All Tickets (${tickets.length})` }]}
+        active={tab}
+        onChange={(k) => setTab(k as PageTab)}
       />
-      {view === 'mine' && (
-        <div className="mb-4">
-          <TabStrip
-            variant="filter"
-            label="Show My Tickets"
-            items={SCOPES.map((o) => ({ key: o.key, label: `${o.label} (${scopeCounts[o.key]})` }))}
-            active={scope}
-            onChange={setScope}
-          />
-        </div>
-      )}
       <div className="wrap-loose items-end mb-4">
         <SearchField
-          aria-label="Search ticket #, customer, category, issue"
-          placeholder="Search ticket #, customer, category, issue…"
+          aria-label="Search ticket #, customer, MSISDN, category, issue"
+          placeholder="Search ticket #, customer, MSISDN, category, issue…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
@@ -547,12 +550,21 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...new Set(tickets.map((t) => t.category))].sort().map((c) => ({ value: c, label: c })))} />
           </div>
           <div className="w-44">
+            <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((st) => ({ value: st, label: st })))} />
+          </div>
+          <div className="w-44">
             <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
+          </div>
+          <div className="w-44">
+            <DateInput aria-label="Created from" format="iso" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
+          </div>
+          <div className="w-44">
+            <DateInput aria-label="Created to" format="iso" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
           </div>
           <div className="w-44">
             <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
           </div>
-          {(search || statusFilter || priorityFilter || typeFilter || slaFilter || assigneeFilter) && (
+          {(search || statusFilter || priorityFilter || typeFilter || slaFilter || assigneeFilter || dateFrom || dateTo) && (
             <Button
               variant="secondary"
               onClick={() => {
@@ -562,6 +574,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
                 setTypeFilter('');
                 setAssigneeFilter('');
                 setSlaFilter('');
+                setDateFrom('');
+                setDateTo('');
               }}
             >
               Reset filters
@@ -626,7 +640,17 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           { key: 'category', header: 'Category' },
           { key: 'queue', header: 'Queue' },
           { key: 'priority', header: 'Priority', cellClassName: 'text-center', render: (r) => <PriorityBadge priority={r.priority} /> },
-          { key: 'assignedTo', header: 'Assigned To', render: (r) => (r.assignedTo ? assigneeLabel(r.assignedTo) : '-') },
+          {
+            key: 'assignedTo',
+            header: 'Assigned To',
+            // A ticket I raised stays identifiable when it now sits with another agent (or with no one yet).
+            render: (r) => (
+              <span className="cluster gap-2">
+                {r.assignedTo ? assigneeLabel(r.assignedTo) : '-'}
+                {!!me && r.createdBy === me && r.assignedTo !== CURRENT_AGENT && <Badge variant="tag-blue">Created by You</Badge>}
+              </span>
+            ),
+          },
           { key: 'status', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
           {
             key: 'slaDueAt',
@@ -644,7 +668,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         ]}
         rows={paging.slice}
         rowKey={(r) => r.ticketId}
-        emptyMessage="No trouble tickets match the current filters."
+        emptyMessage={tab === 'every' && !searched ? 'Apply filters or search by Ticket ID to view tickets.' : tab === 'every' ? 'No tickets found matching your search criteria.' : 'No trouble tickets match the current filters.'}
         loading={loading || !guard.ready}
       />
       <div className="relative">

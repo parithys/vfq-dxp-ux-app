@@ -619,20 +619,35 @@
   .summary-panel {
     @apply grid gap-6 bg-bg p-4 lg:grid-cols-[minmax(0,15rem)_1fr];
   }
+  /* Its children join the panel's grid: the KPIs beside the risk tile, the rows across both columns. */
+  .summary-body {
+    @apply contents;
+  }
   .summary-risk {
-    @apply flex flex-col justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--danger-border)] bg-tone-accent p-4 text-left text-danger;
+    @apply flex flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-[var(--danger-border)] bg-tone-accent p-4 text-center text-danger;
   }
   .summary-kpis {
-    @apply grid grid-cols-1 gap-4 border-b border-border-soft pb-4 sm:grid-cols-3;
+    @apply grid grid-cols-1 items-center gap-4 sm:grid-cols-3 lg:col-start-2;
   }
   .summary-kpi {
     @apply flex flex-col gap-1 text-left sm:border-l sm:border-border-soft sm:pl-4 sm:first:border-l-0 sm:first:pl-0;
   }
   .summary-rows {
-    @apply grid items-center gap-x-4 gap-y-3 sm:grid-cols-[max-content_1fr];
+    @apply flex flex-col gap-2 border-t border-border-soft pt-3 lg:col-span-2;
+  }
+  /* A row of the summary: its label, then its chips flowing on from it, wrapping back to the left edge. */
+  .summary-row {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
+  }
+  .summary-chips {
+    @apply contents;
+  }
+  /* A chip of the summary on the white panel: the hover fill is pale, so its border takes the focus colour too (as every card's hover does) and the change reads. */
+  .summary-chips .chip-action {
+    @apply border border-transparent hover:border-[var(--field-focus-border)];
   }
   .summary-label {
-    @apply text-[length:var(--fs-body)] font-bold text-fg;
+    @apply text-[length:var(--fs-body)] font-bold text-fg sm:min-w-52;
   }
   .pair-grid {
     @apply grid grid-cols-2 gap-4;

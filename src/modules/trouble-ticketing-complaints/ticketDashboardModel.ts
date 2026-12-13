@@ -208,3 +208,41 @@ export function repeatCount(t: DashboardTicket & { customerId: string; actualIss
   const start = end - days * 86400000;
   return all.filter((o) => o.customerId === t.customerId && o.actualIssue === t.actualIssue && o.createdAt && new Date(o.createdAt).getTime() >= start && new Date(o.createdAt).getTime() <= end).length;
 }
+
+/** The criteria an agent can apply on the All Tickets view: a search, a date range, and the ticket filters. Dates are ISO (YYYY-MM-DD), blank when not set. */
+export interface TicketCriteria {
+  search?: string;
+  from?: string;
+  to?: string;
+  status?: string;
+  priority?: string;
+  category?: string;
+  sla?: string;
+  assignee?: string;
+  indicator?: string;
+}
+
+/** Whether the agent has explicitly searched or applied a filter: the All Tickets view lists nothing until they have (a blank or spaces-only search is not a search). */
+export const hasCriteria = (c: TicketCriteria): boolean => !!(c.search?.trim() || c.from || c.to || c.status || c.priority || c.category || c.sla || c.assignee || c.indicator);
+
+/** Whether a ticket was created within the range (both ends inclusive, either may be open), by the date its createdAt states. */
+export function createdWithin(createdAt: string | undefined, from?: string, to?: string): boolean {
+  if (!from && !to) return true;
+  const day = (createdAt ?? '').slice(0, 10);
+  if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
+  return (!from || day >= from) && (!to || day <= to);
+}
+
+const digitsOf = (v: string): string => v.replace(/\D/g, '');
+
+/**
+ * Whether a typed search is an MSISDN search that matches one of the ticket's numbers: the typed value holds at least three digits and its digits are found in a number the ticket
+ * names (so "55512001", "+974 5551 2001" and "97455512001" all find the same ticket). A service id such as SVC-30011 is compared as typed, as it has no digits-only form.
+ */
+export function matchesTicketNumber(numbers: string[], typed: string): boolean {
+  const q = typed.trim();
+  if (!q) return false;
+  const d = digitsOf(q);
+  const isId = /[a-z]/i.test(q);
+  return numbers.some((n) => (d.length >= 3 && digitsOf(n).includes(d)) || (isId && n.toLowerCase().includes(q.toLowerCase())));
+}
