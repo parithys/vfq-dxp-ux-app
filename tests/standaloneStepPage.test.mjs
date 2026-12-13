@@ -105,8 +105,15 @@ test('prepaid Offers & Plans tabs: six Sales App offers on Offers; Standard Plan
     assert.equal(standard.filter((p) => p.dataAllowanceGB == null && p.packValidityDays == null).length, 1);
     // Conservation: every prepaid product is on exactly one tab (or kept from this segment).
     const eligible = products.filter((p) => p.type === 'Prepaid Plan' && (!p.eligibleSegments || p.eligibleSegments.includes(segment ?? 'Consumer')));
-    assert.equal(offers.length + standard.length, eligible.length);
+    // The Prepaid Red packs are removed from the Standard Plans cards, so they are on neither tab; nothing else is lost.
+    assert.deepEqual(model.HIDDEN_STANDARD_PACKS, ['PROD-301', 'PROD-302', 'PROD-303']);
+    const hidden = eligible.filter((p) => model.HIDDEN_STANDARD_PACKS.includes(p.productId));
+    assert.equal(hidden.length, 3);
+    assert.ok(!standard.some((p) => model.HIDDEN_STANDARD_PACKS.includes(p.productId)), 'the Red packs are not Standard Plan cards');
+    assert.equal(offers.length + standard.length + hidden.length, eligible.length);
   }
+  // Only the Standard Plans tab hides them: the pack list the other prepaid journeys use still has them.
+  assert.ok(model.offeredPrepaidPacks(products, {}).some((p) => p.productId === 'PROD-302'));
   // An offer is a valid pack for the order check (it is not "incompatible"), though not listed with the standard ones.
   assert.ok(model.offeredPrepaidPacks(products, { withOffers: true }).some((p) => offerIds.includes(p.productId)));
 });

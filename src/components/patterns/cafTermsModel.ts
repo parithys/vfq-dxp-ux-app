@@ -21,9 +21,10 @@ export interface TncBulletTemplate {
  * only appears when NOTHING else applies, so the customer is never shown a
  * blank summary.
  */
-export function buildTncBullets(facts: TncLegalFacts | undefined, templates: TncBulletTemplate[]): string[] {
+export function buildTncBullets(facts: TncLegalFacts | undefined, templates: TncBulletTemplate[], inLanguage?: Record<string, string>): string[] {
   if (!facts || templates.length === 0) return [];
-  const byKey = (key: string) => templates.find((t) => t.scenarioKey === key)?.template;
+  // The statement in the customer's language where the business's document for it gives one (CafContentDoc.keyInformation), else the built-in English.
+  const byKey = (key: string) => (templates.some((x) => x.scenarioKey === key) ? inLanguage?.[key] ?? templates.find((x) => x.scenarioKey === key)?.template : undefined);
   const fill = (template: string | undefined, vars: Record<string, string | number>) =>
     template ? Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), template) : undefined;
 

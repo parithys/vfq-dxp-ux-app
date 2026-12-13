@@ -133,7 +133,8 @@ const slice = createSlice({
       reducer(state, action: PayloadAction<{ wizardId: string; patch: Partial<Pick<JourneyContext, 'customerId' | 'segment' | 'finalOrder'>> }>) {
         // Compared against the stored (original) journey, not the draft: reading an object field off the draft would hand back a
         // proxy that never equals the value being patched in, and every call would look like a change.
-        const a = original(state.journey);
+        // No journey begun yet (a submit before one exists): nothing to patch, and Immer's original() refuses a null.
+        const a = state.journey ? original(state.journey) : undefined;
         const { wizardId, patch: p } = action.payload;
         if (!a || a.wizardId !== wizardId) return;
         // No-op when nothing changes: callers patch from effects, and a fresh object every call

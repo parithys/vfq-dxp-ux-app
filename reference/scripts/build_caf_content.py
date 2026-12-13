@@ -14,6 +14,8 @@ How a document is read (plain Word styles, nothing else is interpreted):
   * the paragraph in the Title style is the document's heading (e.g. "Key Terms & Conditions");
   * each paragraph in the Heading 1 style starts a section - its title; the paragraphs under it, up to the next Heading 1, are its wording;
   * a Heading 1 called "iPAY Terms" holds the iPAY Terms & Conditions: its paragraphs are one wording, titled with the document's own `ipayTerms` label (so the panel does not repeat the heading);
+  * a Heading 1 called "Key Information" is followed by a two-column table: a scenario key of public/mock-data/tnc-summary-bullets.json and the statement in this language, with the order's
+    figures as {months}, {name} and {amount} where the English has them (an unknown scenario key stops the build);
   * a Heading 1 called "Labels" is followed by a two-column table: the label's key and its text (the keys are those of CAF_LABELS in src/data/cafLanguage.ts, parsed from
     there - an unknown key stops the build, so a typo never silently drops a label).
 
@@ -49,11 +51,15 @@ def para_style(p):
     return (s.get(W + 'val') if s is not None else '').lower().replace(' ', '')
 
 
+def scenario_keys():
+    return {t['scenarioKey'] for t in json.loads((ROOT / 'public/mock-data/tnc-summary-bullets.json').read_text(encoding='utf8'))}
+
+
 def read_docx(path):
     with zipfile.ZipFile(path) as z:
         root = ET.fromstring(z.read('word/document.xml'))
     body = root.find(W + 'body')
-    heading, sections, labels, current, in_labels, ipay = None, [], {}, None, False, None
+    heading, sections, labels, current, in_labels, ipay, bullets, in_bullets = None, [], {}, None, False, None, {}, False
     for el in body:
         if el.tag == W + 'p':
             text, style = para_text(el), para_style(el)
@@ -63,21 +69,22 @@ def read_docx(path):
                 heading = text
             elif style in ('heading1', 'heading 1'):
                 in_labels = text.lower() == 'labels'
+                in_bullets = text.lower() == 'key information'
                 is_ipay = text.lower() == 'ipay terms'
-                current = None if in_labels else {'title': text, 'parts': []}
+                current = None if in_labels or in_bullets else {'title': text, 'parts': []}
                 if is_ipay:
                     ipay = current
                 elif current:
                     sections.append(current)
             elif current is not None:
                 current['parts'].append(text)
-        elif el.tag == W + 'tbl' and in_labels:
+        elif el.tag == W + 'tbl' and (in_labels or in_bullets):
             for tr in el.iter(W + 'tr'):
                 cells = [' '.join(para_text(p) for p in tc.iter(W + 'p')).strip() for tc in tr.iter(W + 'tc')]
                 if len(cells) >= 2 and cells[0] and cells[1]:
-                    labels[cells[0]] = cells[1]
+                    (bullets if in_bullets else labels)[cells[0]] = cells[1]
     ipay_sections = [{'title': labels.get('ipayTerms', ipay['title']), 'body': ' '.join(ipay['parts'])}] if ipay and ipay['parts'] else []
-    return heading, [{'title': s['title'], 'body': ' '.join(s['parts'])} for s in sections], labels, ipay_sections
+    return heading, [{'title': s['title'], 'body': ' '.join(s['parts'])} for s in sections], labels, ipay_sections, bullets
 
 
 def main():
@@ -97,16 +104,20 @@ def main():
             problems.append(f'{path.name}: not named CAF_<postpaid|prepaid>_<primary|secondary>_<english|arabic>.docx')
             continue
         journey, party, language = m.groups()
-        heading, sections, labels, ipay_sections = read_docx(path)
+        heading, sections, labels, ipay_sections, bullets = read_docx(path)
+        unknown_bullets = sorted(set(bullets) - scenario_keys())
+        if unknown_bullets:
+            problems.append(f'{path.name}: unknown Key Information scenario(s) {", ".join(unknown_bullets)} (valid: scenarioKey in public/mock-data/tnc-summary-bullets.json)')
+            continue
         unknown = sorted(set(labels) - keys)
         if unknown:
             problems.append(f'{path.name}: unknown label key(s) {", ".join(unknown)} (valid: CAF_LABELS in src/data/cafLanguage.ts)')
             continue
-        if not heading and not sections and not labels and not ipay_sections:
+        if not heading and not sections and not labels and not ipay_sections and not bullets:
             problems.append(f'{path.name}: nothing to read (a Title, Heading 1 sections or a Labels table)')
             continue
         doc = {'journey': journey, 'party': party, 'language': LANGUAGE_CODE[language], 'source': path.name,
-               **({'heading': heading} if heading else {}), **({'sections': sections} if sections else {}), **({'ipaySections': ipay_sections} if ipay_sections else {}), **({'labels': labels} if labels else {})}
+               **({'heading': heading} if heading else {}), **({'sections': sections} if sections else {}), **({'ipaySections': ipay_sections} if ipay_sections else {}), **({'labels': labels} if labels else {}), **({'keyInformation': bullets} if bullets else {})}
         if not args.check:
             out.mkdir(parents=True, exist_ok=True)
             (out / path.name.replace('.docx', '.json')).write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf8')

@@ -391,6 +391,10 @@
   .upload-section {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-[var(--upload-section-bg)];
   }
+  /* An optional document's upload container, beside a mandatory one: no fill and a softer edge, so it reads as secondary. */
+  .upload-section-optional {
+    @apply border-border-soft bg-transparent;
+  }
   /* A captured ID image: .id-image-frame is the bordered image; .id-preview is the specimen holder, clipped to the card aspect on the paper fill. */
   .id-image-frame,
 .id-preview {
@@ -2181,6 +2185,11 @@
   /* The Customer Representative checkbox: the Customer view button's tint and text colour, around the checkbox and its label. */
   .representative-toggle {
     @apply rounded-[var(--radius-button)] px-4 py-2 bg-[var(--customer-view-bg)] text-[var(--customer-view-fg)];
+  }
+  /* The wizard header's corner floats (sticky) so its controls stay in view; on the Contact pages it holds the Customer Representative checkbox, which sits in the heading's row and scrolls away with the page. */
+  .sticky-corner:has(.representative-toggle) {
+    position: relative;
+    top: 0;
   }
   .rail-step-button {
     @apply flex h-12 w-full items-center justify-center transition-colors duration-[var(--motion-base)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];

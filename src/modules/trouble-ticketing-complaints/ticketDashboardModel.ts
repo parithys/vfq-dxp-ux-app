@@ -517,3 +517,15 @@ export function summaryCards(tickets: CardTicket[], now: number): SummaryCard[][
     ],
   ];
 }
+
+
+/** My Queues lists at most this many tickets. */
+export const MY_QUEUES_LIMIT = 10;
+
+/** The tickets My Queues lists: the most urgent MY_QUEUES_LIMIT of those in the agent's queues. Open tickets come before closed ones, then the soonest SLA due time first (no due time last), then by ticket number, so the same tickets show every time. */
+export function myQueuesTop<T extends { ticketId: string; status: string; slaDueAt?: string }>(inQueues: T[], limit = MY_QUEUES_LIMIT): T[] {
+  const due = (t: T): number => (t.slaDueAt ? Date.parse(t.slaDueAt) : Number.POSITIVE_INFINITY);
+  return [...inQueues]
+    .sort((a, b) => Number(isClosedTicket(a.status)) - Number(isClosedTicket(b.status)) || due(a) - due(b) || a.ticketId.localeCompare(b.ticketId))
+    .slice(0, limit);
+}

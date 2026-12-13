@@ -412,3 +412,25 @@ test('Journey Summary: the sections both journeys share read the same in New Pre
     }
   }
 });
+
+test('Additional Discount (Waive Off) is not offered for a Free number; a Star number, or no number yet, keeps it', () => {
+  const step = num.numberSelectionStep({ priceField: 'priceQAR', waiveOff: true, waivableChargeQar: (v) => (typeof v.priceQAR === 'number' ? v.priceQAR : 0) });
+  const D = Symbol('default');
+  const act = (values) => step.primaryAction({ values, setValue() {}, defaultButton: D });
+  assert.equal(act({ msisdn: '+97433001001', priceQAR: 0 }), D, 'a Free number: only Continue');
+  assert.equal(act({ msisdn: '+97433001001', priceQAR: 1499 }), D, 'just under the Free ceiling (QAR 1,500) is still Free');
+  assert.equal(act({ msisdn: '+97433001001' }), D, 'a chosen number with no price is not a Star number');
+  assert.notEqual(act({ msisdn: '+97455000001', priceQAR: 1500 }), D, 'a Star number (at the ceiling or above) keeps Additional Discount');
+  assert.notEqual(act({}), D, 'no number chosen yet: the button is as before');
+});
+
+test('patchJourney with no journey begun is a no-op, not an Immer error (a submit can land before the journey context exists)', async () => {
+  const slice = await load('/src/stores/customerContextSlice.ts');
+  const reducer = slice.default ?? slice.customerContextReducer;
+  const actions = slice.customerContextActions ?? slice.actions;
+  assert.ok(reducer && actions?.patchJourney, 'the slice exports its reducer and actions');
+  const empty = reducer(undefined, { type: '@@init' });
+  assert.equal(empty.journey ?? null, null);
+  const after = reducer(empty, actions.patchJourney('new-connection', { customerId: 'CUST-1' }));
+  assert.equal(after.journey ?? null, null);
+});

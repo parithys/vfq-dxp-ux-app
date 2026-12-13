@@ -409,7 +409,7 @@ export async function submitNewConnectionOrder(
         trigger: 'completed',
         reason: pendingApproval
           ? `Order ${orderId} submitted and is awaiting approval.`
-          : `Order ${orderId} submitted and activated${payment?.zeroValue ? ` (zero-value receipt ${payment.reference ?? ''})` : payment?.reference ? ` (WinCash ref ${payment.reference})` : payment?.method === 'Cash' ? ' (cash received by the agent)' : ''}.`,
+          : `Order ${orderId} submitted and activated${payment?.zeroValue ? ` (zero-value receipt ${payment.reference ?? ''})` : payment?.reference ? ` (WinCash ref ${payment.reference})` : payment?.method === 'Cash' ? ' (cash received by the agent)' : payment?.method === 'Complete' ? ' (payment completed by the agent)' : ''}.`,
       };
       if (pendingApproval) {
         await logActivity({

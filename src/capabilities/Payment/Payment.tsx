@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
-import { WinCashEWalletBalance, WinCashPaymentActions, WinCashPaymentStep } from '../../components/patterns/WinCashPaymentStep';
-import { eWalletEligible } from '../../data/prepaidActivation';
+import { WinCashPaymentActions, WinCashPaymentStep } from '../../components/patterns/WinCashPaymentStep';
+import { eWalletEligible, paymentActionsFor } from '../../data/prepaidActivation';
 
 import { eWalletActions } from '../../stores/eWalletSlice';
 import { store } from '../../stores/store';
@@ -33,9 +33,15 @@ function usePaymentEWallet({ offerEWallet, demoEWallet, amountDueQAR }: { offerE
   const balance = useAppSelector((s) => s.eWallet.balances[roleId] ?? 0);
   const due = amountDueQAR;
   const shown = demoEWallet === 'sufficient' ? Math.max(balance, Math.ceil(due) + 500) : demoEWallet === 'insufficient' ? Math.min(balance, due / 2) : balance;
-  return offerEWallet && eWalletEligible(roleId)
+  return offerEWallet && eWalletEligible(roleId) && paymentActionsFor(roleId).eWallet
     ? { balanceQar: shown, onPay: (amountQar: number) => (demoEWallet === 'sufficient' ? true : store.dispatch(eWalletActions.deduct(roleId, amountQar))) }
     : undefined;
+}
+
+/** Which actions the signed-in role sees (paymentActionsFor), in the journeys that offer an eWallet; every other journey keeps Proceed Without WinCash and Continue in WinCash. */
+function usePaymentPolicy(offerEWallet: boolean) {
+  const roleId = useAppSelector((s) => s.persona.activePersonaId);
+  return offerEWallet ? paymentActionsFor(roleId) : { winCash: true, eWallet: false, proceed: 'proceed-without' as const };
 }
 
 export function Payment({ offerEWallet = false, demoEWallet, ...props }: PaymentProps) {
@@ -44,13 +50,16 @@ export function Payment({ offerEWallet = false, demoEWallet, ...props }: Payment
 }
 
 /** The Payment actions for the journey's floating button bar (the step's `primaryAction`): the same eWallet and the same amount as the body above. */
-export function PaymentActions({ offerEWallet = false, demoEWallet, ...props }: Pick<PaymentProps, 'offerEWallet' | 'demoEWallet' | 'amountDueQAR' | 'value' | 'onChange' | 'onProceedWithout'>) {
+export function PaymentActions({ offerEWallet = false, demoEWallet, onProceedWithout, onComplete, ...props }: Pick<PaymentProps, 'offerEWallet' | 'demoEWallet' | 'amountDueQAR' | 'value' | 'onChange' | 'onProceedWithout'> & { onComplete?: () => void }) {
   const eWallet = usePaymentEWallet({ offerEWallet, demoEWallet, amountDueQAR: props.amountDueQAR });
-  return <WinCashPaymentActions {...props} eWallet={eWallet} />;
-}
-
-/** The eWallet Balance for the step's `belowCard`: outside the Payment card, above the floating button bar. Nothing for a role with no eWallet. */
-export function PaymentEWalletBalance({ offerEWallet = false, demoEWallet, amountDueQAR }: Pick<PaymentProps, 'offerEWallet' | 'demoEWallet' | 'amountDueQAR'>) {
-  const eWallet = usePaymentEWallet({ offerEWallet, demoEWallet, amountDueQAR });
-  return eWallet ? <WinCashEWalletBalance balanceQar={eWallet.balanceQar} /> : null;
+  const policy = usePaymentPolicy(offerEWallet);
+  return (
+    <WinCashPaymentActions
+      {...props}
+      eWallet={eWallet}
+      showWinCash={policy.winCash}
+      onProceedWithout={policy.proceed === 'proceed-without' ? onProceedWithout : undefined}
+      onComplete={policy.proceed === 'complete' ? onComplete : undefined}
+    />
+  );
 }

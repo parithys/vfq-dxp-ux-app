@@ -362,15 +362,17 @@ export function AdditionalDocumentsUpload({
               const heldUrl = held ? documentFileOf(held.id)?.dataUrl : undefined;
               // A scan just taken for this type, waiting for Accept (attaches it) or Retake.
               const previewing = reviewScan && reviewing !== undefined && label === o;
+              // A mandatory type keeps its container as it was; the optional ones are quieter (no fill, a lighter name) so the required upload leads the page.
+              const optional = Boolean(requiredTypes) && !requiredTypes?.includes(o);
               return (
-                <div key={o} style={{ order: index }} className="upload-section row items-start p-4">
+                <div key={o} style={{ order: index }} className={optional ? 'upload-section upload-section-optional row items-start p-4' : 'upload-section row items-start p-4'}>
                   <span className="detail-icon-tile icon-tile">
                     <Icon path={DOC} className="size-[var(--size-detail-icon)]" />
                   </span>
                   {/* The icon on the left; the name, the format line and the buttons share one left edge beside it. */}
                   <span className="stack gap-3 min-w-0 flex-1">
                     <span className="min-w-0">
-                      <span className="block title title-sm font-semibold">
+                      <span className={optional ? 'block title title-sm font-normal text-fg-2' : 'block title title-sm font-semibold'}>
                         {o}
                         {requiredTypes &&
                           (requiredTypes.includes(o) ? <span className="text-[var(--field-border-error)]" aria-hidden="true">{' *'}</span> : null)}
@@ -392,10 +394,10 @@ export function AdditionalDocumentsUpload({
                         <IconButton icon={TRASH} tone="danger" label={`Remove ${held.fileName}`} onClick={() => askRemove(held.fileName, () => remove(held.id))} />
                       </span>
                     ) : previewing && reviewing ? (
-                      <span className="stack gap-3" aria-label="Scanned document preview">
+                      <span className="stack gap-3 items-center text-center" aria-label="Scanned document preview">
                         <FileImagePreview file={reviewing} />
                         <span className="line-fg-caption"><DocumentFileMeta file={reviewing} /></span>
-                        <span className="cluster">
+                        <span className="cluster justify-center">
                           <Button size="sm" onClick={() => void acceptReview()}>
                             Accept
                           </Button>

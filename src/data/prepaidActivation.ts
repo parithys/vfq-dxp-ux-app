@@ -45,9 +45,31 @@ export const VAT_APPLIES_TO: Record<ChargeItemKey, boolean> = {
  * Roles that may pay from an eWallet, and the balance the prototype shows for each. MOCK: there is no eWallet integration; the balance is held in the front end and is
  * deducted when the payment is confirmed. The final eligible roles and balances come from the business.
  */
-export const EWALLET_ROLES: readonly string[] = [MASS_MARKET_ROLE, RETAIL_SALES_ROLE];
-export const EWALLET_OPENING_BALANCE_QAR: Record<string, number> = { [MASS_MARKET_ROLE]: 150, [RETAIL_SALES_ROLE]: 150 };
+export const DIRECT_SALES_ROLE = 'ROLE-03';
+export const EWALLET_ROLES: readonly string[] = [MASS_MARKET_ROLE, DIRECT_SALES_ROLE];
+export const EWALLET_OPENING_BALANCE_QAR: Record<string, number> = { [MASS_MARKET_ROLE]: 150, [DIRECT_SALES_ROLE]: 150 };
 export const eWalletEligible = (roleId: string): boolean => EWALLET_ROLES.includes(roleId);
+
+/**
+ * Which payment actions a ROLE sees on the Payment step of the journeys that offer an eWallet (New Prepaid, New Postpaid):
+ *  - Retail Sales: only "Continue in WinCash".
+ *  - Other Sales (Mass Market, Direct Sales - the tablet roles): only "Pay with eWallet".
+ *  - The CXO / Digital Team roles (Manager/Approver, Supervisor, System Administrator): "Complete" in place of "Proceed Without WinCash", which records the payment as completed and
+ *    goes straight on to the order's submission, with Continue in WinCash beside it.
+ *  - Every other role: as before - Proceed Without WinCash, Pay with eWallet where the role has one and its balance covers the amount, and Continue in WinCash.
+ */
+export const CXO_ROLES: readonly string[] = ['ROLE-22', 'ROLE-23', 'ROLE-24'];
+export interface PaymentActionsPolicy {
+  winCash: boolean;
+  eWallet: boolean;
+  proceed: 'proceed-without' | 'complete' | 'none';
+}
+export function paymentActionsFor(roleId: string): PaymentActionsPolicy {
+  if (roleId === RETAIL_SALES_ROLE) return { winCash: true, eWallet: false, proceed: 'none' };
+  if (roleId === MASS_MARKET_ROLE || roleId === DIRECT_SALES_ROLE) return { winCash: false, eWallet: true, proceed: 'none' };
+  if (CXO_ROLES.includes(roleId)) return { winCash: true, eWallet: false, proceed: 'complete' };
+  return { winCash: true, eWallet: eWalletEligible(roleId), proceed: 'proceed-without' };
+}
 
 // ------------------------------------------------------------------ CAF & Signature
 

@@ -6,7 +6,7 @@ import { formatQarAny } from '../../lib/format';
 export interface WinCashPaymentValue {
   paid?: boolean;
   /** How the amount was taken: through WinCash, or as physical cash the agent received directly from the customer. */
-  method?: 'WinCash' | 'Cash' | 'Zero value' | 'eWallet';
+  method?: 'WinCash' | 'Cash' | 'Zero value' | 'eWallet' | 'Complete';
   /** Paid from the eWallet: the amount deducted, and the (simulated) hand-over of the order's details to the eTop-up platform for commission handling. */
   eWalletDeductedQar?: number;
   eTopUpReference?: string;
@@ -44,7 +44,7 @@ interface WinCashPaymentStepProps {
    */
   zeroValueReceipt?: boolean;
   /**
-   * Shows the "eWallet Balance" the role holds just above the payment actions (a role mapped to an eWallet) and, when it covers the amount due, offers "Pay with eWallet" beside
+   * Holds the role's eWallet (a role mapped to one) and, when it covers the amount due, offers "Pay with eWallet" beside
    * WinCash, deducting it on confirmation. When it does not cover the amount, that way is not offered and a message says so. Omitted: WinCash only.
    */
   eWallet?: { balanceQar: number; onPay: (amountQar: number) => boolean };
@@ -157,7 +157,12 @@ function useWinCashPayment({ amountDueQAR, value, onChange, eWallet }: Pick<WinC
  * The first-attempt payment actions, for the floating button bar: Proceed Without WinCash, Pay with eWallet when the balance covers the amount, and the primary
  * Continue in WinCash (Retry in WinCash after a decline or error) last, at the right. Nothing while the hand-off panel, a session expiry or a paid state is on the page: those are the body's.
  */
-export function WinCashPaymentActions({ amountDueQAR, value, onChange, onProceedWithout, eWallet }: Pick<WinCashPaymentStepProps, 'amountDueQAR' | 'value' | 'onChange' | 'onProceedWithout' | 'eWallet'>) {
+export function WinCashPaymentActions({ amountDueQAR, value, onChange, onProceedWithout, onComplete, showWinCash = true, eWallet }: Pick<WinCashPaymentStepProps, 'amountDueQAR' | 'value' | 'onChange' | 'onProceedWithout' | 'eWallet'> & {
+  /** "Complete" in place of Proceed Without WinCash (the CXO roles): the payment is recorded as completed and the journey goes straight on to submitting the order. */
+  onComplete?: () => void;
+  /** Off: no Continue in WinCash (the roles that pay from the eWallet). Default on. */
+  showWinCash?: boolean;
+}) {
   const { processing, beginHandoff, returnFromWinCash, payFromEWallet } = useWinCashPayment({ amountDueQAR, value, onChange, eWallet });
   if (value.paid || value.sessionExpired || value.handoffStarted) return null;
   return (
@@ -167,27 +172,22 @@ export function WinCashPaymentActions({ amountDueQAR, value, onChange, onProceed
           Proceed Without WinCash
         </Button>
       )}
+      {onComplete && (
+        <Button variant="secondary" onClick={onComplete}>
+          Complete
+        </Button>
+      )}
       {eWallet && eWallet.balanceQar >= amountDueQAR && (
         <Button variant="secondary" onClick={() => void payFromEWallet()} disabled={processing}>
           {processing ? 'Deducting from eWallet…' : 'Pay with eWallet'}
         </Button>
       )}
       {/* First attempt: Continue in WinCash takes the payment as completed and the journey goes straight on (the order is submitted). Only a retry after a decline or error opens the WinCash hand-off panel. */}
-      <Button onClick={value.declined || value.errored ? beginHandoff : () => void returnFromWinCash('success')} disabled={processing}>
-        {processing ? 'Returning to DXP…' : value.declined || value.errored ? 'Retry in WinCash' : 'Continue in WinCash'}
-      </Button>
-    </div>
-  );
-}
-
-/** The role's eWallet balance: reference information, shown as plain text just under the Payment card (no container) because it is not part of taking the payment. */
-export function WinCashEWalletBalance({ balanceQar }: { balanceQar: number }) {
-  return (
-    <div>
-      <p className="body-text">
-        eWallet Balance: <span className="font-medium">{formatQarAny(balanceQar)}</span>
-      </p>
-      <p className="caption-secondary">(applicable to Prepaid and Postpaid)</p>
+      {showWinCash && (
+        <Button onClick={value.declined || value.errored ? beginHandoff : () => void returnFromWinCash('success')} disabled={processing}>
+          {processing ? 'Returning to DXP…' : value.declined || value.errored ? 'Retry in WinCash' : 'Continue in WinCash'}
+        </Button>
+      )}
     </div>
   );
 }
@@ -223,7 +223,7 @@ export function WinCashPaymentStep({ amountDueQAR, value, onChange, onProceedWit
     <div className="space-y-4">
       <Card className="p-4 card-surface">
         <div className="flex justify-between text-fg">
-          <span>{value.method === 'eWallet' ? 'Amount Paid (eWallet)' : eWallet ? 'Amount Due' : 'Amount Due (WinCash)'}</span>
+          <span>{value.method === 'eWallet' ? 'Amount Paid (eWallet)' : 'Amount Due'}</span>
           <span className="font-medium">{formatQarAny(amountDueQAR)}</span>
         </div>
         {value.paid && value.method === 'eWallet' && (
@@ -303,7 +303,7 @@ export function WinCashPaymentStep({ amountDueQAR, value, onChange, onProceedWit
               </p>
             </div>
           )}
-          {/* The balance itself is shown apart from this card (`WinCashEWalletBalance`, under it). When the balance covers the amount the agent may pay from it; when it does not, the order cannot be paid that way. */}
+          {/* When the balance covers the amount the agent may pay from it; when it does not, the order cannot be paid that way. */}
           {eWallet && (
             <div className="space-y-2">
               {eWallet.balanceQar < amountDueQAR && (

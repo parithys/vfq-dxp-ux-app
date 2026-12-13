@@ -105,7 +105,7 @@ export function MsisdnPicker({ refreshKey = 0, selected, onSelect, onDeselect, w
   // Star tab price-range filter: none selected = "All".
   const [numbers, setNumbers] = useState<MsisdnRecord[]>([]);
   const [numbersLoaded, setNumbersLoaded] = useState(false);
-  const [tab, setTab] = useState<NumberTab>(portalMode ? 'Star' : 'Free');
+  const [tab, setTab] = useState<NumberTab>(portalMode ? 'Star' : profile?.defaultTab ?? 'Free');
   // Portal: the selection belongs to the tab it was made on, so switching tabs clears it. Otherwise a number chosen on one tab would keep
   // the portal's Reserve Number button enabled while no card on the tab in view is selected.
   const previousTab = useRef(tab);
@@ -191,7 +191,8 @@ export function MsisdnPicker({ refreshKey = 0, selected, onSelect, onDeselect, w
     .slice(0, MAX_RESERVATIONS_PER_AGENT);
   const heldReservations = heldForCustomer.length;
   useEffect(() => {
-    if (hasAutoSelectedTab.current || !numbersLoaded || portalMode) return;
+    // A journey that fixes the opening tab (profile.defaultTab) keeps it.
+    if (hasAutoSelectedTab.current || !numbersLoaded || portalMode || profile?.defaultTab) return;
     hasAutoSelectedTab.current = true;
     // Reserved when the customer has reservations, otherwise Star for Retail Sales (never leaving the agent to switch tabs by hand);
     // everyone else keeps the Free default.
@@ -204,6 +205,8 @@ export function MsisdnPicker({ refreshKey = 0, selected, onSelect, onDeselect, w
   // loaded no tab is shown for Retail Sales, so the strip never flashes a tab that then moves.
   const visibleTabs = (portalMode
     ? PORTAL_TAB_ORDER
+    : profile?.tabOrder
+    ? profile.tabOrder
     : isRetailSales && !numbersLoaded
     ? []
     : heldReservations > 0

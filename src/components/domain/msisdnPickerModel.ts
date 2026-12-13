@@ -69,6 +69,10 @@ export interface NumberPickerProfile {
   selectHeld?: boolean;
   /** The tabs the signed-in role may see (an empty or absent answer for a role falls back to every tab). */
   tabsFor?: (personaId: string) => readonly NumberTab[];
+  /** The order the tabs appear in. Absent: the picker's own order (Reserved first when the customer holds reservations, else Star, Free, Reserved, Blocked). */
+  tabOrder?: readonly NumberTab[];
+  /** The tab the picker opens on, whoever the agent is and whatever the customer holds. Absent: Reserved when the customer holds reservations, else Star for Retail Sales, else Free. */
+  defaultTab?: NumberTab;
   /** Off: no sort control on the Star tab (default on). */
   sorting?: boolean;
   /** Off: no Star lock-in period on a Star number (default on). */

@@ -316,7 +316,7 @@ export function CafSignatureCapture({
     // Signed on paper instead: the signed General Terms & Conditions are back and, with a Secondary Contact, the signed Supplementary ones too.
     const paperDone = paperCopiesOf(value.paperPrimary).length > 0 && (!supplementaryForm || paperCopiesOf(value.paperSecondary).length > 0);
     const allSigned = (signed && (!supplementaryForm || secondarySigned)) || paperDone;
-    const bullets = buildTncBullets(legalFacts, bulletTemplates);
+    const bullets = buildTncBullets(legalFacts, bulletTemplates, content.primary?.keyInformation);
     // How the customer signs: two cards side by side, Sign Digitally the default. The agent's choice, so not in the customer's pop-up.
     const modeCards = (mode: 'digital' | 'paper', setMode: (m: 'digital' | 'paper') => void, spacing: string) => (
       <div className={`agent-only ${spacing}`} role="radiogroup" aria-label="How the customer signs">

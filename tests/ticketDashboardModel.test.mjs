@@ -308,3 +308,22 @@ test('summary cards: operations status, totals and shares are counted from the t
   assert.equal(dm.summaryCards([c1, c2], now)[1][5].value, '1 · 50.0%');
   assert.equal(dm.summaryCards([c1, c2], now)[1][2].value, '2 · 100.0%', 'both closed without a field vendor');
 });
+
+test('My Queues lists at most ten tickets: the most urgent, open before closed, the same ones every time', async () => {
+  const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
+  assert.equal(dm.MY_QUEUES_LIMIT, 10);
+  const mk = (n, o = {}) => ({ ticketId: `T-${String(n).padStart(3, '0')}`, status: 'Assigned', slaDueAt: `2026-12-${String(10 + (n % 15)).padStart(2, '0')}T08:00:00+03:00`, ...o });
+  const many = Array.from({ length: 34 }, (_, i) => mk(i));
+  const top = dm.myQueuesTop(many);
+  assert.equal(top.length, 10);
+  // Written out, not derived: the ten soonest due dates (10 and 11 December, then 12 ...), ties by ticket number.
+  const sorted = [...many].sort((a, b) => Date.parse(a.slaDueAt) - Date.parse(b.slaDueAt) || a.ticketId.localeCompare(b.ticketId)).slice(0, 10);
+  assert.deepEqual(top.map((t) => t.ticketId), sorted.map((t) => t.ticketId));
+  assert.deepEqual(dm.myQueuesTop([...many].reverse()).map((t) => t.ticketId), top.map((t) => t.ticketId), 'the same ten whatever the order they arrive in');
+  // Fewer than ten: all of them. Closed tickets only fill what open ones leave; no due time sorts last; nothing is added or lost.
+  assert.equal(dm.myQueuesTop(many.slice(0, 4)).length, 4);
+  assert.equal(dm.myQueuesTop([]).length, 0);
+  const mixed = [mk(1, { status: 'Closed', slaDueAt: '2026-01-01T00:00:00+03:00' }), mk(2), mk(3, { slaDueAt: undefined })];
+  assert.deepEqual(dm.myQueuesTop(mixed).map((t) => t.ticketId), ['T-002', 'T-003', 'T-001']);
+  assert.deepEqual(dm.myQueuesTop(mixed, 2).map((t) => t.ticketId), ['T-002', 'T-003'], 'open first');
+});

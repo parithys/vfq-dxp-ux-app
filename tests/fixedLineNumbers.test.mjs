@@ -88,7 +88,8 @@ test('the mobile pickers are unchanged: the pool defaults to the mobile numbers 
   assert.match(picker, /fixedPool \? 'fixed-line-numbers' : 'numbers'/);
   assert.match(picker, /profile\?\.selectHeld === false/);
   const prepaid = fs.readFileSync('src/modules/mobile-prepaid/screens/prepaidSteps.tsx', 'utf8');
-  assert.doesNotMatch(prepaid, /fixed-line-numbers|selectHeld/);
+  assert.doesNotMatch(prepaid, /fixed-line-numbers/);
+  assert.match(prepaid, /selectHeld: false/, 'New Prepaid chooses nothing for the agent: an Unpaired SIM gets its number picked by hand');
   const postpaid = fs.readFileSync('src/modules/new-connection/postpaidSteps.tsx', 'utf8');
   assert.doesNotMatch(postpaid, /fixed-line-numbers|selectHeld/);
   assert.equal(model.fixedNumberPicker(false).selectHeld, false, 'opening the chooser to change a number does not replace it with a held one');

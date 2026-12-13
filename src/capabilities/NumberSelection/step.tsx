@@ -101,6 +101,8 @@ export function numberSelectionStep(
             if (opts.carriedBySim?.(values)) return defaultButton;
             const plan = opts.plan?.(values);
             const price = values[opts.priceField ?? 'numberPriceQAR'] as number | undefined;
+            // A Free number has nothing to discount: no Additional Discount button for it (only a Star number, priced at the ceiling or above, can be waived).
+            if (values.msisdn && !(typeof price === 'number' && price >= FREE_NUMBER_PRICE_CEILING_QAR)) return defaultButton;
             const charge = opts.waivableChargeQar
               ? opts.waivableChargeQar(values)
               : plan && price !== undefined && price >= FREE_NUMBER_PRICE_CEILING_QAR

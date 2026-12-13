@@ -37,8 +37,11 @@ export function prepaidOffers<T extends PrepaidPlan>(products: readonly T[], { s
     .sort((a, b) => a.starterPackChargeQAR - b.starterPackChargeQAR);
 }
 
+/** The Prepaid Red packs (Red 25, Red 50, Red 100) are not offered as cards on New Prepaid's Standard Plans tab. The other packs, the SIM-only option and the Offers tab are unchanged; the catalogue itself is untouched. */
+export const HIDDEN_STANDARD_PACKS: readonly string[] = ['PROD-301', 'PROD-302', 'PROD-303'];
+
 /** The Standard Plans tab of New Prepaid: the packs as offeredPrepaidPacks lists them, with the SIM-only option first. */
 export function standardPrepaidPlans<T extends PrepaidPlan>(products: readonly T[], opts: { segment?: string; hiddenProductId?: string } = {}): T[] {
-  const packs = offeredPrepaidPacks(products, opts);
+  const packs = offeredPrepaidPacks(products, opts).filter((p) => !HIDDEN_STANDARD_PACKS.includes(p.productId));
   return [...packs.filter(isSimOnlyPack), ...packs.filter((p) => !isSimOnlyPack(p))];
 }

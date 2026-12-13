@@ -78,7 +78,7 @@ export function PrepaidOrderSummary({ customerName, idType, idNumber, segment, l
     return [
       { label: `${prefix}Plan / Package`, value: products.find((p) => p.productId === line.productId)?.name ?? 'SIM only' },
       { label: `${prefix}Recharge`, value: recharge ? `${recharge.name} (${money(charges.rechargeQar)})` : 'None' },
-      { label: `${prefix}Mobile Number`, value: `${line.msisdn} (${charges.numberListQar > 0 ? 'Star Number' : 'Free Number'})` },
+      { label: `${prefix}Mobile Number`, value: `${line.msisdn} (${line.prePaired ? 'Pre-Paired SIM' : charges.numberListQar > 0 ? 'Star Number' : 'Free Number'})` },
       ...(charges.numberListQar >= FREE_NUMBER_PRICE_CEILING_QAR
         ? [
             { label: `${prefix}Number Value`, value: money(charges.numberListQar) },
@@ -119,7 +119,7 @@ export function PrepaidOrderSummary({ customerName, idType, idNumber, segment, l
         { label: `${prefix}Recharge`, value: recharge ? recharge.name : 'No recharge selected' },
         { label: `${prefix}Recharge Amount`, value: money(recharge ? charges.rechargeQar : 0) },
         { label: `${prefix}Mobile Number (MSISDN)`, value: line.msisdn, boldValue: charges.numberListQar > 0 },
-        { label: `${prefix}Number Type`, value: charges.numberListQar > 0 ? 'Star Number' : 'Free Number' },
+        { label: `${prefix}Number Type`, value: line.prePaired ? 'Pre-Paired SIM' : charges.numberListQar > 0 ? 'Star Number' : 'Free Number' },
         // As on the Postpaid summary, a Star Number shows its value, the discount given on it (the agent's Waive Off) (no lock-in: the full amount is paid upfront).
         ...(charges.numberListQar >= FREE_NUMBER_PRICE_CEILING_QAR
           ? [

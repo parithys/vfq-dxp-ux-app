@@ -28,22 +28,28 @@ export function deriveSummaryEntries(input: {
   const isExcluded = (key: string) => Boolean(rules?.excluded?.includes(key));
   // Every step's place in the journey as laid out: a skipped step has none among the active ones, so a pinned step that was passed over still sits where it belongs.
   const orderOf = (key: string) => steps.findIndex((s) => s.key === key);
+  // An ACTIVE step's own place is where that very step sits in the list, not where its key first appears: the products share keys ('number', 'simType'), and a product's list may put
+  // them in a different order from the one before it (New Postpaid: Number then SIM; New Prepaid: SIM then Number), so a key lookup would put a Prepaid step among the Postpaid ones.
+  const placeOf = (step: WizardStep) => {
+    const at = steps.indexOf(step);
+    return at === -1 ? orderOf(step.key) : at;
+  };
   const completed: CompletedSummaryStep[] = activeSteps
-    .map((step, index) => ({ step, index, order: orderOf(step.key), pinned: Boolean(rules?.pinned?.includes(step.key)) }))
+    .map((step, index) => ({ step, index, order: placeOf(step), pinned: Boolean(rules?.pinned?.includes(step.key)) }))
     .filter(({ step, index }) => index < maxReached && index !== currentIndex && Boolean(step.summary?.length) && !isExcluded(step.key));
   // A pinned step the journey skipped is listed once the agent has reached the step after its place; nothing can be edited on it (it is not in the journey now).
   for (const key of rules?.pinned ?? []) {
     const step = steps.find((s) => s.key === key);
     if (!step?.summary?.length || activeSteps.some((a) => a.key === key)) continue;
     const order = orderOf(key);
-    const next = activeSteps.findIndex((a) => orderOf(a.key) > order);
+    const next = activeSteps.findIndex((a) => placeOf(a) > order);
     const reached = next === -1 ? maxReached >= activeSteps.length - 1 : next <= maxReached;
     if (reached) completed.push({ step, index: -1, order, skipped: true, pinned: true });
   }
   const currentStep = activeSteps[currentIndex];
   return {
     completed,
-    current: currentStep && !isExcluded(currentStep.key) ? { step: currentStep, index: currentIndex, order: orderOf(currentStep.key) } : undefined,
+    current: currentStep && !isExcluded(currentStep.key) ? { step: currentStep, index: currentIndex, order: placeOf(currentStep) } : undefined,
     totalSteps: activeSteps.filter((s) => !isExcluded(s.key)).length,
     isExcluded,
   };

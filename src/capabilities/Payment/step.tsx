@@ -1,5 +1,5 @@
 import { PAYMENT_LABEL } from '../../data/stepLabels';
-import { Payment, PaymentActions, PaymentEWalletBalance } from './Payment';
+import { Payment, PaymentActions } from './Payment';
 import type { CheckoutTotals } from '../../components/patterns/checkoutSummaryModel';
 import type { WinCashPaymentValue } from '../../components/patterns/WinCashPaymentStep';
 import { type WizardStep } from '@vfq-it-stack/dxp-ui';
@@ -25,6 +25,8 @@ export function paymentStep(opts: { amountDue?: (values: Record<string, unknown>
   };
   const amountDue = (values: Record<string, unknown>) => (opts.amountDue ?? dueFromCheckout)(values);
   const onProceedWithout = (setValue: (field: string, value: unknown) => void) => () => setValue('payment', { paid: true, method: 'Cash', handoffStarted: false, declined: false });
+  // "Complete" (the CXO roles): the payment is recorded as completed and, being paid, the journey moves straight on to submitting the order - no payment status page in between.
+  const onComplete = (setValue: (field: string, value: unknown) => void) => () => setValue('payment', { paid: true, method: 'Complete', handoffStarted: false, declined: false });
   return {
     key: 'payment',
     label: PAYMENT_LABEL,
@@ -41,12 +43,10 @@ export function paymentStep(opts: { amountDue?: (values: Record<string, unknown>
           value={(values.payment as WinCashPaymentValue) ?? {}}
           onChange={(v) => setValue('payment', v)}
           onProceedWithout={onProceedWithout(setValue)}
+          onComplete={onComplete(setValue)}
         />
       );
     },
-    // The eWallet Balance is reference information, not part of taking the payment: it is plain text just under the card.
-    belowCard: ({ values }) =>
-      opts.offerEWallet && !paid(values) ? <PaymentEWalletBalance offerEWallet demoEWallet={opts.demoEWallet?.(values)} amountDueQAR={amountDue(values)} /> : null,
     render: ({ values, setValue }) => (
       <Payment
         amountDueQAR={amountDue(values)}

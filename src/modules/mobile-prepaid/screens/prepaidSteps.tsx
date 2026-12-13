@@ -21,7 +21,15 @@ import { attachSummaries, type WizardStep } from '@vfq-it-stack/dxp-ui';
  * What the New Prepaid number picker shows: the tabs a ROLE may see (Retail Sales every number, Mass Market Free only), no sorting, no Star lock-in, and no pack entitlement -
  * a prepaid pack carries none, so a Star number is judged by its price and the agent's additional discount alone.
  */
-const PREPAID_NUMBER_PICKER: NumberPickerProfile = { tabsFor: prepaidNumberTabsFor, lockIn: false, planEntitlement: false };
+const PREPAID_NUMBER_PICKER: NumberPickerProfile = {
+  tabsFor: prepaidNumberTabsFor,
+  // New Prepaid only: Free Numbers, Star Numbers, Reserved Numbers, Blocked Numbers, opening on Free (the other journeys keep their own order and default).
+  tabOrder: ['Free', 'Star', 'Reserved', 'Blocked'],
+  defaultTab: 'Free',
+  // Nothing is chosen for the agent, a number the customer holds on Reserved included: the agent picks.
+  selectHeld: false,
+  lockIn: false, planEntitlement: false,
+};
 
 const contactOf = (values: Record<string, unknown>) => values.contact as GuidedContactValue | undefined;
 const nameOf = (values: Record<string, unknown>) => contactOf(values)?.moiResult?.name;
@@ -70,8 +78,7 @@ export function prepaidSteps({ device }: { device: DeviceType }): WizardStep[] {
       numberSelectionStep({
         priceField: 'priceQAR',
         picker: PREPAID_NUMBER_PICKER,
-        // The step opens with a number allocated from the Free pool, which the agent keeps or replaces.
-        autoAllocate: true,
+        // An Unpaired SIM gets no number of its own from the system: this page opens with none chosen and the agent picks an available one (a Pre-Paired SIM never reaches it).
         // A Pre-Paired SIM brings its number: this step is passed over.
         carriedBySim: (values) => values.prePaired === true,
         refresh: true,

@@ -18,7 +18,7 @@ import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/qu
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
 import type { DateView } from '../ticketDashboardModel';
-import { canReassignTo, summaryCards, DATE_VIEWS, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
+import { canReassignTo, summaryCards, myQueuesTop, DATE_VIEWS, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -276,13 +276,16 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   useTicketSlaEscalationSweep();
 
   // What each My Tickets filter holds (before the search and the other filters), so the tab shows how many it would list.
-  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: tickets.filter((t) => inScope(t, k, me, myQueues)).length }), {} as Record<Scope, number>);
+  // My Queues lists only the most urgent few of the tickets in the agent's queues (MY_QUEUES_LIMIT); the other tabs list all of theirs.
+  const queueTop = useMemo(() => new Set(myQueuesTop(tickets.filter((t) => inScope(t, 'queues', me, myQueues))).map((t) => t.ticketId)), [tickets, me, myQueues]);
+  const inTab = (t: Ticket, k: Scope) => (k === 'queues' ? queueTop.has(t.ticketId) : inScope(t, k, me, myQueues));
+  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: tickets.filter((t) => inTab(t, k)).length }), {} as Record<Scope, number>);
 
   // Tickets this agent created, whoever owns them now: creator and owner are separate fields, so a ticket handed to another agent stays here.
   const matching = useMemo(() => {
     const q = applied.search.trim().toLowerCase();
     return tickets.filter((t) => {
-      if (tab !== 'every' && !inScope(t, tab, me, myQueues)) return false;
+      if (tab !== 'every' && !inTab(t, tab)) return false;
       if (applied.category && t.category !== applied.category) return false;
       if (applied.more.assignee && (applied.more.assignee === UNASSIGNED ? !!t.assignedTo : t.assignedTo !== applied.more.assignee)) return false;
       for (const f of MORE_SELECTS) if (applied.more[f.key] && f.pick(t) !== applied.more[f.key]) return false;
@@ -294,7 +297,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       }
       return true;
     });
-  }, [tickets, applied, tab, me, myQueues]);
+  }, [tickets, applied, tab, me, myQueues, queueTop]);
   // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
   const bySla = applied.sla ? matching.filter((t) => slaRagOf(t) === applied.sla) : matching;
   // All Tickets is an on-demand search: nothing is listed (or exported) until the agent searches or applies a filter. The other tabs list their own tickets as before.

@@ -177,10 +177,12 @@ test('DEMO: Arabic stand-ins for the primary and secondary terms sit in the conf
     assert.match(d.source, /DEMO/);
     for (const s of d.sections) assert.ok(ARABIC.test(s.title) && ARABIC.test(s.body), s.title);
   }
-  // Only the Terms & Conditions content is translated: the headings and labels of the screen stay the built-in English (the iPAY card's title is the built-in heading, so it is not repeated).
-  for (const d of [primary, secondary]) assert.ok(!('heading' in d) && !('labels' in d), 'headings and labels stay the built-in until the business provides them');
+  // The primary documents also carry the Terms & Conditions panels' headings (labels) and the Key Information statements in Arabic; the Supplementary Form's stand-in stays content only.
+  assert.ok(!('heading' in primary) && !('heading' in secondary));
+  assert.ok(!('labels' in secondary) && !('keyInformation' in secondary), 'the Supplementary Form stand-in is content only');
   assert.ok(primary.ipaySections.length > 0 && ARABIC.test(primary.ipaySections[0].body), 'the iPAY terms content in Arabic');
-  assert.equal(primary.ipaySections[0].title, 'iPAY Terms & Conditions');
+  assert.equal(primary.ipaySections[0].title, primary.labels.ipayTerms, 'the iPAY card is titled with the document\'s own iPAY label');
+  assert.ok(ARABIC.test(primary.ipaySections[0].title));
 });
 
 test('the terms sit in a dedicated fixed-height container that scrolls, with the contact line outside it', () => {
@@ -227,11 +229,23 @@ test('every Arabic stand-in document (postpaid and prepaid) translates the Terms
   assert.ok(files.includes('CAF_prepaid_primary_arabic.json'), 'Prepaid has its Arabic stand-in too');
   for (const f of files) {
     const d = JSON.parse(read(dir + f));
-    assert.ok(!('labels' in d) && !('heading' in d), `${f}: no translated headings or labels`);
+    assert.ok(!('heading' in d), `${f}: no document heading`);
     for (const s of [...(d.sections ?? []), ...(d.ipaySections ?? [])]) assert.ok(ARABIC.test(s.body), `${f}: ${s.title} body`);
+    for (const [k, v] of Object.entries(d.labels ?? {})) assert.ok(k in lang.CAF_LABELS && ARABIC.test(v), `${f}: label ${k} is a real label, in Arabic`);
   }
   const prepaid = JSON.parse(read(dir + 'CAF_prepaid_primary_arabic.json'));
-  assert.equal(prepaid.sections[0].title, 'Prepaid Terms & Conditions', 'the section title is the built-in heading, so the panel does not repeat it');
+  assert.equal(prepaid.sections[0].title, prepaid.labels.prepaidTerms, 'the prepaid section is titled in Arabic, with the document\'s own label');
+  assert.ok(ARABIC.test(prepaid.sections[0].title));
+  // Key Information: a statement in Arabic for every English scenario, with the same figures ({months}, {name}, {amount}) in it.
+  const english = JSON.parse(read('public/mock-data/tnc-summary-bullets.json'));
+  for (const f of ['CAF_prepaid_primary_arabic.json', 'CAF_postpaid_primary_arabic.json']) {
+    const ki = JSON.parse(read(dir + f)).keyInformation;
+    assert.deepEqual(Object.keys(ki).sort(), english.map((t) => t.scenarioKey).sort(), `${f}: every scenario`);
+    for (const t of english) {
+      assert.ok(ARABIC.test(ki[t.scenarioKey]), `${f}: ${t.scenarioKey} in Arabic`);
+      assert.deepEqual([...(ki[t.scenarioKey].match(/\{\w+\}/g) ?? [])].sort(), [...(t.template.match(/\{\w+\}/g) ?? [])].sort(), `${f}: ${t.scenarioKey} keeps its figures`);
+    }
+  }
 });
 
 test('in Arabic only the Terms & Conditions content is translated: the iPAY terms come from the document, every heading and label stays English', () => {
@@ -273,4 +287,30 @@ test('the converter reads the iPAY terms of a document (a Heading 1 called "iPAY
   const doc = JSON.parse(read(path.join(out, 'CAF_prepaid_primary_arabic.json')));
   assert.deepEqual(doc.sections, [{ title: 'Section One', body: 'Body one.' }]);
   assert.deepEqual(doc.ipaySections, [{ title: 'IPAY-LABEL', body: 'iPAY part one. iPAY part two.' }], 'titled with the iPAY label, so the panel does not repeat the heading');
+});
+
+test('Key Information in the customer\'s language: the document\'s statements, filled with the order\'s figures; the built-in English where the document has none', () => {
+  const templates = JSON.parse(read('public/mock-data/tnc-summary-bullets.json'));
+  const facts = { planCommitmentMonths: 12, starLockInMonths: 0, discountName: '', discountDurationMonths: 0, hrnAdvanceQar: 0 };
+  assert.deepEqual(model.buildTncBullets(facts, templates), [templates[0].template.replace('{months}', '12')]);
+  const ar = model.buildTncBullets(facts, templates, { 'plan-lockin': 'التزام {months} شهرًا' });
+  assert.deepEqual(ar, ['التزام 12 شهرًا']);
+  // A scenario the document does not give falls back to the English; an unknown scenario in the document adds nothing.
+  assert.deepEqual(model.buildTncBullets(facts, templates, { 'no-such-scenario': 'x' }), [templates[0].template.replace('{months}', '12')]);
+  const nothing = model.buildTncBullets({ ...facts, planCommitmentMonths: 0 }, templates, { 'no-lockin': 'لا التزام' });
+  assert.deepEqual(nothing, ['لا التزام']);
+  assert.match(read('src/components/patterns/CafSignatureCapture.tsx'), /buildTncBullets\(legalFacts, bulletTemplates, content\.primary\?\.keyInformation\)/);
+});
+
+test('the converter reads a Key Information table into the document and refuses an unknown scenario', () => {
+  const src = tmp(), out = tmp();
+  writeDocx(path.join(src, 'CAF_prepaid_primary_arabic.docx'), [p('Title', 'T'), p('Heading1', 'Key Information'), table([['prepaid-validity', 'ع-صلاحية'], ['plan-lockin', 'ع {months}']])].join(''));
+  let r = run('--source', src, '--out', out);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(read(path.join(out, 'CAF_prepaid_primary_arabic.json'))).keyInformation, { 'prepaid-validity': 'ع-صلاحية', 'plan-lockin': 'ع {months}' });
+  fs.rmSync(path.join(src, 'CAF_prepaid_primary_arabic.docx'));
+  writeDocx(path.join(src, 'CAF_prepaid_primary_arabic.docx'), [p('Title', 'T'), p('Heading1', 'Key Information'), table([['made-up', 'x']])].join(''));
+  r = run('--source', src, '--out', out);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /unknown Key Information scenario\(s\) made-up/);
 });

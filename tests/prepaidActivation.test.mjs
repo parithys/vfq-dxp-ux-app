@@ -159,7 +159,8 @@ test('eWallet: only mapped roles; the balance is deducted on payment and a payme
   const balanceOf = (role) => wallet.eWalletBalanceOf(store.getState(), role);
   const deduct = (role, amount) => store.dispatch(wallet.eWalletActions.deduct(role, amount));
   assert.equal(cfg.eWalletEligible('ROLE-05'), true);
-  assert.equal(cfg.eWalletEligible('ROLE-01'), true, 'Retail Sales holds an eWallet too');
+  assert.equal(cfg.eWalletEligible('ROLE-03'), true, 'Direct Sales (the tablet role) holds one too');
+  assert.equal(cfg.eWalletEligible('ROLE-01'), false, 'Retail Sales pays by WinCash only');
   assert.equal(cfg.eWalletEligible('ROLE-02'), false);
   const start = balanceOf('ROLE-05');
   assert.equal(start, 150);
@@ -167,19 +168,19 @@ test('eWallet: only mapped roles; the balance is deducted on payment and a payme
   assert.equal(balanceOf('ROLE-05'), start, 'insufficient: nothing deducted');
   assert.equal(deduct('ROLE-05', 40.5), true);
   assert.equal(balanceOf('ROLE-05'), 109.5);
-  assert.equal(balanceOf('ROLE-01'), 150);
+  assert.equal(balanceOf('ROLE-03'), 150);
   assert.equal(deduct('ROLE-02', 1), false, 'a role with no wallet has no balance');
   const pay = read('src/components/patterns/WinCashPaymentStep.tsx');
   assert.match(pay, /Insufficient eWallet Balance/);
-  // The balance is shown just above the actions; the eWallet is offered only when it covers the amount due.
-  assert.match(pay, /eWallet Balance: <span/);
-  assert.match(pay, /\(applicable to Prepaid and Postpaid\)/);
+  // The eWallet is offered only when it covers the amount due. The balance is no longer shown as a note under the card.
+  assert.doesNotMatch(pay, /eWallet Balance: <span|applicable to Prepaid and Postpaid|WinCashEWalletBalance/);
+  assert.doesNotMatch(read('src/capabilities/Payment/step.tsx'), /belowCard|PaymentEWalletBalance/);
   assert.match(pay, /eWallet\.balanceQar >= amountDueQAR/);
   // The payment actions are in the floating button bar (the step's primaryAction), not in the page: Continue / Save & Finish gives way to them.
   assert.match(read('src/capabilities/Payment/step.tsx'), /primaryAction:[\s\S]*<PaymentActions/);
   assert.match(pay, /export function WinCashPaymentActions/);
   assert.match(pay, /actionsInFooter/);
-  assert.match(pay, /Amount Due \(WinCash\)/);
+  assert.doesNotMatch(pay, /Amount Due \(WinCash\)/, 'the label is just Amount Due');
 });
 
 test('separation: New Prepaid has no Address, Billing, Secondary Contact, pack discount or HRN; Postpaid keeps its steps and rules', () => {
@@ -260,4 +261,48 @@ test('New Prepaid: no Star Number Lock-In anywhere (the full amount is paid upfr
   const steps = read('src/modules/mobile-prepaid/screens/prepaidSteps.tsx');
   assert.doesNotMatch(steps, /sorting: false/);
   assert.match(steps, /lockIn: false/);
+});
+
+test('payment actions by role: Retail Sales WinCash only, Mass Market and Direct Sales eWallet only, the CXO roles Complete; every other role as before', () => {
+  assert.deepEqual(cfg.paymentActionsFor('ROLE-01'), { winCash: true, eWallet: false, proceed: 'none' });
+  for (const r of ['ROLE-03', 'ROLE-05']) assert.deepEqual(cfg.paymentActionsFor(r), { winCash: false, eWallet: true, proceed: 'none' }, r);
+  for (const r of ['ROLE-22', 'ROLE-23', 'ROLE-24']) assert.deepEqual(cfg.paymentActionsFor(r), { winCash: true, eWallet: false, proceed: 'complete' }, r);
+  // Written out, not derived: all the others keep Proceed Without WinCash and Continue in WinCash, with no eWallet.
+  for (let n = 1; n <= 26; n++) {
+    const id = `ROLE-${String(n).padStart(2, '0')}`;
+    if (['ROLE-01', 'ROLE-03', 'ROLE-05', 'ROLE-22', 'ROLE-23', 'ROLE-24'].includes(id)) continue;
+    assert.deepEqual(cfg.paymentActionsFor(id), { winCash: true, eWallet: false, proceed: 'proceed-without' }, id);
+  }
+  const pay = read('src/components/patterns/WinCashPaymentStep.tsx');
+  assert.match(pay, /showWinCash && \(/);
+  assert.match(pay, /onComplete && \(\s*<Button variant="secondary" onClick=\{onComplete\}>\s*Complete/);
+  // Complete records the payment as paid, so the journey (which submits on payment) goes straight to the order's submission: no payment status page.
+  const step = read('src/capabilities/Payment/step.tsx');
+  assert.match(step, /setValue\('payment', \{ paid: true, method: 'Complete'/);
+  assert.match(step, /autoAdvanceWhen: \(values\) => \(opts\.submitOnPaid \? paid\(values\)/);
+  // The role policy applies only where the journey offers an eWallet (New Prepaid, New Postpaid); the others keep their buttons.
+  assert.match(read('src/capabilities/Payment/Payment.tsx'), /offerEWallet \? paymentActionsFor\(roleId\) : \{ winCash: true, eWallet: false, proceed: 'proceed-without' as const \}/);
+});
+
+test('Journey Summary order: in New Prepaid the SIM section is listed before Number, though New Postpaid (earlier in the same list) has them the other way round', async () => {
+  const rules = await load('/src/components/patterns/wizard/summaryRules.ts');
+  const connection = await load('/src/modules/new-connection/connectionSteps.tsx');
+  const ctx = { device: 'web', wizardId: 'new-connection', flow: 'new', existingCustomerId: undefined, guardedContactChange: () => {}, applyCrossSales: () => {}, navigate: () => {}, createRecord: async () => {}, products: [], customerBenefits: undefined, familyLines: [], familyOrders: [], journey: 'connection' };
+  const all = connection.buildConnectionSteps(ctx);
+  const values = { product: 'prepaid' };
+  const active = all.filter((s) => !s.skip?.(values));
+  const keys = active.map((s) => s.key);
+  assert.ok(keys.indexOf('simType') < keys.indexOf('number'), `prepaid order: ${keys}`);
+  // The agent is on Number Selection having passed SIM Selection: both are listed, SIM first.
+  const at = keys.indexOf('number');
+  const d = rules.deriveSummaryEntries({ steps: all, activeSteps: active, currentIndex: at, maxReached: at, values });
+  const listed = [...d.completed.map((c) => ({ key: c.step.key, order: c.order })), { key: d.current.step.key, order: d.current.order }].sort((a, b) => a.order - b.order).map((e) => e.key);
+  assert.ok(listed.includes('simType') && listed.includes('number'));
+  assert.ok(listed.indexOf('simType') < listed.indexOf('number'), `the summary lists SIM before Number: ${listed}`);
+  // Postpaid, in the same list, keeps Number first.
+  const post = all.filter((s) => !s.skip?.({ product: 'postpaid' }));
+  const pk = post.map((s) => s.key);
+  const pd = rules.deriveSummaryEntries({ steps: all, activeSteps: post, currentIndex: pk.indexOf('simType'), maxReached: pk.indexOf('simType'), values: { product: 'postpaid' } });
+  const plisted = [...pd.completed.map((c) => ({ key: c.step.key, order: c.order })), { key: pd.current.step.key, order: pd.current.order }].sort((a, b) => a.order - b.order).map((e) => e.key);
+  assert.ok(plisted.indexOf('number') < plisted.indexOf('simType'), `postpaid: ${plisted}`);
 });

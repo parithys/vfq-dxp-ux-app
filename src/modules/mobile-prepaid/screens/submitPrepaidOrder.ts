@@ -322,7 +322,7 @@ export async function submitPrepaidOrder(
     trigger: 'completed',
     reason: pendingApproval
       ? `Order ${orderId} submitted and is awaiting approval.`
-      : `Order ${orderId} submitted and activated${payment?.reference ? ` (WinCash ref ${payment.reference})` : payment?.method === 'Cash' ? ' (cash received by the agent)' : ''}.`,
+      : `Order ${orderId} submitted and activated${payment?.reference ? ` (WinCash ref ${payment.reference})` : payment?.method === 'Cash' ? ' (cash received by the agent)' : payment?.method === 'Complete' ? ' (payment completed by the agent)' : ''}.`,
   };
   if (pendingApproval) {
     await logActivity({ ...activityCtx, trigger: 'workflow-event', name: 'Order Routed for Approval', reason: approvalReason || 'Order requires approval before it can complete.' });

@@ -19,6 +19,7 @@ Use plain Word styles; nothing else is interpreted.
 - **Title** - the document's heading, e.g. *Key Terms & Conditions*.
 - **Heading 1** - one per section (its title). The paragraphs under it, up to the next Heading 1, are the section's wording.
 - A **Heading 1 called `iPAY Terms`** - the iPAY Terms & Conditions for that language (shown, signed and printed while iPAY Activation is Yes). Its paragraphs are one wording, titled with the document's own `ipayTerms` label.
+- A **Heading 1 called `Key Information`**, followed by a two-column table: a scenario key from `public/mock-data/tnc-summary-bullets.json` (for example `prepaid-validity`, `plan-lockin`) and the statement in that language, with `{months}`, `{name}` and `{amount}` where the English has them. These are the bullets above the terms; a scenario you leave out shows the built-in English. An unknown scenario key stops the build.
 - A **Heading 1 called `Labels`**, followed by a two-column table: the label's key and its text. The keys are those of `CAF_LABELS` in `src/data/cafLanguage.ts`
   (for example `primaryContact`, `secondaryContact`, `keyInformation`, `pleaseSign`, `save`, `clear`, `marketing`, `understandCopy`, ...). An unknown key stops the build.
 

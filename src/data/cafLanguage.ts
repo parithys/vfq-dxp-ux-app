@@ -74,6 +74,8 @@ export interface CafContentDoc {
   ipaySections?: { title: string; body: string }[];
   /** The screen's labels, by key (CAF_LABELS), in the document's language. */
   labels?: Partial<Record<CafLabelKey, string>>;
+  /** The Key Information statements in the document's language, by scenario (public/mock-data/tnc-summary-bullets.json), with the order's figures as {months}, {name} and {amount}. */
+  keyInformation?: Record<string, string>;
 }
 
 /** The name, without extension, of the business's document: CAF_postpaid_primary_arabic. */
