@@ -315,3 +315,81 @@ export const queuesOfAgent = (config: { byUserId?: Record<string, string[]> } | 
 
 /** Whether a ticket is in one of the agent's queues, whether or not it is assigned to a person (My Queues). */
 export const inAgentQueues = (ticket: { queue?: string }, queues: string[]): boolean => !!ticket.queue && queues.includes(ticket.queue);
+
+// ---- The Tickets dashboard table's cells ----
+
+/** How long the ticket has been open: "HH:MM" under a day ("01:38"), else days and hours ("4d 6h"). Blank without a creation time. */
+export function ticketAge(createdAt: string | undefined, now: number): string {
+  const ms = createdAt ? now - Date.parse(createdAt) : NaN;
+  if (!Number.isFinite(ms) || ms < 0) return '';
+  const mins = Math.floor(ms / 60000);
+  if (mins < 1440) return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+  return `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h`;
+}
+
+/** The TNPS survey result: the score and its class ("9 · Promoter", "4 · Detractor", "8 · Passive"), or "Not received". */
+export function tnpsLabel(score: number | null | undefined): string {
+  if (score === null || score === undefined) return 'Not received';
+  return `${score} · ${tnpsClass(score)}`;
+}
+
+/** The last thing that happened on the ticket: its latest activity's time (HH:MM) and text; nothing invented, so a ticket with no activity has none. */
+export function lastAction(t: { activities?: { description: string; createdAt: string }[] }): { time: string; text: string } | undefined {
+  const last = [...(t.activities ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).pop();
+  return last ? { time: /T(\d\d:\d\d)/.exec(last.createdAt)?.[1] ?? '', text: last.description } : undefined;
+}
+
+/** The TNPS class of a score, which colours its badge: 9-10 Promoter, 7-8 Passive, 0-6 Detractor; undefined when no score was received. */
+export const tnpsClass = (score: number | null | undefined): 'Promoter' | 'Passive' | 'Detractor' | undefined => (score === null || score === undefined ? undefined : score >= 9 ? 'Promoter' : score >= 7 ? 'Passive' : 'Detractor');
+
+/** The ticket's follow-up: the time of its next scheduled callback (one still Scheduled, soonest first), or undefined when none is scheduled. */
+export function nextCallback(t: { activities?: { callback?: { at: string; status: string } }[] }): string | undefined {
+  return (t.activities ?? []).map((a) => a.callback).filter((c): c is { at: string; status: string } => !!c && c.status === 'Scheduled').map((c) => c.at).sort()[0];
+}
+
+/** How recently the line was activated: "NEW · Day 4" for the first week, "Day 28" after. Blank when unknown. */
+export const activationLabel = (days: number | null | undefined): string => (days === null || days === undefined ? '' : days <= 7 ? `NEW · Day ${days}` : `Day ${days}`);
+
+/** The customer's segment as the table shows it: "Consumer · Qatari" (segment, then nationality), whichever the records hold. */
+export const segmentLabel = (segment?: string | null, nationality?: string | null): string => [segment, nationality].filter(Boolean).join(' · ');
+
+// ---- The SLA cell: SLA duration, issue age, time remaining or exceeded ----
+
+/** A duration as "2d 4h" (days and hours), "5h 12m" under a day, "35m" under an hour, "0m" for nothing. */
+export function durationLabel(ms: number): string {
+  const mins = Math.max(0, Math.floor(ms / 60000));
+  const d = Math.floor(mins / 1440);
+  const h = Math.floor((mins % 1440) / 60);
+  const m = mins % 60;
+  if (d > 0) return h > 0 ? `${d}d ${h}h` : `${d}d`;
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  return `${m}m`;
+}
+
+export interface SlaCell {
+  /** The SLA the ticket was given to resolve it, from its target (24h reads "1d"). Blank when it has none. */
+  duration: string;
+  /** Time since the ticket was created (until it was closed, once it is). */
+  age: string;
+  /** Time left before the deadline, or how far past it the ticket is; undefined when no SLA clock runs (no deadline, or Closed / Cancelled). */
+  remaining?: { label: 'Left' | 'Exceeded'; value: string };
+  /** How urgent: breached (past the deadline), at risk (the rule's Amber), on track, or none. */
+  tone: 'breached' | 'at-risk' | 'on-track' | 'none';
+}
+
+/** The three SLA figures of a ticket, calculated from its own times at `now`. */
+export function slaCell(t: { createdAt?: string; closedAt?: string | null; slaDueAt?: string; slaTargetHours?: number; status: string }, now: number): SlaCell {
+  const created = t.createdAt ? Date.parse(t.createdAt) : NaN;
+  const due = t.slaDueAt ? Date.parse(t.slaDueAt) : NaN;
+  const closedAt = t.closedAt ? Date.parse(t.closedAt) : NaN;
+  const stopped = t.status === 'Closed' || t.status === 'Cancelled';
+  const target = t.slaTargetHours ? t.slaTargetHours * 3600000 : Number.isFinite(created) && Number.isFinite(due) ? due - created : NaN;
+  const end = stopped && Number.isFinite(closedAt) ? closedAt : now;
+  const age = Number.isFinite(created) && end >= created ? durationLabel(end - created) : '';
+  const duration = Number.isFinite(target) && target > 0 ? durationLabel(target) : '';
+  if (stopped || !Number.isFinite(due)) return { duration, age, tone: 'none' };
+  const left = due - now;
+  const rag = slaRagOf({ slaDueAt: t.slaDueAt, status: t.status });
+  const breached = left < 0;
+  return { duration, age, remaining: { label: breached ? 'Exceeded' : 'Left', value: durationLabel(Math.abs(left)) }, tone: breached ? 'breached' : rag === 'Amber' ? 'at-risk' : 'on-track' };
+}

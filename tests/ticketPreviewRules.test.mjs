@@ -341,8 +341,6 @@ test('My Tickets is what the agent created or is assigned, each ticket once; a t
   const fn = src.slice(src.indexOf('function inScope'), src.indexOf('export function TicketsDashboard'));
   assert.match(fn, /: owned \|\| created;/, 'created or assigned, nothing else');
   assert.doesNotMatch(fn.slice(fn.indexOf(': owned || created;') - 120), /escalated \|\||rejected \|\|/);
-  assert.match(src, /\{ key: 'createdBy', header: 'Created By', render: \(r\) => \(r\.createdBy \? \(!!me && r\.createdBy === me \? 'You' : r\.createdBy\) : '-'\) \}/, 'a Created By column, before Assigned To, marks the tickets I raised');
-  assert.ok(src.indexOf("key: 'createdBy'") < src.indexOf("key: 'assignedTo', header"));
   // A filter over rows lists a ticket once even when it is both created by and assigned to the agent.
   assert.match(src, /tickets\.filter\(\(t\) =>/);
 });
@@ -458,7 +456,7 @@ test('the More Filters panel has no closed or updated date fields', () => {
   assert.doesNotMatch(src, /Closed From|Closed To|Updated From|Updated To|closedFrom|updatedFrom|updatedAtOf/);
 });
 
-test('on the Escalated tab an Escalated By column follows SLA: the team that escalated, recorded at escalation, else the ticket\'s queue', async () => {
+test('the team that escalated a ticket is recorded at escalation, else it is the ticket\'s queue', async () => {
   const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
   assert.equal(dm.escalatedByTeam({ queue: 'FL Agents', escalations: [{ team: 'Complaints Team' }] }), 'Complaints Team', 'the team recorded at escalation, not the queue now');
   assert.equal(dm.escalatedByTeam({ queue: 'FL Agents', escalations: [{}] }), 'FL Agents', 'an older record without a team: the queue');
@@ -467,7 +465,6 @@ test('on the Escalated tab an Escalated By column follows SLA: the team that esc
   const tickets = json('public/mock-data/trouble-tickets.json');
   for (const t of tickets.filter((x) => x.escalations?.length)) assert.ok(dm.escalatedByTeam(t), t.ticketId);
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /tab === 'escalated'\s*\? \[\{ key: 'escalatedTeam', header: 'Escalated By', render: \(r: Ticket\) => escalatedByTeam\(r\) \?\? ''/);
   assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8'), /escalatedBy: CURRENT_AGENT, team: ticket\.queue/);
   assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/slaEscalationSweep.ts', 'utf8'), /escalatedBy: SYSTEM_ACTOR, team: ticket\.queue/);
 });
@@ -475,12 +472,6 @@ test('on the Escalated tab an Escalated By column follows SLA: the team that esc
 test('the customer in the ticket header is a link to that customer\'s 360 page', () => {
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketHeaderCard.tsx', 'utf8');
   assert.match(src, /<Fact label="Customer"><Link to=\{`\/customer\/\$\{ticket\.customerId\}`\} className="link focus-ring"/);
-});
-
-test('the Tickets dashboard table has no Customer Name column on My Tickets, My Queues or All Tickets, and the customer is still searchable by name', () => {
-  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /\.filter\(\(c\) => c\.key !== 'customerName'\)/);
-  assert.match(src, /searchText: \[t\.ticketId, nameOf\.get\(t\.customerId\)/, 'the customer name is still in what the search reads');
 });
 
 test('My Queues lists the tickets in the agent\'s queues (assigned to a person or not); Assigned to Me lists those assigned to the agent; Created by Me those they raised', async () => {
@@ -505,18 +496,6 @@ test('My Queues lists the tickets in the agent\'s queues (assigned to a person o
   assert.match(src, /scope === 'queues' \? inAgentQueues\(t, myQueues\) : scope === 'assigned' \? owned/);
 });
 
-test('every tab has the same standard columns, in the same order; Rejected and Escalated add one column after SLA', () => {
-  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  const table = src.slice(src.indexOf('<DataTable<Ticket>'), src.indexOf('rows={paging.slice}'));
-  const headers = [...table.matchAll(/header: '([^']+)'/g)].map((m) => m[1]).filter((h) => h !== 'Customer Name');
-  assert.deepEqual(headers.slice(0, 10), ['Ticket #', 'Category', 'Queue', 'Priority', 'Created By', 'Assigned To', 'Status', 'Target Due', 'Time Left', 'SLA']);
-  assert.deepEqual(headers.slice(10), ['Rejected By', 'Escalated By']);
-  assert.doesNotMatch(table, /\.filter\(\(c\) => !\(c\.key ===/, 'no tab hides a standard column');
-  assert.doesNotMatch(src, /ASSIGNED_TO_ME_TABS/);
-  assert.match(table, /\.filter\(\(c\) => c\.key !== 'customerName'\)/);
-  assert.match(table, /tab === 'rejected'[\s\S]*header: 'Rejected By'[\s\S]*tab === 'escalated'[\s\S]*header: 'Escalated By'[\s\S]*: \[\],\s*\) as TicketColumns/);
-});
-
 test('the Export button shows how many tickets are ticked, "Export (n)", and exports just those; with none ticked it exports the listed tickets', () => {
   const menu = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketExportMenu.tsx', 'utf8');
   assert.match(menu, /\{selectedCount > 0 \? `Export \(\$\{selectedCount\}\)` : 'Export'\}/);
@@ -527,4 +506,71 @@ test('the Export button shows how many tickets are ticked, "Export (n)", and exp
   assert.match(src.slice(src.indexOf('const exportRows')), /^const exportRows = \(\) =>\s*exportTickets\.map/);
   assert.match(src, /const exportPdf = \(\) => \{\s*const rows = exportRows\(\);/);
   assert.match(src, /const exportCsv = \(\) => downloadCsv\([^\n]*exportRows\(\)\)/);
+});
+
+test('the Tickets dashboard table has the operations columns on every tab, in this order (the age is part of the SLA cell)', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  const table = src.slice(src.indexOf('<DataTable<Ticket>'), src.indexOf('rows={paging.slice}'));
+  const headers = [...table.matchAll(/header: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(headers, ['Ticket Number', 'Customer Name', 'Complaint reason', 'Segment', 'Status', 'SLA', 'Last action', 'Reopen count', 'TNPS', 'Pending with', 'Field vendor', 'Follow-up / Callback', 'Activation']);
+  assert.doesNotMatch(table, /\.filter\(\(c\) =>|\.concat\(|tab === 'rejected'|tab === 'escalated'/, 'one column set: no tab hides, adds or replaces a column');
+  assert.match(table, /header: 'Customer Name', linkTo: \(r: Ticket\) => \(r\.customerId \? `\/customer\/\$\{r\.customerId\}`/);
+});
+
+test('the table cells: age, TNPS, last action, follow-up, activation and segment read as the operations view shows them', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const t0 = Date.parse('2026-12-13T12:00:00Z');
+  assert.equal(dm.ticketAge('2026-12-13T10:22:00Z', t0), '01:38');
+  assert.equal(dm.ticketAge('2026-12-13T11:52:00Z', t0), '00:08');
+  assert.equal(dm.ticketAge('2026-12-09T05:30:00Z', t0), '4d 6h');
+  assert.equal(dm.ticketAge(undefined, t0), '');
+  assert.equal(dm.ticketAge('2027-01-01T00:00:00Z', t0), '', 'a future creation time is not an age');
+  assert.deepEqual([9, 10, 8, 7, 4, 0, null, undefined].map(dm.tnpsLabel), ['9 · Promoter', '10 · Promoter', '8 · Passive', '7 · Passive', '4 · Detractor', '0 · Detractor', 'Not received', 'Not received']);
+  assert.deepEqual(dm.lastAction({ activities: [{ description: 'Ticket created.', createdAt: '2026-12-09T08:35:00+03:00' }, { description: 'Line test run', createdAt: '2026-12-10T14:52:00+03:00' }] }), { time: '14:52', text: 'Line test run' }, 'the latest activity: its time, then its text');
+  assert.equal(dm.lastAction({}), undefined);
+  assert.deepEqual([9, 7, 6, 0, null].map(dm.tnpsClass), ['Promoter', 'Passive', 'Detractor', 'Detractor', undefined]);
+  assert.equal(dm.nextCallback({ activities: [{ callback: { at: '2026-12-15T10:00:00Z', status: 'Scheduled' } }, { callback: { at: '2026-12-14T10:00:00Z', status: 'Done' } }, { callback: { at: '2026-12-14T09:00:00Z', status: 'Scheduled' } }] }), '2026-12-14T09:00:00Z', 'the soonest callback still scheduled');
+  assert.equal(dm.nextCallback({ activities: [{ callback: { at: 'x', status: 'Done' } }] }), undefined);
+  assert.deepEqual([4, 7, 8, 28, undefined].map(dm.activationLabel), ['NEW · Day 4', 'NEW · Day 7', 'Day 8', 'Day 28', '']);
+  assert.equal(dm.segmentLabel('Consumer', 'Qatari'), 'Consumer · Qatari');
+  assert.equal(dm.segmentLabel('Consumer', undefined), 'Consumer');
+  assert.equal(dm.segmentLabel(undefined, undefined), '');
+  // The seeded fields on every ticket: a TNPS of 0-10 or none, a pending-with unless closed, a vendor only where the ticket waits on Field or OSN, an activation age.
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  const closed = new Set(['Solved', 'Completed', 'Closed', 'Cancelled']);
+  for (const t of tickets) {
+    assert.ok(t.tnps === null || (Number.isInteger(t.tnps) && t.tnps >= 0 && t.tnps <= 10), `${t.ticketId} tnps`);
+    assert.equal(closed.has(t.status), t.pendingWith === '', `${t.ticketId} pending with matches its status`);
+    assert.equal(!!t.fieldVendor, ['Field', 'OSN'].includes(t.pendingWith), `${t.ticketId} vendor only where waiting on Field or OSN`);
+    assert.ok(Number.isInteger(t.activationDays) && t.activationDays >= 1, `${t.ticketId} activation`);
+  }
+});
+
+test('the SLA cell: the SLA given, the ticket\'s age, and the time left or how far past the deadline it is, in one format, with a tone for urgency', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  assert.deepEqual([0, 59000, 35 * 60000, 5 * 3600000 + 12 * 60000, 5 * 3600000, 24 * 3600000, 52 * 3600000, 100 * 3600000 + 30 * 60000, -5].map(dm.durationLabel), ['0m', '0m', '35m', '5h 12m', '5h', '1d', '2d 4h', '4d 4h', '0m']);
+  const now = Date.parse('2026-12-13T12:00:00Z');
+  const open = (extra) => ({ status: 'Not Solved', createdAt: '2026-12-13T08:00:00Z', slaTargetHours: 24, slaDueAt: '2026-12-14T08:00:00Z', ...extra });
+  const fresh = dm.slaCell(open(), now);
+  assert.deepEqual([fresh.duration, fresh.age, fresh.remaining, fresh.tone], ['1d', '4h', { label: 'Left', value: '20h' }, 'on-track']);
+  // Breached: the exceeded duration replaces the time left.
+  const late = dm.slaCell(open({ createdAt: '2026-12-09T08:35:00Z', slaDueAt: '2026-12-10T08:35:00Z' }), now);
+  assert.deepEqual([late.age, late.remaining, late.tone], ['4d 3h', { label: 'Exceeded', value: '3d 3h' }, 'breached']);
+  // Closed or Cancelled: no clock; the age stops at the closing time.
+  const done = dm.slaCell(open({ status: 'Closed', closedAt: '2026-12-13T10:00:00Z' }), now);
+  assert.deepEqual([done.age, done.remaining, done.tone], ['2h', undefined, 'none']);
+  // The SLA given falls back to the span from creation to deadline; no deadline: no clock.
+  assert.equal(dm.slaCell(open({ slaTargetHours: undefined }), now).duration, '1d');
+  assert.equal(dm.slaCell({ status: 'Not Solved', createdAt: '2026-12-13T08:00:00Z' }, now).remaining, undefined);
+  // Over every ticket: exceeded exactly when the deadline has passed, left otherwise, and a stopped clock shows neither.
+  const tickets = json('public/mock-data/trouble-tickets.json');
+  for (const t of tickets) {
+    const c = dm.slaCell(t, now);
+    const stopped = t.status === 'Closed' || t.status === 'Cancelled';
+    if (stopped || !t.slaDueAt) assert.equal(c.remaining, undefined, t.ticketId);
+    else assert.equal(c.remaining.label, Date.parse(t.slaDueAt) < now ? 'Exceeded' : 'Left', t.ticketId);
+    assert.ok(c.duration !== '' && c.age !== '', `${t.ticketId} has an SLA and an age`);
+  }
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(src, /const c = slaCell\(r, Date\.now\(\)\);/);
 });

@@ -200,7 +200,6 @@ test('the ticket list names the signed-in agent "You" and has no Repeats column'
   const fs = await import('node:fs');
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
   assert.match(src, /const assigneeLabel = \(a: string\): string => \(a === CURRENT_AGENT \? 'You' : a\)/);
-  assert.match(src, /render: \(r\) => \(r\.assignedTo \? assigneeLabel\(r\.assignedTo\) : '-'\)/);
   assert.doesNotMatch(src, /Repeats|repeatCount/);
   assert.match(src, /'Assigned To': t\.assignedTo \?\? ''/, 'the CSV keeps the stored name');
 });

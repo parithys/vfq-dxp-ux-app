@@ -53,7 +53,11 @@
         "createdAt": "2026-12-09T06:40:00+03:00"
       }
     ],
-    "_note": "Fresh, unassigned, well within SLA - the baseline happy-path ticket for assignment/resolution testing."
+    "_note": "Fresh, unassigned, well within SLA - the baseline happy-path ticket for assignment/resolution testing.",
+    "tnps": 0,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 21
   },
   {
     "ticketId": "TT-40002",
@@ -121,7 +125,11 @@
         "createdAt": "2026-12-06T10:30:00+03:00"
       }
     ],
-    "_note": "Closed 3 days before the 2026-09-11 demo date - within the 7-day reopen window (P-12 placeholder), so Reopen should succeed here."
+    "_note": "Closed 3 days before the 2026-09-11 demo date - within the 7-day reopen window (P-12 placeholder), so Reopen should succeed here.",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 64
   },
   {
     "ticketId": "TT-40003",
@@ -207,7 +215,11 @@
         "createdAt": "2026-12-09T04:45:00+03:00"
       }
     ],
-    "_note": "HRN customer (CUST-1002, Expatriate SLA target 48h), createdAt in the past relative to 2026-09-11 so slaDueAt has already elapsed - a real, already-breached SLA/RAG-Red/auto-escalated demo ticket."
+    "_note": "HRN customer (CUST-1002, Expatriate SLA target 48h), createdAt in the past relative to 2026-09-11 so slaDueAt has already elapsed - a real, already-breached SLA/RAG-Red/auto-escalated demo ticket.",
+    "tnps": 8,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 23
   },
   {
     "ticketId": "TT-40004",
@@ -267,7 +279,11 @@
         "createdAt": "2026-10-26T08:30:00+03:00"
       }
     ],
-    "_note": "Closed well over 7 days before the 2026-09-11 demo date - outside the reopen window, so Reopen should be rejected with the RES-10 guidance message."
+    "_note": "Closed well over 7 days before the 2026-09-11 demo date - outside the reopen window, so Reopen should be rejected with the RES-10 guidance message.",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-40005",
@@ -324,7 +340,11 @@
         "createdAt": "2026-12-09T06:05:00+03:00"
       }
     ],
-    "_note": "Enterprise customer (CUST-2001, segment 'Enterprise (EBU)') - demonstrates CRE-16 priority derivation locking to 1-ASAP rather than the agent picking freely."
+    "_note": "Enterprise customer (CUST-2001, segment 'Enterprise (EBU)') - demonstrates CRE-16 priority derivation locking to 1-ASAP rather than the agent picking freely.",
+    "tnps": 8,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 25
   },
   {
     "ticketId": "TT-40301",
@@ -377,7 +397,11 @@
         "createdAt": "2026-12-08T19:55:00+03:00"
       }
     ],
-    "_note": "Customer-Inventory overview details (2026-10-11)"
+    "_note": "Customer-Inventory overview details (2026-10-11)",
+    "tnps": 8,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 27
   },
   {
     "ticketId": "TT-40302",
@@ -425,7 +449,11 @@
         "createdAt": "2026-12-09T08:50:00+03:00"
       }
     ],
-    "_note": "Customer-Inventory overview details (2026-10-11)"
+    "_note": "Customer-Inventory overview details (2026-10-11)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-40101",
@@ -481,7 +509,11 @@
         "createdAt": "2026-12-08T23:55:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-10-22) - belongs to a protected-segment customer (Safwa / Safwa+ / Royal): shown only to a role holding that segment's grant; every other role sees these lists without it."
+    "_note": "Demo seed (2026-10-22) - belongs to a protected-segment customer (Safwa / Safwa+ / Royal): shown only to a role holding that segment's grant; every other role sees these lists without it.",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 34
   },
   {
     "ticketId": "TT-40501",
@@ -532,7 +564,11 @@
         "createdAt": "2026-12-09T04:40:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Not Solved, created by the signed-in agent (Created by Me), unassigned. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+    "_note": "Demo seed (2026-12-08) - Not Solved, created by the signed-in agent (Created by Me), unassigned. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load.",
+    "tnps": 10,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 87
   },
   {
     "ticketId": "TT-40502",
@@ -583,7 +619,11 @@
         "createdAt": "2026-12-08T08:40:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Not Solved, raised by another agent, unassigned: appears under All Tickets only. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+    "_note": "Demo seed (2026-12-08) - Not Solved, raised by another agent, unassigned: appears under All Tickets only. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load.",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 94
   },
   {
     "ticketId": "TT-40503",
@@ -681,7 +721,11 @@
         "createdAt": "2026-12-08T06:10:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Assigned to the signed-in agent and created by them: My Tickets and Created by Me. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+    "_note": "Demo seed (2026-12-08) - Assigned to the signed-in agent and created by them: My Tickets and Created by Me. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load.",
+    "tnps": 5,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 69
   },
   {
     "ticketId": "TT-40504",
@@ -774,7 +818,11 @@
         "createdAt": "2026-12-09T08:25:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Assigned to the signed-in agent, created by another: My Tickets only. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+    "_note": "Demo seed (2026-12-08) - Assigned to the signed-in agent, created by another: My Tickets only. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load.",
+    "tnps": 5,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 60
   },
   {
     "ticketId": "TT-40505",
@@ -837,7 +885,11 @@
         "createdAt": "2026-12-09T06:35:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - created by the signed-in agent and handed to another agent: Created by Me but not My Tickets. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load."
+    "_note": "Demo seed (2026-12-08) - created by the signed-in agent and handed to another agent: Created by Me but not My Tickets. open ticket: SLA due date set far ahead so the live-clock SLA sweep (BR-349) does not auto-escalate it to Escalate on load.",
+    "tnps": 3,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 107
   },
   {
     "ticketId": "TT-40506",
@@ -915,7 +967,11 @@
     "approvalReasonCode": null,
     "approvalNotes": null,
     "assignedApproverId": "USR-1222",
-    "_note": "Demo seed (2026-12-08) - Pending Approval, owned by and created by the signed-in agent; approver is the Supervisor (USR-1222)."
+    "_note": "Demo seed (2026-12-08) - Pending Approval, owned by and created by the signed-in agent; approver is the Supervisor (USR-1222).",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 50
   },
   {
     "ticketId": "TT-40507",
@@ -983,7 +1039,11 @@
     "approvalReasonCode": null,
     "approvalNotes": null,
     "assignedApproverId": "USR-1103",
-    "_note": "Demo seed (2026-12-08) - Pending Approval with another agent, created by the signed-in agent; approver is the Sales Manager (USR-1103)."
+    "_note": "Demo seed (2026-12-08) - Pending Approval with another agent, created by the signed-in agent; approver is the Sales Manager (USR-1103).",
+    "tnps": 10,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 97
   },
   {
     "ticketId": "TT-40508",
@@ -1054,7 +1114,11 @@
         "createdAt": "2026-12-08T23:20:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Solved, owned by and created by the signed-in agent. A Solved ticket's SLA keeps running until it is Closed (statusTone.isSlaStopped), so its SLA due date is set far ahead so the live-clock sweep (BR-349) does not auto-escalate it."
+    "_note": "Demo seed (2026-12-08) - Solved, owned by and created by the signed-in agent. A Solved ticket's SLA keeps running until it is Closed (statusTone.isSlaStopped), so its SLA due date is set far ahead so the live-clock sweep (BR-349) does not auto-escalate it.",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 96
   },
   {
     "ticketId": "TT-40509",
@@ -1129,7 +1193,11 @@
         "createdAt": "2026-12-08T16:20:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Solved, another agent's ticket: All Tickets only. A Solved ticket's SLA keeps running until it is Closed (statusTone.isSlaStopped), so its SLA due date is set far ahead so the live-clock sweep (BR-349) does not auto-escalate it."
+    "_note": "Demo seed (2026-12-08) - Solved, another agent's ticket: All Tickets only. A Solved ticket's SLA keeps running until it is Closed (statusTone.isSlaStopped), so its SLA due date is set far ahead so the live-clock sweep (BR-349) does not auto-escalate it.",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 71
   },
   {
     "ticketId": "TT-40510",
@@ -1186,7 +1254,11 @@
         "createdAt": "2026-12-07T06:55:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Cancelled, created by the signed-in agent, excluded from reporting (RES-11)."
+    "_note": "Demo seed (2026-12-08) - Cancelled, created by the signed-in agent, excluded from reporting (RES-11).",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 57
   },
   {
     "ticketId": "TT-40511",
@@ -1261,7 +1333,11 @@
         "createdAt": "2026-12-08T22:25:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Cancelled, owned by the signed-in agent, created by another, excluded from reporting (RES-11)."
+    "_note": "Demo seed (2026-12-08) - Cancelled, owned by the signed-in agent, created by another, excluded from reporting (RES-11).",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 2
   },
   {
     "ticketId": "TT-40512",
@@ -1337,7 +1413,11 @@
         "createdAt": "2026-12-09T07:10:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Escalated to L3 by the signed-in agent, who owns and created it: Escalated to Me, My Tickets and Created by Me."
+    "_note": "Demo seed (2026-12-08) - Escalated to L3 by the signed-in agent, who owns and created it: Escalated to Me, My Tickets and Created by Me.",
+    "tnps": 4,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 115
   },
   {
     "ticketId": "TT-40513",
@@ -1412,7 +1492,11 @@
         "createdAt": "2026-12-08T03:55:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Escalated by another agent: Escalated to Me and All Tickets only."
+    "_note": "Demo seed (2026-12-08) - Escalated by another agent: Escalated to Me and All Tickets only.",
+    "tnps": 0,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 60
   },
   {
     "ticketId": "TT-40514",
@@ -1480,7 +1564,11 @@
         "createdAt": "2026-12-08T12:45:00+03:00"
       }
     ],
-    "_note": "Demo seed (2026-12-08) - Escalated and unassigned, created by the signed-in agent: Escalated to Me and Created by Me."
+    "_note": "Demo seed (2026-12-08) - Escalated and unassigned, created by the signed-in agent: Escalated to Me and Created by Me.",
+    "tnps": 5,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 13
   },
   {
     "ticketId": "TT-40515",
@@ -1550,7 +1638,11 @@
     "approvalDecidedAt": "2026-12-08T14:05:00+03:00",
     "approvalDecidedBy": "USR-1101",
     "assignedApproverId": "USR-1101",
-    "_note": "Demo seed (2026-12-10) - rejected by the signed-in approver, so it appears under My Tickets > Rejected by Me."
+    "_note": "Demo seed (2026-12-10) - rejected by the signed-in approver, so it appears under My Tickets > Rejected by Me.",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 30
   },
   {
     "ticketId": "TT-60001",
@@ -1602,7 +1694,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 24
   },
   {
     "ticketId": "TT-60002",
@@ -1654,7 +1750,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 29
   },
   {
     "ticketId": "TT-60003",
@@ -1706,7 +1806,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 78
   },
   {
     "ticketId": "TT-60004",
@@ -1758,7 +1862,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 67
   },
   {
     "ticketId": "TT-60005",
@@ -1810,7 +1918,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 20
   },
   {
     "ticketId": "TT-60006",
@@ -1862,7 +1974,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 113
   },
   {
     "ticketId": "TT-60007",
@@ -1914,7 +2030,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 58
   },
   {
     "ticketId": "TT-60008",
@@ -1959,7 +2079,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60009",
@@ -2011,7 +2135,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 56
   },
   {
     "ticketId": "TT-60010",
@@ -2063,7 +2191,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-60011",
@@ -2108,7 +2240,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 97
   },
   {
     "ticketId": "TT-60012",
@@ -2160,7 +2296,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 76
   },
   {
     "ticketId": "TT-60013",
@@ -2212,7 +2352,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 99
   },
   {
     "ticketId": "TT-60014",
@@ -2264,7 +2408,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 54
   },
   {
     "ticketId": "TT-60015",
@@ -2316,7 +2464,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 85
   },
   {
     "ticketId": "TT-60016",
@@ -2368,7 +2520,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 48
   },
   {
     "ticketId": "TT-60017",
@@ -2420,7 +2576,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 87
   },
   {
     "ticketId": "TT-60018",
@@ -2472,7 +2632,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 114
   },
   {
     "ticketId": "TT-60019",
@@ -2524,7 +2688,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 33
   },
   {
     "ticketId": "TT-60020",
@@ -2576,7 +2744,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 57
   },
   {
     "ticketId": "TT-60021",
@@ -2628,7 +2800,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 42
   },
   {
     "ticketId": "TT-60022",
@@ -2680,7 +2856,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 43
   },
   {
     "ticketId": "TT-60023",
@@ -2732,7 +2912,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 20
   },
   {
     "ticketId": "TT-60024",
@@ -2784,7 +2968,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 53
   },
   {
     "ticketId": "TT-60025",
@@ -2836,7 +3024,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 54
   },
   {
     "ticketId": "TT-60026",
@@ -2881,7 +3073,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 55
   },
   {
     "ticketId": "TT-60027",
@@ -2933,7 +3129,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 48
   },
   {
     "ticketId": "TT-60028",
@@ -2985,7 +3185,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 81
   },
   {
     "ticketId": "TT-60029",
@@ -3037,7 +3241,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 90
   },
   {
     "ticketId": "TT-60030",
@@ -3089,7 +3297,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 64
   },
   {
     "ticketId": "TT-60031",
@@ -3141,7 +3353,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 71
   },
   {
     "ticketId": "TT-60032",
@@ -3186,7 +3402,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 110
   },
   {
     "ticketId": "TT-60033",
@@ -3238,7 +3458,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 5
   },
   {
     "ticketId": "TT-60034",
@@ -3290,7 +3514,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 52
   },
   {
     "ticketId": "TT-60035",
@@ -3342,7 +3570,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 75
   },
   {
     "ticketId": "TT-60036",
@@ -3394,7 +3626,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 98
   },
   {
     "ticketId": "TT-60037",
@@ -3446,7 +3682,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 9
   },
   {
     "ticketId": "TT-60038",
@@ -3498,7 +3738,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 24
   },
   {
     "ticketId": "TT-60039",
@@ -3550,7 +3794,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 55
   },
   {
     "ticketId": "TT-60040",
@@ -3595,7 +3843,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 67
   },
   {
     "ticketId": "TT-60041",
@@ -3647,7 +3899,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 92
   },
   {
     "ticketId": "TT-60042",
@@ -3699,7 +3955,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 17
   },
   {
     "ticketId": "TT-60043",
@@ -3751,7 +4011,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 42
   },
   {
     "ticketId": "TT-60044",
@@ -3796,7 +4060,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 63
   },
   {
     "ticketId": "TT-60045",
@@ -3848,7 +4116,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 16
   },
   {
     "ticketId": "TT-60046",
@@ -3900,7 +4172,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 117
   },
   {
     "ticketId": "TT-60047",
@@ -3952,7 +4228,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 70
   },
   {
     "ticketId": "TT-60048",
@@ -4004,7 +4284,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 43
   },
   {
     "ticketId": "TT-60049",
@@ -4056,7 +4340,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 68
   },
   {
     "ticketId": "TT-60050",
@@ -4108,7 +4396,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 46
   },
   {
     "ticketId": "TT-60051",
@@ -4160,7 +4452,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 101
   },
   {
     "ticketId": "TT-60052",
@@ -4212,7 +4508,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 56
   },
   {
     "ticketId": "TT-60053",
@@ -4264,7 +4564,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 111
   },
   {
     "ticketId": "TT-60054",
@@ -4316,7 +4620,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 18
   },
   {
     "ticketId": "TT-60055",
@@ -4361,7 +4669,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 1
   },
   {
     "ticketId": "TT-60056",
@@ -4413,7 +4725,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 28
   },
   {
     "ticketId": "TT-60057",
@@ -4458,7 +4774,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 11
   },
   {
     "ticketId": "TT-60058",
@@ -4510,7 +4830,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 78
   },
   {
     "ticketId": "TT-60059",
@@ -4562,7 +4886,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 13
   },
   {
     "ticketId": "TT-60060",
@@ -4607,7 +4935,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 93
   },
   {
     "ticketId": "TT-60061",
@@ -4659,7 +4991,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 6
   },
   {
     "ticketId": "TT-60062",
@@ -4711,7 +5047,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60063",
@@ -4756,7 +5096,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 8
   },
   {
     "ticketId": "TT-60064",
@@ -4801,7 +5145,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 57
   },
   {
     "ticketId": "TT-60065",
@@ -4853,7 +5201,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 18
   },
   {
     "ticketId": "TT-60066",
@@ -4905,7 +5257,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 75
   },
   {
     "ticketId": "TT-60067",
@@ -4957,7 +5313,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 36
   },
   {
     "ticketId": "TT-60068",
@@ -5009,7 +5369,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 21
   },
   {
     "ticketId": "TT-60069",
@@ -5061,7 +5425,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 54
   },
   {
     "ticketId": "TT-60070",
@@ -5113,7 +5481,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 12
   },
   {
     "ticketId": "TT-60071",
@@ -5165,7 +5537,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 11
   },
   {
     "ticketId": "TT-60072",
@@ -5217,7 +5593,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-60073",
@@ -5269,7 +5649,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 81
   },
   {
     "ticketId": "TT-60074",
@@ -5321,7 +5705,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 104
   },
   {
     "ticketId": "TT-60075",
@@ -5373,7 +5761,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 31
   },
   {
     "ticketId": "TT-60076",
@@ -5425,7 +5817,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 54
   },
   {
     "ticketId": "TT-60077",
@@ -5477,7 +5873,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 101
   },
   {
     "ticketId": "TT-60078",
@@ -5529,7 +5929,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 28
   },
   {
     "ticketId": "TT-60079",
@@ -5581,7 +5985,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 27
   },
   {
     "ticketId": "TT-60080",
@@ -5633,7 +6041,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 103
   },
   {
     "ticketId": "TT-60081",
@@ -5685,7 +6097,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 16
   },
   {
     "ticketId": "TT-60082",
@@ -5737,7 +6153,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 13
   },
   {
     "ticketId": "TT-60083",
@@ -5789,7 +6209,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 110
   },
   {
     "ticketId": "TT-60084",
@@ -5841,7 +6265,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 115
   },
   {
     "ticketId": "TT-60085",
@@ -5893,7 +6321,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 100
   },
   {
     "ticketId": "TT-60086",
@@ -5938,7 +6370,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 25
   },
   {
     "ticketId": "TT-60087",
@@ -5983,7 +6419,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 74
   },
   {
     "ticketId": "TT-60088",
@@ -6035,7 +6475,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 47
   },
   {
     "ticketId": "TT-60089",
@@ -6080,7 +6524,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 24
   },
   {
     "ticketId": "TT-60090",
@@ -6125,7 +6573,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 50
   },
   {
     "ticketId": "TT-60091",
@@ -6177,7 +6629,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 49
   },
   {
     "ticketId": "TT-60092",
@@ -6222,7 +6678,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 36
   },
   {
     "ticketId": "TT-60093",
@@ -6274,7 +6734,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 99
   },
   {
     "ticketId": "TT-60094",
@@ -6326,7 +6790,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 70
   },
   {
     "ticketId": "TT-60095",
@@ -6378,7 +6846,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 21
   },
   {
     "ticketId": "TT-60096",
@@ -6423,7 +6895,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 40
   },
   {
     "ticketId": "TT-60097",
@@ -6475,7 +6951,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 55
   },
   {
     "ticketId": "TT-60098",
@@ -6527,7 +7007,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 18
   },
   {
     "ticketId": "TT-60099",
@@ -6579,7 +7063,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 81
   },
   {
     "ticketId": "TT-60100",
@@ -6631,7 +7119,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 4
   },
   {
     "ticketId": "TT-60101",
@@ -6683,7 +7175,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 107
   },
   {
     "ticketId": "TT-60102",
@@ -6735,7 +7231,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 50
   },
   {
     "ticketId": "TT-60103",
@@ -6780,7 +7280,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 33
   },
   {
     "ticketId": "TT-60104",
@@ -6832,7 +7336,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 120
   },
   {
     "ticketId": "TT-60105",
@@ -6877,7 +7385,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 87
   },
   {
     "ticketId": "TT-60106",
@@ -6929,7 +7441,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 62
   },
   {
     "ticketId": "TT-60107",
@@ -6981,7 +7497,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 29
   },
   {
     "ticketId": "TT-60108",
@@ -7033,7 +7553,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 12
   },
   {
     "ticketId": "TT-60109",
@@ -7078,7 +7602,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 27
   },
   {
     "ticketId": "TT-60110",
@@ -7130,7 +7658,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 37
   },
   {
     "ticketId": "TT-60111",
@@ -7182,7 +7714,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 110
   },
   {
     "ticketId": "TT-60112",
@@ -7234,7 +7770,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 31
   },
   {
     "ticketId": "TT-60113",
@@ -7286,7 +7826,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 104
   },
   {
     "ticketId": "TT-60114",
@@ -7331,7 +7875,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 25
   },
   {
     "ticketId": "TT-60115",
@@ -7383,7 +7931,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-60116",
@@ -7428,7 +7980,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 19
   },
   {
     "ticketId": "TT-60117",
@@ -7480,7 +8036,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 76
   },
   {
     "ticketId": "TT-60118",
@@ -7525,7 +8085,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 93
   },
   {
     "ticketId": "TT-60119",
@@ -7577,7 +8141,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 78
   },
   {
     "ticketId": "TT-60120",
@@ -7629,7 +8197,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 6
   },
   {
     "ticketId": "TT-60121",
@@ -7681,7 +8253,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 53
   },
   {
     "ticketId": "TT-60122",
@@ -7733,7 +8309,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 8
   },
   {
     "ticketId": "TT-60123",
@@ -7785,7 +8365,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 55
   },
   {
     "ticketId": "TT-60124",
@@ -7830,7 +8414,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 18
   },
   {
     "ticketId": "TT-60125",
@@ -7882,7 +8470,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 49
   },
   {
     "ticketId": "TT-60126",
@@ -7934,7 +8526,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 4
   },
   {
     "ticketId": "TT-60127",
@@ -7986,7 +8582,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 35
   },
   {
     "ticketId": "TT-60128",
@@ -8038,7 +8638,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 62
   },
   {
     "ticketId": "TT-60129",
@@ -8090,7 +8694,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 21
   },
   {
     "ticketId": "TT-60130",
@@ -8142,7 +8750,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 91
   },
   {
     "ticketId": "TT-60131",
@@ -8194,7 +8806,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 52
   },
   {
     "ticketId": "TT-60132",
@@ -8246,7 +8862,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 17
   },
   {
     "ticketId": "TT-60133",
@@ -8298,7 +8918,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 98
   },
   {
     "ticketId": "TT-60134",
@@ -8350,7 +8974,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60135",
@@ -8402,7 +9030,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 40
   },
   {
     "ticketId": "TT-60136",
@@ -8454,7 +9086,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 21
   },
   {
     "ticketId": "TT-60137",
@@ -8506,7 +9142,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 86
   },
   {
     "ticketId": "TT-60138",
@@ -8558,7 +9198,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 43
   },
   {
     "ticketId": "TT-60139",
@@ -8610,7 +9254,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 36
   },
   {
     "ticketId": "TT-60140",
@@ -8662,7 +9310,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 24
   },
   {
     "ticketId": "TT-60141",
@@ -8714,7 +9366,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 31
   },
   {
     "ticketId": "TT-60142",
@@ -8766,7 +9422,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 86
   },
   {
     "ticketId": "TT-60143",
@@ -8818,7 +9478,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 85
   },
   {
     "ticketId": "TT-60144",
@@ -8870,7 +9534,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 52
   },
   {
     "ticketId": "TT-60145",
@@ -8922,7 +9590,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 11
   },
   {
     "ticketId": "TT-60146",
@@ -8974,7 +9646,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 10
   },
   {
     "ticketId": "TT-60147",
@@ -9026,7 +9702,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 81
   },
   {
     "ticketId": "TT-60148",
@@ -9078,7 +9758,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 32
   },
   {
     "ticketId": "TT-60149",
@@ -9130,7 +9814,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 103
   },
   {
     "ticketId": "TT-60150",
@@ -9182,7 +9870,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 33
   },
   {
     "ticketId": "TT-60151",
@@ -9234,7 +9926,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 66
   },
   {
     "ticketId": "TT-60152",
@@ -9286,7 +9982,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 35
   },
   {
     "ticketId": "TT-60153",
@@ -9338,7 +10038,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 76
   },
   {
     "ticketId": "TT-60154",
@@ -9383,7 +10087,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 69
   },
   {
     "ticketId": "TT-60155",
@@ -9435,7 +10143,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 54
   },
   {
     "ticketId": "TT-60156",
@@ -9487,7 +10199,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 71
   },
   {
     "ticketId": "TT-60157",
@@ -9539,7 +10255,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 64
   },
   {
     "ticketId": "TT-60158",
@@ -9584,7 +10304,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 1
   },
   {
     "ticketId": "TT-60159",
@@ -9636,7 +10360,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 98
   },
   {
     "ticketId": "TT-60160",
@@ -9688,7 +10416,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-60161",
@@ -9740,7 +10472,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 81
   },
   {
     "ticketId": "TT-60162",
@@ -9792,7 +10528,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 108
   },
   {
     "ticketId": "TT-60163",
@@ -9844,7 +10584,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 99
   },
   {
     "ticketId": "TT-60164",
@@ -9896,7 +10640,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 110
   },
   {
     "ticketId": "TT-60165",
@@ -9948,7 +10696,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 61
   },
   {
     "ticketId": "TT-60166",
@@ -9993,7 +10745,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 120
   },
   {
     "ticketId": "TT-60167",
@@ -10045,7 +10801,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 63
   },
   {
     "ticketId": "TT-60168",
@@ -10097,7 +10857,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 74
   },
   {
     "ticketId": "TT-60169",
@@ -10149,7 +10913,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 17
   },
   {
     "ticketId": "TT-60170",
@@ -10194,7 +10962,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 103
   },
   {
     "ticketId": "TT-60171",
@@ -10246,7 +11018,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 64
   },
   {
     "ticketId": "TT-60172",
@@ -10298,7 +11074,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 45
   },
   {
     "ticketId": "TT-60173",
@@ -10350,7 +11130,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 14
   },
   {
     "ticketId": "TT-60174",
@@ -10402,7 +11186,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 107
   },
   {
     "ticketId": "TT-60175",
@@ -10447,7 +11235,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 20
   },
   {
     "ticketId": "TT-60176",
@@ -10499,7 +11291,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 49
   },
   {
     "ticketId": "TT-60177",
@@ -10551,7 +11347,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 90
   },
   {
     "ticketId": "TT-60178",
@@ -10603,7 +11403,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 23
   },
   {
     "ticketId": "TT-60179",
@@ -10648,7 +11452,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 48
   },
   {
     "ticketId": "TT-60180",
@@ -10700,7 +11508,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 52
   },
   {
     "ticketId": "TT-60181",
@@ -10752,7 +11564,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 43
   },
   {
     "ticketId": "TT-60182",
@@ -10804,7 +11620,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 26
   },
   {
     "ticketId": "TT-60183",
@@ -10856,7 +11676,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 81
   },
   {
     "ticketId": "TT-60184",
@@ -10908,7 +11732,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 32
   },
   {
     "ticketId": "TT-60185",
@@ -10960,7 +11788,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 71
   },
   {
     "ticketId": "TT-60186",
@@ -11012,7 +11844,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 6
   },
   {
     "ticketId": "TT-60187",
@@ -11064,7 +11900,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 109
   },
   {
     "ticketId": "TT-60188",
@@ -11116,7 +11956,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 92
   },
   {
     "ticketId": "TT-60189",
@@ -11161,7 +12005,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 83
   },
   {
     "ticketId": "TT-60190",
@@ -11213,7 +12061,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 61
   },
   {
     "ticketId": "TT-60191",
@@ -11258,7 +12110,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 30
   },
   {
     "ticketId": "TT-60192",
@@ -11303,7 +12159,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60193",
@@ -11348,7 +12208,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 112
   },
   {
     "ticketId": "TT-60194",
@@ -11400,7 +12264,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 17
   },
   {
     "ticketId": "TT-60195",
@@ -11452,7 +12320,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 34
   },
   {
     "ticketId": "TT-60196",
@@ -11504,7 +12376,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 67
   },
   {
     "ticketId": "TT-60197",
@@ -11556,7 +12432,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 12
   },
   {
     "ticketId": "TT-60198",
@@ -11608,7 +12488,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 29
   },
   {
     "ticketId": "TT-60199",
@@ -11653,7 +12537,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 118
   },
   {
     "ticketId": "TT-60200",
@@ -11705,7 +12593,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 38
   },
   {
     "ticketId": "TT-60201",
@@ -11757,7 +12649,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 29
   },
   {
     "ticketId": "TT-60202",
@@ -11802,7 +12698,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 112
   },
   {
     "ticketId": "TT-60203",
@@ -11854,7 +12754,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60204",
@@ -11906,7 +12810,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 74
   },
   {
     "ticketId": "TT-60205",
@@ -11958,7 +12866,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 113
   },
   {
     "ticketId": "TT-60206",
@@ -12010,7 +12922,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 20
   },
   {
     "ticketId": "TT-60207",
@@ -12062,7 +12978,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 51
   },
   {
     "ticketId": "TT-60208",
@@ -12114,7 +13034,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 14
   },
   {
     "ticketId": "TT-60209",
@@ -12166,7 +13090,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 37
   },
   {
     "ticketId": "TT-60210",
@@ -12218,7 +13146,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 11
   },
   {
     "ticketId": "TT-60211",
@@ -12270,7 +13202,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 84
   },
   {
     "ticketId": "TT-60212",
@@ -12315,7 +13251,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 25
   },
   {
     "ticketId": "TT-60213",
@@ -12367,7 +13307,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 106
   },
   {
     "ticketId": "TT-60214",
@@ -12419,7 +13363,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 55
   },
   {
     "ticketId": "TT-60215",
@@ -12471,7 +13419,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 56
   },
   {
     "ticketId": "TT-60216",
@@ -12523,7 +13475,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 45
   },
   {
     "ticketId": "TT-60217",
@@ -12575,7 +13531,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 54
   },
   {
     "ticketId": "TT-60218",
@@ -12627,7 +13587,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 43
   },
   {
     "ticketId": "TT-60219",
@@ -12679,7 +13643,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 28
   },
   {
     "ticketId": "TT-60220",
@@ -12731,7 +13699,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 92
   },
   {
     "ticketId": "TT-60221",
@@ -12783,7 +13755,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 11
   },
   {
     "ticketId": "TT-60222",
@@ -12835,7 +13811,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 106
   },
   {
     "ticketId": "TT-60223",
@@ -12887,7 +13867,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 17
   },
   {
     "ticketId": "TT-60224",
@@ -12939,7 +13923,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 8
   },
   {
     "ticketId": "TT-60225",
@@ -12991,7 +13979,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60226",
@@ -13043,7 +14035,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 14
   },
   {
     "ticketId": "TT-60227",
@@ -13095,7 +14091,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 93
   },
   {
     "ticketId": "TT-60228",
@@ -13147,7 +14147,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 20
   },
   {
     "ticketId": "TT-60229",
@@ -13199,7 +14203,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 91
   },
   {
     "ticketId": "TT-60230",
@@ -13251,7 +14259,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 85
   },
   {
     "ticketId": "TT-60231",
@@ -13303,7 +14315,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 30
   },
   {
     "ticketId": "TT-60232",
@@ -13348,7 +14364,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 31
   },
   {
     "ticketId": "TT-60233",
@@ -13400,7 +14420,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 104
   },
   {
     "ticketId": "TT-60234",
@@ -13452,7 +14476,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 97
   },
   {
     "ticketId": "TT-60235",
@@ -13504,7 +14532,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 90
   },
   {
     "ticketId": "TT-60236",
@@ -13549,7 +14581,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 51
   },
   {
     "ticketId": "TT-60237",
@@ -13601,7 +14637,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 52
   },
   {
     "ticketId": "TT-60238",
@@ -13653,7 +14693,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 101
   },
   {
     "ticketId": "TT-60239",
@@ -13705,7 +14749,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 78
   },
   {
     "ticketId": "TT-60240",
@@ -13750,7 +14798,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 58
   },
   {
     "ticketId": "TT-60241",
@@ -13802,7 +14854,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 113
   },
   {
     "ticketId": "TT-60242",
@@ -13854,7 +14910,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 116
   },
   {
     "ticketId": "TT-60243",
@@ -13906,7 +14966,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 51
   },
   {
     "ticketId": "TT-60244",
@@ -13958,7 +15022,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 110
   },
   {
     "ticketId": "TT-60245",
@@ -14010,7 +15078,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 61
   },
   {
     "ticketId": "TT-60246",
@@ -14062,7 +15134,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 40
   },
   {
     "ticketId": "TT-60247",
@@ -14107,7 +15183,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 111
   },
   {
     "ticketId": "TT-60248",
@@ -14159,7 +15239,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 66
   },
   {
     "ticketId": "TT-60249",
@@ -14211,7 +15295,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 57
   },
   {
     "ticketId": "TT-60250",
@@ -14256,7 +15344,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 47
   },
   {
     "ticketId": "TT-60251",
@@ -14301,7 +15393,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 16
   },
   {
     "ticketId": "TT-60252",
@@ -14353,7 +15449,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 53
   },
   {
     "ticketId": "TT-60253",
@@ -14405,7 +15505,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 22
   },
   {
     "ticketId": "TT-60254",
@@ -14457,7 +15561,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 91
   },
   {
     "ticketId": "TT-60255",
@@ -14509,7 +15617,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 76
   },
   {
     "ticketId": "TT-60256",
@@ -14561,7 +15673,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 73
   },
   {
     "ticketId": "TT-60257",
@@ -14613,7 +15729,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 58
   },
   {
     "ticketId": "TT-60258",
@@ -14665,7 +15785,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 79
   },
   {
     "ticketId": "TT-60259",
@@ -14710,7 +15834,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 104
   },
   {
     "ticketId": "TT-60260",
@@ -14762,7 +15890,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 112
   },
   {
     "ticketId": "TT-60261",
@@ -14807,7 +15939,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 55
   },
   {
     "ticketId": "TT-60262",
@@ -14859,7 +15995,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 102
   },
   {
     "ticketId": "TT-60263",
@@ -14911,7 +16051,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 45
   },
   {
     "ticketId": "TT-60264",
@@ -14963,7 +16107,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 60
   },
   {
     "ticketId": "TT-60265",
@@ -15015,7 +16163,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 19
   },
   {
     "ticketId": "TT-60266",
@@ -15067,7 +16219,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 42
   },
   {
     "ticketId": "TT-60267",
@@ -15119,7 +16275,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 1
   },
   {
     "ticketId": "TT-60268",
@@ -15171,7 +16331,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 16
   },
   {
     "ticketId": "TT-60269",
@@ -15223,7 +16387,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 15
   },
   {
     "ticketId": "TT-60270",
@@ -15275,7 +16443,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 49
   },
   {
     "ticketId": "TT-60271",
@@ -15327,7 +16499,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 82
   },
   {
     "ticketId": "TT-60272",
@@ -15379,7 +16555,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 99
   },
   {
     "ticketId": "TT-60273",
@@ -15431,7 +16611,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 12
   },
   {
     "ticketId": "TT-60274",
@@ -15476,7 +16660,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 109
   },
   {
     "ticketId": "TT-60275",
@@ -15528,7 +16716,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 38
   },
   {
     "ticketId": "TT-60276",
@@ -15580,7 +16772,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 47
   },
   {
     "ticketId": "TT-60277",
@@ -15632,7 +16828,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 96
   },
   {
     "ticketId": "TT-60278",
@@ -15677,7 +16877,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 9
   },
   {
     "ticketId": "TT-60279",
@@ -15729,7 +16933,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 98
   },
   {
     "ticketId": "TT-60280",
@@ -15774,7 +16982,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 86
   },
   {
     "ticketId": "TT-60281",
@@ -15826,7 +17038,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 29
   },
   {
     "ticketId": "TT-60282",
@@ -15878,7 +17094,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 120
   },
   {
     "ticketId": "TT-60283",
@@ -15930,7 +17150,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 7
   },
   {
     "ticketId": "TT-60284",
@@ -15982,7 +17206,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 50
   },
   {
     "ticketId": "TT-60285",
@@ -16034,7 +17262,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 97
   },
   {
     "ticketId": "TT-60286",
@@ -16086,7 +17318,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 60
   },
   {
     "ticketId": "TT-60287",
@@ -16138,7 +17374,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 51
   },
   {
     "ticketId": "TT-60288",
@@ -16190,7 +17430,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 62
   },
   {
     "ticketId": "TT-60289",
@@ -16242,7 +17486,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 5
   },
   {
     "ticketId": "TT-60290",
@@ -16294,7 +17542,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 27
   },
   {
     "ticketId": "TT-60291",
@@ -16339,7 +17591,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 60
   },
   {
     "ticketId": "TT-60292",
@@ -16391,7 +17647,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 113
   },
   {
     "ticketId": "TT-60293",
@@ -16443,7 +17703,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 90
   },
   {
     "ticketId": "TT-60294",
@@ -16495,7 +17759,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 103
   },
   {
     "ticketId": "TT-60295",
@@ -16540,7 +17808,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 120
   },
   {
     "ticketId": "TT-60296",
@@ -16592,7 +17864,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 61
   },
   {
     "ticketId": "TT-60297",
@@ -16644,7 +17920,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 22
   },
   {
     "ticketId": "TT-60298",
@@ -16696,7 +17976,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 59
   },
   {
     "ticketId": "TT-60299",
@@ -16748,7 +18032,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 92
   },
   {
     "ticketId": "TT-60300",
@@ -16800,7 +18088,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 113
   },
   {
     "ticketId": "TT-60301",
@@ -16845,7 +18137,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 98
   },
   {
     "ticketId": "TT-60302",
@@ -16897,7 +18193,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 8,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 59
   },
   {
     "ticketId": "TT-60303",
@@ -16942,7 +18242,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 44
   },
   {
     "ticketId": "TT-60304",
@@ -16994,7 +18298,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 5,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 85
   },
   {
     "ticketId": "TT-60305",
@@ -17046,7 +18354,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 22
   },
   {
     "ticketId": "TT-60306",
@@ -17098,7 +18410,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 10,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 39
   },
   {
     "ticketId": "TT-60307",
@@ -17150,7 +18466,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 96
   },
   {
     "ticketId": "TT-60308",
@@ -17202,7 +18522,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 2,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 1
   },
   {
     "ticketId": "TT-60309",
@@ -17254,7 +18578,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 18
   },
   {
     "ticketId": "TT-60310",
@@ -17299,7 +18627,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 24
   },
   {
     "ticketId": "TT-60311",
@@ -17351,7 +18683,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60312",
@@ -17403,7 +18739,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 14
   },
   {
     "ticketId": "TT-60313",
@@ -17455,7 +18795,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 85
   },
   {
     "ticketId": "TT-60314",
@@ -17507,7 +18851,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 92
   },
   {
     "ticketId": "TT-60315",
@@ -17559,7 +18907,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 115
   },
   {
     "ticketId": "TT-60316",
@@ -17611,7 +18963,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 106
   },
   {
     "ticketId": "TT-60317",
@@ -17663,7 +19019,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 9
   },
   {
     "ticketId": "TT-60318",
@@ -17715,7 +19075,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 4,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 112
   },
   {
     "ticketId": "TT-60319",
@@ -17767,7 +19131,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 3,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60320",
@@ -17819,7 +19187,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 1,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 95
   },
   {
     "ticketId": "TT-60321",
@@ -17864,7 +19236,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 24
   },
   {
     "ticketId": "TT-60322",
@@ -17909,7 +19285,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "Customer",
+    "fieldVendor": null,
+    "activationDays": 101
   },
   {
     "ticketId": "TT-60323",
@@ -17961,7 +19341,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 30
   },
   {
     "ticketId": "TT-60324",
@@ -18013,7 +19397,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 0,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 35
   },
   {
     "ticketId": "TT-60325",
@@ -18065,7 +19453,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 6,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 36
   },
   {
     "ticketId": "TT-60326",
@@ -18117,7 +19509,11 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": 9,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 49
   },
   {
     "ticketId": "TT-60327",
@@ -18169,6 +19565,10 @@
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
-    "_note": "Line ticket seed (Query flow Recent Tickets)"
+    "_note": "Line ticket seed (Query flow Recent Tickets)",
+    "tnps": null,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 50
   }
 ]
