@@ -195,7 +195,7 @@ CONTACT_NAMES = {
 
 
 def full(t):
-    return " ".join(t)
+    return " ".join(x for x in t if x)
 
 
 # --------------------------------------------------------------------------
@@ -628,6 +628,35 @@ PROPOSED += [
       "Resolves via NAS, no customerId. The Contact step shows the 'GCC ID not applicable' error badge with the nationality and the six GCC states; Eligibility announces the ID as not valid. Nothing else is inferred from the ID type.",
       status="New (NAS record only)", jk=["workspace.customer-search", "postpaid.new-postpaid-wizard"], req="New person, GCC ID of a non-GCC citizen",
       addr={"zone": "66", "streetNo": "220", "buildingNo": "12", "area": "West Bay", "city": "Doha"}),
+]
+
+# Trouble-ticket sample customers (the Tickets dashboard's operations sample): enterprise (EBU) accounts and consumer (CBU) customers.
+NAMES.update({'CUST-3501': ('Al', 'Mansoori', 'Trading'), 'CUST-3502': ('Doha', 'Medical', 'Centre'), 'CUST-3503': ('Rakesh', '', 'Nair'), 'CUST-3504': ('Qatar', '', 'Foundation'), 'CUST-3505': ('Noora', '', 'Al-Thani'), 'CUST-3506': ('Gulf', 'Logistics', 'WLL'), 'CUST-3507': ('Mariam', '', 'Al-Sulaiti'), 'CUST-3508': ('Sunrise', '', 'Cafeteria')})
+PROPOSED += [
+    P("CUST-3501", "Al Mansoori Trading", "Qatari", "Qatari", "Other ID", "CR-5501001", "2031-12-31", "1984-03-12", "Male", "Enterprise (EBU)", "English", 1, 0, "7 Existing-service journeys",
+      "Large enterprise (EBU) account holder with an open Internet Not Working ticket.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: EBU · Large.", jk=C360, req="Trouble-ticket sample customer", sub="Large"),
+    P("CUST-3502", "Doha Medical Centre", "Qatari", "Qatari", "Other ID", "CR-5501002", "2031-12-31", "1980-07-21", "Female", "Enterprise (EBU)", "English", 1, 0, "7 Existing-service journeys",
+      "Public-sector enterprise (EBU) account holder with an open Internet Fluctuation ticket.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: EBU · Public.", jk=C360, req="Trouble-ticket sample customer", sub="Public"),
+    P("CUST-3503", "Rakesh Nair", "Indian", "Expat (QID)", "QID", "28905123400503", "2031-12-31", "1989-05-12", "Male", "Consumer", "English", 1, 0, "7 Existing-service journeys",
+      "Expat consumer (CBU) with an open IPTV issue on a callback.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: CBU · Expat.", jk=C360, req="Trouble-ticket sample customer", sub="Expat"),
+    P("CUST-3504", "Qatar Foundation", "Qatari", "Qatari", "Other ID", "CR-5501004", "2031-12-31", "1978-11-02", "Male", "Enterprise (EBU)", "English", 1, 0, "7 Existing-service journeys",
+      "Public-sector enterprise (EBU) account holder with an open Landline Issue ticket.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: EBU · Public.", jk=C360, req="Trouble-ticket sample customer", sub="Public"),
+    P("CUST-3505", "Noora Al-Thani", "Qatari", "Qatari", "QID", "29001013400505", "2031-12-31", "1990-01-01", "Female", "Consumer", "English", 1, 0, "7 Existing-service journeys",
+      "VIP consumer (CBU) with a Customer Request ticket in progress.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: CBU · VIP.", jk=C360, req="Trouble-ticket sample customer", sub="VIP"),
+    P("CUST-3506", "Gulf Logistics WLL", "Qatari", "Qatari", "Other ID", "CR-5501006", "2031-12-31", "1982-09-30", "Male", "Enterprise (EBU)", "English", 1, 0, "7 Existing-service journeys",
+      "SME enterprise (EBU) account holder with a Proactive Activity ticket re-assigned to the field.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: EBU · SME.", jk=C360, req="Trouble-ticket sample customer", sub="SME"),
+    P("CUST-3507", "Mariam Al-Sulaiti", "Qatari", "Qatari", "QID", "29203023400507", "2031-12-31", "1992-03-02", "Female", "Consumer", "English", 1, 0, "7 Existing-service journeys",
+      "Qatari consumer (CBU) with an Internet Not Working ticket received by handover.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: CBU · Qatari.", jk=C360, req="Trouble-ticket sample customer", sub=""),
+    P("CUST-3508", "Sunrise Cafeteria", "Qatari", "Qatari", "Other ID", "CR-5501008", "2031-12-31", "1975-06-18", "Male", "Enterprise (EBU)", "English", 1, 0, "7 Existing-service journeys",
+      "SoHo enterprise (EBU) account holder with a Slow Internet ticket in progress.", "-", "-", "Customer 360; Trouble Ticketing",
+      "Has one open trouble ticket on the Tickets dashboard (the operations sample). Segment shown there: EBU · SoHo.", jk=C360, req="Trouble-ticket sample customer", sub="SoHo"),
 ]
 
 # Scenario rewrites forced by the nationality rule (the nationalities originally
@@ -1441,6 +1470,7 @@ def seed():
     # The Family Plan customers (2026-11-04) take ids from their own ranges: the main counters run into ids the later seed steps give to other customers' lines.
     fam_cids = {sc['cid'] for sc in FAMILY_SCENARIOS} | {p_['cid'] for p_ in PROPOSED if p_['cat'] in ('13 Minors (Secondary Contact)', '14 Billing variations') or p_['cid'] in ('CUST-3047', 'CUST-3213', 'CUST-3214')}
     n_fdoc, n_facc, n_fbill = 5801, 5801, 7301
+    n_sdoc, n_sacc, n_sbill = 5901, 5901, 7401  # the trouble-ticket sample customers (CUST-35xx) have their own id range too
     tpl = rd("billing-profiles")[0]
     for i, p in enumerate(PROPOSED):
         email = f"{p['name'].lower().replace(' ', '.').replace('-', '')}@example.qa"
@@ -1467,7 +1497,9 @@ def seed():
             c["companyName"] = p["emp"]
             employers.setdefault(p["emp"], None)
         custs.append(c)
-        if p["cid"] in fam_cids:
+        if p["cid"].startswith("CUST-35"):
+            doc_id, n_sdoc = f"IDD-{n_sdoc}", n_sdoc + 1
+        elif p["cid"] in fam_cids:
             doc_id, n_fdoc = f"IDD-{n_fdoc}", n_fdoc + 1
         else:
             doc_id, n_doc = f"IDD-{n_doc}", n_doc + 1
@@ -1482,7 +1514,10 @@ def seed():
         if "Retired" in p["disc"] and "FAILS" not in p["disc"]:
             retire.append(p["idn"])
         if p["pp"] or p["pre"]:
-            if p["cid"] in fam_cids:
+            if p["cid"].startswith("CUST-35"):
+                aid, bid = f"ACC-{n_sacc}", f"BILL-{n_sbill}"
+                n_sacc += 1; n_sbill += 1
+            elif p["cid"] in fam_cids:
                 aid, bid = f"ACC-{n_facc}", f"BILL-{n_fbill}"
                 n_facc += 1; n_fbill += 1
             else:

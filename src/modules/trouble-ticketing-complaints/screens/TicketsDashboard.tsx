@@ -1,10 +1,10 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip, Tooltip } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
-import { useNavigate, useSearchParams } from '../../../lib/router';
+import { Link, useNavigate, useSearchParams } from '../../../lib/router';
 import { useEffect, useMemo, useState } from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { downloadCsv } from '../../../engines/csvExport';
 import { downloadPdf } from '../../../engines/pdfExport';
@@ -17,14 +17,15 @@ import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
 import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/queryFlowModel';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
-import { callbackCounts, followUpRows } from '../ticketCallbackModel';
-import { agentIndicators, canReassignTo, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, matchesIndicator, type IndicatorKey, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
+import type { DateView } from '../ticketDashboardModel';
+import { canReassignTo, summaryCards, DATE_VIEWS, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
 const CURRENT_AGENT = 'Current Agent';
+const TABLE_VIEW_KEY = 'dxp.ticketTableView';
 /** How an assignee reads on this page: the signed-in agent's own tickets say "You" (the record, the filters and the CSV keep the stored name). */
 const assigneeLabel = (a: string): string => (a === CURRENT_AGENT ? 'You' : a);
 const TICKETS_PER_PAGE = 20;
@@ -182,16 +183,15 @@ function inScope(t: { queue?: string; assignedTo?: string | null; createdBy?: st
 }
 
 export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
-  const navigate = useNavigate();
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
   const guard = useRestrictedCustomers();
-  const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string; phone?: string; qid?: string; segment?: string; nationality?: string }[];
+  const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string; phone?: string; qid?: string; segment?: string; nationality?: string; customerSubType?: string }[];
   const accounts = (useEntityRecords('accounts') ?? []) as unknown as { customerId?: string; accountId?: string }[];
   const nameOf = new Map(customers.map((c) => [c.customerId, c.name]));
   const phoneOf = new Map(customers.map((c) => [c.customerId, c.phone]));
   const qidOf = new Map(customers.map((c) => [c.customerId, c.qid]));
-  const segmentOf = new Map(customers.map((c) => [c.customerId, segmentLabel(c.segment, c.nationality)]));
+  const segmentOf = new Map(customers.map((c) => [c.customerId, segmentLabel(c.segment, c.nationality, c.customerSubType)]));
   const accountsOf = new Map<string, string[]>();
   for (const a of accounts) if (a.customerId && a.accountId) accountsOf.set(a.customerId, [...(accountsOf.get(a.customerId) ?? []), a.accountId]);
   const tickets = guard.filter(allTickets, (t) => t.customerId).visible.map((t) => ({ ...t, customerName: nameOf.get(t.customerId) ?? t.customerId, segmentText: segmentOf.get(t.customerId), numbers: ticketServiceIdentifiers(t, phoneOf.get(t.customerId)), searchText: [t.ticketId, nameOf.get(t.customerId), t.category, t.actualIssue, t.queue, t.assignedTo, t.createdBy].filter(Boolean).join(' ').toLowerCase(), identifiers: [t.customerId, ...(accountsOf.get(t.customerId) ?? []), qidOf.get(t.customerId)] }));
@@ -219,8 +219,19 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // Within My Tickets: all of mine, the ones in my queue (assigned to me), the ones I created, the escalated ones.
   const [typeFilter, setTypeFilter] = useState(saved.category);
   const [slaFilter, setSlaFilter] = useState(saved.sla);
-  const [dateFrom, setDateFrom] = useState(saved.from);
-  const [dateTo, setDateTo] = useState(saved.to);
+  // The Date filter: a View (Daily, Monthly, Yearly or a Custom Date Range) and what that view asks for. Together they give the created-date range (dateFrom .. dateTo) that is applied.
+  const [period, setPeriod] = useState(() => periodOfRange(saved.from, saved.to));
+  const { from: dateFrom, to: dateTo } = periodRange(period);
+  const setEntry = (changes: Partial<typeof period>) => setPeriod((p) => ({ ...p, ...changes }));
+  // The last twelve months, this month first.
+  const yearOptions = useMemo(() => Array.from({ length: 6 }, (_, i) => String(new Date().getFullYear() - i)).map((y) => ({ value: y, label: y })), []);
+  const monthOptions = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      return { value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }) };
+    });
+  }, []);
   // The More Filters: assignee, queue, ticket type, source, TT category, area, sub area, severity, creator, and the closed and updated dates, by key.
   const [more, setMoreState] = useState<Record<string, string>>(saved.more);
   const setMore = (key: string, value: string) => setMoreState((m) => { const n = { ...m }; if (value) n[key] = value; else delete n[key]; return n; });
@@ -232,7 +243,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const applyNow = () => setApplied(draft);
   const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
   // A headline card chosen as the filter (its count is the list it opens).
-  const [indicator, setIndicator] = useState<IndicatorKey | ''>('');
   const me = useAppSelector((s) => s.auth.profile?.userId);
   // The queues the signed-in agent belongs to (local mock data): My Queues lists the tickets in them.
   const [membership, setMembership] = useState<{ byUserId?: Record<string, string[]> } | undefined>();
@@ -241,6 +251,22 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   }, []);
   const myQueues = useMemo(() => queuesOfAgent(membership, me), [membership, me]); // the signed-in agent, read reactively (a createdBy match needs a real id)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // Full or Wrapped table view: only the layout changes; the filters, search results, page and selection stay as they are. Wrapped by default; the choice is remembered for the session.
+  const [viewMode, setViewMode] = useState<'full' | 'wrapped'>(() => {
+    try {
+      return sessionStorage.getItem(TABLE_VIEW_KEY) === 'full' ? 'full' : 'wrapped';
+    } catch {
+      return 'wrapped';
+    }
+  });
+  const chooseView = (mode: 'full' | 'wrapped') => {
+    setViewMode(mode);
+    try {
+      sessionStorage.setItem(TABLE_VIEW_KEY, mode);
+    } catch {
+      /* storage unavailable: the view just is not remembered */
+    }
+  };
   const [bulkQueue, setBulkQueue] = useState('');
   // What the role's Tickets dashboard grant allows: a ticket is raised at Create, changed in bulk at Edit; below that the lists are read-only.
   const dashboardPersona = useAppSelector((s) => s.persona.activePersonaId);
@@ -248,11 +274,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // The management view (BRSD VEW-07) is for the roles holding the dashboard at Full (Supervisor, Manager/Approver, Complaints); agents never see it.
   const isManagement = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Full');
   useTicketSlaEscalationSweep();
-
-  const counts = tickets.reduce<Record<string, number>>((acc, t) => {
-    acc[t.status] = (acc[t.status] ?? 0) + 1;
-    return acc;
-  }, {});
 
   // What each My Tickets filter holds (before the search and the other filters), so the tab shows how many it would list.
   const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: tickets.filter((t) => inScope(t, k, me, myQueues)).length }), {} as Record<Scope, number>);
@@ -276,10 +297,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   }, [tickets, applied, tab, me, myQueues]);
   // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
   const bySla = applied.sla ? matching.filter((t) => slaRagOf(t) === applied.sla) : matching;
-  const retrieved = indicator ? bySla.filter((t) => matchesIndicator(t, indicator, CURRENT_AGENT)) : bySla;
   // All Tickets is an on-demand search: nothing is listed (or exported) until the agent searches or applies a filter. The other tabs list their own tickets as before.
-  const searched = hasCriteria({ search: applied.search, from: applied.from, to: applied.to, status: applied.status, priority: applied.priority, category: applied.category, sla: applied.sla, assignee: '', indicator, more: applied.more });
-  const filtered = tab === 'every' && !searched ? [] : retrieved;
+  const searched = hasCriteria({ search: applied.search, from: applied.from, to: applied.to, status: applied.status, priority: applied.priority, category: applied.category, sla: applied.sla, assignee: '', more: applied.more });
+  const filtered = tab === 'every' && !searched ? [] : bySla;
   useEffect(() => {
     try {
       sessionStorage.setItem(TICKET_VIEW_KEY, JSON.stringify({ tab, ...applied }));
@@ -288,27 +308,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     }
   }, [tab, applied]);
   const paging = usePagination(filtered, TICKETS_PER_PAGE);
-  const indicators = agentIndicators(tickets, CURRENT_AGENT);
-  // Choosing a card lists exactly the tickets it counts: the other filters are cleared so the list and the count agree; choosing it again clears it.
-  const pickIndicator = (key: IndicatorKey) => {
-    const next = indicator === key ? '' : key;
-    setIndicator(next);
-    if (next) {
-      setTab('every');
-      setSearch('');
-      setStatusFilter('');
-      setPriorityFilter('');
-      setTypeFilter('');
-      setMoreState({});
-      setSlaFilter('');
-      setDateFrom('');
-      setDateTo('');
-      setApplied({ search: '', status: '', priority: '', category: '', sla: '', from: '', to: '', more: {} });
-      requestAnimationFrame(() => document.querySelector('[aria-label="Ticket Views"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-    }
-  };
-  const callbacks = callbackCounts(tickets.filter((t) => t.assignedTo === CURRENT_AGENT));
-  const todoCount = followUpRows(tickets.filter((t) => t.assignedTo === CURRENT_AGENT)).filter((r) => r.view === 'todo').length;
   const mgmt = managementCounts(tickets);
   const trend = createdByPeriod(tickets);
   const byAgent = workloadByAgent(tickets);
@@ -458,82 +457,219 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     });
   };
 
+  // Full View: one column per data point.
+  const fullColumns = [
+      {
+        key: 'select',
+        // Select All sits in the column's own header cell. dxp-ui types `header` as a string but renders what it is given
+        // for a column that is not sortable (see LIBRARY_GAPS.md), hence the cast; the box carries its own accessible name.
+        header: (
+          <Checkbox
+            className="align-[1px]"
+            aria-label="Select all tickets on this page"
+            checked={pageIds.length > 0 && pageSelected === pageIds.length ? true : pageSelected > 0 ? 'indeterminate' : false}
+            disabled={pageIds.length === 0}
+            onCheckedChange={(checked) => toggleAllOnPage(checked === true)}
+          />
+        ) as unknown as string,
+        sortable: false,
+        cellClassName: '!pr-0 min-w-14 w-14',
+        render: (r: Ticket) => (
+          <Checkbox
+            className="align-[1px]"
+            aria-label={`Select ticket ${r.ticketId}`}
+            checked={selectedIds.has(r.ticketId)}
+            onCheckedChange={(checked) => toggleSelected(r.ticketId, checked === true)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ),
+      },
+      { key: 'ticketId', header: 'Ticket Number', cellClassName: '!pl-1', linkTo: (r: Ticket) => `/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}` },
+      { key: 'customerName', header: 'Customer Name', linkTo: (r: Ticket) => (r.customerId ? `/customer/${r.customerId}` : undefined) },
+      { key: 'actualIssue', header: 'Complaint Reason', sortValue: (r: Ticket) => r.actualIssue ?? r.category, render: (r: Ticket) => r.actualIssue ?? r.category },
+      { key: 'segmentText', header: 'Customer Segment', render: (r: Ticket) => {
+          // Two lines: the business unit as a tag (EBU blue, CBU violet), then its sub-type or nationality.
+          const [unit, rest] = (r.segmentText ?? '').split(' · ');
+          return unit ? <span className="stack gap-1 items-center"><Badge variant={unit === 'EBU' ? 'tag-blue' : 'tag-violet'}>{unit}</Badge>{rest ? <span>{rest}</span> : null}</span> : '';
+        },
+      },
+      { key: 'status', header: 'Ticket Status', render: (r: Ticket) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
+      {
+        key: 'sla',
+        header: 'SLA',
+        // Sorted by urgency: the soonest deadline (or the longest overdue) first.
+        sortValue: (r: Ticket) => (r.slaDueAt && r.status !== 'Closed' && r.status !== 'Cancelled' ? Date.parse(r.slaDueAt) : Number.MAX_SAFE_INTEGER),
+        render: (r: Ticket) => {
+          const c = slaCell(r, Date.now());
+          return (
+            <dl className="sla-stack">
+              <div className="sla-line"><dt>SLA</dt><dd>{c.duration || '-'}</dd></div>
+              <div className="sla-line"><dt>Ticket Age</dt><dd>{c.age || '-'}</dd></div>
+              <div className={`sla-line sla-${c.tone}`}>
+                <dt>{c.remaining?.label === 'Exceeded' ? 'Exceeded' : 'Left'}</dt>
+                <dd>{c.remaining?.value ?? '-'}</dd>
+              </div>
+            </dl>
+          );
+        },
+      },
+      { key: 'pendingWith', header: 'Pending With', render: (r: Ticket) => r.pendingWith || '-' },
+      {
+        key: 'lastAction',
+        header: 'Last Action',
+        sortable: false,
+        // The time first, in bold, then what happened on the line below.
+        render: (r: Ticket) => {
+          const a = lastAction(r);
+          return a ? (
+            <span className="stack gap-0.5">
+              {a.time && <b>{a.time}</b>}
+              <span>{a.text}</span>
+            </span>
+          ) : null;
+        },
+      },
+      {
+        key: 'followUp',
+        header: 'Follow-up / Callback',
+        sortable: false,
+        // Read-only: the next scheduled callback. It is scheduled and changed only on the ticket's detail page; the list reads it from the ticket, so a change there shows here.
+        render: (r: Ticket) => {
+          const at = nextCallback(r);
+          return at ? new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not scheduled';
+        },
+      },
+      { key: 'reopenCount', header: 'Reopen Count', numeric: true, sortValue: (r: Ticket) => r.reopenCount ?? 0, render: (r: Ticket) => String(r.reopenCount ?? 0) },
+      { key: 'activation', header: 'Days Since Activation', sortValue: (r: Ticket) => r.activationDays ?? 0, render: (r: Ticket) => {
+          const [first, second] = activationLabel(r.activationDays).split(' · ');
+          return second ? <><b className="block">{first}</b><span className="block">{second}</span></> : first;
+        },
+      },
+      {
+        key: 'tnps',
+        header: 'TNPS Rating',
+        sortValue: (r: Ticket) => r.tnps ?? -1,
+        // Only the score, in a badge coloured by class (Detractor filled red, Passive amber, Promoter green); its class is the tooltip. Nothing when no score was received.
+        render: (r: Ticket) => {
+          const c = tnpsClass(r.tnps);
+          if (!c) return null;
+          return (
+            <Tooltip content={`TNPS ${tnpsLabel(r.tnps)}`} placement="top">
+              <span tabIndex={0} aria-label={`TNPS ${tnpsLabel(r.tnps)}`} className="inline-flex focus-ring">
+                <Badge variant={c === 'Detractor' ? 'danger-solid' : c === 'Passive' ? 'warning' : 'success'}>{r.tnps}</Badge>
+              </span>
+            </Tooltip>
+          );
+        },
+      },
+  ] as TicketColumns;
+
+  // Wrapped View: the same data points grouped into five columns (ticket, complaint, status and SLA, who it waits on, follow-up), so the table needs no sideways scrolling.
+  // Each cell reuses the Full View's own renderer, so the two views never read a value differently.
+  const fieldOf = (key: string, r: Ticket) => fullColumns.find((c) => c.key === key)?.render?.(r, 0);
+  const field = (label: string, content: ReactNode) => (
+    <span className="wrap-field">
+      <span className="wrap-label">{label}</span>
+      <span className="wrap-value">{content}</span>
+    </span>
+  );
+  // Wrapped View: the segment as one tag ("EBU - Large"), the last action (time in bold, then what happened) and the activation ("NEW Day 3") each on one line.
+  const segmentInline = (r: Ticket) => {
+    const [unit, rest] = (r.segmentText ?? '').split(' · ');
+    return unit ? <Badge variant={unit === 'EBU' ? 'tag-blue' : 'tag-violet'}>{rest ? `${unit} - ${rest}` : unit}</Badge> : null;
+  };
+  const activationInline = (r: Ticket) => {
+    const [first, second] = activationLabel(r.activationDays).split(' · ');
+    return second ? <span><b>{first}</b> {second}</span> : first;
+  };
+  const lastActionInline = (r: Ticket) => {
+    const a = lastAction(r);
+    return a ? (
+      <span>
+        {a.time && <b>{a.time} </b>}
+        {a.text}
+      </span>
+    ) : null;
+  };
+  const wrappedColumns = [
+    fullColumns[0],
+    {
+      key: 'ticketId',
+      header: 'Ticket',
+      sortValue: (r: Ticket) => r.ticketId,
+      render: (r: Ticket) => (
+        <span className="wrap-cell">
+          {field('Ticket Number', <Link className="link-truncate" to={`/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`} title={r.ticketId}>{r.ticketId}</Link>)}
+          {field('Customer Name', r.customerId ? <Link className="link-truncate" to={`/customer/${r.customerId}`} title={r.customerName}>{r.customerName}</Link> : r.customerName)}
+          {r.numbers?.[0] ? field('MSISDN', r.numbers[0]) : null}
+        </span>
+      ),
+    },
+    {
+      key: 'actualIssue',
+      header: 'Complaint',
+      sortValue: (r: Ticket) => r.actualIssue ?? r.category,
+      render: (r: Ticket) => (
+        <span className="wrap-cell">
+          {field('Complaint Reason', fieldOf('actualIssue', r))}
+          {field('Customer Segment', segmentInline(r))}
+          {/* The Wrapped View has the room for the whole label: "4 · Detractor" in its coloured badge, or "Not received" as plain text. */}
+          {field('TNPS Rating', tnpsClass(r.tnps) ? <Badge variant={tnpsClass(r.tnps) === 'Detractor' ? 'danger-solid' : tnpsClass(r.tnps) === 'Passive' ? 'warning' : 'success'}>{tnpsLabel(r.tnps)}</Badge> : tnpsLabel(r.tnps))}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status & SLA',
+      sortValue: (r: Ticket) => r.status,
+      render: (r: Ticket) => (
+        <span className="wrap-cell">
+          {field('Ticket Status', fieldOf('status', r))}
+          <span className="wrap-value">{fieldOf('sla', r)}</span>
+          {field('Reopen Count', String(r.reopenCount ?? 0))}
+        </span>
+      ),
+    },
+    {
+      key: 'pendingWith',
+      header: 'Pending & Last Action',
+      sortValue: (r: Ticket) => r.pendingWith ?? '',
+      render: (r: Ticket) => (
+        <span className="wrap-cell">
+          {field('Pending With', fieldOf('pendingWith', r))}
+          {r.fieldVendor ? field('Field Vendor', r.fieldVendor) : null}
+          {field('Last Action', lastActionInline(r))}
+        </span>
+      ),
+    },
+    {
+      key: 'followUp',
+      header: 'Follow-up & Activation',
+      sortable: false,
+      render: (r: Ticket) => (
+        <span className="wrap-cell">
+          {field('Follow-up / Callback', fieldOf('followUp', r))}
+          {field('Days Since Activation', activationInline(r))}
+        </span>
+      ),
+    },
+  ] as TicketColumns;
+
   return (
     <div className={padded ? 'p-8' : ''}>
       {/* Embedded in the Support workspace, that page's own header carries the title and the New Ticket button. */}
       {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
-      {/* Summary: one card per headline count, with the remaining statuses beneath. */}
-      <Card className="summary-panel mb-6" aria-label="Ticket summary">
-        {(() => {
-          const risk = { key: 'atRisk', label: 'At Risk / Breached SLA', value: indicators.atRisk } as const;
-          return (
-            <button
-              type="button"
-              className="summary-risk"
-              aria-pressed={indicator === risk.key}
-              aria-label={`${indicator === risk.key ? 'Clear filter' : 'List'} ${risk.label}, ${risk.value} tickets`}
-              onClick={() => pickIndicator(risk.key)}
-            >
-              <div className="title title-inherit">{risk.label}</div>
-              <div className="text-[length:var(--fs-h2)] font-bold">{risk.value}</div>
-              {risk.value > 0 && <div className="caption-secondary">Requires Attention</div>}
-            </button>
-          );
-        })()}
-        {/* The KPIs sit beside the risk tile (row one); Ticket Status and the callbacks run full width under both. */}
-        <div className="summary-body">
-          <div className="summary-kpis" aria-label="My work">
-            {([
-              { key: 'open', label: 'My Open Tickets', value: indicators.open, sub: 'Follow-up Required', subValue: indicators.followUp },
-              { key: 'escalated', label: 'Escalated', value: indicators.escalated, sub: 'Escalate', subValue: counts.Escalate ?? 0 },
-              { key: 'returned', label: 'Waiting for Customer Response (Returned)', value: tickets.filter((t) => matchesIndicator(t, 'returned', CURRENT_AGENT)).length, sub: 'Closed', subValue: counts.Closed ?? 0 },
-            ] as const).map((k) => (
-              <button
-                key={k.key}
-                type="button"
-                className="summary-kpi"
-                aria-pressed={indicator === k.key}
-                aria-label={`${indicator === k.key ? 'Clear filter' : 'List'} ${k.label}, ${k.value} tickets`}
-                onClick={() => pickIndicator(k.key)}
-              >
-                <div className="caption-muted">{k.label}</div>
-                <div className="text-[length:var(--fs-h3)] font-bold text-fg">{k.value}</div>
-                <div className="caption-secondary">{k.sub} <b>{k.subValue}</b></div>
-              </button>
-            ))}
-          </div>
-          <div className="summary-rows">
-            <div className="summary-row">
-            <h2 className="summary-label">Ticket Status</h2>
-            <div className="summary-chips">
-                {TICKET_STATUSES.filter((st) => st !== 'Closed').map((st) => (
-                  <button
-                      key={st}
-                      type="button"
-                      className="chip-soft chip-action font-normal"
-                      aria-pressed={applied.status === st}
-                      aria-label={`${applied.status === st ? 'Clear filter' : 'Filter tickets by status'} ${st}, ${counts[st] ?? 0} tickets`}
-                      onClick={() => { const next = applied.status === st ? '' : st; setStatusFilter(next); setApplied({ ...applied, status: next }); }}
-                    >
-                      {st}: <b>{counts[st] ?? 0}</b>
-                    </button>
-                ))}
-            </div>
-            </div>
-            <div className="summary-row">
-            <h2 className="summary-label">My Callback / Follow-Up</h2>
-            <div className="summary-chips">
-              {([['todo', 'To Do', todoCount], ['done', 'Done', callbacks.done], ['pending', 'Pending', callbacks.pending], ['missed', 'Missed', callbacks.missed]] as const).map(([key, label, n]) => (
-                <button key={key} type="button" className="chip-soft chip-action font-normal" aria-label={`Open ${label} follow-ups, ${n}`} onClick={() => navigate(`/trouble-ticketing-complaints/follow-ups?view=${key}`)}>
-                  {label} <b>{n}</b>
-                </button>
-              ))}
-            </div>
-            </div>
-          </div>
-        </div>
-      </Card>
+      {/* Summary: two rows of seven cards, counted from the tickets the table lists - by operations status, then totals and shares. */}
+      <div className="kpi-grid mb-6" aria-label="Ticket summary">
+        {summaryCards(tickets, Date.now()).flat().map((c) => (
+          <Card key={c.key} className={`kpi-card kpi-${c.tone}`}>
+            <div className="caption-muted">{c.label}</div>
+            <div className={c.verdict ? 'title title-xl uppercase' : 'title title-xl whitespace-nowrap'}>{c.value}</div>
+            <div className="caption-secondary">{c.sub}</div>
+          </Card>
+        ))}
+      </div>
 
       {isManagement && (
         <Card className="p-3 mb-6" aria-label="Management view">
@@ -593,11 +729,44 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           active={tab === 'every' || tab === 'queues' ? tab : 'mine'}
           onChange={(k) => setTab(k === 'mine' ? (MINE_SCOPES.includes(tab as Scope) ? tab : 'all') : (k as PageTab))}
         />
-        <div className="tabs-row-action"><TicketExportMenu disabled={filtered.length === 0} selectedCount={selectedIds.size > 0 ? exportTickets.length : 0} onCsv={exportCsv} onPdf={exportPdf} /></div>
+        <div className="tabs-row-action">
+          {/* The created-date filter, at the right of the tabs row beside Export: a View (Daily, Monthly, Yearly or a custom range) and its entry, which give the created-date range. */}
+          <div className="row gap-2 items-end mr-4" role="group" aria-label="Date Range">
+            <div className="w-40">
+              <Select label="View" value={period.view} onChange={(e) => setEntry({ view: e.target.value as DateView })} options={DATE_VIEWS} />
+            </div>
+            {period.view === 'daily' && (
+              <div className="w-40">
+                <DateInput label="Date" format="iso" value={period.day} onChange={(e) => setEntry({ day: e.target.value })} />
+              </div>
+            )}
+            {period.view === 'monthly' && (
+              <div className="w-48">
+                <Select label="Month" {...filterProps(period.month, (v) => setEntry({ month: v }), 'All Months', monthOptions)} />
+              </div>
+            )}
+            {period.view === 'yearly' && (
+              <div className="w-36">
+                <Select label="Year" {...filterProps(period.year, (v) => setEntry({ year: v }), 'All Years', yearOptions)} />
+              </div>
+            )}
+            {period.view === 'custom' && (
+              <>
+                <div className="w-40">
+                  <DateInput label="From" format="iso" value={period.from} max={period.to || undefined} onChange={(e) => setEntry({ from: e.target.value })} />
+                </div>
+                <div className="w-40">
+                  <DateInput label="To" format="iso" value={period.to} min={period.from || undefined} onChange={(e) => setEntry({ to: e.target.value })} />
+                </div>
+              </>
+            )}
+          </div>
+          <TicketExportMenu disabled={filtered.length === 0} selectedCount={selectedIds.size > 0 ? exportTickets.length : 0} onCsv={exportCsv} onPdf={exportPdf} />
+        </div>
       </div>
-      {/* Under My Tickets: its parts as filter tabs - what I created, what is assigned to me, what I rejected, what is escalated. */}
-      {MINE_SCOPES.includes(tab as Scope) && (
-        <div className="mb-4">
+      {/* Under My Tickets: its parts as filter tabs - what I created, what is assigned to me, what I rejected, what is escalated. The Full / Wrapped table switch sits at the right of this row on every tab. */}
+      <div className="row-between mb-4">
+        {MINE_SCOPES.includes(tab as Scope) ? (
           <TabStrip
             variant="filter"
             label="Show My Tickets"
@@ -605,42 +774,37 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             active={tab}
             onChange={(k) => setTab(k as PageTab)}
           />
-        </div>
-      )}
-      <div className="wrap-loose items-end mb-3">
-        <SearchField
-          aria-label="Search ticket #, customer, MSISDN, category, issue"
-          placeholder="Search ticket #, customer, MSISDN, issue…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={() => setSearch('')}
-          onKeyDown={(e) => { if (e.key === 'Enter') applyNow(); }}
-          wrapperClassName="w-96"
+        ) : (
+          <span />
+        )}
+        <TabStrip
+          variant="filter"
+          label="Table View"
+          items={[{ key: 'wrapped', label: 'Wrapped View' }, { key: 'full', label: 'Full View' }]}
+          active={viewMode}
+          onChange={chooseView}
         />
-        {/* The created-date range: one labelled group: the label at the left of the from and to dates. */}
-        <div className="ml-auto row gap-3 items-center" role="group" aria-label="Date Range">
-          <span className="text-[length:var(--fs-label)] text-fg shrink-0">Date Range</span>
-          <div className="wrap-loose gap-2">
-            <div className="w-44">
-              <DateInput aria-label="Created from" format="iso" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
-            </div>
-            <div className="w-44">
-              <DateInput aria-label="Created to" format="iso" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
-            </div>
-          </div>
-        </div>
       </div>
         <div className="wrap-loose gap-2 items-end mb-4">
-          <div className="w-44">
+          <SearchField
+            aria-label="Search ticket #, customer, MSISDN, category, issue"
+            placeholder="Search ticket #, customer, MSISDN, issue…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onClear={() => setSearch('')}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyNow(); }}
+            wrapperClassName="w-52"
+          />
+          <div className="w-36">
             <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...KNOWN_CATEGORIES.map((c) => ({ value: c, label: c })), ...optionsOf(tickets, (t) => t.category).filter((o) => !KNOWN_CATEGORIES.some((k) => k === o.value))])} />
           </div>
-          <div className="w-44">
+          <div className="w-36">
             <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((st) => ({ value: st, label: st })))} />
           </div>
-          <div className="w-44">
+          <div className="w-36">
             <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
           </div>
-          <div className="w-44">
+          <div className="w-36">
             <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
           </div>
           <Button variant="secondary" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
@@ -648,9 +812,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           </Button>
           <span className="ml-auto row gap-2">
             {/* Reset clears the filters (category, status, priority, SLA and the More Filters) and closes the More Filters panel; the search keyword and the date range stay. */}
-          {(statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || applied.status || applied.priority || applied.category || applied.sla || Object.values(applied.more).some(Boolean) || moreOpen) && (
             <Button
               variant="secondary"
+              disabled={!(statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || applied.status || applied.priority || applied.category || applied.sla || Object.values(applied.more).some(Boolean) || moreOpen)}
               onClick={() => {
                 setStatusFilter('');
                 setPriorityFilter('');
@@ -663,7 +827,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             >
               Reset filters
             </Button>
-          )}
             <Button onClick={applyNow}>Apply Filters / Search</Button>
           </span>
         </div>
@@ -700,105 +863,10 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
 
       <ErrorBanner message={loadError} />
       {/* The same column widths on every tab (set by column position in .ticket-table), so moving between tabs never shifts the table. */}
-      <div className="ticket-table">
+      <div className={viewMode === 'wrapped' ? 'ticket-table ticket-table-wrapped' : 'ticket-table'}>
         <DataTable<Ticket>
           // The columns of the operations view: the ticket, the customer, why they called, where the ticket stands (status, SLA, age, last action), and who it waits on.
-          columns={([
-            {
-              key: 'select',
-              // Select All sits in the column's own header cell. dxp-ui types `header` as a string but renders what it is given
-              // for a column that is not sortable (see LIBRARY_GAPS.md), hence the cast; the box carries its own accessible name.
-              header: (
-                <Checkbox
-                  className="align-[1px]"
-                  aria-label="Select all tickets on this page"
-                  checked={pageIds.length > 0 && pageSelected === pageIds.length ? true : pageSelected > 0 ? 'indeterminate' : false}
-                  disabled={pageIds.length === 0}
-                  onCheckedChange={(checked) => toggleAllOnPage(checked === true)}
-                />
-              ) as unknown as string,
-              sortable: false,
-              cellClassName: '!pr-0 min-w-14 w-14',
-              render: (r: Ticket) => (
-                <Checkbox
-                  className="align-[1px]"
-                  aria-label={`Select ticket ${r.ticketId}`}
-                  checked={selectedIds.has(r.ticketId)}
-                  onCheckedChange={(checked) => toggleSelected(r.ticketId, checked === true)}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              ),
-            },
-            { key: 'ticketId', header: 'Ticket Number', cellClassName: '!pl-1', linkTo: (r: Ticket) => `/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}` },
-            { key: 'customerName', header: 'Customer Name', linkTo: (r: Ticket) => (r.customerId ? `/customer/${r.customerId}` : undefined) },
-            { key: 'actualIssue', header: 'Complaint reason', sortValue: (r: Ticket) => r.actualIssue ?? r.category, render: (r: Ticket) => r.actualIssue ?? r.category },
-            { key: 'segmentText', header: 'Segment', render: (r: Ticket) => r.segmentText ?? '' },
-            { key: 'status', header: 'Status', render: (r: Ticket) => <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge> },
-            {
-              key: 'sla',
-              header: 'SLA',
-              // Sorted by urgency: the soonest deadline (or the longest overdue) first.
-              sortValue: (r: Ticket) => (r.slaDueAt && r.status !== 'Closed' && r.status !== 'Cancelled' ? Date.parse(r.slaDueAt) : Number.MAX_SAFE_INTEGER),
-              render: (r: Ticket) => {
-                const c = slaCell(r, Date.now());
-                return (
-                  <dl className="sla-stack">
-                    <div className="sla-line"><dt>SLA</dt><dd>{c.duration || '-'}</dd></div>
-                    <div className="sla-line"><dt>Age</dt><dd>{c.age || '-'}</dd></div>
-                    <div className={`sla-line sla-${c.tone}`}>
-                      <dt>{c.remaining?.label === 'Exceeded' ? 'Exceeded' : 'Left'}</dt>
-                      <dd>{c.remaining?.value ?? '-'}</dd>
-                    </div>
-                  </dl>
-                );
-              },
-            },
-            {
-              key: 'lastAction',
-              header: 'Last action',
-              sortable: false,
-              // The time first, in bold, then what happened on the line below.
-              render: (r: Ticket) => {
-                const a = lastAction(r);
-                return a ? (
-                  <span className="stack gap-0.5">
-                    {a.time && <b>{a.time}</b>}
-                    <span>{a.text}</span>
-                  </span>
-                ) : null;
-              },
-            },
-            { key: 'reopenCount', header: 'Reopen count', numeric: true, sortValue: (r: Ticket) => r.reopenCount ?? 0, render: (r: Ticket) => String(r.reopenCount ?? 0) },
-            {
-              key: 'tnps',
-              header: 'TNPS',
-              sortValue: (r: Ticket) => r.tnps ?? -1,
-              // A coloured badge by class: Detractor filled red, Passive amber, Promoter green; plain text when no score was received.
-              render: (r: Ticket) => {
-                const c = tnpsClass(r.tnps);
-                return c ? <Badge variant={c === 'Detractor' ? 'danger-solid' : c === 'Passive' ? 'warning' : 'success'}>{tnpsLabel(r.tnps)}</Badge> : tnpsLabel(r.tnps);
-              },
-            },
-            { key: 'pendingWith', header: 'Pending with', render: (r: Ticket) => r.pendingWith || '-' },
-            { key: 'fieldVendor', header: 'Field vendor', render: (r: Ticket) => r.fieldVendor ?? '-' },
-            {
-              key: 'followUp',
-              header: 'Follow-up / Callback',
-              sortable: false,
-              render: (r: Ticket) => {
-                const at = nextCallback(r);
-                return (
-                  <span className="stack gap-1">
-                    <span>{at ? new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not scheduled'}</span>
-                    <Button variant="secondary" size="sm" className="self-start" onClick={(e) => { e.stopPropagation(); navigate(`/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`); }}>
-                      Set time
-                    </Button>
-                  </span>
-                );
-              },
-            },
-            { key: 'activation', header: 'Activation', sortValue: (r: Ticket) => r.activationDays ?? 0, render: (r: Ticket) => activationLabel(r.activationDays) },
-          ] as TicketColumns)}
+          columns={viewMode === 'wrapped' ? wrappedColumns : fullColumns}
           rows={paging.slice}
           rowKey={(r) => r.ticketId}
           emptyMessage={tab === 'every' && !searched ? 'Apply filters or search by Ticket ID to view tickets.' : tab === 'every' ? 'No tickets found matching your search criteria.' : 'No trouble tickets match the current filters.'}

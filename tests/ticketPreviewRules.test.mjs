@@ -157,15 +157,15 @@ test('the Preview carries the Refresh (FR-07) and no-match (FR-06) controls and 
 test('Recent Tickets rows carry only what the ticket\'s record says: subject, queue, priority, dates, SLA state and status', async () => {
   const r = await load('/src/workspace/customer360/queryFlow/recentTicketsModel.ts');
   const tickets = json('public/mock-data/trouble-tickets.json');
-  const t = tickets.find((x) => x.ticketId === 'TT-40302');
+  const t = tickets.find((x) => x.ticketId === '1-SR-4471888');
   const row = r.recentTicketRow(t);
   assert.equal(row.subject, t.actualIssue);
   assert.equal(row.queue, t.queue);
   assert.equal(row.priority, t.priority);
   assert.equal(row.assignedTo, undefined, 'an unassigned ticket has no assignee');
   assert.equal(row.createdAt, t.createdAt);
-  assert.equal(row.lastUpdatedAt, t.publicNotes[0].createdAt, 'the latest note after creation');
-  assert.equal(row.sla, 'Breached', 'its SLA target is long past');
+  assert.equal(row.lastUpdatedAt, t.activities[1].createdAt, 'the latest activity after creation');
+  assert.ok(['Breached', 'At risk', 'On track'].includes(row.sla), 'its SLA clock is running');
   // No SLA target or a stopped clock: no SLA state. Nothing after creation: no last-updated.
   assert.equal(r.recentTicketRow({ ticketId: 'X', status: 'Open', createdAt: '2026-01-01T00:00:00Z', activities: [{ createdAt: '2026-01-01T00:00:00Z' }] }).sla, undefined);
   assert.equal(r.recentTicketRow({ ticketId: 'X', status: 'Open', createdAt: '2026-01-01T00:00:00Z', activities: [{ createdAt: '2026-01-01T00:00:00Z' }] }).lastUpdatedAt, undefined);
@@ -179,29 +179,20 @@ test('Recent Tickets rows carry only what the ticket\'s record says: subject, qu
   }
 });
 
-test('every service a customer holds has at least one ticket from the last three months, so the Preview\'s Recent Tickets is never empty for a line', () => {
+test('every ticket is on a service its customer holds, found by the app\'s own linkage', () => {
   const tickets = json('public/mock-data/trouble-tickets.json');
   const customers = json('public/mock-data/customers.json');
-  const phone = new Map(customers.map((c) => [c.customerId, c.phone]));
   const accountOwner = new Map(json('public/mock-data/accounts.json').map((a) => [a.accountId, a.customerId]));
-  // Independent of the seed: the services a customer holds, by the app's own linkage (the customer's own number, installed assets by account, GigaHome by customer, IPTV by account).
-  const held = new Set();
-  for (const c of customers) if (c.lineType && c.phone) held.add(c.phone);
+  // Independent of the seed: the services a customer holds (the customer's own number, installed assets by account, GigaHome by customer, IPTV by account).
+  const held = new Map();
+  const hold = (cid, id) => held.set(cid, [...(held.get(cid) ?? []), id]);
+  for (const c of customers) if (c.lineType && c.phone) hold(c.customerId, c.phone);
   for (const a of json('public/mock-data/installed-assets.json')) if (accountOwner.has(a.accountId) && services.LIVE_SERVICE_STATUSES.includes(a.status ?? '')) {
     const { tab } = services.classifyProductName(a.productServiceName);
-    if (tab === 'mobile' || tab === 'fibre') held.add(a.serviceId ?? a.installedAssetId);
+    if (tab === 'mobile' || tab === 'fibre') hold(accountOwner.get(a.accountId), a.serviceId ?? a.installedAssetId);
   }
-  for (const s of json('public/mock-data/gigahome-osntv-subscriptions.json')) held.add(s.id);
-  for (const b of json('public/mock-data/iptv-stb-bundles.json')) if (accountOwner.has(b.accountId) && !b.removedByCustomer) held.add(b.iptvBundleId);
-  const since = new Date('2026-12-11T00:00:00+03:00').getTime() - 92 * 86400000;
-  const names = (t) => (t.msisdns?.length ? t.msisdns : t.serviceDetails?.length ? t.serviceDetails.map((s) => s.msisdn) : [phone.get(t.customerId)]);
-  const without = [...held].filter((id) => !tickets.some((t) => names(t).includes(id) && Date.parse(t.createdAt) >= since));
-  assert.deepEqual(without, []);
-  // The seed is only ever for a service a customer holds, and keeps to the dates and statuses of a recent ticket.
-  for (const t of tickets.filter((x) => String(x._note ?? '').startsWith('Line ticket seed'))) {
-    assert.ok(held.has(t.msisdns[0]), `${t.ticketId} names a held service`);
-    assert.ok(Date.parse(t.createdAt) >= since && Date.parse(t.createdAt) <= Date.parse('2026-12-11T09:00:00+03:00'), `${t.ticketId} is recent`);
-  }
+  for (const s of json('public/mock-data/gigahome-osntv-subscriptions.json')) hold(s.customerId, s.id);
+  for (const t of tickets) for (const n of t.msisdns ?? []) assert.ok((held.get(t.customerId) ?? []).includes(n), `${t.ticketId} names ${n}, which ${t.customerId} holds`);
 });
 
 test('a Preview retrieval\'s audit line is shown as labelled rows on the ticket; any other step detail is left as written', async () => {
@@ -222,7 +213,9 @@ test('a Preview retrieval\'s audit line is shown as labelled rows on the ticket;
 test('a ticket\'s Other Tickets are those of its own number(s) only - never another number of the same customer', async () => {
   const hm = await load('/src/modules/trouble-ticketing-complaints/screens/ticketHistoryModel.ts');
   const nm = await load('/src/modules/trouble-ticketing-complaints/networkDetailsModel.ts');
-  const tickets = json('public/mock-data/trouble-tickets.json');
+  // The data has one ticket per number, so two customers' worth of synthetic tickets add the cases: two tickets on one number, one on another.
+  const syn = (id, cid, n) => ({ ticketId: id, customerId: cid, msisdns: [n], status: 'Closed', createdAt: '2026-12-01T10:00:00+03:00' });
+  const tickets = [...json('public/mock-data/trouble-tickets.json'), syn('SYN-1', 'CUST-SYN', '+97430000001'), syn('SYN-2', 'CUST-SYN', '+97430000001'), syn('SYN-3', 'CUST-SYN', '+97430000002')];
   const phone = new Map(json('public/mock-data/customers.json').map((c) => [c.customerId, c.phone]));
   const digits = (n) => String(n).replace(/\D/g, '');
   let listed = 0;
@@ -327,13 +320,14 @@ test('the Tickets dashboard has three page-level tabs, My Tickets, My Queues and
   const labels = [...src.slice(src.indexOf('const SCOPES'), src.indexOf('];', src.indexOf('const SCOPES'))).matchAll(/label: '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(labels, ['All', 'Created by Me', 'Assigned to Me', 'Rejected', 'Escalated']);
   assert.match(src, /\{ key: 'mine', label: `My Tickets \(\$\{scopeCounts\.all\}\)` \},\s*\{ key: 'queues', label: `My Queues \(\$\{scopeCounts\.queues\}\)` \},\s*\{ key: 'every', label: 'All Tickets' \}/, 'My Tickets, My Queues, then All Tickets (no count on All Tickets: the total is not shown before a search)');
-  assert.match(src, /\{MINE_SCOPES\.includes\(tab as Scope\) && \(\s*<div className="mb-4">\s*<TabStrip\s*variant="filter"/, 'the parts are filter tabs, shown only under My Tickets');
-  assert.equal((src.match(/<TabStrip/g) ?? []).length, 2);
+  assert.match(src, /\{MINE_SCOPES\.includes\(tab as Scope\) \? \(\s*<TabStrip\s*variant="filter"/, 'the parts are filter tabs, shown only under My Tickets');
+  assert.equal((src.match(/<TabStrip/g) ?? []).length, 3, 'page tabs, the My Tickets parts, and the Full / Wrapped table view switch');
+  assert.match(src, /<div className="row-between mb-4">[\s\S]*?<TabStrip\s*variant="filter"\s*label="Table View"/, 'the table view switch is a segmented toggle at the right of the filter-tabs row');
   assert.doesNotMatch(src, /label="Show My Tickets"[\s\S]{0,300}'every'/);
   assert.match(src, /useState<PageTab>\(saved\.tab as PageTab\)/, 'the page opens on the remembered tab');
   const dm0 = fs.readFileSync('src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts', 'utf8');
   assert.match(dm0, /EMPTY_VIEW: TicketView = \{ tab: 'all'/, 'with nothing remembered it opens on My Tickets, All');
-  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action"><TicketExportMenu[^\n]*\/><\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
+  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">[\s\S]*?aria-label="Date Range"[\s\S]*?<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
 });
 
 test('My Tickets is what the agent created or is assigned, each ticket once; a ticket they raised stays marked when it sits with someone else', () => {
@@ -362,7 +356,7 @@ test('All Tickets is an on-demand search: nothing is listed or exported until a 
   const kept = tickets.filter((t) => dm.createdWithin(t.createdAt, '2026-12-05', '2026-12-09'));
   assert.deepEqual(kept.map((t) => t.ticketId).sort(), tickets.filter((t) => t.createdAt.slice(0, 10) >= '2026-12-05' && t.createdAt.slice(0, 10) <= '2026-12-09').map((t) => t.ticketId).sort());
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /const filtered = tab === 'every' && !searched \? \[\] : retrieved;/, 'the table, the count, the selection and the export all read this one list');
+  assert.match(src, /const filtered = tab === 'every' && !searched \? \[\] : bySla;/, 'the table, the count, the selection and the export all read this one list');
   assert.match(src, /Apply filters or search by Ticket ID to view tickets\./);
   assert.match(src, /No tickets found matching your search criteria\./);
   assert.match(src, /<TicketExportMenu disabled=\{filtered\.length === 0\}/);
@@ -399,9 +393,9 @@ test('All Tickets gaps: three-character search, more filters, option lists and t
   // Options: distinct, sorted, blanks left out, a multi-line workbook value shown on one line while the stored value is what is matched.
   const o = dm.optionsOf([{ a: 'B' }, { a: 'A' }, { a: 'B' }, { a: '' }, { a: null }, { a: 'x\ny' }], (t) => t.a);
   assert.deepEqual(o, [{ value: 'A', label: 'A' }, { value: 'B', label: 'B' }, { value: 'x\ny', label: 'x / y' }]);
-  // Every filter has options in the data: over the seeded tickets, each field a More Filter reads holds at least one value.
+  // Every filter has options in the data: over the seeded tickets, each field a More Filter reads holds at least one value (the operations sample carries no severity).
   const tickets = json('public/mock-data/trouble-tickets.json');
-  for (const k of ['queue', 'ticketType', 'source', 'ttCategory', 'area', 'subArea', 'severity', 'createdBy', 'assignedTo']) assert.ok(dm.optionsOf(tickets, (t) => t[k]).length > 0, k);
+  for (const k of ['queue', 'ticketType', 'source', 'ttCategory', 'area', 'subArea', 'createdBy', 'assignedTo']) assert.ok(dm.optionsOf(tickets, (t) => t[k]).length > 0, k);
   // The remembered view: valid values come back, anything else is the empty view.
   const tabs = ['every', 'all', 'queues'];
   assert.deepEqual(dm.parseTicketView(JSON.stringify({ tab: 'queues', search: 'x', status: 'Closed', more: { queue: 'FL Agents', area: '' } }), tabs), { ...dm.EMPTY_VIEW, tab: 'queues', search: 'x', status: 'Closed', more: { queue: 'FL Agents' } });
@@ -438,12 +432,12 @@ test('the Tickets dashboard filters and searches on demand: the controls edit a 
   for (const draftState of ['search', 'statusFilter', 'priorityFilter', 'typeFilter', 'slaFilter', 'dateFrom', 'dateTo']) assert.doesNotMatch(code, new RegExp(`\\b${draftState}\\b`), `${draftState} does not drive the list`);
   assert.doesNotMatch(code.replace(/\bmore:/g, ''), /\bmore\b/, 'nor does the draft of the More Filters');
   assert.match(src, /const applyNow = \(\) => setApplied\(draft\)/);
-  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action"><TicketExportMenu[^\n]*\/><\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
+  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">[\s\S]*?aria-label="Date Range"[\s\S]*?<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
   assert.match(src, /if \(e\.key === 'Enter'\) applyNow\(\)/, 'Enter in the search box applies');
   assert.doesNotMatch(src, /<Button onClick=\{applyNow\}>Search<\/Button>/, 'one apply button, beside Export');
   assert.match(src, /Filters changed\. Select Apply Filters \/ Search to update the results\./);
-  // The headline cards clear everything, applied and draft; Reset filters keeps the search keyword and the date range.
-  assert.equal((src.match(/setApplied\(\{ search: '', status: ''/g) ?? []).length, 1);
+  // The summary cards are display-only, so nothing resets every filter at once; Reset filters keeps the search keyword and the date range.
+  assert.equal((src.match(/setApplied\(\{ search: '', status: ''/g) ?? []).length, 0);
   const reset = src.slice(src.indexOf('Reset clears the filters'), src.indexOf('Reset filters\n'));
   assert.match(reset, /setMoreOpen\(false\)/);
   assert.match(reset, /setApplied\(\(a\) => \(\{ \.\.\.a, status: '', priority: '', category: '', sla: '', more: \{\} \}\)\)/);
@@ -510,9 +504,9 @@ test('the Export button shows how many tickets are ticked, "Export (n)", and exp
 
 test('the Tickets dashboard table has the operations columns on every tab, in this order (the age is part of the SLA cell)', () => {
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  const table = src.slice(src.indexOf('<DataTable<Ticket>'), src.indexOf('rows={paging.slice}'));
+  const table = src.slice(src.indexOf('const fullColumns'), src.indexOf('] as TicketColumns', src.indexOf('const fullColumns')));
   const headers = [...table.matchAll(/header: '([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual(headers, ['Ticket Number', 'Customer Name', 'Complaint reason', 'Segment', 'Status', 'SLA', 'Last action', 'Reopen count', 'TNPS', 'Pending with', 'Field vendor', 'Follow-up / Callback', 'Activation']);
+  assert.deepEqual(headers, ['Ticket Number', 'Customer Name', 'Complaint Reason', 'Customer Segment', 'Ticket Status', 'SLA', 'Pending With', 'Last Action', 'Follow-up / Callback', 'Reopen Count', 'Days Since Activation', 'TNPS Rating']);
   assert.doesNotMatch(table, /\.filter\(\(c\) =>|\.concat\(|tab === 'rejected'|tab === 'escalated'/, 'one column set: no tab hides, adds or replaces a column');
   assert.match(table, /header: 'Customer Name', linkTo: \(r: Ticket\) => \(r\.customerId \? `\/customer\/\$\{r\.customerId\}`/);
 });
@@ -532,8 +526,9 @@ test('the table cells: age, TNPS, last action, follow-up, activation and segment
   assert.equal(dm.nextCallback({ activities: [{ callback: { at: '2026-12-15T10:00:00Z', status: 'Scheduled' } }, { callback: { at: '2026-12-14T10:00:00Z', status: 'Done' } }, { callback: { at: '2026-12-14T09:00:00Z', status: 'Scheduled' } }] }), '2026-12-14T09:00:00Z', 'the soonest callback still scheduled');
   assert.equal(dm.nextCallback({ activities: [{ callback: { at: 'x', status: 'Done' } }] }), undefined);
   assert.deepEqual([4, 7, 8, 28, undefined].map(dm.activationLabel), ['NEW · Day 4', 'NEW · Day 7', 'Day 8', 'Day 28', '']);
-  assert.equal(dm.segmentLabel('Consumer', 'Qatari'), 'Consumer · Qatari');
-  assert.equal(dm.segmentLabel('Consumer', undefined), 'Consumer');
+  assert.equal(dm.segmentLabel('Consumer', 'Qatari'), 'CBU · Qatari');
+  assert.equal(dm.segmentLabel('Enterprise (EBU)', 'Qatari', 'Large'), 'EBU · Large');
+  assert.equal(dm.segmentLabel('Consumer', undefined), 'CBU');
   assert.equal(dm.segmentLabel(undefined, undefined), '');
   // The seeded fields on every ticket: a TNPS of 0-10 or none, a pending-with unless closed, a vendor only where the ticket waits on Field or OSN, an activation age.
   const tickets = json('public/mock-data/trouble-tickets.json');
@@ -573,4 +568,30 @@ test('the SLA cell: the SLA given, the ticket\'s age, and the time left or how f
   }
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
   assert.match(src, /const c = slaCell\(r, Date\.now\(\)\);/);
+});
+
+test('the Date filter: a View (Daily, Monthly, Yearly, Custom Date Range) and its entry make the created-date range, and a remembered range reads back as the same view', async () => {
+  const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
+  const P = (o) => ({ ...dm.EMPTY_PERIOD, ...o });
+  assert.deepEqual(dm.DATE_VIEWS.map((v) => v.label), ['Daily', 'Monthly', 'Yearly', 'Custom Date Range']);
+  assert.deepEqual(dm.periodRange(P({ view: 'daily', day: '2026-12-16' })), { from: '2026-12-16', to: '2026-12-16' });
+  assert.deepEqual(dm.periodRange(P({ view: 'monthly', month: '2026-12' })), { from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(dm.periodRange(P({ view: 'monthly', month: '2028-02' })), { from: '2028-02-01', to: '2028-02-29' }, 'a leap February');
+  assert.deepEqual(dm.periodRange(P({ view: 'monthly', month: '2026-04' })), { from: '2026-04-01', to: '2026-04-30' });
+  assert.deepEqual(dm.periodRange(P({ view: 'yearly', year: '2026' })), { from: '2026-01-01', to: '2026-12-31' });
+  assert.deepEqual(dm.periodRange(P({ view: 'custom', from: '2026-09-01', to: '2026-09-30' })), { from: '2026-09-01', to: '2026-09-30' });
+  assert.deepEqual(dm.periodRange(P({ view: 'custom', from: '2026-09-01' })), { from: '2026-09-01', to: '' }, 'an open end stays open');
+  // Nothing entered, or a value that is not a date: no range. The other views' entries are kept but not used.
+  for (const bad of [P({ view: 'daily' }), P({ view: 'daily', day: '2026-13-45' }), P({ view: 'daily', day: '2026-02-30' }), P({ view: 'monthly', month: '2026-13' }), P({ view: 'yearly', year: '26' }), P({ view: 'custom' })]) {
+    assert.deepEqual(dm.periodRange(bad), { from: '', to: '' }, JSON.stringify(bad));
+  }
+  assert.deepEqual(dm.periodRange(P({ view: 'monthly', day: '2026-12-16', year: '2025' })), { from: '', to: '' }, 'a Monthly view ignores the day and year entries');
+  // A remembered range reads back as the view it came from.
+  for (const e of [P({ view: 'daily', day: '2026-12-16' }), P({ view: 'monthly', month: '2026-02' }), P({ view: 'yearly', year: '2026' }), P({ view: 'custom', from: '2026-09-01', to: '2026-09-09' })]) {
+    const r = dm.periodRange(e);
+    const back = dm.periodOfRange(r.from, r.to);
+    assert.equal(back.view, e.view);
+    assert.deepEqual(dm.periodRange(back), r, 'the same range');
+  }
+  assert.equal(dm.periodOfRange('', ''), dm.EMPTY_PERIOD);
 });

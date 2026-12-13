@@ -102,20 +102,14 @@ test('a balance counts issued unsettled invoices only: not a hot bill, a simulat
 // ---- statuses ---------------------------------------------------------------------------------------------------------------
 test('ticket statuses: a ticket is open unless Solved, Completed, Closed or Cancelled - over every ticket in the data', () => {
   const all = rows('trouble-tickets');
-  // The line-ticket seed (reference/scripts/seed_line_tickets.py) gives every service Recent Tickets; it writes only these four statuses.
-  const seeded = all.filter((t) => String(t._note ?? '').startsWith('Line ticket seed'));
-  const tickets = all.filter((t) => !seeded.includes(t));
-  assert.ok(seeded.every((t) => ['Assigned', 'Not Solved', 'Solved', 'Closed'].includes(t.status)));
-  assert.deepEqual(seeded.filter((t) => !tone.isClosedTicket(t.status)).map((t) => t.status).filter((s) => !['Assigned', 'Not Solved'].includes(s)), [], 'a seeded open ticket is Assigned or Not Solved');
-  assert.deepEqual(seeded.filter((t) => tone.isClosedTicket(t.status)).map((t) => t.status).filter((s) => !['Solved', 'Closed'].includes(s)), [], 'a seeded closed ticket is Solved or Closed');
-  const open = tickets.filter((t) => !tone.isClosedTicket(t.status));
-  // Written from the data by hand: the original 8 (incl. TT-40101, the protected-segment demo ticket) plus the 14 dashboard samples TT-40501..40514 (2026-12-08).
-  assert.deepEqual(open.map((t) => t.status).sort(), [
-    ...Array(5).fill('Assigned'), ...Array(4).fill('Escalate'), ...Array(5).fill('Not Solved'), ...Array(2).fill('Pending Approval'),
-  ]);
-  const closed = tickets.filter((t) => tone.isClosedTicket(t.status)).map((t) => t.status).sort();
-  assert.deepEqual(closed, ['Cancelled', 'Cancelled', 'Cancelled', 'Closed', 'Closed', 'Solved', 'Solved']);
-  assert.equal(all.length, open.length + closed.length + seeded.length, 'conservation: every ticket is open, closed or a seeded line ticket');
+  // The data is the operations-sample tickets (reference/scripts/seed_sample_tickets.py: the 9 attached, then generated ones in the same shape) plus TT-40101, the
+  // protected-segment demo ticket. The sample's statuses (IN PROGRESS, RE-ASSIGNED, RECEIVED BY HANDOVER -> Assigned; SUBMITTED, CALLBACK -> Not Solved) are mapped to the app's list.
+  const open = all.filter((t) => !tone.isClosedTicket(t.status));
+  const closed = all.filter((t) => tone.isClosedTicket(t.status));
+  assert.ok(all.length >= 31, 'at least 30 tickets in the table, plus the protected demo ticket');
+  assert.deepEqual([...new Set(open.map((t) => t.status))].sort(), ['Assigned', 'Escalate', 'Not Solved']);
+  assert.deepEqual([...new Set(closed.map((t) => t.status))], ['Closed']);
+  assert.equal(all.length, open.length + closed.length, 'conservation: every ticket is open or closed');
 });
 
 test('order lifecycle over every order: cancelled, completed or in progress, and nothing is left out', () => {
@@ -253,21 +247,21 @@ test('"Good Standing" is nowhere in the application, and a billing profile has a
   for (const p of profiles) assert.equal(p.collectionStatus === 'In Collections', p.collectionScenario === 'Standard Collection', p.billingProfileId);
 });
 
-test('the Tickets Dashboard samples cover every status and fill every tab, with every field set', () => {
+test('the Tickets Dashboard sample tickets map to the app\'s statuses, reach the My Tickets tabs, and have every field set', () => {
   const tickets = rows('trouble-tickets');
-  const statuses = new Set(tickets.map((t) => t.status));
-  for (const s of ['Not Solved', 'Assigned', 'Pending Approval', 'Solved', 'Cancelled', 'Escalate']) assert.ok(statuses.has(s), `a ${s} ticket`);
-  // The tabs' own conditions (TicketsDashboard): mine = owned by Current Agent, created = createdBy the signed-in user (USR-1101), escalated = status Escalate.
-  assert.ok(tickets.some((t) => t.assignedTo === 'Current Agent'), 'My Tickets');
-  assert.ok(tickets.some((t) => t.createdBy === 'USR-1101'), 'Created by Me');
-  assert.ok(tickets.some((t) => t.createdBy === 'USR-1101' && t.assignedTo && t.assignedTo !== 'Current Agent'), 'created by me, owned by another');
-  assert.ok(tickets.some((t) => t.status === 'Escalate'), 'Escalated to Me');
-  for (const t of tickets.filter((x) => /^TT-405/.test(x.ticketId))) {
-    for (const k of ['customerId', 'category', 'area', 'actualIssue', 'queue', 'priority', 'createdAt', 'createdBy', 'slaDueAt']) assert.ok(t[k], `${t.ticketId} ${k}`);
-    assert.ok(t.hashtags.length > 0 && t.activities.length > 0, `${t.ticketId} hashtags and activities`);
-    if (t.status === 'Solved') assert.ok(t.resolutionCode, `${t.ticketId} resolution`);
-    if (t.status === 'Cancelled') assert.ok(t.cancelReason && t.excludedFromReporting, `${t.ticketId} cancel reason`);
-    if (t.status === 'Pending Approval') assert.ok(t.assignedApproverId, `${t.ticketId} approver`);
-    if (t.status === 'Escalate') assert.ok(t.escalations.length > 0, `${t.ticketId} escalation`);
+  const sample = tickets.filter((t) => /^1-SR-\d+$/.test(t.ticketId));
+  assert.ok(sample.length >= 30, 'at least 30 records');
+  assert.deepEqual(sample.slice(0, 9).map((t) => t.ticketId), ['1-SR-4471902', '1-SR-4471888', '1-SR-4471875', '1-SR-4471861', '1-SR-4471840', '1-SR-4471822', '1-SR-4471803', '1-SR-4471790', '1-SR-4471771'], 'the attached nine come first');
+  assert.equal(new Set(sample.map((t) => t.ticketId)).size, sample.length, 'no duplicate ticket numbers');
+  for (const t of sample) assert.ok(['Assigned', 'Not Solved', 'Escalate', 'Closed'].includes(t.status), `${t.ticketId} uses an existing status`);
+  assert.ok(sample.some((t) => t.status === 'Escalate' && t.escalations.length), 'the Escalated tab has records');
+  // The tabs' own conditions (TicketsDashboard): mine = owned by Current Agent, created = createdBy the signed-in user (USR-1101).
+  assert.ok(sample.some((t) => t.assignedTo === 'Current Agent'), 'My Tickets');
+  assert.ok(sample.some((t) => t.createdBy === 'USR-1101'), 'Created by Me');
+  assert.ok(sample.some((t) => t.createdBy === 'USR-1101' && t.assignedTo && t.assignedTo !== 'Current Agent'), 'created by me, owned by another');
+  assert.ok(sample.some((t) => !t.assignedTo), 'a ticket nobody owns yet');
+  for (const t of sample) {
+    for (const k of ['customerId', 'category', 'area', 'actualIssue', 'queue', 'priority', 'createdAt', 'createdBy', 'slaDueAt', ...(t.status === 'Closed' ? [] : ['pendingWith'])]) assert.ok(t[k], `${t.ticketId} ${k}`);
+    assert.ok(t.activities.length > 0 && t.msisdns.length === 1, `${t.ticketId} activities and its line`);
   }
 });

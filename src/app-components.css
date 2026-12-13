@@ -615,39 +615,27 @@
   .floating-actions {
     @apply sticky bottom-0 z-[var(--z-popover)] -mx-8 -mb-8 mt-6 border-t border-border-soft bg-bg px-8 py-3;
   }
-  /* The dashboard's summary: one card, the SLA panel on the left, the headline figures and the status / callback rows on the right. */
-  .summary-panel {
-    @apply grid gap-6 bg-bg p-4 lg:grid-cols-[minmax(0,15rem)_1fr];
+  /* The dashboard's summary: seven design-system Cards to a row. The text takes the design system's roles (.caption-muted label, .title figure, .caption-secondary detail); the card adds only its layout and a slim accent edge in the tone's colour. */
+  .kpi-grid {
+    @apply grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7;
   }
-  /* Its children join the panel's grid: the KPIs beside the risk tile, the rows across both columns. */
-  .summary-body {
-    @apply contents;
+  .kpi-card {
+    @apply flex min-w-0 flex-col gap-1.5 border-t-[3px] p-4;
   }
-  .summary-risk {
-    @apply flex flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border border-[var(--danger-border)] bg-tone-accent p-4 text-center text-danger;
+  .kpi-red {
+    border-top-color: var(--danger-solid);
   }
-  .summary-kpis {
-    @apply grid grid-cols-1 items-center gap-4 sm:grid-cols-3 lg:col-start-2;
+  .kpi-green {
+    border-top-color: var(--success-solid);
   }
-  .summary-kpi {
-    @apply flex flex-col gap-1 text-left sm:border-l sm:border-border-soft sm:pl-4 sm:first:border-l-0 sm:first:pl-0;
+  .kpi-amber {
+    border-top-color: var(--warn-solid);
   }
-  .summary-rows {
-    @apply flex flex-col gap-2 border-t border-border-soft pt-3 lg:col-span-2;
+  .kpi-blue {
+    border-top-color: var(--signal-blue);
   }
-  /* A row of the summary: its label, then its chips flowing on from it, wrapping back to the left edge. */
-  .summary-row {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
-  }
-  .summary-chips {
-    @apply contents;
-  }
-  /* A chip of the summary on the white panel: the hover fill is pale, so its border takes the focus colour too (as every card's hover does) and the change reads. */
-  .summary-chips .chip-action {
-    @apply border border-transparent hover:border-[var(--field-focus-border)];
-  }
-  .summary-label {
-    @apply text-[length:var(--fs-body)] font-bold text-fg sm:min-w-52;
+  .kpi-violet {
+    border-top-color: var(--info-solid);
   }
   .pair-grid {
     @apply grid grid-cols-2 gap-4;
@@ -736,19 +724,19 @@
     max-width: max(3.5rem, calc((100cqw - 2px) * 2 / 100));
   }
   .ticket-table :is(th, td):nth-child(2) {
-    width: max(6.5rem, calc((100cqw - 2px) * 7 / 100));
-    min-width: max(6.5rem, calc((100cqw - 2px) * 7 / 100));
-    max-width: max(6.5rem, calc((100cqw - 2px) * 7 / 100));
+    width: max(9rem, calc((100cqw - 2px) * 8 / 100));
+    min-width: max(9rem, calc((100cqw - 2px) * 8 / 100));
+    max-width: max(9rem, calc((100cqw - 2px) * 8 / 100));
   }
   .ticket-table :is(th, td):nth-child(3) {
-    width: max(10rem, calc((100cqw - 2px) * 11 / 100));
-    min-width: max(10rem, calc((100cqw - 2px) * 11 / 100));
-    max-width: max(10rem, calc((100cqw - 2px) * 11 / 100));
+    width: max(10rem, calc((100cqw - 2px) * 12 / 100));
+    min-width: max(10rem, calc((100cqw - 2px) * 12 / 100));
+    max-width: max(10rem, calc((100cqw - 2px) * 12 / 100));
   }
   .ticket-table :is(th, td):nth-child(4) {
-    width: max(9rem, calc((100cqw - 2px) * 11 / 100));
-    min-width: max(9rem, calc((100cqw - 2px) * 11 / 100));
-    max-width: max(9rem, calc((100cqw - 2px) * 11 / 100));
+    width: max(10rem, calc((100cqw - 2px) * 13 / 100));
+    min-width: max(10rem, calc((100cqw - 2px) * 13 / 100));
+    max-width: max(10rem, calc((100cqw - 2px) * 13 / 100));
   }
   .ticket-table :is(th, td):nth-child(5) {
     width: max(8rem, calc((100cqw - 2px) * 6 / 100));
@@ -766,46 +754,103 @@
     max-width: max(10rem, calc((100cqw - 2px) * 9 / 100));
   }
   .ticket-table :is(th, td):nth-child(8) {
-    width: max(12rem, calc((100cqw - 2px) * 12 / 100));
-    min-width: max(12rem, calc((100cqw - 2px) * 12 / 100));
-    max-width: max(12rem, calc((100cqw - 2px) * 12 / 100));
+    width: max(7rem, calc((100cqw - 2px) * 6 / 100));
+    min-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
+    max-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
   }
   .ticket-table :is(th, td):nth-child(9) {
-    width: max(5rem, calc((100cqw - 2px) * 4 / 100));
-    min-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
-    max-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    width: max(12rem, calc((100cqw - 2px) * 15 / 100));
+    min-width: max(12rem, calc((100cqw - 2px) * 15 / 100));
+    max-width: max(12rem, calc((100cqw - 2px) * 15 / 100));
   }
   .ticket-table :is(th, td):nth-child(10) {
-    width: max(7.5rem, calc((100cqw - 2px) * 6 / 100));
-    min-width: max(7.5rem, calc((100cqw - 2px) * 6 / 100));
-    max-width: max(7.5rem, calc((100cqw - 2px) * 6 / 100));
-  }
-  .ticket-table :is(th, td):nth-child(11) {
-    width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-    min-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-    max-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-  }
-  .ticket-table :is(th, td):nth-child(12) {
-    width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-    min-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-    max-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-  }
-  .ticket-table :is(th, td):nth-child(13) {
     width: max(8.5rem, calc((100cqw - 2px) * 8 / 100));
     min-width: max(8.5rem, calc((100cqw - 2px) * 8 / 100));
     max-width: max(8.5rem, calc((100cqw - 2px) * 8 / 100));
   }
-  .ticket-table :is(th, td):nth-child(14) {
-    width: max(7.5rem, calc((100cqw - 2px) * 4 / 100));
-    min-width: max(7.5rem, calc((100cqw - 2px) * 4 / 100));
-    max-width: max(7.5rem, calc((100cqw - 2px) * 4 / 100));
+  .ticket-table :is(th, td):nth-child(11) {
+    width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    min-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    max-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+  }
+  .ticket-table :is(th, td):nth-child(12) {
+    width: max(7.5rem, calc((100cqw - 2px) * 5 / 100));
+    min-width: max(7.5rem, calc((100cqw - 2px) * 5 / 100));
+    max-width: max(7.5rem, calc((100cqw - 2px) * 5 / 100));
+  }
+  .ticket-table :is(th, td):nth-child(13) {
+    width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    min-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    max-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+  }
+  /* Customer Segment: the tag and its sub-type centred under the heading. */
+  .ticket-table:not(.ticket-table-wrapped) :is(th, td):nth-child(5) {
+    text-align: center;
+  }
+  .ticket-table:not(.ticket-table-wrapped) th:nth-child(5) .sort-button {
+    justify-content: center;
+  }
+  /* Reopen count: centred under its heading. */
+  .ticket-table:not(.ticket-table-wrapped) :is(th, td):nth-child(11) {
+    text-align: center;
+  }
+  .ticket-table:not(.ticket-table-wrapped) th:nth-child(11) .sort-button {
+    justify-content: center;
+  }
+  .ticket-table-wrapped :is(th, td):nth-child(1) {
+    width: max(3.5rem, calc((100cqw - 2px) * 5 / 100));
+    min-width: max(3.5rem, calc((100cqw - 2px) * 5 / 100));
+    max-width: max(3.5rem, calc((100cqw - 2px) * 5 / 100));
+  }
+  .ticket-table-wrapped :is(th, td):nth-child(2) {
+    width: max(10rem, calc((100cqw - 2px) * 17 / 100));
+    min-width: max(10rem, calc((100cqw - 2px) * 17 / 100));
+    max-width: max(10rem, calc((100cqw - 2px) * 17 / 100));
+  }
+  .ticket-table-wrapped :is(th, td):nth-child(3) {
+    width: max(11rem, calc((100cqw - 2px) * 20 / 100));
+    min-width: max(11rem, calc((100cqw - 2px) * 20 / 100));
+    max-width: max(11rem, calc((100cqw - 2px) * 20 / 100));
+  }
+  .ticket-table-wrapped :is(th, td):nth-child(4) {
+    width: max(13rem, calc((100cqw - 2px) * 22 / 100));
+    min-width: max(13rem, calc((100cqw - 2px) * 22 / 100));
+    max-width: max(13rem, calc((100cqw - 2px) * 22 / 100));
+  }
+  .ticket-table-wrapped :is(th, td):nth-child(5) {
+    width: max(14rem, calc((100cqw - 2px) * 22 / 100));
+    min-width: max(14rem, calc((100cqw - 2px) * 22 / 100));
+    max-width: max(14rem, calc((100cqw - 2px) * 22 / 100));
+  }
+  .ticket-table-wrapped :is(th, td):nth-child(6) {
+    width: max(10rem, calc((100cqw - 2px) * 14 / 100));
+    min-width: max(10rem, calc((100cqw - 2px) * 14 / 100));
+    max-width: max(10rem, calc((100cqw - 2px) * 14 / 100));
+  }
+  /* Wrapped View: every cell starts at the top of its row, so the groups line up across the row. */
+  .ticket-table-wrapped td {
+    vertical-align: top;
+  }
+  /* Wrapped View: a cell holds several labelled data points, one under another, each with its small label above its value. */
+  .wrap-cell {
+    @apply flex flex-col gap-4 min-w-0;
+  }
+  .wrap-field {
+    @apply flex flex-col items-start gap-0.5;
+  }
+  .wrap-label {
+    @apply text-[length:var(--fs-caption)] font-semibold text-muted;
+  }
+  .wrap-value {
+    @apply min-w-0 max-w-full text-[length:var(--fs-caption)] text-fg;
   }
   /* The SLA cell: three short lines, a label at the left and its duration at the right - the SLA given, the ticket's age, then what is left or how far past the deadline it is. */
   .sla-stack {
-    @apply flex flex-col gap-0.5 text-[length:var(--fs-caption)];
+    @apply flex flex-col text-[length:var(--fs-caption)];
   }
+  /* A thin rule between the three lines. */
   .sla-line {
-    @apply flex items-baseline justify-between gap-3;
+    @apply flex items-baseline justify-between gap-3 border-b border-border-soft py-1 first:pt-0 last:border-b-0 last:pb-0;
   }
   .sla-line dt {
     @apply text-muted;

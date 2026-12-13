@@ -1033,5 +1033,93 @@
     "barringStatus": "Not Barred",
     "barringType": null,
     "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5901",
+    "customerId": "CUST-3501",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7401",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5902",
+    "customerId": "CUST-3502",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7402",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5903",
+    "customerId": "CUST-3503",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7403",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5904",
+    "customerId": "CUST-3504",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7404",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5905",
+    "customerId": "CUST-3505",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7405",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5906",
+    "customerId": "CUST-3506",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7406",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5907",
+    "customerId": "CUST-3507",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7407",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
+  },
+  {
+    "_note": "Customer-Inventory seed (2026-10-02)",
+    "accountId": "ACC-5908",
+    "customerId": "CUST-3508",
+    "accountType": "Consumer Mobile Postpaid",
+    "status": "Active",
+    "billingProfileId": "BILL-7408",
+    "barringStatus": "Not Barred",
+    "barringType": null,
+    "barringReason": null
   }
 ]

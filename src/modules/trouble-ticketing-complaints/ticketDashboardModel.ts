@@ -274,6 +274,52 @@ export function createdWithin(createdAt: string | undefined, from?: string, to?:
   return (!from || day >= from) && (!to || day <= to);
 }
 
+/** How the Date filter reads its entry: a day, a month, a year, or a custom from-to range. */
+export type DateView = 'daily' | 'monthly' | 'yearly' | 'custom';
+export const DATE_VIEWS: { value: DateView; label: string }[] = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'custom', label: 'Custom Date Range' },
+];
+
+/** The Date filter's entry: the view, and what each view asks for (a day, a month "YYYY-MM", a year "YYYY", or a from and to). Switching view keeps the others' entries. */
+export interface DatePeriod {
+  view: DateView;
+  day: string;
+  month: string;
+  year: string;
+  from: string;
+  to: string;
+}
+export const EMPTY_PERIOD: DatePeriod = { view: 'monthly', day: '', month: '', year: '', from: '', to: '' };
+
+const isoOf = (d: Date): string => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+const validDay = (v: string): boolean => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(new Date(`${v}T00:00:00Z`).getTime()) && isoOf(new Date(`${v}T00:00:00Z`)) === v;
+
+/** The created-date range (ISO, both ends inclusive) the entry makes; an empty entry (or an invalid one) makes no range. */
+export function periodRange(p: DatePeriod): { from: string; to: string } {
+  if (p.view === 'daily') return validDay(p.day) ? { from: p.day, to: p.day } : { from: '', to: '' };
+  if (p.view === 'monthly') {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p.month)) return { from: '', to: '' };
+    const d = new Date(`${p.month}-01T00:00:00Z`);
+    return { from: `${p.month}-01`, to: isoOf(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0))) };
+  }
+  if (p.view === 'yearly') return /^\d{4}$/.test(p.year) ? { from: `${p.year}-01-01`, to: `${p.year}-12-31` } : { from: '', to: '' };
+  return { from: validDay(p.from) ? p.from : '', to: validDay(p.to) ? p.to : '' };
+}
+
+/** The entry a remembered range came from: one day is Daily, a whole month Monthly, a whole year Yearly, anything else a custom range. */
+export function periodOfRange(from: string, to: string): DatePeriod {
+  if (!from && !to) return EMPTY_PERIOD;
+  const candidates: DatePeriod[] = [
+    { ...EMPTY_PERIOD, view: 'daily', day: from },
+    { ...EMPTY_PERIOD, view: 'monthly', month: from.slice(0, 7) },
+    { ...EMPTY_PERIOD, view: 'yearly', year: from.slice(0, 4) },
+  ];
+  return candidates.find((c) => periodRange(c).from === from && periodRange(c).to === to) ?? { ...EMPTY_PERIOD, view: 'custom', from, to };
+}
+
 const digitsOf = (v: string): string => v.replace(/\D/g, '');
 
 /**
@@ -350,8 +396,11 @@ export function nextCallback(t: { activities?: { callback?: { at: string; status
 /** How recently the line was activated: "NEW · Day 4" for the first week, "Day 28" after. Blank when unknown. */
 export const activationLabel = (days: number | null | undefined): string => (days === null || days === undefined ? '' : days <= 7 ? `NEW · Day ${days}` : `Day ${days}`);
 
-/** The customer's segment as the table shows it: "Consumer · Qatari" (segment, then nationality), whichever the records hold. */
-export const segmentLabel = (segment?: string | null, nationality?: string | null): string => [segment, nationality].filter(Boolean).join(' · ');
+/** The business unit a segment belongs to: Enterprise is EBU, the consumer segments are CBU; any other segment (Royal, Safwa...) is shown as it is. */
+const unitOf = (segment?: string | null): string | undefined => (!segment ? undefined : /^Enterprise/.test(segment) ? 'EBU' : /^Consumer/.test(segment) ? 'CBU' : segment);
+
+/** The customer's segment as the table shows it: "CBU · Qatari" or "EBU · Large" (business unit, then the sub-type, else the nationality), whichever the records hold. */
+export const segmentLabel = (segment?: string | null, nationality?: string | null, subType?: string | null): string => [unitOf(segment), subType || nationality].filter(Boolean).join(' · ');
 
 // ---- The SLA cell: SLA duration, issue age, time remaining or exceeded ----
 
@@ -392,4 +441,79 @@ export function slaCell(t: { createdAt?: string; closedAt?: string | null; slaDu
   const rag = slaRagOf({ slaDueAt: t.slaDueAt, status: t.status });
   const breached = left < 0;
   return { duration, age, remaining: { label: breached ? 'Exceeded' : 'Left', value: durationLabel(Math.abs(left)) }, tone: breached ? 'breached' : rag === 'Amber' ? 'at-risk' : 'on-track' };
+}
+
+
+/** The operations status of a ticket, as the summary cards group them. Prototype mapping from the ticket's own fields (the app's status list has no such values): closed tickets are Closed; a ticket waiting on a callback is Callback; otherwise a Not Solved one is Submitted; the rest go by who it waits on: GNOC / TSSI Re-assigned Network, Field Re-assigned Field, OSN Handover, anyone else In Progress. */
+export type OpsStatus = 'Submitted' | 'In Progress' | 'Callback' | 'Re-Assigned Network' | 'Re-Assigned Field' | 'Handover' | 'Closed';
+export function opsStatusOf(t: { status: string; pendingWith?: string | null }): OpsStatus {
+  if (isClosedTicket(t.status)) return 'Closed';
+  if (t.pendingWith === 'Callback') return 'Callback';
+  if (t.status === 'Not Solved') return 'Submitted';
+  if (t.pendingWith === 'GNOC' || t.pendingWith === 'TSSI') return 'Re-Assigned Network';
+  if (t.pendingWith === 'Field') return 'Re-Assigned Field';
+  if (t.pendingWith === 'OSN') return 'Handover';
+  return 'In Progress';
+}
+
+export type CardTone = 'red' | 'green' | 'amber' | 'blue' | 'violet';
+export interface SummaryCard {
+  key: string;
+  label: string;
+  value: string;
+  sub: string;
+  tone: CardTone;
+  /** The figure is a verdict, not a count: set large and in the verdict's colour. */
+  verdict?: boolean;
+}
+
+/** The target for the share of tickets with a field team. */
+export const FIELD_TARGET_PCT = 40;
+const pct = (n: number, of: number): string => `${of === 0 ? '0.0' : ((n / of) * 100).toFixed(1)}%`;
+const FIELD_TEAMS = new Set(['Field', 'OSN']);
+const TECH_TEAMS = new Set(['FST Onshore', 'FST Offshore', 'GNOC', 'TSSI']);
+
+type CardTicket = { status: string; pendingWith?: string | null; fieldVendor?: string | null; reopenCount?: number; createdAt?: string; closedAt?: string | null; slaDueAt?: string; activities?: { description: string; createdAt: string; callback?: { at: string; status: string } }[] };
+
+/** The two rows of summary cards, counted from the tickets given (the ones the table lists): seven by operations status, then seven totals and shares. */
+export function summaryCards(tickets: CardTicket[], now: number): SummaryCard[][] {
+  const by = (s: OpsStatus) => tickets.filter((t) => opsStatusOf(t) === s);
+  const atRisk = (t: CardTicket) => ['Red', 'Amber'].includes(slaRagOf({ slaDueAt: t.slaDueAt, status: t.status }) ?? '');
+  const said = (list: CardTicket[], word: string) => list.filter((t) => (lastAction(t)?.text ?? '').includes(word)).length;
+  const submitted = by('Submitted');
+  const progress = by('In Progress');
+  const callbacks = by('Callback');
+  const network = by('Re-Assigned Network');
+  const field = by('Re-Assigned Field');
+  const handover = by('Handover');
+  const reopened = tickets.filter((t) => (t.reopenCount ?? 0) > 0);
+  const nextAt = callbacks.map((t) => nextCallback(t)).filter((x): x is string => !!x).sort()[0];
+  const dueNow = progress.filter((t) => { const at = nextCallback(t); return !!at && Date.parse(at) <= now; }).length;
+  const closed = tickets.filter((t) => isClosedTicket(t.status));
+  const onCall = closed.filter((t) => !t.fieldVendor).length;
+  const fieldAssigned = tickets.filter((t) => FIELD_TEAMS.has(t.pendingWith ?? '') || !!t.fieldVendor).length;
+  const techAssigned = tickets.filter((t) => TECH_TEAMS.has(t.pendingWith ?? '')).length;
+  const within24 = closed.filter((t) => t.createdAt && t.closedAt && Date.parse(t.closedAt) - Date.parse(t.createdAt) <= 24 * 3600000).length;
+  const fieldShare = tickets.length === 0 ? 0 : (fieldAssigned / tickets.length) * 100;
+  const within = fieldShare <= FIELD_TARGET_PCT;
+  return [
+    [
+      { key: 'submitted', label: 'Submitted', value: String(submitted.length), sub: `${submitted.filter(atRisk).length} breach soon`, tone: 'red' },
+      { key: 'progress', label: 'In Progress', value: String(progress.length), sub: `${dueNow} callback due`, tone: 'green' },
+      { key: 'callback', label: 'Callback', value: String(callbacks.length), sub: nextAt ? `Next ${new Date(nextAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'None scheduled', tone: 'amber' },
+      { key: 'network', label: 'Re-Assigned Network', value: String(network.length), sub: `${said(network, 'OWOI')} with OWOI ref`, tone: 'amber' },
+      { key: 'field', label: 'Re-Assigned Field', value: String(field.length), sub: `${said(field, 'Visit booked')} visit booked`, tone: 'blue' },
+      { key: 'handover', label: 'Handover', value: String(handover.length), sub: `${handover.filter((t) => !!t.fieldVendor).length} with a vendor`, tone: 'violet' },
+      { key: 'reopened', label: 'Reopened Tickets', value: String(reopened.length), sub: `${reopened.length} of ${tickets.length} tickets`, tone: 'amber' },
+    ],
+    [
+      { key: 'total', label: 'Total Tickets', value: String(tickets.length), sub: 'Tickets received in selected period', tone: 'green' },
+      { key: 'closed', label: 'Closed Tickets', value: String(closed.length), sub: 'Closed from selected tickets', tone: 'green' },
+      { key: 'onCall', label: 'Closed on Call', value: `${onCall} · ${pct(onCall, closed.length)}`, sub: 'Without field visit · % of closed', tone: 'green' },
+      { key: 'fieldAssigned', label: 'Field Assigned', value: `${fieldAssigned} · ${pct(fieldAssigned, tickets.length)}`, sub: 'With a field team · % of total tickets', tone: 'green' },
+      { key: 'techAssigned', label: 'Technology Assigned', value: `${techAssigned} · ${pct(techAssigned, tickets.length)}`, sub: '% of total tickets', tone: 'violet' },
+      { key: 'within24', label: 'Closed Within 24 Hours', value: `${within24} · ${pct(within24, closed.length)}`, sub: 'From creation to closure · % of closed', tone: 'green' },
+      { key: 'fieldKpi', label: `Field KPI ≤${FIELD_TARGET_PCT}%`, value: within ? 'WITHIN TARGET' : 'OVER TARGET', sub: `${fieldShare.toFixed(1)}% vs ${FIELD_TARGET_PCT}% target`, tone: within ? 'green' : 'red', verdict: true },
+    ],
+  ];
 }

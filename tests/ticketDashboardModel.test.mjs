@@ -187,13 +187,11 @@ test('each headline card lists exactly the tickets it counts', async () => {
   for (const k of ['open', 'escalated', 'atRisk']) for (const id of ids(k)) assert.equal(list.find((x) => x.ticketId === id).assignedTo, 'Current Agent', `${k} ${id}`);
 });
 
-test('the dashboard cards are buttons that filter the list and clear the other filters', async () => {
+test('the dashboard summary is two rows of seven cards counted from the tickets the table lists', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /className="summary-kpi"/);
-  assert.doesNotMatch(src, /summary-(risk|kpi)[^\n]*card-selected/, 'choosing a figure does not outline it');
-  assert.match(src, /onClick=\{\(\) => pickIndicator\(k\.key\)\}/);
-  assert.match(src, /matchesIndicator\(t, indicator, CURRENT_AGENT\)/);
+  assert.match(src, /summaryCards\(tickets, Date\.now\(\)\)\.flat\(\)\.map/);
+  assert.match(src, /className="kpi-grid mb-6" aria-label="Ticket summary"/);
 });
 
 test('the ticket list names the signed-in agent "You" and has no Repeats column', async () => {
@@ -256,10 +254,8 @@ test('follow-ups: callbacks by status (Pending = Scheduled; Attempted is in none
   assert.deepEqual([counts.done, counts.pending, counts.missed], [by('done').length, by('pending').length, by('missed').length], 'the dashboard counts and the page rows agree');
 });
 
-test('the dashboard\'s callback chips open the follow-ups page for that view', async () => {
+test('the follow-ups page is still routed', async () => {
   const fs = await import('node:fs');
-  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /navigate\(`\/trouble-ticketing-complaints\/follow-ups\?view=\$\{key\}`\)/);
   assert.ok(fs.existsSync('app/trouble-ticketing-complaints/follow-ups/page.tsx'));
 });
 
@@ -270,4 +266,45 @@ test('the follow-ups page offers Request Another Callback on callback rows, sche
   assert.match(src, />Request Another Callback<\/Button>/);
   assert.match(src, /newCallbackActivity\(at, 'Scheduled', CURRENT_AGENT\)/);
   assert.match(src, /fieldModified: 'Callback'/);
+});
+
+test('summary cards: operations status, totals and shares are counted from the tickets, with nothing over or under counted', async () => {
+  const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
+  const now = Date.parse('2026-12-13T12:00:00+03:00');
+  const T = (o) => ({ status: 'Assigned', pendingWith: 'FST Onshore', createdAt: '2026-12-13T08:00:00+03:00', slaDueAt: '2026-12-14T08:00:00+03:00', activities: [], ...o });
+  // Which operations status a ticket falls in: written out per case, not derived from the code.
+  const cases = [
+    [{ status: 'Closed', pendingWith: '' }, 'Closed'], [{ status: 'Solved', pendingWith: '' }, 'Closed'], [{ status: 'Cancelled', pendingWith: '' }, 'Closed'],
+    [{ status: 'Not Solved', pendingWith: 'FST Offshore' }, 'Submitted'], [{ status: 'Not Solved', pendingWith: 'Callback' }, 'Callback'], [{ status: 'Assigned', pendingWith: 'Callback' }, 'Callback'],
+    [{ pendingWith: 'GNOC' }, 'Re-Assigned Network'], [{ pendingWith: 'TSSI' }, 'Re-Assigned Network'], [{ pendingWith: 'Field' }, 'Re-Assigned Field'], [{ pendingWith: 'OSN' }, 'Handover'],
+    [{ pendingWith: 'FST Onshore' }, 'In Progress'], [{ pendingWith: 'Customer' }, 'In Progress'], [{ status: 'Escalate', pendingWith: 'GNOC' }, 'Re-Assigned Network'], [{ status: 'Escalate', pendingWith: 'Customer' }, 'In Progress'],
+  ];
+  for (const [o, want] of cases) assert.equal(dm.opsStatusOf(T(o)), want, JSON.stringify(o));
+  // Conservation: the seven status cards (Closed has none) plus the closed tickets are every ticket.
+  const list = cases.map(([o]) => T(o));
+  const rows = dm.summaryCards(list, now);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((r) => r.length), [7, 7]);
+  assert.deepEqual(rows[0].slice(0, 6).map((c) => c.label), ['Submitted', 'In Progress', 'Callback', 'Re-Assigned Network', 'Re-Assigned Field', 'Handover']);
+  const open = rows[0].slice(0, 6).reduce((n, c) => n + Number(c.value), 0);
+  const total = Number(rows[1][0].value);
+  const closed = Number(rows[1][1].value);
+  assert.equal(total, list.length);
+  assert.equal(open + closed, total, 'conservation: open by status + closed = all');
+  assert.equal(closed, 3);
+  // Shares: a one-decimal percentage of the right base; no division by zero on an empty list.
+  const empty = dm.summaryCards([], now);
+  assert.deepEqual(empty[1].slice(2, 4).map((c) => c.value), ['0 · 0.0%', '0 · 0.0%']);
+  assert.equal(empty[1][6].value, 'WITHIN TARGET', 'no field tickets is within the field target');
+  // The field target: 40% or less is within; above it is over.
+  const mix = (field, other) => [...Array(field).fill(T({ pendingWith: 'Field' })), ...Array(other).fill(T({ pendingWith: 'FST Onshore' }))];
+  assert.equal(dm.summaryCards(mix(4, 6), now)[1][6].value, 'WITHIN TARGET');
+  assert.equal(dm.summaryCards(mix(5, 5), now)[1][6].value, 'OVER TARGET');
+  assert.equal(dm.summaryCards(mix(4, 6), now)[1][3].value, '4 · 40.0%');
+  assert.equal(dm.summaryCards(mix(4, 6), now)[1][4].value, '6 · 60.0%');
+  // Closed within 24 hours counts closure time from creation.
+  const c1 = T({ status: 'Closed', pendingWith: '', closedAt: '2026-12-13T20:00:00+03:00' });
+  const c2 = T({ status: 'Closed', pendingWith: '', createdAt: '2026-12-10T08:00:00+03:00', closedAt: '2026-12-13T08:00:00+03:00' });
+  assert.equal(dm.summaryCards([c1, c2], now)[1][5].value, '1 · 50.0%');
+  assert.equal(dm.summaryCards([c1, c2], now)[1][2].value, '2 · 100.0%', 'both closed without a field vendor');
 });
