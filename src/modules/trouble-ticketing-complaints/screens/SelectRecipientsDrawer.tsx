@@ -15,40 +15,40 @@ export interface RecipientLine {
 }
 
 /**
- * Add Recipient: every mobile connection of the customer to tick as an SMS recipient (searchable by number or plan). A number that is already a recipient is shown ticked
- * and cannot be ticked again; Add Recipients adds the newly ticked ones.
+ * Add Recipient: every mobile connection of the customer, ticked when it is an SMS recipient now (searchable by number or plan). Any of them can be ticked or unticked;
+ * Update Recipients hands back the numbers that end up ticked. Mounted only while open, so it starts from the recipients as they are.
  */
 export function SelectRecipientsDrawer({
   open,
   onClose,
   lines,
-  taken,
+  selected,
   primaryPhone,
-  onAdd,
+  onApply,
 }: {
   open: boolean;
   onClose: () => void;
   lines: RecipientLine[];
-  /** The numbers that are already recipients. */
-  taken: string[];
+  /** The numbers that are recipients now: they start ticked. */
+  selected: string[];
   /** The account's primary contact number, marked in the list. */
   primaryPhone?: string;
-  onAdd: (lines: RecipientLine[]) => void;
+  /** The numbers ticked when the agent confirms. */
+  onApply: (numbers: string[]) => void;
 }) {
   const [term, setTerm] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
-  const isTaken = (l: RecipientLine) => taken.includes(l.identifier);
+  const startRefs = lines.filter((l) => selected.includes(l.identifier)).map((l) => l.ref);
+  const [picked, setPicked] = useState<string[]>(startRefs);
   const shown = lines.filter((l) => !term.trim() || `${l.identifier} ${toLocalMsisdn(l.identifier)} ${l.label}`.toLowerCase().includes(term.trim().toLowerCase()));
-  const pickable = shown.filter((l) => !isTaken(l));
-  const pickedShown = pickable.filter((l) => picked.includes(l.ref)).length;
+  const pickedShown = shown.filter((l) => picked.includes(l.ref)).length;
   const toggle = (ref: string, on: boolean) => setPicked((cur) => (on ? [...cur.filter((r) => r !== ref), ref] : cur.filter((r) => r !== ref)));
+  const changed = picked.length !== startRefs.length || picked.some((r) => !startRefs.includes(r));
   const close = () => {
-    setPicked([]);
     setTerm('');
     onClose();
   };
-  const add = () => {
-    onAdd(lines.filter((l) => picked.includes(l.ref)));
+  const apply = () => {
+    onApply(lines.filter((l) => picked.includes(l.ref)).map((l) => l.identifier));
     close();
   };
 
@@ -61,7 +61,7 @@ export function SelectRecipientsDrawer({
       footer={
         <div className="actions-end">
           <Button variant="secondary" onClick={close}>Cancel</Button>
-          <Button onClick={add} disabled={picked.length === 0}>Add Recipients</Button>
+          <Button onClick={apply} disabled={!changed}>Update Recipients</Button>
         </div>
       }
     >
@@ -77,28 +77,27 @@ export function SelectRecipientsDrawer({
               <Checkbox
                 id="sms-recipient-all"
                 aria-label="Select all mobile connections"
-                disabled={pickable.length === 0}
-                checked={pickable.length > 0 && pickedShown === pickable.length ? true : pickedShown > 0 ? 'indeterminate' : false}
-                onCheckedChange={(c) => setPicked((cur) => (c === true ? [...new Set([...cur, ...pickable.map((l) => l.ref)])] : cur.filter((r) => !pickable.some((l) => l.ref === r))))}
+                disabled={shown.length === 0}
+                checked={shown.length > 0 && pickedShown === shown.length ? true : pickedShown > 0 ? 'indeterminate' : false}
+                onCheckedChange={(c) => setPicked((cur) => (c === true ? [...new Set([...cur, ...shown.map((l) => l.ref)])] : cur.filter((r) => !shown.some((l) => l.ref === r))))}
               />
               <label htmlFor="sms-recipient-all" className="fill-start font-semibold cursor-pointer">Select All</label>
-              <Badge variant="success">{picked.length} of {lines.filter((l) => !isTaken(l)).length} selected</Badge>
+              <Badge variant="success">{picked.length} of {lines.length} selected</Badge>
             </div>
           </li>
           {shown.map((l) => {
-            const already = isTaken(l);
             const status = l.status ?? 'Active';
             return (
               <li key={l.ref} className="row-rule">
-                <label htmlFor={`sms-recipient-${l.ref}`} className={`row gap-3 px-4 py-3 ${already ? '' : 'select-row'}`}>
-                  <Checkbox id={`sms-recipient-${l.ref}`} aria-label={`Select ${toLocalMsisdn(l.identifier)}`} checked={already || picked.includes(l.ref)} disabled={already} onCheckedChange={(c) => toggle(l.ref, c === true)} />
+                <label htmlFor={`sms-recipient-${l.ref}`} className="row gap-3 px-4 py-3 select-row">
+                  <Checkbox id={`sms-recipient-${l.ref}`} aria-label={`Select ${toLocalMsisdn(l.identifier)}`} checked={picked.includes(l.ref)} onCheckedChange={(c) => toggle(l.ref, c === true)} />
                   <span className="fill-start">
                     <span className="block font-semibold">{toLocalMsisdn(l.identifier)}</span>
                     <span className="block caption-secondary">{l.label}</span>
                   </span>
-                  <Badge variant={badgeVariantFor(status)}>{status}</Badge>
+                  {/* An Active line needs no tag; any other status is still shown. */}
+                  {status !== 'Active' && <Badge variant={badgeVariantFor(status)}>{status}</Badge>}
                   {l.identifier === primaryPhone && <Badge variant="tag-blue">Account Primary</Badge>}
-                  {already && <Badge variant="filled-neutral">Recipient</Badge>}
                 </label>
               </li>
             );

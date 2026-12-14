@@ -117,7 +117,7 @@ function TicketDetailBody() {
   return (
     <div className="p-8 w-full">
       <div className="split-pane">
-        <div className="flex-1 min-w-0 space-y-6">
+        <div className="split-pane-main">
           <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} slaMessage={slaRule.message} />
 
           <TicketOverviewCard ticket={ticket} />

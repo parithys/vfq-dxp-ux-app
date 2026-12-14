@@ -6,6 +6,9 @@ import type { ServiceSources } from '../../../engines/customerServicesEngine';
 import type { CustomerRecord } from '../../../engines/customer360Engine';
 import { SelectRecipientsDrawer } from './SelectRecipientsDrawer';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
+import { loadConfigFile } from '../../../engines/configEngine';
+import { customerRecipientsFor, resolveLanguage } from '../notificationConfigModel';
+import type { NotificationConfig } from '../notificationConfigModel';
 import { missingInputs, plainText, renderTemplate, smsSegments, templateInputs } from './smsTemplateModel';
 import type { Values } from './smsTemplateModel';
 import { listEntities } from '../../../services/entityOps';
@@ -63,7 +66,7 @@ interface Contact {
   phone: string;
 }
 
-export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }: { ticketId: string; customerId: string; ticket: TicketNames; onSend: (smsText: string) => Promise<unknown> }) {
+export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }: { ticketId: string; customerId: string; ticket: TicketNames; onSend: (smsText: string, eventKey?: string) => Promise<unknown> }) {
   const [templates, setTemplates] = useState<SmsTemplate[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SmsTemplate | null>(null);
@@ -76,19 +79,20 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   const [extra, setExtra] = useState<Contact[]>([]);
   const customers = useEntityRecords('customers');
 
-  // The numbers the SMS can go to, from the customer records: the account's primary contact, and each secondary contact linked to the account.
-  const { contacts, preferred, owner } = useMemo(() => {
+  // The notification rules (channels, recipients, language) are read from notification-config.json.
+  const [config, setConfig] = useState<NotificationConfig | null>(null);
+  useEffect(() => {
+    void loadConfigFile<NotificationConfig>('notification-config.json').then(setConfig, () => undefined);
+  }, []);
+
+  // The numbers the SMS can go to: the customer recipients the Manual SMS rule lists whose number the records hold (primary contact, secondary contacts, the ticket's service numbers).
+  const { contacts, owner } = useMemo(() => {
     const all = (customers ?? []) as unknown as CustomerLite[];
     const owner = all.find((c) => c.customerId === customerId);
-    const list: Contact[] = [];
-    if (owner?.phone) list.push({ id: `primary-${owner.customerId}`, label: 'Primary Contact of the Account', phone: owner.phone });
-    for (const c of all) {
-      if (c.phone && secondaryContactLinksOf(c).some((l) => l.primaryCustomerId === customerId)) {
-        list.push({ id: `secondary-${c.customerId}`, label: `Secondary Contact of the Account${c.name ? ` (${c.name})` : ''}`, phone: c.phone });
-      }
-    }
-    return { contacts: list, preferred: owner?.preferredLanguage === 'Arabic' ? 'Arabic' : 'English', owner };
-  }, [customers, customerId]);
+    const secondaries = all.filter((c) => c.phone && secondaryContactLinksOf(c).some((l) => l.primaryCustomerId === customerId));
+    const list = config ? customerRecipientsFor(config, 'manual-sms', { owner, secondaries, serviceMsisdns: ticketServiceIdentifiers(ticket) }) : [];
+    return { contacts: list, owner };
+  }, [customers, customerId, config, ticket]);
   const recipients = [...contacts, ...extra];
   // The customer's mobile connections that can take an SMS: active lines whose identifier is a mobile number (a service id is not one).
   const accounts = useEntityRecords('accounts');
@@ -101,9 +105,16 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
     const sources = { accounts, installedAssets: assets, gigahome, iptvBundles: iptv, smartDevices: devices } as unknown as ServiceSources;
     return listCustomerServices(owner as unknown as CustomerRecord, sources)
       .filter((l) => l.tab === 'mobile' && isActiveService(l) && /^\+?974\d{8}$/.test(l.identifier))
-      .map((l) => ({ ref: l.ref, identifier: l.identifier, label: l.label, status: l.status }));
+      .map((l) => ({ ref: l.ref, identifier: l.identifier, label: l.label, status: l.status, category: l.category }));
   }, [owner, accounts, assets, gigahome, iptv, devices]);
-  const lang = language ?? preferred;
+  // What a recipient card says under the number: who it is and, when the customer's records say so, whether the line is Postpaid or Prepaid (a number the records do not class is not guessed at).
+  const lineTypeOf = (phone: string) => mobileLines.find((l) => l.identifier === phone)?.category;
+  const captionOf = (c: Contact) => {
+    const type = lineTypeOf(c.phone);
+    return c.label === 'Mobile Connection' ? type ?? c.label : type ? `${c.label} · ${type}` : c.label;
+  };
+  // The customer's preferred language, English when they have none (or one the templates do not exist in); the agent can still change it.
+  const lang = language ?? (config ? resolveLanguage(owner?.preferredLanguage, config) : 'English');
   const toggle = (id: string) => setChosen((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   useEffect(() => {
@@ -116,9 +127,9 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
     .filter((t) => !category || t.ttCategory === category)
     .filter((t) => !q || t.keyword.toLowerCase().includes(q) || (t.ttCategory ?? '').toLowerCase().includes(q) || (t.ttArea ?? '').toLowerCase().includes(q) || (t.ttSubArea ?? '').toLowerCase().includes(q));
 
-  // The values a template's merge fields take: the ticket's number and the number it was raised on and the customer's name come from the records; the appointment is the agent's.
+  // The values a template's merge fields take: the ticket's number, the number it was raised on (without the +974 country code) and the customer's name come from the records; the appointment is the agent's.
   const numbers = ticketServiceIdentifiers(ticket, owner?.phone);
-  const values: Values = { ticketId, customerName: owner?.name ?? '', number: numbers[0] ?? '', ...edits };
+  const values: Values = { ticketId, customerName: owner?.name ?? '', number: (numbers[0] ?? '').replace(/^\+?974(?=\d{8}$)/, ''), ...edits };
   const bodyOf = (t: SmsTemplate) => (lang === 'Arabic' ? t.bodyAr : t.bodyEn) ?? undefined;
   const templateBody = selected ? bodyOf(selected) : undefined;
   const parts = templateBody ? renderTemplate(templateBody, values) : [];
@@ -127,17 +138,25 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   const to = recipients.filter((c) => chosen.has(c.id));
   const segments = smsSegments(text.length);
 
-  const addRecipients = (lines: { identifier: string }[]) => {
-    const fresh = lines.filter((l) => !recipients.some((c) => c.phone === l.identifier));
-    setExtra((cur) => [...cur, ...fresh.map((l) => ({ id: `added-${l.identifier}`, label: 'Mobile Connection', phone: l.identifier }))]);
-    setChosen((cur) => new Set([...cur, ...fresh.map((l) => `added-${l.identifier}`)]));
+  // The drawer hands back the numbers ticked among the customer's mobile connections: a ticked one is a recipient and chosen, an unticked one is no longer chosen (and, when it was added
+  // from the drawer, no longer listed). The customer's own contacts stay listed whatever is ticked.
+  const applyRecipients = (checked: string[]) => {
+    const inDrawer = new Set(mobileLines.map((l) => l.identifier));
+    const fresh = checked.filter((n) => !recipients.some((c) => c.phone === n));
+    setExtra((cur) => [...cur.filter((e) => checked.includes(e.phone) || !inDrawer.has(e.phone)), ...fresh.map((n) => ({ id: `added-${n}`, label: 'Mobile Connection', phone: n }))]);
+    setChosen((cur) => {
+      const next = new Set(cur);
+      for (const c of recipients) if (inDrawer.has(c.phone)) (checked.includes(c.phone) ? next.add(c.id) : next.delete(c.id));
+      for (const n of fresh) next.add(`added-${n}`);
+      return next;
+    });
   };
 
   const send = async () => {
     if (!selected || !templateBody || to.length === 0 || missing.length > 0) return;
     setSending(true);
     try {
-      await onSend(`${text} (To: ${to.map((c) => c.phone).join(', ')})`);
+      await onSend(`${text} (To: ${to.map((c) => c.phone).join(', ')})`, 'manual-sms');
       setSelected(null);
       setEdits({});
       setChosen(new Set());
@@ -162,17 +181,14 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
             <h3 className="caption-heading">Recipients</h3>
             <p className="caption-secondary">Choose one or more.</p>
             {recipients.length === 0 && <p className="text-secondary">No contact numbers on file for this customer.</p>}
-            <div className="fields fields-3">
+            <div className="option-card-row">
               {recipients.map((c) => {
                 const on = chosen.has(c.id);
                 return (
                   <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)} className={`option-card recipient-card p-4 gap-1 ${on ? CARD_SELECTED : CARD_IDLE}`}>
                     {on && <SelectedTick />}
-                    <span className="row gap-2">
-                      <span className="font-semibold text-fg">{c.label}</span>
-                      {c.id.startsWith('primary-') && <Badge variant="info">Primary</Badge>}
-                    </span>
-                    <span className="caption-secondary">{c.phone}</span>
+                    <span className="font-semibold text-fg">{c.phone}</span>
+                    <span className="caption-secondary">{captionOf(c)}</span>
                   </button>
                 );
               })}
@@ -189,21 +205,17 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
       </section>
 
       <div className="fields md:grid-cols-2 items-start">
-        <section className="card p-5" aria-label="SMS templates">
-          <div className="split-top gap-3 mb-3">
-            <h3 className="title title-md">SMS Templates ({matches.length})</h3>
-          </div>
-          <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} wrapperClassName="mb-3" />
-          <div className="mb-3">
-              <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="All Categories" options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />
-            </div>
-          <div className="stack gap-2 option-card-scroll">
-            {matches.length === 0 && <p className="text-secondary">No matching templates.</p>}
+        <section className="stack" aria-label="SMS templates">
+          <h3 className="title title-md">SMS Templates ({matches.length})</h3>
+          <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
+          <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="All Categories" options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />
+          {/* No box around the list: a rule above the first template, one under every template (so under the last), and nothing at the sides. */}
+          <div className="template-list">
+            {matches.length === 0 && <p className="text-secondary py-3">No matching templates.</p>}
             {matches.map((t) => {
               const on = selected?.templateId === t.templateId;
               return (
-                <button key={t.templateId} type="button" aria-pressed={on} onClick={() => setSelected(t)} className={`option-card option-card-left p-4 gap-1 ${on ? CARD_SELECTED : CARD_IDLE}`}>
-                  {on && <SelectedTick />}
+                <button key={t.templateId} type="button" aria-pressed={on} onClick={() => setSelected(t)} className={on ? 'template-row template-row-chosen' : 'template-row'}>
                   <span className="text-fg font-medium">{t.keyword}</span>
                   {tags(t)}
                 </button>
@@ -213,9 +225,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
         </section>
 
         <section className="card p-5" aria-label="Message preview">
-          <div className="cluster gap-3 mb-3">
+          <div className="stack gap-1 mb-3">
             <h3 className="title title-md">Message Preview</h3>
-            <Badge variant="info">{lang} Template</Badge>
             <span className="caption-secondary">Sender: {SENDER_ID}</span>
           </div>
           {!selected ? (
@@ -264,7 +275,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
         </section>
       </div>
 
-      <SelectRecipientsDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} lines={mobileLines} taken={recipients.map((c) => c.phone)} primaryPhone={owner?.phone} onAdd={addRecipients} />
+      {drawerOpen && <SelectRecipientsDrawer open onClose={() => setDrawerOpen(false)} lines={mobileLines} selected={to.map((c) => c.phone)} primaryPhone={owner?.phone} onApply={applyRecipients} />}
     </div>
   );
 }

@@ -1,3 +1,7 @@
+import { forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
+import { loadConfigFile } from '../../../engines/configEngine';
+import { notificationFor } from '../notificationConfigModel';
+import type { NotificationConfig } from '../notificationConfigModel';
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
 import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
@@ -50,8 +54,11 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     { type, description, createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open },
   ];
 
-  const notify = async (smsText: string) => {
+  // A notification is written as a record (real delivery is not built); the event it belongs to says, from notification-config.json, which channels and audiences it is for.
+  const notify = async (smsText: string, eventKey?: string) => {
+    const rule = eventKey ? await loadConfigFile<NotificationConfig>('notification-config.json').then((c) => notificationFor(c, eventKey), () => undefined) : undefined;
     await createRecord('osb-notifications', {
+      ...(rule ? { event: rule.key, channels: rule.channels, audiences: rule.audiences } : {}),
       messageId: `MSG-TT-${Date.now().toString().slice(-6)}`,
       orderId: ticket.ticketId,
       dbTimestamp: new Date().toISOString(),
@@ -81,18 +88,18 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   };
 
   // BRSD VEW-03: the agent creates an activity under the ticket (a title and, optionally, when it is due).
-  const addManualActivity = async (text: string, dueAt?: string) => {
+  const addManualActivity = async (text: string, dueAt?: string, activityAt?: string) => {
     if (!text.trim()) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
-      activities: [...activities, { type: 'Manual', description: text.trim(), createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open: true, ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}) }],
+      activities: [...activities, { type: 'Manual', description: text.trim(), createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open: true, ...(activityAt ? { activityAt: new Date(activityAt).toISOString() } : {}), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}) }],
     });
     await audit('Activity', text.trim());
   };
 
   // BRSD VEW-05: record a callback (date, time, status); asking for another callback is simply another activity with the new date and time.
-  const addCallback = async (at: string, title?: string, status: CallbackStatus = 'Scheduled') => {
+  const addCallback = async (at: string, title?: string, status: CallbackStatus = 'Scheduled', dueAt?: string) => {
     if (!at) return;
-    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, newCallbackActivity(new Date(at).toISOString(), status, CURRENT_AGENT, undefined, title)] });
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, { ...newCallbackActivity(new Date(at).toISOString(), status, CURRENT_AGENT, undefined, title), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}) }] });
     await audit('Callback', `${status} - ${at}`);
   };
 
@@ -159,7 +166,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       activities: addActivity(`Escalated - reason: ${reason}${subReason ? ` (${subReason})` : ''}.`),
     });
     await audit('Status', 'Escalate');
-    await notify(`Ticket ${ticket.ticketId} escalated (${reason}) - distribution list and next-hierarchy-position notified (ESC-06/07).`);
+    await notify(`Ticket ${ticket.ticketId} escalated (${reason}) - distribution list and next-hierarchy-position notified (ESC-06/07).`, 'ticket-escalated');
     pushToast('warning', `Ticket ${ticket.ticketId} escalated.`);
     setEscalateOpen(false);
     setEscalateReason('');
@@ -219,7 +226,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     });
     await audit('Status', 'Closed');
     if (retentionCode) await audit('Resolution Code (retention)', retentionCode);
-    await notify(`Ticket ${ticket.ticketId} closed. A customer satisfaction survey has been triggered (CSA-01/02, Medallia).`);
+    await notify(`Ticket ${ticket.ticketId} closed. A customer satisfaction survey has been triggered (CSA-01/02, Medallia).`, 'ticket-closed');
     pushToast('success', `Ticket ${ticket.ticketId} closed.`);
     setRetentionCloseOpen(false);
     setRetentionResolutionCode('');
@@ -275,12 +282,13 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     setReopenReason('');
   };
 
-  // MPRA_001_ATT-01–05: metadata-only capture (name/size) - no real file
-  // storage exists in this mock app, so nothing beyond the metadata a real
-  // <input type="file"> gives us is fabricated.
+  // MPRA_001_ATT-01–05: the ticket keeps the name and size; the content stays in the in-memory document store (this mock app has no file storage).
   const attach = async (file: File) => {
     if (terminal) return; // ATT-03
-    const next = [...attachments, { name: file.name, size: file.size, uploadedAt: new Date().toISOString() }];
+    // The content is kept in memory so the attachment can be opened from the tab; only the name, size, time and the store key go with the ticket.
+    const fileId = `ticket-attachment-${ticket.ticketId}-${Date.now()}`;
+    rememberDocumentFile(fileId, await readFileAsDataUrl(file), file.type);
+    const next = [...attachments, { name: file.name, size: file.size, uploadedAt: new Date().toISOString(), fileId, scan: 'Passed' as const }];
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { attachments: next });
     await audit('Attachment', file.name);
   };
@@ -290,6 +298,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     if (terminal) return;
     const gone = attachments[index];
     if (!gone) return;
+    if (gone.fileId) forgetDocumentFile(gone.fileId);
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { attachments: attachments.filter((_, i) => i !== index) });
     await audit('Attachment removed', gone.name);
   };

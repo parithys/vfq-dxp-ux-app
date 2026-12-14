@@ -612,6 +612,27 @@
   .fields-2 {
     @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
   }
+  /* The Create Activity form of a ticket: a quiet panel above the activity table. */
+  .activity-form {
+    @apply flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-surface p-4;
+  }
+  .activity-form-main {
+    @apply grid grid-cols-1 items-start gap-4 sm:grid-cols-[11rem_1fr];
+  }
+  /* A network fetch as a card (Baseline / Comparison Snapshot), and the two cards of the BNG before / after comparison with their monospaced field lists. */
+  .snapshot-card {
+    @apply flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-surface p-4;
+  }
+  .compare-card {
+    @apply flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg p-4;
+  }
+  /* The two comparison cards sit side by side when there is room and stack when there is not (the side column of the ticket page is narrow). */
+  .compare-grid {
+    @apply grid gap-3 grid-cols-[repeat(auto-fit,minmax(14rem,1fr))];
+  }
+  .compare-mono {
+    @apply grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 font-mono text-[length:var(--fs-caption)];
+  }
   .fields-3 {
     @apply grid grid-cols-1 gap-4 sm:grid-cols-3;
   }
@@ -628,36 +649,105 @@
     @apply sticky bottom-0 z-[var(--z-popover)] -mx-8 -mb-8 mt-6 border-t border-border-soft bg-bg px-8 py-3;
   }
   /* The Tickets dashboard's "At a Glance" panel: the month's total on a dark card with its trend, the seven workflow stages along a distribution bar, and the measures with the field KPI. */
-  /* A view switch: a soft tray with one option per view, each an icon and its name; the chosen one is raised on a white face. */
-  .view-switch {
-    @apply inline-flex items-center gap-1 rounded-[var(--radius-card)] bg-surface p-1;
+  /* A view switch: a white tray with one option per view, each an icon and its name; the chosen one is filled with the soft grey. */
+  .view-switch,
+  .date-menu {
+    @apply inline-flex items-center gap-1 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg p-1;
+    /* The same height as the fields beside it. */
+    height: var(--control-h-md);
   }
   .view-switch-option {
-    @apply inline-flex items-center gap-2 rounded-[var(--radius-button)] px-4 py-2 text-[length:var(--fs-body)] font-medium text-fg-2 transition-colors hover:text-fg focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+    @apply inline-flex items-center gap-2 self-stretch rounded-[var(--radius-button)] px-4 text-[length:var(--fs-body)] font-medium text-fg-2 transition-colors hover:text-fg focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
   }
   .view-switch-chosen {
-    @apply bg-bg font-semibold text-fg shadow-raised;
+    @apply bg-surface font-semibold text-fg;
+  }
+  /* The Date filter's tray: each option is a trigger whose panel opens directly below it. */
+  .date-menu-slot {
+    @apply relative flex;
+  }
+  .date-menu-value {
+    @apply font-normal text-fg-2;
+  }
+  .date-menu-panel {
+    @apply absolute left-0 top-full z-[var(--z-popover)] mt-2 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg p-3 shadow-raised;
+  }
+  .date-menu-panel-end {
+    @apply left-auto right-0;
+  }
+  .date-menu-calendar {
+    @apply w-72;
+  }
+  .date-menu-calendar-head {
+    @apply mb-2 flex items-center justify-between;
+  }
+  .date-menu-title {
+    @apply font-semibold;
+  }
+  .date-menu-step {
+    @apply inline-flex size-8 items-center justify-center rounded-[var(--radius-button)] hover:bg-surface focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+  }
+  .date-menu-days {
+    @apply grid grid-cols-7 gap-y-1;
+  }
+  .date-menu-weekday {
+    @apply py-1 text-center text-[length:var(--fs-caption)] text-fg-2;
+  }
+  .date-menu-day {
+    @apply h-9 rounded-[var(--radius-button)] text-center text-[length:var(--fs-body)] hover:bg-surface focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+  }
+  .date-menu-day-outside {
+    @apply text-fg-2 opacity-60;
+  }
+  .date-menu-day-in {
+    @apply rounded-none bg-surface;
+  }
+  .date-menu-day-chosen {
+    @apply bg-[var(--title-band-bg)] font-semibold text-[var(--on-dark)] hover:bg-[var(--title-band-bg)];
+  }
+  .date-menu-day-today {
+    @apply font-bold underline;
+  }
+  .date-menu-hint {
+    @apply mt-2 text-[length:var(--fs-caption)] text-fg-2;
+  }
+  .date-menu-list {
+    @apply flex max-h-72 w-56 flex-col overflow-y-auto;
+  }
+  .date-menu-weeks {
+    @apply w-full;
+  }
+  .date-menu-choice {
+    @apply w-full rounded-[var(--radius-button)] px-3 py-2 text-left hover:bg-surface focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+  }
+  .date-menu-choice-chosen {
+    @apply bg-surface font-semibold;
   }
   /* Every figure of the At a Glance panel is a button listing the tickets it counts: it takes the card hover (a pale fill, the focus border) and, chosen, keeps it. */
   .glance-hit {
     @apply cursor-pointer text-left transition-colors hover:bg-[var(--field-card-hover-bg)] hover:shadow-[inset_0_0_0_1px_var(--field-focus-border)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none aria-pressed:bg-[var(--field-card-hover-bg)] aria-pressed:shadow-[inset_0_0_0_1px_var(--field-focus-border)];
   }
-  /* The dark total card keeps its dark fill (the pale card hover would put white text on white): hovered, it lifts a shade lighter; chosen, it is outlined. */
-  .glance-total.glance-hit {
-    box-shadow: none;
+  /* The dark total card is its own surface: the pale card hover would put white text on white, so it lifts a shade lighter and, chosen, takes a white outline. The button inside stays transparent. */
+  .glance-total {
+    transition-property: background-color, box-shadow;
+    transition-duration: var(--motion-base);
   }
-  .glance-total.glance-hit:hover {
+  .glance-total:hover {
     background-color: color-mix(in oklab, var(--title-band-bg), white 10%);
   }
-  .glance-total.glance-hit[aria-pressed='true'] {
-    background-color: var(--title-band-bg);
+  .glance-total:has([aria-pressed='true']) {
     box-shadow: inset 0 0 0 2px var(--on-dark);
+  }
+  .glance-total-hit:focus-visible {
+    outline: 2px solid var(--on-dark);
+    outline-offset: 4px;
+    border-radius: var(--radius-card);
   }
   .glance-kpi-hit {
     @apply flex w-full flex-col gap-1.5 rounded-[var(--radius-button)] p-1;
   }
   .glance-head {
-    @apply mb-3 flex flex-wrap items-center justify-between gap-2;
+    @apply mb-3 flex flex-wrap items-end justify-between gap-2;
   }
   .glance-top {
     @apply mb-3 grid gap-3 lg:grid-cols-[minmax(14rem,19rem)_1fr];
@@ -669,26 +759,28 @@
   .glance-total {
     background-image: radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--danger-solid) 40%, transparent), transparent 55%);
   }
+  .glance-total-hit {
+    @apply flex cursor-pointer flex-col gap-2 bg-transparent text-left;
+  }
   .glance-total-head {
     @apply flex items-center justify-between gap-2 text-[length:var(--fs-caption)];
   }
-  .glance-chip {
-    @apply rounded-[var(--radius-button)] bg-[var(--on-dark)]/15 px-2.5 py-0.5 text-[length:var(--fs-caption)];
-  }
+  /* The period chip sits at the foot of the total card. */
   .glance-total-figure {
-    @apply text-[length:var(--fs-h2)] font-bold leading-none;
+    @apply mt-3 text-[length:var(--fs-h2)] font-bold leading-none;
   }
   .glance-total-note {
     @apply text-[length:var(--fs-caption)] opacity-80;
   }
-  .glance-bars {
-    @apply mt-auto flex h-10 items-end gap-1.5 pt-3;
+  /* The rows sit at the foot, under a rule, so the card is full from top to bottom. */
+  .glance-split {
+    @apply mt-auto flex flex-col border-t border-[var(--on-dark)]/20 pt-2;
   }
-  .glance-bar {
-    @apply w-full rounded-sm bg-[var(--on-dark)]/30;
+  .glance-split-row {
+    @apply flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-button)] px-1 py-2 text-left text-[length:var(--fs-caption)] hover:bg-[var(--on-dark)]/10;
   }
-  .glance-bar-recent {
-    background-color: var(--danger-solid);
+  .glance-split-value {
+    @apply font-bold;
   }
   .glance-card {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg p-5;
@@ -1187,15 +1279,24 @@
     @apply pt-3 pr-3;
   }
   .option-card-scroll {
-    @apply max-h-72 overflow-y-auto pt-2 pr-2;
+    @apply max-h-72 overflow-y-auto overflow-x-hidden pt-2 pr-4;
   }
-  /* An option card whose text reads from the left (a recipient, an SMS template). */
-  .option-card-left {
-    @apply text-left;
+  /* The SMS template list: no container, a rule above the first row and under every row, tall enough for five templates before it scrolls; the chosen row takes the pale card fill. */
+  .template-list {
+    @apply max-h-[25rem] overflow-y-auto border-t border-border-soft;
+  }
+  .template-row {
+    @apply flex w-full cursor-pointer flex-col gap-1 border-b border-border-soft px-3 py-3 text-left hover:bg-[var(--field-card-hover-bg)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+  }
+  .template-row-chosen {
+    @apply bg-[var(--field-card-hover-bg)];
   }
   /* A merge field in an SMS preview: marked, so what the agent fills in stands out from the template's own words. */
   .sms-field {
-    @apply rounded-[var(--radius-sm)] bg-tone-warn-soft px-1 text-fg;
+    @apply rounded-[var(--radius-sm)] px-1.5 py-0.5 font-semibold text-fg;
+    /* A clear amber fill with an amber underline, so a variable reads as a variable at a glance. */
+    background-color: color-mix(in oklab, var(--warn), var(--bg) 70%);
+    box-shadow: inset 0 -2px 0 var(--warn);
   }
   /* A recipient card: fills its column of the three-column recipients grid. */
   .recipient-card {
@@ -1338,9 +1439,12 @@
   .split-pane-side {
     @apply w-full lg:w-72 shrink-0 space-y-6;
   }
-  /* The ticket page's two columns share the width equally (the side column is normally a fixed narrow rail). */
+  /* The ticket page's two columns share the width 70:30 (the side column is normally a fixed narrow rail): the main column is 7 parts, the side column 3. */
   .split-pane-half {
-    @apply lg:w-auto lg:flex-1 lg:basis-0 min-w-0;
+    @apply lg:w-auto lg:flex-[3] lg:basis-0 min-w-0;
+  }
+  .split-pane-main {
+    @apply min-w-0 space-y-6 lg:flex-[7] lg:basis-0;
   }
   .scroll-area {
     @apply min-h-0 flex-1 overflow-y-auto;

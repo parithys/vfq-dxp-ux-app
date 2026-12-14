@@ -79,7 +79,7 @@ const RULES = UPLOAD_RULES.supporting;
 
 
 /** A data URL as an object URL: browsers will not open a data: URL as a page, but they open a blob. */
-function blobUrlOf(dataUrl: string): string | undefined {
+export function blobUrlOf(dataUrl: string): string | undefined {
   const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(dataUrl);
   if (!m) return undefined;
   const bytes = m[2] ? Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[3]));

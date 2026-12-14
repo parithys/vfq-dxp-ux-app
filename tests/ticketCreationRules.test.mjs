@@ -168,10 +168,19 @@ test('ticket details are editable by the current owner only: unassigned or someo
 
 test('Create Ticket sections run Classification, Issue Details, Attachments, unnumbered; the customer\'s services are chosen with Add More MSISDN', () => {
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
-  const order = [...page.matchAll(/<SectionTitle>([^<]+)<\/SectionTitle>/g)].map((m) => m[1]);
+  const order = [...page.matchAll(/<SectionTitle(?: required)?>([^<]+)<\/SectionTitle>/g)].map((m) => m[1]);
   assert.deepEqual(order, ['Classification', 'Issue Details', 'Attachments']);
   assert.doesNotMatch(page, /ticket-section-num|SectionTitle n=/);
   assert.match(page, /Add More MSISDN\s*<\/Button>/);
+  assert.match(page, /<SectionTitle required>Attachments<\/SectionTitle>/, 'attachments are mandatory and marked so');
+});
+
+test('Create Ticket needs at least one attachment: Submit is held, and the form says Attachments is missing', async () => {
+  const m = await import('./harness.mjs').then((h) => h.load('/src/workspace/support/createTicketModel.ts'));
+  const base = { description: 'x', selectedLines: 0, availableLines: 0, queueRequired: false, queue: '', classification: { source: 'a', ttCategory: 'b', area: 'c', subArea: 'd' } };
+  assert.deepEqual(m.missingFields({ ...base, attachments: 0 }), ['Attachments']);
+  assert.deepEqual(m.missingFields({ ...base, attachments: 1 }), []);
+  assert.deepEqual(m.missingFields(base), [], 'a caller that does not say how many files are attached is not asking');
 });
 
 test('the ticket\'s Agent ID, Linked Activity and Priority sit in the Priority, Severity and Assignment card, not in a strip above the form', () => {
@@ -444,4 +453,23 @@ test('numbers are shown without the +974 prefix wherever one is chosen, and stor
   }
   // Searching still finds a number by either form.
   assert.match(fs.readFileSync('src/workspace/support/SelectMsisdnsDrawer.tsx', 'utf8'), /\$\{l\.identifier\} \$\{toLocalMsisdn\(l\.identifier\)\} \$\{l\.label\}/);
+});
+
+test('network details as snapshots: the first fetch of a service is the baseline, later ones are comparisons, and the BNG state is compared before / after', async () => {
+  const m = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/networkDetailsModel.ts'));
+  const cap = (system, retrievedAt, fields) => ({ system, identifier: 'GHSVC-1', retrievedAt, mode: 'Manual', fields });
+  const caps = [
+    cap('AM', '2026-12-14T08:00:00Z', { 'Provisioning State': 'Provisioned' }), cap('BNG', '2026-12-14T08:00:00Z', { 'session-state': 'DOWN', 'LOS alarms (7d)': '14' }),
+    cap('AM', '2026-12-14T09:00:00Z', { 'Provisioning State': 'Provisioned' }), cap('BNG', '2026-12-14T09:00:00Z', { 'session-state': 'UP', 'LOS alarms (7d)': '14', 'rx-optical': '-19.8 dBm' }),
+  ];
+  const snaps = m.snapshotsOf(caps);
+  assert.deepEqual(snaps.map((s) => [s.retrievedAt, s.baseline, s.captures.length]), [['2026-12-14T08:00:00Z', true, 2], ['2026-12-14T09:00:00Z', false, 2]]);
+  assert.equal(m.snapshotsOf(caps.slice(2), 1)[0].baseline, false, 'a fetch after an earlier one is never the baseline');
+  const pair = m.bngBeforeAfter(snaps);
+  assert.deepEqual(pair.rows.map((r) => [r.field, r.before, r.after, r.changed]), [['session-state', 'DOWN', 'UP', true], ['LOS alarms (7d)', '14', '14', false], ['rx-optical', '-', '-19.8 dBm', true]]);
+  assert.equal(m.bngBeforeAfter(snaps.slice(0, 1)), null, 'one snapshot has nothing to compare');
+  assert.equal(m.bngBeforeAfter(m.snapshotsOf(caps.filter((c) => c.system === 'AM'))), null, 'without BNG data there is no BNG comparison');
+  // The BNG records carry the session-state fields of the design.
+  const data = JSON.parse(fs.readFileSync('public/mock-data/external-system-data.json', 'utf8'));
+  for (const r of data.filter((x) => x.system === 'BNG')) assert.deepEqual(Object.keys(r.retrievedFields), ['session-state', 'last-up', 'LOS alarms (7d)', 'rx-optical', 'ont-uptime'], r.id);
 });

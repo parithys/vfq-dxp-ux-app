@@ -190,11 +190,11 @@ test('each headline card lists exactly the tickets it counts', async () => {
 test('the dashboard summary is the At a Glance panel, counted from the tickets the table lists', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /<TicketsGlance glance=\{ticketGlance\(kpiTickets, Date\.now\(\)/);
+  assert.match(src, /<TicketsGlance headerAction=\{\([\s\S]*?<DatePeriodMenu[\s\S]*?\)\} glance=\{ticketGlance\(kpiTickets, Date\.now\(\)/, 'the date filter sits in the panel\'s heading row');
   assert.match(src, /const kpiTickets = passing\('all'\);/, 'the figures read My Tickets after the applied filters, never All Tickets');
   const panel = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
   // Every element of the design: the heading, the live month line, the total card with its chip and trend, the stage distribution and its seven stages, the four measures and the field KPI.
-  for (const must of ['At a Glance', 'This Month', 'glance-bars', 'Workflow Distribution', 'glance-dist', 'glance.stages.map', 'glance-pill', '<Ring', 'Field KPI', 'glance-gauge', 'glance-gauge-mark', 'About the Field KPI', 'Looking Good', 'Needs Attention', 'benchmark'])
+  for (const must of ['At a Glance', 'Workflow Distribution', 'glance-dist', 'glance.stages.map', 'glance-pill', '<Ring', 'Field KPI', 'glance-gauge', 'glance-gauge-mark', 'About the Field KPI', 'Looking Good', 'Needs Attention', 'benchmark'])
     assert.ok(panel.includes(must), must);
 });
 
@@ -364,6 +364,9 @@ test('every At a Glance figure lists exactly the tickets it counts, and is a but
     T({ createdAt: '2026-11-02T08:00:00+03:00' }),
   ];
   const g = dm.ticketGlance(list, now, 'December 2026');
+  // The split under the total: each row lists the tickets it counts; open tickets are never more than the total.
+  for (const row of g.split) assert.equal(dm.glanceMembers(list, now, row.key).length, row.value, `${row.key}: the list is the figure`);
+  assert.ok(g.split[0].value <= g.total && g.split[1].value <= g.split[0].value, 'overdue tickets are open ones');
   const counted = { total: g.total, ...Object.fromEntries(g.stages.map((s) => [s.key, s.value])), ...Object.fromEntries(g.measures.map((m) => [m.key, m.value])) };
   for (const [key, value] of Object.entries(counted)) assert.equal(dm.glanceMembers(list, now, key).length, value, `${key}: the list is the figure`);
   assert.equal(dm.glanceMembers(list, now, 'total').length, 9, 'a November ticket is in no group');
@@ -374,11 +377,11 @@ test('every At a Glance figure lists exactly the tickets it counts, and is a but
   for (const key of Object.keys(counted)) for (const t of dm.glanceMembers(list, now, key)) assert.ok(list.includes(t), key);
   const panel = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
   const hits = (panel.match(/\{\.\.\.hit\(/g) ?? []).length;
-  assert.equal(hits, 6, 'in the source: the total, the stages (mapped), closed, the field and technology measures (mapped), closed within 24 hours and the field KPI - 13 buttons in all');
+  assert.equal(hits, 7, 'in the source: the total, its split rows (mapped), the stages (mapped), closed, the field and technology measures (mapped), closed within 24 hours and the field KPI - 13 buttons in all');
   assert.match(panel, /aria-pressed': active === key/);
   const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
   assert.match(dash, /const next = glanceKey === key \? '' : key;/, 'choosing it again clears it');
-  assert.match(dash, /glanceMembers\(kpiTickets, Date\.now\(\), glanceKey\)/, 'a figure lists what it counted, from the same My Tickets tickets');
+  assert.match(dash, /glanceMembers\(kpiTickets, Date\.now\(\), glanceKey, 'all'\)/, 'a figure lists what it counted, from the same My Tickets tickets');
   assert.match(dash, /glanceIds && MINE_SCOPES\.includes\(tab as Scope\)/, 'a figure narrows only the My Tickets list; All Tickets is untouched');
   assert.match(dash, /const pickGlance = [\s\S]*?setTab\('all'\);/, 'choosing one opens My Tickets');
 });
@@ -429,4 +432,52 @@ test('Customer Feedback Survey: none until the ticket is Closed, then Awaiting F
   const card = (await import('node:fs')).readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketHeaderCard.tsx', 'utf8');
   assert.match(card, /survey\.state !== 'none' && \(/, 'nothing is drawn until closed');
   assert.match(card, /const survey = surveyOf\(ticket\);/, 'read from the ticket each render');
+});
+
+test('At a Glance period: Today, This Week (Sunday to Saturday) or This Month, by the day a ticket was created', async () => {
+  const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
+  assert.deepEqual(dm.GLANCE_PERIODS.map((p) => p.label), ['Today', 'This Week', 'This Month']);
+  const now = Date.parse('2026-12-16T12:00:00+03:00'); // a Wednesday
+  assert.equal(dm.dayInPeriod('2026-12-16', now, 'today'), true);
+  assert.equal(dm.dayInPeriod('2026-12-15', now, 'today'), false);
+  for (const d of ['2026-12-13', '2026-12-16', '2026-12-19']) assert.equal(dm.dayInPeriod(d, now, 'week'), true, d);
+  for (const d of ['2026-12-12', '2026-12-20']) assert.equal(dm.dayInPeriod(d, now, 'week'), false, d);
+  assert.equal(dm.dayInPeriod('2026-12-01', now, 'month'), true);
+  assert.equal(dm.dayInPeriod('2026-11-30', now, 'month'), false);
+  const T = (id, day) => ({ ticketId: id, status: 'Assigned', pendingWith: 'GNOC', createdAt: `${day}T08:00:00+03:00`, activities: [] });
+  const list = [T('a', '2026-12-16'), T('b', '2026-12-14'), T('c', '2026-12-02'), T('d', '2026-11-30')];
+  assert.deepEqual(['today', 'week', 'month'].map((p) => dm.ticketGlance(list, now, 'x', p).total), [1, 2, 3]);
+  assert.deepEqual(dm.glanceMembers(list, now, 'total', 'week').map((t) => t.ticketId).sort(), ['a', 'b'], 'the list is what the figure counts, in the same period');
+});
+
+test('the Date filter applies at once and the figures, charts and tab counts all read the chosen range', async () => {
+  const fs = await import('node:fs');
+  const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(dash, /useEffect\(\(\) => \{ setApplied\(\(a\) => \(a\.from === dateFrom/, 'a pick is applied without pressing Apply');
+  assert.match(dash, /ticketGlance\(kpiTickets, Date\.now\(\), .*year: 'numeric' \}\), 'all'\)/, 'At a Glance counts the filtered tickets, not a fixed month');
+  for (const name of ['managementCounts', 'workloadByAgent']) assert.match(dash, new RegExp(`${name}\\(dated\\)`), `${name} reads the dated tickets`);
+  assert.match(dash, /rankBy\(dated, \(t\) => t\.actualIssue\)/);
+  assert.match(dash, /dated\.filter\(\(t\) => inTab\(t, k\)\)/, 'tab counts follow the range');
+});
+
+test('the Date filter panels: the calendar grid, the weeks of a month, and how two clicks make a range', async () => {
+  const m = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/dateMenuModel.ts'));
+  const grid = m.monthGrid(2026, 11);
+  assert.equal(grid.length, 42);
+  assert.equal(grid[0], '2026-11-29', 'December 2026 starts on a Tuesday, so the grid starts on the Sunday before');
+  assert.equal(new Date(`${grid[0]}T00:00:00Z`).getUTCDay(), 0);
+  assert.deepEqual(m.weekOf('2026-12-14'), { from: '2026-12-13', to: '2026-12-19' });
+  const weeks = m.weeksOfMonth(2026, 11);
+  assert.equal(weeks[0].from, '2026-11-29', 'a week spanning two months is listed in both');
+  assert.equal(weeks.at(-1).to, '2027-01-02');
+  assert.ok(weeks.every((w, i) => i === 0 || w.from > weeks[i - 1].from));
+  assert.deepEqual(m.shiftMonth({ year: 2026, month: 11 }, 1), { year: 2027, month: 0 });
+  assert.deepEqual(m.rangeAfterPick('', '', '2026-12-05'), { from: '2026-12-05', to: '', done: false });
+  assert.deepEqual(m.rangeAfterPick('2026-12-05', '', '2026-12-01'), { from: '2026-12-01', to: '2026-12-05', done: true }, 'the earlier day comes first');
+  assert.deepEqual(m.rangeAfterPick('2026-12-01', '2026-12-05', '2026-12-09'), { from: '2026-12-09', to: '', done: false }, 'a click after a finished range starts a new one');
+  const fs = await import('node:fs');
+  const menu = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx', 'utf8');
+  assert.match(menu, /aria-haspopup="dialog"/, 'each option is a trigger');
+  assert.match(menu, /date-menu-panel/, 'its panel opens below it, not in a Modal');
+  assert.ok(!/Modal|Drawer/.test(menu));
 });

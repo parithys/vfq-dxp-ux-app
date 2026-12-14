@@ -188,6 +188,8 @@ export interface SubmitInput {
   queue: string;
   /** Source, TT Category, Area and Sub Area, as the form holds them. */
   classification: { source?: string; ttCategory?: string; area?: string; subArea?: string };
+  /** How many files are attached; at least one is required when the form says how many it holds (a caller that leaves it out is not asking). */
+  attachments?: number;
 }
 
 /** CRE-06.2: the ticket can be submitted once every mandatory field is filled. Returns what is missing (empty = ready). A service MSISDN is not one of them: a ticket can be raised with none, one or several. */
@@ -199,6 +201,7 @@ export function missingFields(i: SubmitInput): string[] {
   if (!i.classification.subArea) out.push('Sub Area');
   if (!i.description.trim()) out.push('Ticket Description');
   if (i.queueRequired && !i.queue) out.push('Queue');
+  if (i.attachments === 0) out.push('Attachments');
   return out;
 }
 
@@ -260,12 +263,14 @@ export interface AttachmentMeta {
   name: string;
   size: number;
   uploadedAt: string;
+  /** The scan result recorded when the file was taken in. The prototype has no scanner: every file is recorded as passed. */
+  scan?: 'Passed';
 }
 
 /** ATT-01.2: any number of files and any type are accepted; the same file name and size picked twice is kept once. */
 export const addAttachments = (current: AttachmentMeta[], files: { name: string; size: number }[], now = new Date().toISOString()): AttachmentMeta[] => {
   const out = [...current];
-  for (const f of files) if (!out.some((a) => a.name === f.name && a.size === f.size)) out.push({ name: f.name, size: f.size, uploadedAt: now });
+  for (const f of files) if (!out.some((a) => a.name === f.name && a.size === f.size)) out.push({ name: f.name, size: f.size, uploadedAt: now, scan: 'Passed' });
   return out;
 };
 

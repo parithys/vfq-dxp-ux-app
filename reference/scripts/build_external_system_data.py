@@ -3,7 +3,7 @@
 "External Systems" retrieval (troubleshooting details copied to the trouble ticket).
 
 One record per (service identifier, system). Mobile numbers (+974...) get AM and IN; every other service identifier on an installed asset
-(fibre / broadband / TV) gets AM and BNG. Values are derived from a hash of the identifier, so a re-run gives the same file.
+(fibre / broadband / TV) gets AM and BNG (session-state, last-up, LOS alarms, rx-optical, ont-uptime). Values are derived from a hash of the identifier, so a re-run gives the same file.
 Prototype data only: the field names follow the requirement's systems (AM, BNG, IN); the real interfaces are not defined in the corpus."""
 import json, zlib, pathlib
 
@@ -44,13 +44,14 @@ def intel(i):
 
 
 def bng(i):
-    online = h(i + "s", 5) != 0
+    """The BNG session state the Network Details tab compares before and after (snapshot to snapshot)."""
+    up = h(i + "s", 5) != 0
     return {
-        'Session State': 'Online' if online else 'Offline',
-        'IP Address': f'10.{h(i + "x", 200)}.{h(i + "y", 250)}.{1 + h(i + "z", 250)}',
-        'Sync Speed (Down / Up)': f'{[100, 300, 500, 1000][h(i + "w", 4)]} / {[20, 50, 100, 200][h(i + "v", 4)]} Mbps',
-        'Last Disconnect Reason': 'None' if online else 'Link Down (LOS)',
-        'Authentication Result': 'Accept' if online else 'No Recent Request',
+        'session-state': 'UP' if up else 'DOWN',
+        'last-up': f'{1 + h(i + "x", 13)} Dec {h(i + "y", 24):02d}:{h(i + "z", 60):02d}',
+        'LOS alarms (7d)': str(h(i + "w", 3) if up else 5 + h(i + "w", 16)),
+        'rx-optical': f'-{15 + h(i + "v", 9)}.{h(i + "q", 10)} dBm' if up else f'-{28 + h(i + "v", 6)}.{h(i + "q", 10)} dBm',
+        'ont-uptime': f'{h(i + "t", 24):02d}:{h(i + "u", 60):02d}:{h(i + "r", 60):02d}' if up else '00:00:00',
     }
 
 

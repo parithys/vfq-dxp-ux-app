@@ -22,6 +22,8 @@ export interface Activity {
   open: boolean;
   /** When a general activity is due (the callback's own date is on `callback.at`). */
   dueAt?: string;
+  /** When the activity takes place or took place (the agent's date and time); a callback's own is on `callback.at`. */
+  activityAt?: string;
   callback?: Callback;
 }
 
@@ -39,6 +41,10 @@ export interface Attachment {
   name: string;
   size: number;
   uploadedAt: string;
+  /** The key of the file's content in the document store (kept in memory for viewing; only the metadata goes with the ticket). Absent on a seeded attachment. */
+  fileId?: string;
+  /** The scan result recorded when the file was taken in (the prototype has no scanner: every file is recorded as passed). Absent on a seeded attachment. */
+  scan?: 'Passed';
 }
 
 export interface Ticket {

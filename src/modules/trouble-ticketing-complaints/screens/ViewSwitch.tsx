@@ -3,8 +3,8 @@ import { Icon } from '@vfq-it-stack/dxp-ui';
 export interface ViewSwitchItem<K extends string> {
   key: K;
   label: string;
-  /** The icon's path (an export of the icon library). */
-  icon: string;
+  /** The icon's path (an export of the icon library); none: the name alone. */
+  icon?: string;
 }
 
 /**
@@ -42,7 +42,7 @@ export function ViewSwitch<K extends string>({ items, active, onChange, label }:
               }
             }}
           >
-            <Icon path={item.icon} className="icon-sm" />
+            {item.icon && <Icon path={item.icon} className="icon-sm" />}
             {item.label}
           </button>
         );

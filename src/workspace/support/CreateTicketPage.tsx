@@ -93,8 +93,6 @@ const readDraft = (key: string): Draft | undefined => {
   }
 };
 
-const clock = (iso?: string): string | undefined => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : undefined);
-
 function Fact({ label, value, stacked, lines }: { label: string; value?: string; stacked?: boolean; /** Several values, one below the other. */ lines?: string[] }) {
   return (
     <div className={`${stacked ? 'ticket-fact-stacked' : 'ticket-fact'} row-rule`}>
@@ -106,8 +104,13 @@ function Fact({ label, value, stacked, lines }: { label: string; value?: string;
   );
 }
 
-function SectionTitle({ children }: { children: string }) {
-  return <h2 className="ticket-section-title">{children}</h2>;
+function SectionTitle({ children, required }: { children: string; required?: boolean }) {
+  return (
+    <h2 className="ticket-section-title">
+      {children}
+      {required && <span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span>}
+    </h2>
+  );
 }
 
 /**
@@ -161,7 +164,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const ttDerived = auto('ttCategory') && !!present(ctx?.issue.ticketCategory);
   const [area, setArea] = useState(draft?.area ?? (auto('area') ? present(ctx?.classification.area) ?? present(ctx?.issue.area) : undefined) ?? '');
   const [subArea, setSubArea] = useState(draft?.subArea ?? (auto('subArea') ? present(ctx?.issue.subArea) : undefined) ?? '');
-  const [attachments, setAttachments] = useState<AttachmentMeta[]>(draft?.attachments ?? []);
+  const [attachments, setAttachments] = useState<AttachmentMeta[]>((draft?.attachments ?? []).map((a) => ({ ...a, scan: a.scan ?? 'Passed' }))); // a file saved in a draft before scan results were recorded is one the prototype passed
   const [issueValues, setIssueValues] = useState<Record<string, string>>(draft?.issueValues ?? {});
   const [draftTicketId, setDraftTicketId] = useState(() => draft?.ticketId ?? newTicketId());
   const [typeChoice, setTypeChoice] = useState<string>(draft?.ticketType ?? '');
@@ -251,7 +254,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
     stamp();
   };
   const missing = [
-    ...missingFields({ description, selectedLines: selected.length, availableLines: lines.length, queueRequired, queue, classification: { source, ttCategory, area, subArea } }),
+    ...missingFields({ description, selectedLines: selected.length, availableLines: lines.length, queueRequired, queue, classification: { source, ttCategory, area, subArea }, attachments: attachments.length }),
     ...missingIssueFields(groups, issueEntered),
   ];
   const canSubmit = missing.length === 0 && duplicates.open.length === 0 && !blocked && guard.ready && !submitting;
@@ -422,12 +425,6 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
       <div className="page-bleed mb-6">{header}</div>
       {blocked && <RestrictedCustomerNotice compact />}
 
-      {savedAt && (
-        <div className="mb-4">
-          <Badge variant="success">Auto-saved {clock(savedAt)}</Badge>
-        </div>
-      )}
-
       {duplicates.open.length > 0 && (
         <div className="notice-warning p-3 mb-4" role="alert">
           <p className="feature-line">A matching ticket already exists for this customer, so another cannot be created.</p>
@@ -564,18 +561,22 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
           </Card>
 
           <Card className="ticket-section p-6">
-            <SectionTitle>Attachments</SectionTitle>
-            <p className="caption-secondary">Optional. Scan or upload any number of files of any type.</p>
+            <SectionTitle required>Attachments</SectionTitle>
+            <p className="caption-secondary">Required. Scan or upload at least one file, of any type.</p>
             {attachments.length > 0 && (
               <ul aria-label="Attached files" className="data-rows-ruled">
                 {attachments.map((a) => (
                   <li key={`${a.name}-${a.size}`} className="data-row">
                     <span>{a.name} <span className="caption-muted">({Math.max(1, Math.round(a.size / 1024))} KB)</span></span>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${a.name}`} onClick={() => { setAttachments(attachments.filter((x) => x !== a)); stamp(); }}>×</Button>
+                    <span className="row gap-2">
+                      {a.scan && <Badge variant="success">Scan {a.scan.toLowerCase()}</Badge>}
+                      <Button variant="ghost" size="icon-sm" aria-label={`Remove ${a.name}`} onClick={() => { setAttachments(attachments.filter((x) => x !== a)); stamp(); }}>×</Button>
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
+            {flag('Attachments') && <p role="alert" className="text-danger text-[length:var(--fs-caption)]">At least one attachment is required.</p>}
             <div className="cluster">
               <DocumentCaptureActions what="ticket attachment" documentType="Ticket Attachment" accept="*/*" uploadOnWeb multiple onFile={(f) => attach([f])} onUploadMany={attach} />
             </div>

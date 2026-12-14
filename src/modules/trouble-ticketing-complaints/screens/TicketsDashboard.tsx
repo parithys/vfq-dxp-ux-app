@@ -1,11 +1,12 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip, Tooltip, GRID, MENU } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, Select, TabStrip, Tooltip, GRID, MENU } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
 import { TicketsGlance } from './TicketsGlance';
 import { TicketDrafts } from './TicketDrafts';
 import { draftsOfAgent } from '../../../workspace/support/ticketDraftModel';
 import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
+import { DatePeriodMenu } from './DatePeriodMenu';
 import { ViewSwitch } from './ViewSwitch';
 import { Link, useNavigate, useSearchParams } from '../../../lib/router';
 import { useEffect, useMemo, useState } from 'react';
@@ -22,8 +23,8 @@ import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
 import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/queryFlowModel';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
-import type { DateView, GlanceKey } from '../ticketDashboardModel';
-import { canReassignTo, ticketGlance, glanceMembers, myQueuesTop, DATE_VIEWS, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
+import type { GlanceKey } from '../ticketDashboardModel';
+import { canReassignTo, ticketGlance, glanceMembers, myQueuesTop, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -248,6 +249,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const [applied, setApplied] = useState({ search: saved.search, status: saved.status, priority: saved.priority, category: saved.category, sla: saved.sla, from: saved.from, to: saved.to, more: saved.more });
   const draft = { search, status: statusFilter, priority: priorityFilter, category: typeFilter, sla: slaFilter, from: dateFrom, to: dateTo, more };
   const applyNow = () => setApplied(draft);
+  // The Date filter is a page-wide choice: picking a day, week, month, year or range applies at once, so the figures, charts and lists all follow it (the other filters wait for Apply).
+  useEffect(() => { setApplied((a) => (a.from === dateFrom && a.to === dateTo ? a : { ...a, from: dateFrom, to: dateTo })); setGlanceKey(''); }, [dateFrom, dateTo]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
   // A headline card chosen as the filter (its count is the list it opens).
   const me = useAppSelector((s) => s.auth.profile?.userId);
@@ -288,7 +291,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // My Queues lists only the most urgent few of the tickets in the agent's queues (MY_QUEUES_LIMIT); the other tabs list all of theirs.
   const queueTop = useMemo(() => new Set(myQueuesTop(tickets.filter((t) => inScope(t, 'queues', me, myQueues))).map((t) => t.ticketId)), [tickets, me, myQueues]);
   const inTab = (t: Ticket, k: Scope) => (k === 'queues' ? queueTop.has(t.ticketId) : inScope(t, k, me, myQueues));
-  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: tickets.filter((t) => inTab(t, k)).length }), {} as Record<Scope, number>);
+  // Everything below the filters reads the tickets created in the chosen date range.
+  const dated = tickets.filter((t) => createdWithin(t.createdAt, applied.from, applied.to));
+  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: dated.filter((t) => inTab(t, k)).length }), {} as Record<Scope, number>);
 
   // Tickets this agent created, whoever owns them now: creator and owner are separate fields, so a ticket handed to another agent stays here.
   // The tickets of a tab that pass the applied filters (the SLA position reads the clock, BR-349, so it is applied with them).
@@ -313,7 +318,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const kpiTickets = passing('all');
   // All Tickets is an on-demand search: nothing is listed (or exported) until the agent searches or applies a filter. The other tabs list their own tickets as before.
   const searched = hasCriteria({ search: applied.search, from: applied.from, to: applied.to, status: applied.status, priority: applied.priority, category: applied.category, sla: applied.sla, assignee: '', more: applied.more });
-  const glanceIds = glanceKey ? new Set(glanceMembers(kpiTickets, Date.now(), glanceKey).map((t) => t.ticketId)) : undefined;
+  const glanceIds = glanceKey ? new Set(glanceMembers(kpiTickets, Date.now(), glanceKey, 'all').map((t) => t.ticketId)) : undefined;
   // A chosen figure narrows only the My Tickets list.
   const retrieved = glanceIds && MINE_SCOPES.includes(tab as Scope) ? bySla.filter((t) => glanceIds.has(t.ticketId)) : bySla;
   const filtered = tab === 'every' && !searched ? [] : retrieved;
@@ -325,11 +330,11 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     }
   }, [tab, applied]);
   const paging = usePagination(filtered, TICKETS_PER_PAGE);
-  const mgmt = managementCounts(tickets);
+  const mgmt = managementCounts(dated);
   const trend = createdByPeriod(tickets);
-  const byAgent = workloadByAgent(tickets);
-  const topIssues = rankBy(tickets, (t) => t.actualIssue);
-  const topResolutions = rankBy(tickets, (t) => t.resolutionCode);
+  const byAgent = workloadByAgent(dated);
+  const topIssues = rankBy(dated, (t) => t.actualIssue);
+  const topResolutions = rankBy(dated, (t) => t.resolutionCode);
   // Issue trends grouped by Trouble Ticket category: every category that has tickets, the busiest first.
   const byCategory = rankBy(tickets, (t) => t.category, Infinity);
 
@@ -687,7 +692,9 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
       {/* At a Glance: the month's total, the seven workflow stages and the measures, counted from the tickets the table lists. */}
-      <TicketsGlance glance={ticketGlance(kpiTickets, Date.now(), new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }))} active={glanceKey} onPick={pickGlance} />
+      <TicketsGlance headerAction={(
+      <DatePeriodMenu period={period} onChange={setEntry} monthOptions={monthOptions} yearOptions={yearOptions} />
+      )} glance={ticketGlance(kpiTickets, Date.now(), new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }), 'all')} active={glanceKey} onPick={pickGlance} />
 
       {isManagement && (
         <Card className="p-3 mb-6" aria-label="Management view">
@@ -749,37 +756,6 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           onChange={(k) => { setGlanceKey(''); setTab(k === 'mine' ? (MINE_SCOPES.includes(tab as Scope) ? tab : 'all') : (k as PageTab)); }}
         />
         <div className="tabs-row-action">
-          {/* The created-date filter, at the right of the tabs row beside Export: a View (Daily, Monthly, Yearly or a custom range) and its entry, which give the created-date range. */}
-          <div className="row gap-2 items-end mr-4" role="group" aria-label="Date Range">
-            <div className="w-40">
-              <Select label="View" value={period.view} onChange={(e) => setEntry({ view: e.target.value as DateView })} options={DATE_VIEWS} />
-            </div>
-            {period.view === 'daily' && (
-              <div className="w-40">
-                <DateInput label="Date" format="iso" value={period.day} onChange={(e) => setEntry({ day: e.target.value })} />
-              </div>
-            )}
-            {period.view === 'monthly' && (
-              <div className="w-48">
-                <Select label="Month" {...filterProps(period.month, (v) => setEntry({ month: v }), 'All Months', monthOptions)} />
-              </div>
-            )}
-            {period.view === 'yearly' && (
-              <div className="w-36">
-                <Select label="Year" {...filterProps(period.year, (v) => setEntry({ year: v }), 'All Years', yearOptions)} />
-              </div>
-            )}
-            {period.view === 'custom' && (
-              <>
-                <div className="w-40">
-                  <DateInput label="From" format="iso" value={period.from} max={period.to || undefined} onChange={(e) => setEntry({ from: e.target.value })} />
-                </div>
-                <div className="w-40">
-                  <DateInput label="To" format="iso" value={period.to} min={period.from || undefined} onChange={(e) => setEntry({ to: e.target.value })} />
-                </div>
-              </>
-            )}
-          </div>
           <TicketExportMenu disabled={filtered.length === 0} selectedCount={selectedIds.size > 0 ? exportTickets.length : 0} onCsv={exportCsv} onPdf={exportPdf} />
         </div>
       </div>

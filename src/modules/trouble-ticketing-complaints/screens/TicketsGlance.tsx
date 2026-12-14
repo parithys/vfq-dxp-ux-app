@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Icon, Tooltip, ARROW_RIGHT, CHECK_ICON, CLOCK, GRID, HEADSET, HELP_CIRCLE, SHIELD_CHECK, TICKET, TREND_UP, USERS } from '@vfq-it-stack/dxp-ui';
 import { URGENT_WITHIN_HOURS } from '../ticketDashboardModel';
 import type { GlanceKey, GlanceMeasure, GlanceStage, TicketGlance } from '../ticketDashboardModel';
@@ -31,15 +32,13 @@ function Ring({ percent, tone }: { percent: number; tone: GlanceMeasure['tone'] 
  * The Tickets dashboard's "At a Glance" panel: the month's total with a little trend, the seven workflow stages along a distribution bar, and the measures
  * (closed, field, technology, closed within 24 hours) with the field KPI against its target. Everything is counted from the tickets by ticketGlance.
  */
-export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance; /** The figure whose tickets are listed now, if any. */ active: GlanceKey | ''; /** Choosing a figure lists the tickets it counts; choosing it again clears it. */ onPick: (key: GlanceKey) => void }) {
+export function TicketsGlance({ headerAction, glance, active, onPick }: { glance: TicketGlance; /** A control placed at the right of the heading row (the dashboard's date filter). */ headerAction?: ReactNode; /** The figure whose tickets are listed now, if any. */ active: GlanceKey | ''; /** Choosing a figure lists the tickets it counts; choosing it again clears it. */ onPick: (key: GlanceKey) => void }) {
   /** What every figure of the panel needs to be a button that lists its tickets. */
   const hit = (key: GlanceKey, label: string, value: number | string) => ({
-    type: 'button' as const,
     'aria-pressed': active === key,
     'aria-label': `${active === key ? 'Clear filter' : 'List'} ${label}, ${value} tickets`,
     onClick: () => onPick(key),
   });
-  const peak = Math.max(1, ...glance.perDay);
   const [closed, field, tech, within24] = glance.measures;
   const kpi = glance.fieldKpi;
   const fieldCount = field.value;
@@ -47,22 +46,28 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
     <section className="glance mb-6" aria-label="Ticket summary">
       <header className="glance-head">
         <h2 className="title title-lg">At a Glance</h2>
+        {headerAction}
       </header>
 
       <div className="glance-top">
-        <button {...hit('total', 'Total Tickets', glance.total)} className="glance-total glance-hit">
-          <div className="glance-total-head">
-            <span>Total Tickets</span>
-            <span className="glance-chip">This Month</span>
-          </div>
-          <div className="glance-total-figure">{glance.total}</div>
-          <div className="glance-total-note">{glance.totalNote}</div>
-          <div className="glance-bars" role="img" aria-label={`Tickets created each day over the last ${glance.perDay.length} days`}>
-            {glance.perDay.map((n, i) => (
-              <span key={i} className={i >= glance.perDay.length - 3 ? 'glance-bar glance-bar-recent' : 'glance-bar'} style={{ height: `${Math.max(8, (n / peak) * 100)}%` }} />
+        <div className="glance-total">
+          <button type="button" {...hit('total', 'Total Tickets', glance.total)} className="glance-total-hit">
+            <span className="glance-total-head">Total Tickets</span>
+            <span className="glance-total-figure">{glance.total}</span>
+            <span className="glance-total-note">{glance.totalNote}</span>
+          </button>
+          {/* The total told apart: each row is a list of its own, so the card says where the tickets are, not only how many. */}
+          <ul className="glance-split">
+            {glance.split.filter((row) => row.value > 0).map((row) => (
+              <li key={row.key}>
+                <button type="button" {...hit(row.key, row.label, row.value)} className="glance-split-row">
+                  <span>{row.label}</span>
+                  <span className="glance-split-value">{row.value}</span>
+                </button>
+              </li>
             ))}
-          </div>
-        </button>
+          </ul>
+        </div>
 
         <div className="glance-card">
           <div className="glance-card-head">
@@ -94,7 +99,7 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
           </div>
           <div className="glance-stages">
             {glance.stages.map((s) => (
-              <button key={s.key} {...hit(s.key, s.label, s.value)} className="glance-stage glance-hit">
+              <button type="button" key={s.key} {...hit(s.key, s.label, s.value)} className="glance-stage glance-hit">
                 <div className="glance-stage-label">
                   <Icon path={STAGE_ICON[s.key].path} className={`icon-sm ${STAGE_ICON[s.key].turn ?? ''} glance-ink-${s.tone}`} />
                   <span>{s.label}</span>
@@ -112,7 +117,7 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
       </div>
 
       <div className="glance-card glance-measures">
-        <button {...hit('closed', closed.label, closed.value)} className="glance-measure glance-hit">
+        <button type="button" {...hit('closed', closed.label, closed.value)} className="glance-measure glance-hit">
           <Ring percent={closed.percent} tone={closed.tone} />
           <div className="glance-measure-body">
             <span className="caption-secondary">{closed.label}</span>
@@ -127,7 +132,7 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
           </div>
         </button>
         {[field, tech].map((m) => (
-          <button key={m.key} {...hit(m.key, m.label, m.value)} className="glance-measure glance-hit">
+          <button type="button" key={m.key} {...hit(m.key, m.label, m.value)} className="glance-measure glance-hit">
             <Ring percent={m.percent} tone={m.tone} />
             <div className="glance-measure-body">
               <span className="caption-secondary">{m.label}</span>
@@ -139,7 +144,7 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
             </div>
           </button>
         ))}
-        <button {...hit('within24', within24.label, within24.value)} className="glance-measure glance-hit">
+        <button type="button" {...hit('within24', within24.label, within24.value)} className="glance-measure glance-hit">
           <Ring percent={within24.percent} tone={within24.tone} />
           <div className="glance-measure-body">
             <span className="caption-secondary">{within24.label}</span>
@@ -164,7 +169,7 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
               </Tooltip>
             </span>
             {/* The help icon is its own control, so it sits outside the button that lists the tickets. */}
-            <button {...hit('fieldKpi', 'Field KPI', fieldCount)} className="glance-kpi-hit glance-hit">
+            <button type="button" {...hit('fieldKpi', 'Field KPI', fieldCount)} className="glance-kpi-hit glance-hit">
               <span className="glance-kpi-verdict">
                 <b className={`glance-ink-${kpi.within ? 'green' : 'red'}`}>{kpi.within ? 'Within Target' : 'Over Target'}</b>
                 <span className={`glance-kpi-note glance-ink-${kpi.within ? 'green' : 'red'}`}>

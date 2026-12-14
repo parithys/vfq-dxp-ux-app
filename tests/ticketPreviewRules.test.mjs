@@ -312,7 +312,8 @@ test('an attachment of a ticket can be removed, except on a Closed or Cancelled 
   assert.match(fn, /audit\('Attachment removed', gone\.name\)/);
   assert.match(actions, /removeAttachment: guarded\(removeAttachment\)/);
   const tab = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8');
-  assert.match(tab, /\{!terminal && \(\s*<Button[^>]*aria-label=\{`Remove \$\{a\.name\}`\} onClick=\{\(\) => remove\(i\)\}/);
+  assert.match(tab, /\{!terminal && <IconButton icon=\{TRASH\} tone="danger" label=\{`Remove \$\{a\.name\}`\} onClick=\{\(\) => confirmRemoval\(a\.name, \(\) => remove\(i\)\)\}/);
+  assert.match(tab, /<Button variant="link"[\s\S]*?\{a\.name\}<\/Button>/, 'an attachment held in this session opens from its name, like an uploaded document elsewhere');
 });
 
 test('the Tickets dashboard has three page-level tabs, My Tickets, My Queues and All Tickets, and My Tickets holds its parts as filter tabs', () => {
@@ -332,7 +333,7 @@ test('the Tickets dashboard has three page-level tabs, My Tickets, My Queues and
   assert.match(src, /useState<PageTab>\(saved\.tab as PageTab\)/, 'the page opens on the remembered tab');
   const dm0 = fs.readFileSync('src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts', 'utf8');
   assert.match(dm0, /EMPTY_VIEW: TicketView = \{ tab: 'all'/, 'with nothing remembered it opens on My Tickets, All');
-  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">[\s\S]*?aria-label="Date Range"[\s\S]*?<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
+  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">\s*<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row; the date filter moved to the At a Glance heading row');
 });
 
 test('My Tickets is what the agent created or is assigned, each ticket once; a ticket they raised stays marked when it sits with someone else', () => {
@@ -437,7 +438,7 @@ test('the Tickets dashboard filters and searches on demand: the controls edit a 
   for (const draftState of ['search', 'statusFilter', 'priorityFilter', 'typeFilter', 'slaFilter', 'dateFrom', 'dateTo']) assert.doesNotMatch(code, new RegExp(`\\b${draftState}\\b`), `${draftState} does not drive the list`);
   assert.doesNotMatch(code.replace(/\bmore:/g, ''), /\bmore\b/, 'nor does the draft of the More Filters');
   assert.match(src, /const applyNow = \(\) => setApplied\(draft\)/, 'Apply reads the draft');
-  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">[\s\S]*?aria-label="Date Range"[\s\S]*?<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
+  assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">\s*<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row; the date filter moved to the At a Glance heading row');
   assert.match(src, /if \(e\.key === 'Enter'\) applyNow\(\)/, 'Enter in the search box applies');
   assert.doesNotMatch(src, /<Button onClick=\{applyNow\}>Search<\/Button>/, 'one apply button, beside Export');
   assert.match(src, /Filters changed\. Select Apply Filters \/ Search to update the results\./);
@@ -581,7 +582,12 @@ test('the SLA cell: the SLA given, the ticket\'s age, and the time left or how f
 test('the Date filter: a View (Daily, Monthly, Yearly, Custom Date Range) and its entry make the created-date range, and a remembered range reads back as the same view', async () => {
   const dm = await load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts');
   const P = (o) => ({ ...dm.EMPTY_PERIOD, ...o });
-  assert.deepEqual(dm.DATE_VIEWS.map((v) => v.label), ['Daily', 'Monthly', 'Yearly', 'Custom Date Range']);
+  assert.deepEqual(dm.DATE_VIEWS.map((v) => v.label), ['Day', 'Week', 'Month', 'Year', 'Custom']);
+  // A week is Sunday to Saturday around any day in it (2026-12-16 is a Wednesday).
+  assert.deepEqual(dm.periodRange(P({ view: 'weekly', weekDay: '2026-12-16' })), { from: '2026-12-13', to: '2026-12-19' });
+  assert.deepEqual(dm.periodRange(P({ view: 'weekly', weekDay: '2026-12-13' })), { from: '2026-12-13', to: '2026-12-19' }, 'a Sunday starts its week');
+  assert.deepEqual(dm.periodRange(P({ view: 'weekly', weekDay: '2026-12-19' })), { from: '2026-12-13', to: '2026-12-19' }, 'a Saturday ends it');
+  assert.deepEqual(dm.periodRange(P({ view: 'weekly' })), { from: '', to: '' });
   assert.deepEqual(dm.periodRange(P({ view: 'daily', day: '2026-12-16' })), { from: '2026-12-16', to: '2026-12-16' });
   assert.deepEqual(dm.periodRange(P({ view: 'monthly', month: '2026-12' })), { from: '2026-12-01', to: '2026-12-31' });
   assert.deepEqual(dm.periodRange(P({ view: 'monthly', month: '2028-02' })), { from: '2028-02-01', to: '2028-02-29' }, 'a leap February');
@@ -595,11 +601,64 @@ test('the Date filter: a View (Daily, Monthly, Yearly, Custom Date Range) and it
   }
   assert.deepEqual(dm.periodRange(P({ view: 'monthly', day: '2026-12-16', year: '2025' })), { from: '', to: '' }, 'a Monthly view ignores the day and year entries');
   // A remembered range reads back as the view it came from.
-  for (const e of [P({ view: 'daily', day: '2026-12-16' }), P({ view: 'monthly', month: '2026-02' }), P({ view: 'yearly', year: '2026' }), P({ view: 'custom', from: '2026-09-01', to: '2026-09-09' })]) {
+  for (const e of [P({ view: 'daily', day: '2026-12-16' }), P({ view: 'weekly', weekDay: '2026-12-13' }), P({ view: 'monthly', month: '2026-02' }), P({ view: 'yearly', year: '2026' }), P({ view: 'custom', from: '2026-09-01', to: '2026-09-09' })]) {
     const r = dm.periodRange(e);
     const back = dm.periodOfRange(r.from, r.to);
     assert.equal(back.view, e.view);
     assert.deepEqual(dm.periodRange(back), r, 'the same range');
   }
   assert.equal(dm.periodOfRange('', ''), dm.EMPTY_PERIOD);
+});
+
+test('Schedule Follow-up: a reminder kept in this browser, valid only with a real date and a 24-hour time, read back checked, and cleared', async () => {
+  const m = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/followUpModel.ts'));
+  const mem = new Map();
+  const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  assert.equal(m.followUpAt('2026-12-14', '09:30'), '2026-12-14T09:30');
+  for (const [d, t] of [['', '09:30'], ['2026-12-14', ''], ['2026-13-40', '09:30'], ['2026-12-14', '24:00'], ['2026-12-14', '9:30'], ['14/12/2026', '09:30']]) assert.equal(m.followUpAt(d, t), '', `${d} ${t}`);
+  assert.equal(m.readFollowUp(store, 'T-1'), null);
+  m.saveFollowUp(store, 'T-1', { type: 'Callback', at: '2026-12-14T09:30' });
+  assert.deepEqual(m.readFollowUp(store, 'T-1'), { type: 'Callback', at: '2026-12-14T09:30' });
+  assert.equal(m.readFollowUp(store, 'T-2'), null, 'a reminder belongs to its ticket');
+  mem.set(m.followUpKey('T-3'), '{"type":"Visit","at":"x"}');
+  assert.equal(m.readFollowUp(store, 'T-3'), null, 'something that is not a reminder is ignored');
+  mem.set(m.followUpKey('T-4'), 'not json');
+  assert.equal(m.readFollowUp(store, 'T-4'), null);
+  m.clearFollowUp(store, 'T-1');
+  assert.equal(m.readFollowUp(store, 'T-1'), null);
+  const card = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketActionsCard.tsx', 'utf8');
+  assert.match(card, />Schedule Follow-up<\/Button>/, 'the action is on the ticket');
+  assert.match(card, /<FollowUpDrawer /);
+});
+
+test('notification configuration: channels, events, recipients and language come from notification-config.json, and the customer recipients follow the BRSD list', async () => {
+  const m = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/notificationConfigModel.ts'));
+  const config = JSON.parse(fs.readFileSync('public/config/notification-config.json', 'utf8'));
+  assert.deepEqual(m.validateNotificationConfig(config), [], 'the shipped configuration is sound');
+  assert.deepEqual(config.channels.map((c) => c.key), ['SMS', 'Email', 'In-System Notification']);
+  assert.deepEqual(config.internalAudiences, ['Agent', 'Agent Manager', 'Queue Owner', 'Queue Distribution List']);
+  assert.deepEqual(config.customerRecipients.map((r) => r.label), ['Primary Contact of the Account', 'Notification Contact of the Account', 'End User of the Service', 'Notification Contact of the Service', 'Secondary Contact(s) of the Account', 'Service MSISDN', 'Calling MSISDN']);
+  // Language: the customer's preferred one, English when there is none or it is not supported.
+  assert.equal(m.resolveLanguage('Arabic', config), 'Arabic');
+  assert.equal(m.resolveLanguage('English', config), 'English');
+  for (const none of [undefined, null, '', 'French']) assert.equal(m.resolveLanguage(none, config), 'English', String(none));
+  // A disabled channel drops out of an event; an event nobody configured has no rule; a creation channel the rule does not cover has none.
+  const off = { ...config, channels: config.channels.map((c) => (c.key === 'Email' ? { ...c, enabled: false } : c)) };
+  assert.deepEqual(m.notificationFor(off, 'ticket-escalated').channels, ['In-System Notification']);
+  assert.equal(m.notificationFor(config, 'no-such-event'), undefined);
+  assert.equal(m.notificationFor({ ...config, events: [{ ...config.events[0], creationChannels: ['Retail'] }] }, 'manual-sms', 'Call Centre'), undefined);
+  // Recipients: each configured role whose number the records hold, once; a role with no data holds no number.
+  const src = { owner: { customerId: 'C1', phone: '+97455500001' }, secondaries: [{ customerId: 'C2', name: 'Sam', phone: '+97455500002' }], serviceMsisdns: ['+97455500001', '+97455500003'] };
+  assert.deepEqual(m.customerRecipientsFor(config, 'manual-sms', src).map((r) => [r.roleKey, r.phone]), [['primary-contact', '+97455500001'], ['secondary-contacts', '+97455500002'], ['service-msisdn', '+97455500003']]);
+  assert.deepEqual(m.customerRecipientsFor(config, 'ticket-escalated', src), [], 'an event with no customer recipients sends nothing to the customer');
+  // A configuration with a mistake says so.
+  const broken = { ...config, events: [{ ...config.events[0], channels: ['Fax'], audiences: ['Supervisor'], customerRecipients: ['nobody'] }] };
+  assert.equal(m.validateNotificationConfig(broken).length, 4, 'a fake channel, a fake audience, a fake recipient, and customer recipients without the Customer audience');
+  // The screens use it.
+  const tab = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketCommunicationTab.tsx', 'utf8');
+  assert.match(tab, /customerRecipientsFor\(config, 'manual-sms'/);
+  assert.match(tab, /resolveLanguage\(owner\?\.preferredLanguage, config\)/);
+  const actions = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8');
+  assert.match(actions, /'ticket-escalated'/);
+  assert.match(actions, /'ticket-closed'/);
 });

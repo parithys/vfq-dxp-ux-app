@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, DataTable, DateInput, EmptyState, Input, Modal, Select } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, DataTable, DateInput, EmptyState, Input, Label, Modal, Select } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import { CALLBACK_STATUSES } from '../ticketCallbackModel';
 import type { Activity, CallbackStatus } from './ticketDetailModel';
@@ -7,8 +7,8 @@ import type { Activity, CallbackStatus } from './ticketDetailModel';
 interface Props {
   activities: Activity[];
   closeActivity: (index: number) => void;
-  addManualActivity: (text: string, dueAt?: string) => Promise<unknown> | void;
-  addCallback: (at: string, title?: string) => Promise<unknown> | void;
+  addManualActivity: (text: string, dueAt?: string, activityAt?: string) => Promise<unknown> | void;
+  addCallback: (at: string, title?: string, status?: CallbackStatus, dueAt?: string) => Promise<unknown> | void;
   setCallbackStatusOf: (index: number, status: CallbackStatus) => void;
 }
 
@@ -24,26 +24,26 @@ const TYPES = ['General', 'Callback'] as const;
 export function TicketActivitiesTab({ activities, closeActivity, addManualActivity, addCallback, setCallbackStatusOf }: Props) {
   const [type, setType] = useState<(typeof TYPES)[number]>('General');
   const [title, setTitle] = useState('');
+  const [actDate, setActDate] = useState('');
+  const [actTime, setActTime] = useState('');
   const [dueDate, setDueDate] = useState('');
-  const [dueTime, setDueTime] = useState('');
-  const dueOk = dueTime === '' ? dueDate === '' : TIME.test(dueTime) && dueDate !== '';
-  const due = dueDate && TIME.test(dueTime) ? `${dueDate}T${dueTime}` : '';
+  // The activity's own date and time (required); the due date is optional and ends that day.
+  const activityAt = actDate && TIME.test(actTime) ? `${actDate}T${actTime}` : '';
+  const due = dueDate ? `${dueDate}T23:59` : '';
   const [again, setAgain] = useState<Row | null>(null);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const validTime = TIME.test(time);
 
+  const canCreate = !!title.trim() && !!activityAt;
+  const dirty = !!(title || actDate || actTime || dueDate);
+  const reset = () => { setTitle(''); setActDate(''); setActTime(''); setDueDate(''); };
+
   const create = async () => {
-    if (!title.trim()) return;
-    if (type === 'Callback') {
-      if (!due) return;
-      await addCallback(due, title);
-    } else {
-      await addManualActivity(title, due || undefined);
-    }
-    setTitle('');
-    setDueDate('');
-    setDueTime('');
+    if (!canCreate) return;
+    if (type === 'Callback') await addCallback(activityAt, title, undefined, due || undefined);
+    else await addManualActivity(title, due || undefined, activityAt);
+    reset();
   };
 
   const scheduleAgain = async () => {
@@ -58,21 +58,29 @@ export function TicketActivitiesTab({ activities, closeActivity, addManualActivi
 
   return (
     <div className="stack">
-      <div className="wrap-loose gap-2 items-end">
-        <div className="w-40">
-          <Select aria-label="Activity type" value={type} onChange={(e) => setType(e.target.value as (typeof TYPES)[number])} options={TYPES.map((t) => ({ value: t, label: t }))} />
+      {/* One form, labelled field by field: what it is, what it is called, and (a callback must have one) when it is due. */}
+      <form className="activity-form" aria-label="Create Activity" onSubmit={(e) => { e.preventDefault(); if (canCreate) void create(); }}>
+        <h3 className="caption-heading">Create Activity</h3>
+        <div className="activity-form-main">
+          <Select label="Type" required value={type} onChange={(e) => setType(e.target.value as (typeof TYPES)[number])} options={TYPES.map((t) => ({ value: t, label: t }))} />
+          <Input label="Activity" required watermark="Enter activity details..." value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
-        <div className="min-w-0 flex-1">
-          <Input aria-label="Activity title" placeholder="Activity title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <div className="fields fields-2">
+          {/* The activity's date and its time are one required answer, so they share one label. */}
+          <div className="stack gap-1" role="group" aria-labelledby="activity-when-label">
+            <Label id="activity-when-label" className="text-[length:var(--fs-label)] text-fg">Date &amp; Time<span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span></Label>
+            <div className="row gap-2">
+              <div className="min-w-0 flex-1"><DateInput aria-label="Activity date" format="iso" required value={actDate} onChange={(e) => setActDate(e.target.value)} /></div>
+              <div className="w-24"><Input aria-label="Activity time (HH:MM)" required watermark="HH:MM" inputMode="numeric" maxLength={5} value={actTime} onChange={(e) => setActTime(e.target.value)} error={actTime && !TIME.test(actTime) ? 'Use HH:MM.' : undefined} /></div>
+            </div>
+          </div>
+          <DateInput label="Due (Optional)" format="iso" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
-      </div>
-      <div className="wrap-loose gap-2 items-end">
-        <DateInput aria-label="Due date" format="iso" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-        <div className="w-28">
-          <Input aria-label="Due time (HH:MM)" placeholder="HH:MM" inputMode="numeric" maxLength={5} value={dueTime} onChange={(e) => setDueTime(e.target.value)} error={dueTime && !TIME.test(dueTime) ? 'Use HH:MM.' : undefined} />
+        <div className="actions-end">
+          {dirty && <Button type="button" variant="secondary" onClick={reset}>Clear</Button>}
+          <Button type="submit" disabled={!canCreate}>Create Activity</Button>
         </div>
-        <Button onClick={() => void create()} disabled={!title.trim() || !dueOk || (type === 'Callback' && !due)}>Create Activity</Button>
-      </div>
+      </form>
       {rows.length === 0 ? (
         <EmptyState compact message="No activities logged yet." />
       ) : (
@@ -81,7 +89,8 @@ export function TicketActivitiesTab({ activities, closeActivity, addManualActivi
             { key: 'created', header: 'Created', render: (r) => formatDateTime(r.activity.createdAt), sortValue: (r) => r.activity.createdAt },
             { key: 'type', header: 'Type', render: (r) => (r.activity.callback ? 'Callback' : r.activity.type === 'Auto' ? 'Auto' : 'General'), sortValue: (r) => (r.activity.callback ? 'Callback' : r.activity.type) },
             { key: 'activity', header: 'Activity', render: (r) => r.activity.description, sortValue: (r) => r.activity.description },
-            { key: 'due', header: 'Due', render: (r) => { const d = r.activity.callback?.at ?? r.activity.dueAt; return d ? formatDateTime(d) : '–'; }, sortValue: (r) => r.activity.callback?.at ?? r.activity.dueAt ?? '' },
+            { key: 'when', header: 'Date & Time', render: (r) => { const d = r.activity.activityAt ?? r.activity.callback?.at; return d ? formatDateTime(d) : '–'; }, sortValue: (r) => r.activity.activityAt ?? r.activity.callback?.at ?? '' },
+            { key: 'due', header: 'Due', render: (r) => (r.activity.dueAt ? formatDateTime(r.activity.dueAt) : '–'), sortValue: (r) => r.activity.dueAt ?? '' },
             {
               key: 'status',
               header: 'Status',

@@ -28,5 +28,5 @@ test('every list of uploaded files that has a Remove action uses it (or the card
 
 test('Create Ticket attachments and the ticket\'s Attachments tab use the rule', () => {
   assert.match(fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8'), /<ul aria-label="Attached files" className="data-rows-ruled">/);
-  assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8'), /className="data-rows-ruled" role="list"/);
+  assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8'), /<ul className="data-rows-ruled" aria-label="Attachments">/);
 });

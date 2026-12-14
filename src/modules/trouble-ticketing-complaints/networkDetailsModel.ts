@@ -46,3 +46,42 @@ export function groupByService(captures: NetworkCapture[]): { identifier: string
     captures: captures.filter((c) => c.identifier === identifier).sort((a, b) => b.retrievedAt.localeCompare(a.retrievedAt)),
   }));
 }
+
+/** One fetch of one service: the captures made together (they share a time), the first of a service being its baseline and the later ones comparisons. */
+export interface NetworkSnapshot {
+  identifier: string;
+  retrievedAt: string;
+  mode: NetworkCapture['mode'];
+  captures: NetworkCapture[];
+  baseline: boolean;
+}
+
+/** A service's captures as snapshots, oldest first: the first is the baseline, later fetches are compared with it. `earlier` is how many snapshots of the service already exist before these. */
+export function snapshotsOf(captures: NetworkCapture[], earlier = 0): NetworkSnapshot[] {
+  const times = [...new Set(captures.map((c) => c.retrievedAt))].sort();
+  return times.map((at, i) => {
+    const mine = captures.filter((c) => c.retrievedAt === at);
+    return { identifier: mine[0].identifier, retrievedAt: at, mode: mine[0].mode, captures: mine, baseline: earlier + i === 0 };
+  });
+}
+
+/** One line of the BNG comparison: a field with its value before and after, and whether it changed. */
+export interface BngRow {
+  field: string;
+  before: string;
+  after: string;
+  changed: boolean;
+}
+
+/** The BNG session state before and after: the earliest and the latest of the snapshots that carry BNG data (two are needed), field by field. A field one side lacks reads "-". */
+export function bngBeforeAfter(snapshots: NetworkSnapshot[]): { before: NetworkSnapshot; after: NetworkSnapshot; rows: BngRow[] } | null {
+  const withBng = snapshots.filter((s) => s.captures.some((c) => c.system === 'BNG' && Object.keys(c.fields).length > 0));
+  if (withBng.length < 2) return null;
+  const before = withBng[0];
+  const after = withBng[withBng.length - 1];
+  const of = (s: NetworkSnapshot) => s.captures.find((c) => c.system === 'BNG')?.fields ?? {};
+  const b = of(before);
+  const a = of(after);
+  const fields = [...Object.keys(b), ...Object.keys(a).filter((k) => !(k in b))];
+  return { before, after, rows: fields.map((field) => ({ field, before: b[field] ?? '-', after: a[field] ?? '-', changed: (b[field] ?? '-') !== (a[field] ?? '-') })) };
+}

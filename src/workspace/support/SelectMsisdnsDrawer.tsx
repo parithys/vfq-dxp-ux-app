@@ -101,7 +101,8 @@ export function SelectMsisdnsDrawer({
                     <span className="block font-semibold">{toLocalMsisdn(l.identifier)}</span>
                     <span className="block caption-secondary">{l.label}</span>
                   </span>
-                  <Badge variant={badgeVariantFor(status)}>{status}</Badge>
+                  {/* An Active line needs no tag; any other status is still shown. */}
+                  {status !== 'Active' && <Badge variant={badgeVariantFor(status)}>{status}</Badge>}
                   {on && l.ref === primary && <Badge variant="tag-blue">Primary on Ticket</Badge>}
                 </label>
               </li>

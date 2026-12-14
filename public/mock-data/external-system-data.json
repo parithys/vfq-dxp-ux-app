@@ -5052,11 +5052,11 @@
   "identifier": "GHSVC-3046-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.22.84.1",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "3 Dec 16:50",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-17.4 dBm",
+   "ont-uptime": "21:19:04"
   }
  },
  {
@@ -5074,11 +5074,11 @@
   "identifier": "GHSVC-3081-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Offline",
-   "IP Address": "10.54.74.223",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "Link Down (LOS)",
-   "Authentication Result": "No Recent Request"
+   "session-state": "DOWN",
+   "last-up": "5 Dec 08:02",
+   "LOS alarms (7d)": "20",
+   "rx-optical": "-31.4 dBm",
+   "ont-uptime": "00:00:00"
   }
  },
  {
@@ -5096,11 +5096,11 @@
   "identifier": "GHSVC-3081-2",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.125.173.20",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "11 Dec 19:49",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-19.5 dBm",
+   "ont-uptime": "14:12:15"
   }
  },
  {
@@ -5118,11 +5118,11 @@
   "identifier": "GHSVC-3081-3",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.92.188.7",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "12 Dec 18:56",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-23.6 dBm",
+   "ont-uptime": "15:05:22"
   }
  },
  {
@@ -5140,11 +5140,11 @@
   "identifier": "GHSVC-3081-4",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.43.145.100",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "13 Dec 05:19",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-17.5 dBm",
+   "ont-uptime": "16:58:37"
   }
  },
  {
@@ -5162,11 +5162,11 @@
   "identifier": "GHSVC-3083-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.189.159.70",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "2 Dec 11:09",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-23.3 dBm",
+   "ont-uptime": "14:36:07"
   }
  },
  {
@@ -5184,11 +5184,11 @@
   "identifier": "GHSVC-3083-2",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.46.144.103",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "11 Dec 00:42",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-23.6 dBm",
+   "ont-uptime": "13:39:04"
   }
  },
  {
@@ -5206,11 +5206,11 @@
   "identifier": "GHSVC-3084-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.84.224.167",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "10 Dec 10:16",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-20.2 dBm",
+   "ont-uptime": "07:05:26"
   }
  },
  {
@@ -5228,11 +5228,11 @@
   "identifier": "GHSVC-3084-2",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Offline",
-   "IP Address": "10.143.73.14",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "Link Down (LOS)",
-   "Authentication Result": "No Recent Request"
+   "session-state": "DOWN",
+   "last-up": "6 Dec 17:43",
+   "LOS alarms (7d)": "19",
+   "rx-optical": "-28.1 dBm",
+   "ont-uptime": "00:00:00"
   }
  },
  {
@@ -5250,11 +5250,11 @@
   "identifier": "GHSVC-3084-3",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.62.38.49",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "13 Dec 08:58",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-20.8 dBm",
+   "ont-uptime": "13:19:32"
   }
  },
  {
@@ -5272,11 +5272,11 @@
   "identifier": "GHSVC-3084-4",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.185.61.180",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "6 Dec 23:29",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-23.1 dBm",
+   "ont-uptime": "02:24:39"
   }
  },
  {
@@ -5294,11 +5294,11 @@
   "identifier": "GHSVC-3084-5",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.24.78.165",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "12 Dec 06:04",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-23.4 dBm",
+   "ont-uptime": "03:45:14"
   }
  },
  {
@@ -5316,11 +5316,11 @@
   "identifier": "GHSVC-3084-6",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.67.89.136",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "10 Dec 13:35",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-21.7 dBm",
+   "ont-uptime": "16:30:05"
   }
  },
  {
@@ -5338,11 +5338,11 @@
   "identifier": "GHSVC-3084-7",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.74.142.83",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "5 Dec 04:02",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-23.0 dBm",
+   "ont-uptime": "01:51:36"
   }
  },
  {
@@ -5360,11 +5360,11 @@
   "identifier": "GHSVC-3084-8",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.45.27.98",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "8 Dec 03:37",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-19.5 dBm",
+   "ont-uptime": "06:48:27"
   }
  },
  {
@@ -5382,11 +5382,11 @@
   "identifier": "GHSVC-3085-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.169.31.232",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "4 Dec 23:21",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-16.5 dBm",
+   "ont-uptime": "18:28:19"
   }
  },
  {
@@ -5404,11 +5404,11 @@
   "identifier": "GHSVC-3085-2",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.106.236.59",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "5 Dec 12:18",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-18.4 dBm",
+   "ont-uptime": "01:43:04"
   }
  },
  {
@@ -5426,11 +5426,11 @@
   "identifier": "GHSVC-3085-3",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Offline",
-   "IP Address": "10.19.189.68",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "Link Down (LOS)",
-   "Authentication Result": "No Recent Request"
+   "session-state": "DOWN",
+   "last-up": "4 Dec 13:27",
+   "LOS alarms (7d)": "15",
+   "rx-optical": "-32.9 dBm",
+   "ont-uptime": "00:00:00"
   }
  },
  {
@@ -5448,11 +5448,11 @@
   "identifier": "GHSVC-3085-4",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.148.52.201",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "7 Dec 10:00",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-21.4 dBm",
+   "ont-uptime": "23:09:30"
   }
  },
  {
@@ -5470,11 +5470,11 @@
   "identifier": "GHSVC-3085-5",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.53.241.48",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "9 Dec 03:57",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-19.5 dBm",
+   "ont-uptime": "22:12:23"
   }
  },
  {
@@ -5492,11 +5492,11 @@
   "identifier": "GHSVC-3085-6",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.6.34.1",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "8 Dec 16:50",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-18.0 dBm",
+   "ont-uptime": "13:23:36"
   }
  },
  {
@@ -5514,11 +5514,11 @@
   "identifier": "IOT-3081-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.32.92.159",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "1 Dec 22:08",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-18.8 dBm",
+   "ont-uptime": "19:09:10"
   }
  },
  {
@@ -5536,11 +5536,11 @@
   "identifier": "IOT-3081-2",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.51.245.16",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "10 Dec 21:55",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-21.9 dBm",
+   "ont-uptime": "00:18:57"
   }
  },
  {
@@ -5558,11 +5558,11 @@
   "identifier": "IOT-3081-3",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.162.122.117",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "13 Dec 04:06",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-17.4 dBm",
+   "ont-uptime": "17:07:36"
   }
  },
  {
@@ -5580,11 +5580,11 @@
   "identifier": "OSNTV-3081-1",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.54.210.39",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "4 Dec 16:38",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-17.0 dBm",
+   "ont-uptime": "13:59:36"
   }
  },
  {
@@ -5602,11 +5602,11 @@
   "identifier": "OSNTV-3081-2",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.101.177.122",
-   "Sync Speed (Down / Up)": "100 / 100 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "7 Dec 11:41",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-20.3 dBm",
+   "ont-uptime": "06:00:51"
   }
  },
  {
@@ -5624,11 +5624,11 @@
   "identifier": "SVC-30011",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.124.40.173",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "7 Dec 10:52",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-17.8 dBm",
+   "ont-uptime": "23:01:06"
   }
  },
  {
@@ -5646,11 +5646,11 @@
   "identifier": "SVC-30012",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.71.63.186",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "1 Dec 17:35",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-17.7 dBm",
+   "ont-uptime": "04:38:45"
   }
  },
  {
@@ -5668,11 +5668,11 @@
   "identifier": "SVC-30013",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.86.22.223",
-   "Sync Speed (Down / Up)": "1000 / 50 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "10 Dec 08:22",
+   "LOS alarms (7d)": "1",
+   "rx-optical": "-16.8 dBm",
+   "ont-uptime": "13:35:56"
   }
  },
  {
@@ -5690,11 +5690,11 @@
   "identifier": "SVC-30020",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.108.210.181",
-   "Sync Speed (Down / Up)": "300 / 200 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "10 Dec 02:40",
+   "LOS alarms (7d)": "0",
+   "rx-optical": "-23.2 dBm",
+   "ont-uptime": "15:25:02"
   }
  },
  {
@@ -5712,11 +5712,11 @@
   "identifier": "SVC-30045",
   "system": "BNG",
   "retrievedFields": {
-   "Session State": "Online",
-   "IP Address": "10.27.45.172",
-   "Sync Speed (Down / Up)": "500 / 20 Mbps",
-   "Last Disconnect Reason": "None",
-   "Authentication Result": "Accept"
+   "session-state": "UP",
+   "last-up": "6 Dec 05:51",
+   "LOS alarms (7d)": "2",
+   "rx-optical": "-23.5 dBm",
+   "ont-uptime": "08:54:05"
   }
  }
 ]

@@ -27,3 +27,5 @@ Also: `dxp-ui`'s `DataTable` column `header` is typed as a string, so a leading 
 Also: `dxp-ui`'s `Pagination` has no slot for a summary at the row's middle or left, so the Tickets dashboard lays its "N tickets" count over the middle of the bar with `.pager-count` in `src/app-components.css`. Needed: an optional `summary` node on `Pagination` (the row stays "Page a of b" / summary / pager), after which the overlay can go.
 
 Also: the Tickets dashboard's view switch wants a table glyph (a grid of rows and columns) that `dxp-ui` does not have; the Full View option uses the three-line menu icon until it is added.
+
+Also: the Tickets dashboard's Date filter (`modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx`, `dateMenuModel.ts`) is a tray whose options each open a panel directly below them (a day or range calendar, a week list, a month list, a year list). `dxp-ui` has no popover and no standalone calendar (the `DateInput` calendar is inside the field). Needed: a `Popover` anchored to its trigger and a `Calendar` (single, week and range selection).

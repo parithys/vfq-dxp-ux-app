@@ -275,24 +275,27 @@ export function createdWithin(createdAt: string | undefined, from?: string, to?:
 }
 
 /** How the Date filter reads its entry: a day, a month, a year, or a custom from-to range. */
-export type DateView = 'daily' | 'monthly' | 'yearly' | 'custom';
+export type DateView = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 export const DATE_VIEWS: { value: DateView; label: string }[] = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'yearly', label: 'Yearly' },
-  { value: 'custom', label: 'Custom Date Range' },
+  { value: 'daily', label: 'Day' },
+  { value: 'weekly', label: 'Week' },
+  { value: 'monthly', label: 'Month' },
+  { value: 'yearly', label: 'Year' },
+  { value: 'custom', label: 'Custom' },
 ];
 
 /** The Date filter's entry: the view, and what each view asks for (a day, a month "YYYY-MM", a year "YYYY", or a from and to). Switching view keeps the others' entries. */
 export interface DatePeriod {
   view: DateView;
   day: string;
+  /** Any day of the week to read (the week runs Sunday to Saturday). */
+  weekDay: string;
   month: string;
   year: string;
   from: string;
   to: string;
 }
-export const EMPTY_PERIOD: DatePeriod = { view: 'monthly', day: '', month: '', year: '', from: '', to: '' };
+export const EMPTY_PERIOD: DatePeriod = { view: 'monthly', day: '', weekDay: '', month: '', year: '', from: '', to: '' };
 
 const isoOf = (d: Date): string => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 const validDay = (v: string): boolean => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(new Date(`${v}T00:00:00Z`).getTime()) && isoOf(new Date(`${v}T00:00:00Z`)) === v;
@@ -300,6 +303,12 @@ const validDay = (v: string): boolean => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.
 /** The created-date range (ISO, both ends inclusive) the entry makes; an empty entry (or an invalid one) makes no range. */
 export function periodRange(p: DatePeriod): { from: string; to: string } {
   if (p.view === 'daily') return validDay(p.day) ? { from: p.day, to: p.day } : { from: '', to: '' };
+  if (p.view === 'weekly') {
+    if (!validDay(p.weekDay)) return { from: '', to: '' };
+    const d = new Date(`${p.weekDay}T00:00:00Z`);
+    const start = new Date(d.getTime() - d.getUTCDay() * 86400000);
+    return { from: isoOf(start), to: isoOf(new Date(start.getTime() + 6 * 86400000)) };
+  }
   if (p.view === 'monthly') {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p.month)) return { from: '', to: '' };
     const d = new Date(`${p.month}-01T00:00:00Z`);
@@ -314,6 +323,7 @@ export function periodOfRange(from: string, to: string): DatePeriod {
   if (!from && !to) return EMPTY_PERIOD;
   const candidates: DatePeriod[] = [
     { ...EMPTY_PERIOD, view: 'daily', day: from },
+    { ...EMPTY_PERIOD, view: 'weekly', weekDay: from },
     { ...EMPTY_PERIOD, view: 'monthly', month: from.slice(0, 7) },
     { ...EMPTY_PERIOD, view: 'yearly', year: from.slice(0, 4) },
   ];
@@ -495,6 +505,8 @@ export interface TicketGlance {
   stageTotal: number;
   /** The line under the total. */
   totalNote: string;
+  /** The total told apart, each a list of its own: still open, open and past their SLA, reopened. */
+  split: { key: 'open' | 'overdue' | 'reopened'; label: string; value: number }[];
   /** Tickets created on each of the last twelve days, the oldest first (the little bar chart). */
   perDay: number[];
   stages: GlanceStage[];
@@ -519,11 +531,29 @@ const qatarDay = (ts: number): string => new Date(ts + 3 * 3600000).toISOString(
 type GlanceTicket = { status: string; assignedTo?: string | null; pendingWith?: string | null; fieldVendor?: string | null; reopenCount?: number; createdAt?: string; closedAt?: string | null; slaDueAt?: string; activities?: { description: string; createdAt: string; callback?: { at: string; status: string } }[] };
 
 /** The panel's tickets by group: the month's tickets, each workflow stage, and what the measures count. One definition, so a figure and the list it opens always agree. */
-export type GlanceKey = 'total' | GlanceStage['key'] | GlanceMeasure['key'] | 'fieldKpi';
+export type GlanceKey = 'total' | 'open' | 'overdue' | GlanceStage['key'] | GlanceMeasure['key'] | 'fieldKpi';
 
-function glanceGroups<T extends GlanceTicket>(all: T[], now: number) {
-  const month = qatarDay(now).slice(0, 7);
-  const tickets = all.filter((t) => (t.createdAt ? qatarDay(Date.parse(t.createdAt)).startsWith(month) : false));
+/** The period the At a Glance figures cover: today, this week (Sunday to Saturday) or this month, by the day a ticket was created (Qatar time). */
+export type GlancePeriod = 'today' | 'week' | 'month' | 'all';
+export const GLANCE_PERIODS: { key: Exclude<GlancePeriod, 'all'>; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'week', label: 'This Week' },
+  { key: 'month', label: 'This Month' },
+];
+/** Whether a day ("YYYY-MM-DD") is in the period that `now` falls in. */
+export function dayInPeriod(day: string, now: number, period: GlancePeriod): boolean {
+  const today = qatarDay(now);
+  if (period === 'all') return true;
+  if (period === 'today') return day === today;
+  if (period === 'month') return day.slice(0, 7) === today.slice(0, 7);
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const start = qatarDay(Date.parse(`${today}T00:00:00Z`) - dow * DAY_MS - 3 * 3600000 + 3 * 3600000);
+  const end = qatarDay(Date.parse(`${start}T00:00:00Z`) + 6 * DAY_MS);
+  return day >= start && day <= end;
+}
+
+function glanceGroups<T extends GlanceTicket>(all: T[], now: number, period: GlancePeriod = 'month') {
+  const tickets = all.filter((t) => (t.createdAt ? dayInPeriod(qatarDay(Date.parse(t.createdAt)), now, period) : false));
   const by = (st: OpsStatus) => tickets.filter((t) => opsStatusOf(t) === st);
   const closed = tickets.filter((t) => isClosedTicket(t.status));
   const fieldAssigned = tickets.filter((t) => FIELD_TEAMS.has(t.pendingWith ?? '') || !!t.fieldVendor);
@@ -536,6 +566,8 @@ function glanceGroups<T extends GlanceTicket>(all: T[], now: number) {
     field: by('Re-Assigned Field'),
     handover: by('Handover'),
     reopened: tickets.filter((t) => (t.reopenCount ?? 0) > 0),
+    open: tickets.filter((t) => !isClosedTicket(t.status)),
+    overdue: tickets.filter((t) => !isClosedTicket(t.status) && !!t.slaDueAt && Date.parse(t.slaDueAt) <= now),
     closed,
     onCall: closed.filter((t) => !t.fieldVendor),
     fieldResolution: fieldAssigned,
@@ -545,8 +577,8 @@ function glanceGroups<T extends GlanceTicket>(all: T[], now: number) {
 }
 
 /** The tickets a figure of the panel counts, for listing them: the same groups ticketGlance counts. The Field KPI is the field-assigned share, so it lists those. */
-export function glanceMembers<T extends GlanceTicket>(all: T[], now: number, key: GlanceKey): T[] {
-  const g = glanceGroups(all, now);
+export function glanceMembers<T extends GlanceTicket>(all: T[], now: number, key: GlanceKey, period: GlancePeriod = 'month'): T[] {
+  const g = glanceGroups(all, now, period);
   return key === 'fieldKpi' ? g.fieldResolution : g[key];
 }
 
@@ -554,8 +586,8 @@ export function glanceMembers<T extends GlanceTicket>(all: T[], now: number, key
  * The At a Glance panel, counted from the tickets given, for the month of `now`: the tickets created in it are the total, grouped into seven workflow stages (by operations
  * status, see opsStatusOf), then the measures along the bottom. The bar chart reads the last twelve days of all the tickets given.
  */
-export function ticketGlance(all: GlanceTicket[], now: number, monthLabel: string): TicketGlance {
-  const g = glanceGroups(all, now);
+export function ticketGlance(all: GlanceTicket[], now: number, monthLabel: string, period: GlancePeriod = 'month'): TicketGlance {
+  const g = glanceGroups(all, now, period);
   const tickets = g.total;
   const today = qatarDay(now);
   const createdToday = (t: GlanceTicket) => !!t.createdAt && qatarDay(Date.parse(t.createdAt)) === today;
@@ -607,7 +639,7 @@ export function ticketGlance(all: GlanceTicket[], now: number, monthLabel: strin
     const day = qatarDay(now - (11 - i) * DAY_MS);
     return all.filter((t) => !!t.createdAt && qatarDay(Date.parse(t.createdAt)) === day).length;
   });
-  return { monthLabel, total, stageTotal: stages.reduce((n, st) => n + st.value, 0), totalNote: 'Created by or Assigned to You', perDay, stages, measures, fieldKpi: { within: fieldShare <= FIELD_TARGET_PCT, share: fieldShare, target: FIELD_TARGET_PCT, shareLabel: `${fieldShare.toFixed(1)}%` } };
+  return { monthLabel, total, stageTotal: stages.reduce((n, st) => n + st.value, 0), totalNote: 'Created by or Assigned to You', split: [{ key: 'open' as const, label: 'Open', value: g.open.length }, { key: 'overdue' as const, label: 'Overdue', value: g.overdue.length }, { key: 'reopened' as const, label: 'Reopened', value: reopened.length }], perDay, stages, measures, fieldKpi: { within: fieldShare <= FIELD_TARGET_PCT, share: fieldShare, target: FIELD_TARGET_PCT, shareLabel: `${fieldShare.toFixed(1)}%` } };
 }
 
 /** My Queues lists at most this many tickets. */

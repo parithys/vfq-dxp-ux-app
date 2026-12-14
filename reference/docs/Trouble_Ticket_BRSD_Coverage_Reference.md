@@ -76,9 +76,9 @@ Statuses: **Done** (the stated behaviour exists) · **Partial** (some of it) · 
 ## #09 Customer communication
 | ID | Status | Note |
 |---|---|---|
-| NOT-01 Automatic notifications | Blocked / Partial | Records are written for survey and escalation; real SMS/email and templates by event/channel/audience are Blocked. |
-| NOT-02 Manual SMS | Partial | Template search and send exist; contact selection, language, role-based template editing not built. |
-| NOT-03 Notification template configuration | Not built | |
+| NOT-01 Automatic notifications | Partial | Records are written for escalation and closure (survey); each carries its event, channels and audiences from `public/config/notification-config.json`. Real SMS / email delivery, and triggers beyond escalation and closure, are Blocked / not built. |
+| NOT-02 Manual SMS | Partial | Template search, recipient choice (primary contact, secondary contacts, the ticket's service numbers, any mobile line of the customer) and send exist. The language is the customer's preferred one, English when none. Notification Contact of the Account / Service, End User of the Service and Calling MSISDN are listed in the configuration with `dataAvailable: false` - the records hold no such number. Role-based template editing is not built. |
+| NOT-03 Notification template configuration | Partial | Channels (SMS, Email, In-System Notification), languages, customer recipients and, per trigger event, channels / audiences / recipients / template are configuration (`notification-config.json`, checked by `validateNotificationConfig`). There is no screen to edit it, and the creation-channel condition is carried but only "Any" is configured. |
 | NOT-04 Notification transaction | Not built | A sent notification does not create an interaction activity. |
 
 ## #10 Escalation

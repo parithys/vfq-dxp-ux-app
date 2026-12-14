@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
+import { FollowUpDrawer } from './FollowUpDrawer';
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, Ticket } from './ticketDetailModel';
 import { useCanChangeTicket } from './ticketPermissions';
@@ -37,20 +39,21 @@ export function TicketActionsCard({
   assignToMe, reassignQueueSubmit, complete, closeTicket, openSms, openApproval, canDecide,
 }: Props) {
   const canAct = useCanChangeTicket();
+  const [followUpOpen, setFollowUpOpen] = useState(false);
   if (!canAct) {
     return (
-      <Card className="p-5">
-        <h2 className="title title-md mb-3">Actions</h2>
+      <Card className="p-4">
+        <h2 className="title title-md mb-2">Actions</h2>
         <p className="caption-muted">Your role can view this ticket but not change it.</p>
       </Card>
     );
   }
   return (
-    <Card className="p-5">
-      <h2 className="title title-md mb-3">Actions</h2>
-      <div className="stack gap-2">
+    <Card className="p-4">
+      <h2 className="title title-md mb-2">Actions</h2>
+      <div className="wrap-loose gap-2">
         {pendingApproval && (
-          <Card className="card-surface p-3 text-secondary">
+          <Card className="card-surface w-full p-3 text-secondary">
             Pending approval decision - see the Approval Queue.
             {ticket.approvalDecision && (
               <p className="mt-1 text-[length:var(--fs-caption)]">
@@ -61,40 +64,40 @@ export function TicketActionsCard({
         )}
         {pendingApproval && canDecide && (
           <>
-            <Button variant="secondary" className="w-full justify-center" onClick={openApproval}>Return</Button>
-            <Button variant="secondary" className="w-full justify-center" onClick={openApproval}>Reject</Button>
+            <Button variant="secondary" size="sm" onClick={openApproval}>Return</Button>
+            <Button variant="secondary" size="sm" onClick={openApproval}>Reject</Button>
           </>
         )}
         {!ticket.assignedTo && !terminal && !pendingApproval && (
-          <Button className="w-full justify-center" onClick={assignToMe}>Assign to Me</Button>
+          <Button size="sm" onClick={assignToMe}>Assign to Me</Button>
         )}
         {canReassignQueue && !terminal && !pendingApproval && (
-          <div className="stack gap-2">
+          <div className="stack gap-2 w-full">
             <Select aria-label="Reassign queue" value={reassignQueue} onChange={(e) => setReassignQueue(e.target.value)} placeholder="Reassign queue…" options={['FL Agents', 'Complaints Team'].map((q) => ({ value: q, label: q }))} />
-            <Button variant="secondary" className="w-full justify-center" onClick={reassignQueueSubmit} disabled={!reassignQueue}>Reassign</Button>
+            <Button variant="secondary" size="sm" onClick={reassignQueueSubmit} disabled={!reassignQueue}>Reassign</Button>
           </div>
         )}
         {canEscalate(ticket.status) && (
-          <Button variant="secondary" className="w-full justify-center" onClick={() => setEscalateOpen(true)}>Escalate</Button>
+          <Button variant="secondary" size="sm" onClick={() => setEscalateOpen(true)}>Escalate</Button>
         )}
         {canResolve && !terminal && !pendingApproval && ticket.status !== 'Solved' && ticket.status !== 'Completed' && (
-          <Button variant="secondary" className="w-full justify-center" onClick={() => setResolveOpen(true)}>Resolve</Button>
+          <Button variant="secondary" size="sm" onClick={() => setResolveOpen(true)}>Resolve</Button>
         )}
         {ticket.status === 'Solved' && (
-          <Button variant="secondary" className="w-full justify-center" onClick={complete} disabled={openActivities.length > 0}>
+          <Button variant="secondary" size="sm" onClick={complete} disabled={openActivities.length > 0}>
             {openActivities.length > 0 ? `Complete (${openActivities.length} open)` : 'Complete'}
           </Button>
         )}
         {ticket.status === 'Completed' && ticket.category === 'Disconnection' && (
-          <Button className="w-full justify-center" onClick={() => setRetentionCloseOpen(true)}>Close Ticket</Button>
+          <Button size="sm" onClick={() => setRetentionCloseOpen(true)}>Close Ticket</Button>
         )}
         {ticket.status === 'Completed' && ticket.category !== 'Disconnection' && (
-          <Button className="w-full justify-center" onClick={() => closeTicket()}>Close Ticket</Button>
+          <Button size="sm" onClick={() => closeTicket()}>Close Ticket</Button>
         )}
         {ticket.status === 'Closed' && (
           <Button
             variant="secondary"
-            className="w-full justify-center"
+            size="sm"
             onClick={() => (withinReopenWindow ? setReopenOpen(true) : undefined)}
             disabled={!withinReopenWindow}
           >
@@ -102,16 +105,19 @@ export function TicketActionsCard({
           </Button>
         )}
         {ticket.status === 'Closed' && !withinReopenWindow && (
-          <p className="text-[length:var(--fs-caption)] text-danger">
+          <p className="w-full text-[length:var(--fs-caption)] text-danger">
             Outside the {reopenWindowDays}-day reopen window (RES-10) - raise a linked ticket instead.
           </p>
         )}
-        {!terminal && <Button variant="secondary" className="w-full justify-center" onClick={openSms}>Send SMS</Button>}
+        {!terminal && <Button variant="secondary" size="sm" onClick={openSms}>Send SMS</Button>}
+        {!terminal && !pendingApproval && <Button variant="secondary" size="sm" onClick={() => setFollowUpOpen(true)}>Schedule Follow-up</Button>}
         {!terminal && !pendingApproval && (
-          <Button variant="secondary" className="w-full justify-center" onClick={() => setCancelOpen(true)}>Cancel ticket</Button>
+          <Button variant="secondary" size="sm" onClick={() => setCancelOpen(true)}>Completed</Button>
         )}
-        {ticket.cancelReason && <p className="text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}
+        {ticket.cancelReason && <p className="w-full text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}
       </div>
+      {/* Mounted only while open, so it reads this browser's saved reminder each time it is opened. */}
+      {followUpOpen && <FollowUpDrawer ticket={ticket} open onClose={() => setFollowUpOpen(false)} />}
     </Card>
   );
 }
