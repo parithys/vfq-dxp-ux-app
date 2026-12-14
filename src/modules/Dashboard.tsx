@@ -136,13 +136,13 @@ export function Dashboard() {
           </div>
           {/* The queue figures are for a role that serves walk-in customers; any other has no queue to report. */}
           {canSeeQnomyTicketNumber(activePersonaId) && (
-          <dl className="wrap-loose">
+          <dl className="hero-stats">
             {[
               { value: waiting === null ? '-' : String(waiting), label: 'Customers in Queue' },
               { value: String(customersServed), label: 'Customers Served' },
               { value: AVERAGE_WAIT_TIME_DEMO, label: 'Average Wait Time', demo: true },
             ].map((s) => (
-              <div key={s.label} title={'demo' in s ? 'Demo value - not yet connected to a live feed' : undefined} className="min-w-[var(--size-stat-tile-min-w)] card-frame border-on-dark-line-2 bg-on-dark-fill-2 pad-panel">
+              <div key={s.label} title={'demo' in s ? 'Demo value - not yet connected to a live feed' : undefined} className="hero-stat">
                 <dd className="text-[length:var(--fs-stat-sm)] font-extrabold">{s.value}</dd>
                 <dt className="text-on-dark text-[length:var(--fs-sm)]">{s.label}</dt>
               </div>

@@ -236,7 +236,8 @@ export function QidNumberField({
           about the lookup, not about the field itself, so it reads as an
           annex to the badge above it rather than a second label. */}
       {statusDetail && <p className="caption-muted text-right -mt-0.5 mb-1">{statusDetail}</p>}
-      <div className={`flex gap-2 ${inlineField ? 'items-end' : ''}`}>
+      {/* With a field beside it (Expiry Date): on a phone the number, the field and Fetch each take a line (Fetch full width); from sm up, one line. */}
+      <div className={inlineField ? 'qid-inline-row' : 'flex gap-2'}>
         {/* readOnly, not disabled: a scanned number is data the agent reads
             back off the screen, and disabled styling drops it to
             --field-label-disabled at about 2.3:1. readOnly keeps --fg.
@@ -251,7 +252,7 @@ export function QidNumberField({
             lands in the field it's wired to. Only wrapped (not a plain
             input) when the icon can actually render, so the readOnly/scanned
             state keeps its original markup untouched. */}
-        <div className={inlineField ? 'stack gap-1 flex-1 min-w-0' : 'contents'}>
+        <div className={inlineField ? 'qid-inline-number' : 'contents'}>
           {inlineField && (
             <label htmlFor="qid-number-input" className="block text-[length:var(--fs-label)] text-fg">
               {current.numberLabel}
@@ -303,7 +304,7 @@ export function QidNumberField({
           </div>
         )}
         </div>
-        {inlineField && <div className="w-48 shrink-0 inline-field-slot">{inlineField}</div>}
+        {inlineField && <div className="inline-field-slot">{inlineField}</div>}
         {/* Only when the number is typeable. A scanned number has already
             been looked up by the act of scanning, so a Fetch beside it asked
             the agent to perform an action that had no effect they could
@@ -312,7 +313,7 @@ export function QidNumberField({
             from which it becomes usable without the field becoming editable
             first, so a greyed-out button would never light up in place. */}
         {(!readOnly || showFetch) && !hideFetch && (
-          <Button onClick={onFetch} disabled={!value || fetching || fetchDisabled}>
+          <Button onClick={onFetch} disabled={!value || fetching || fetchDisabled} className={inlineField ? 'qid-inline-fetch' : undefined}>
             <Icon path={SEARCH_ICON} className="icon-sm " />
             {fetching ? 'Fetching…' : 'Fetch'}
           </Button>

@@ -207,7 +207,7 @@
     @apply border border-border-soft;
   }
   .header-count-pill {
-    @apply min-w-10 h-10 px-2 rounded-[var(--radius-pill)] bg-accent text-accent-on flex items-center justify-center font-semibold text-[length:var(--fs-body)] cursor-pointer;
+    @apply min-w-10 h-10 px-2 rounded-[var(--radius-pill)] bg-accent text-accent-on hidden sm:flex items-center justify-center font-semibold text-[length:var(--fs-body)] cursor-pointer;
   }
   .header-unread-dot {
     @apply absolute top-1.5 right-1.5 w-2 h-2 rounded-[var(--radius-pill)] bg-accent;
@@ -234,6 +234,10 @@
   /* A .menu-link that is a button with an icon (the theme switch in the profile menu). */
   .menu-link-button {
     @apply flex w-full items-center gap-2 text-left;
+  }
+  /* Customers Served in the profile menu: a phone's header has no room for the count pill (.header-count-pill), so below sm it lives here. */
+  .menu-link-served {
+    @apply flex items-center justify-between gap-2 sm:hidden;
   }
   .menu-action-danger {
     @apply w-full flex items-center gap-2 px-4 py-3 border-t border-border-soft text-danger hover:bg-surface text-left;
@@ -429,8 +433,9 @@
   .search-scan {
     @apply absolute top-1/2 right-11 z-10 size-8 -translate-y-1/2;
   }
+  /* The "Press /" hint (.hint-pill) shows from sm up; below it the icon sits at the field's right edge. */
   .search-scan-hint {
-    @apply right-24;
+    @apply right-3 sm:right-24;
   }
   /* The live camera picture in the scan dialog. */
   .barcode-video {
@@ -1801,7 +1806,7 @@
     @apply rounded-[var(--radius-card-lg)] bg-bg p-2 shadow-[var(--shadow-dash-card-hover)];
   }
   .search-input-bare {
-    @apply !border-transparent !bg-transparent !py-4 !text-[length:var(--fs-body-lg)] focus-visible:!border-[var(--field-focus-border)] focus-visible:!bg-[var(--field-focus-bg)];
+    @apply !border-transparent !bg-transparent !py-4 !pr-12 !text-[length:var(--fs-body-lg)] focus-visible:!border-[var(--field-focus-border)] focus-visible:!bg-[var(--field-focus-bg)];
   }
   /* The Customer Search form is one size up: the field and the Search button both read --field-height. */
   .search-form-lg {
@@ -2186,7 +2191,7 @@
     @apply rounded-[var(--radius-card-lg)] bg-bg p-2 shadow-[var(--shadow-dash-card-hover)];
   }
   .search-input-bare {
-    @apply !border-transparent !bg-transparent !py-4 !text-[length:var(--fs-body-lg)] focus-visible:!border-[var(--field-focus-border)] focus-visible:!bg-[var(--field-focus-bg)];
+    @apply !border-transparent !bg-transparent !py-4 !pr-12 !text-[length:var(--fs-body-lg)] focus-visible:!border-[var(--field-focus-border)] focus-visible:!bg-[var(--field-focus-bg)];
   }
   /* The Customer Search form is one size up: the field and the Search button both read --field-height. */
   .search-form-lg {
@@ -2769,7 +2774,25 @@
   }
   /* A field beside the QID number (Expiry Date): its message hangs below the field instead of growing it, so the label, the field and Fetch stay on one line whether or not it is showing. */
   .inline-field-slot {
-    @apply relative;
+    @apply relative min-w-0 basis-full sm:w-48 sm:flex-none;
+  }
+  /* QID number with a field beside it: wraps on a phone (number on its own line, the field and Fetch below), one line from sm up. */
+  .qid-inline-row {
+    @apply flex flex-wrap items-end gap-2 sm:flex-nowrap;
+  }
+  .qid-inline-number {
+    @apply flex min-w-0 flex-1 basis-full flex-col gap-1 sm:basis-0;
+  }
+  .qid-inline-fetch {
+    @apply w-full sm:w-auto;
+  }
+  /* An ID upload's Open Camera / Upload buttons: they wrap on a phone rather than run out of their card; one line from sm up. */
+  .upload-actions {
+    @apply flex-wrap sm:flex-nowrap;
+  }
+  /* ...and their column never grows past its container (.stack-end does not shrink), so the wrap above has a width to wrap at. */
+  .upload-stack {
+    @apply max-w-full;
   }
   .inline-field-slot [role='alert'] {
     @apply absolute inset-x-0 top-full mt-1;
@@ -2980,5 +3003,13 @@
   /* A label above its value (contact details and long values). */
   .ticket-fact-stacked {
     @apply flex flex-col gap-1 py-1.5 text-[length:var(--fs-caption)];
+  }
+  /* The dashboard hero's queue figures: on a phone, three equal tiles in one row (content-sized tiles wrapped one per line at three widths);
+     from sm up, tiles sized to their content in a wrapping row. */
+  .hero-stats {
+    @apply grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3;
+  }
+  .hero-stat {
+    @apply min-w-0 rounded-[var(--radius-card)] border border-on-dark-line-2 bg-on-dark-fill-2 p-3 sm:min-w-[var(--size-stat-tile-min-w)] sm:px-5 sm:py-4;
   }
 }

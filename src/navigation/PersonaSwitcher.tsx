@@ -196,7 +196,8 @@ export function PersonaSwitcher() {
             hover, etc.) rather than only ever working via a click handler.
 
             Web only (2026-11-17, user decision): a tablet or phone header leaves it out; the Dashboard hero still shows the count.
-            This pill is Ticket History's only link, so on a tablet that page is reached by its address alone. */}
+            This pill is Ticket History's only link, so on a tablet that page is reached by its address alone.
+            Below sm (a phone width) the pill is hidden and the count moves into the profile menu (.menu-link-served). */}
         {showQnomy && detectDeviceType() !== 'tablet' && (
           <Tooltip content="Customers Served" placement="bottom">
             <Link
@@ -306,6 +307,18 @@ export function PersonaSwitcher() {
                   {staffId} · {profile?.jobTitle ?? '-'}
                 </p>
               </div>
+              {/* Phone widths (below sm): the header has no room for the Customers Served pill, so the count and its Ticket History link are here. */}
+              {showQnomy && (
+                <Link
+                  to="/ticket-history"
+                  onClick={() => setOpen(null)}
+                  aria-label={`Customers Served: ${customersServed}. View ticket history.`}
+                  className="menu-link menu-link-served"
+                >
+                  Customers Served
+                  <span className="count-pill bg-accent text-accent-on">{customersServed}</span>
+                </Link>
+              )}
               <Link
                 to="/profile"
                 onClick={() => setOpen(null)}

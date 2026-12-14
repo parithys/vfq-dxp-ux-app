@@ -104,9 +104,9 @@ export function IdFileUpload({
   };
 
   return (
-    <div className={`stack gap-1.5 ${align === 'end' ? 'stack-end' : 'items-center'}`}>
+    <div className={`stack upload-stack gap-1.5 ${align === 'end' ? 'stack-end' : 'items-center'}`}>
       <input ref={input} type="file" accept={ID_UPLOAD_ACCEPT} multiple={!side} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void take(e.target.files)} />
-      <div className="row-start flex-nowrap">
+      <div className="row-start upload-actions">
         {scan && leading}
         {camera && (
           <CameraCaptureButton
