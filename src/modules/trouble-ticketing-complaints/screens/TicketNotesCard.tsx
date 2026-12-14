@@ -12,7 +12,7 @@ interface Props {
 export function TicketNotesCard({ notes, noteText, setNoteText, addNote }: Props) {
   return (
     <Card className="p-5">
-      <h2 className="title title-lg mb-3">Public Notes</h2>
+      <h2 className="title title-lg mb-3">Notes</h2>
       {notes.length > 0 && (
         <div className="space-y-2 mb-3">
           {notes.map((n, i) => (

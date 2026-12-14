@@ -50,12 +50,18 @@ test('the service type "Any" is shown as "Others", as the rest of the flow shows
 });
 
 test('a saved search is read back; empty, malformed or wrongly shaped storage starts a fresh one', () => {
-  const full = { query: 'slow', issueId: 'QI-X', msisdnRef: 'r1', manualType: 'Mobile Complaints', category: 'Network Related', serviceType: 'Mobile Complaints' };
+  const full = { query: 'slow', issueId: 'QI-X', msisdnRefs: ['r1', 'r2'], msisdnNone: false, manualType: 'Mobile Complaints', category: 'Network Related', serviceType: 'Mobile Complaints' };
   assert.deepEqual({ ...m.parseSnapshot(JSON.stringify(full)) }, full);
-  const empty = { query: '', issueId: '', msisdnRef: '', manualType: '', category: '', serviceType: '' };
+  const empty = { query: '', issueId: '', msisdnRefs: [], msisdnNone: false, manualType: '', category: '', serviceType: '' };
   for (const raw of [null, undefined, '', 'not json', '[]', '5', '{"query": 5, "issueId": null}']) assert.deepEqual({ ...m.parseSnapshot(raw) }, empty, String(raw));
   assert.equal(m.isEmptySnapshot(empty), true);
   assert.equal(m.isEmptySnapshot({ ...empty, category: 'x' }), false);
+  // Several numbers, "no number" as a choice of its own, and an earlier snapshot's single number.
+  assert.equal(m.isEmptySnapshot({ ...empty, msisdnRefs: ['r1'] }), false);
+  assert.equal(m.isEmptySnapshot({ ...empty, msisdnNone: true }), false, 'choosing no number is something to keep');
+  assert.deepEqual(m.parseSnapshot(JSON.stringify({ msisdnRef: 'old' })).msisdnRefs, ['old']);
+  assert.deepEqual(m.parseSnapshot(JSON.stringify({ msisdnRefs: ['a', 'a', '', 5, 'b'] })).msisdnRefs, ['a', 'b'], 'duplicates, blanks and non-text are dropped');
+  assert.equal(m.parseSnapshot(JSON.stringify({ msisdnNone: 'yes' })).msisdnNone, false);
 });
 
 test('the saved search is kept per customer', () => {

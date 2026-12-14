@@ -122,7 +122,10 @@ export interface InteractionRecordInput {
   agentId: string | undefined;
   issue: QueryIssue;
   serviceType: string | undefined;
+  /** The primary number the Preview is for (the first selected). */
   msisdn: string | undefined;
+  /** Every number selected, when more than one. */
+  msisdns?: string[];
   classification: InteractionClassification;
   steps?: TroubleshootingStep[];
   external?: ExternalCapture[];
@@ -141,6 +144,7 @@ export const buildInteractionRecord = (i: InteractionRecordInput): Record<string
   queryIssue: i.issue.name,
   serviceType: i.serviceType,
   msisdn: i.msisdn,
+  ...(i.msisdns && i.msisdns.length > 1 ? { msisdns: i.msisdns } : {}),
   interactionType: i.classification.interactionType,
   topic: i.classification.topic,
   subTopic: i.classification.subTopic,

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { Badge, Button, Checkbox, SearchField, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../capabilities';
 import { badgeVariantFor } from '../../lib/statusTone';
@@ -18,6 +19,7 @@ export function SelectMsisdnsDrawer({
   bulk,
   onBulk,
   onAddBulk,
+  onRestore,
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,22 +32,39 @@ export function SelectMsisdnsDrawer({
   bulk: string;
   onBulk: (v: string) => void;
   onAddBulk: () => void;
+  /** Cancel: put the selection back as it was when the drawer opened. */
+  onRestore: (refs: string[]) => void;
 }) {
   const [term, setTerm] = useState('');
-  const shown = lines.filter((l) => !term.trim() || `${l.identifier} ${l.label}`.toLowerCase().includes(term.trim().toLowerCase()));
+  // The selection as it stood when the drawer opened, which Cancel goes back to (the page's list changes as each number is ticked).
+  const opening = useRef<string[]>(refs);
+  useEffect(() => {
+    if (open) opening.current = refs;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const cancel = () => {
+    onRestore(opening.current);
+    onBulk('');
+    onClose();
+  };
+  const primary = refs.find((r) => lines.some((l) => l.ref === r));
+  // The primary line is always on top; the others keep their order below it.
+  const shown = lines
+    .filter((l) => !term.trim() || `${l.identifier} ${toLocalMsisdn(l.identifier)} ${l.label}`.toLowerCase().includes(term.trim().toLowerCase()))
+    .sort((a, b) => Number(b.ref === primary) - Number(a.ref === primary));
   const chosen = lines.filter((l) => refs.includes(l.ref)).length;
   // Select All covers the services listed (those the search leaves); partly ticked when only some of them are selected.
   const shownSelected = shown.filter((l) => refs.includes(l.ref)).length;
-  const primary = refs.find((r) => lines.some((l) => l.ref === r));
 
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={cancel}
       title="Select MSISDNs for This Ticket"
       subtitle=""
       footer={
         <div className="actions-end">
+          <Button variant="secondary" onClick={cancel}>Cancel</Button>
           <Button onClick={() => { if (bulk.trim()) onAddBulk(); onClose(); }}>{bulk.trim() ? 'Add Numbers' : 'Done'}</Button>
         </div>
       }
@@ -77,9 +96,9 @@ export function SelectMsisdnsDrawer({
             return (
               <li key={l.ref} className="row-rule">
                 <label htmlFor={`tt-drawer-line-${l.ref}`} className="row gap-3 px-4 py-3 select-row">
-                  <Checkbox id={`tt-drawer-line-${l.ref}`} aria-label={`Select ${l.identifier}`} checked={on} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
+                  <Checkbox id={`tt-drawer-line-${l.ref}`} aria-label={`Select ${toLocalMsisdn(l.identifier)}`} checked={on} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
                   <span className="fill-start">
-                    <span className="block font-semibold">{l.identifier}</span>
+                    <span className="block font-semibold">{toLocalMsisdn(l.identifier)}</span>
                     <span className="block caption-secondary">{l.label}</span>
                   </span>
                   <Badge variant={badgeVariantFor(status)}>{status}</Badge>

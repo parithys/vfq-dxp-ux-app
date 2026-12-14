@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { Badge, Button, Checkbox, SearchField } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { badgeVariantFor } from '../../../lib/statusTone';
@@ -37,7 +38,7 @@ export function SelectRecipientsDrawer({
   const [term, setTerm] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const isTaken = (l: RecipientLine) => taken.includes(l.identifier);
-  const shown = lines.filter((l) => !term.trim() || `${l.identifier} ${l.label}`.toLowerCase().includes(term.trim().toLowerCase()));
+  const shown = lines.filter((l) => !term.trim() || `${l.identifier} ${toLocalMsisdn(l.identifier)} ${l.label}`.toLowerCase().includes(term.trim().toLowerCase()));
   const pickable = shown.filter((l) => !isTaken(l));
   const pickedShown = pickable.filter((l) => picked.includes(l.ref)).length;
   const toggle = (ref: string, on: boolean) => setPicked((cur) => (on ? [...cur.filter((r) => r !== ref), ref] : cur.filter((r) => r !== ref)));
@@ -90,9 +91,9 @@ export function SelectRecipientsDrawer({
             return (
               <li key={l.ref} className="row-rule">
                 <label htmlFor={`sms-recipient-${l.ref}`} className={`row gap-3 px-4 py-3 ${already ? '' : 'select-row'}`}>
-                  <Checkbox id={`sms-recipient-${l.ref}`} aria-label={`Select ${l.identifier}`} checked={already || picked.includes(l.ref)} disabled={already} onCheckedChange={(c) => toggle(l.ref, c === true)} />
+                  <Checkbox id={`sms-recipient-${l.ref}`} aria-label={`Select ${toLocalMsisdn(l.identifier)}`} checked={already || picked.includes(l.ref)} disabled={already} onCheckedChange={(c) => toggle(l.ref, c === true)} />
                   <span className="fill-start">
-                    <span className="block font-semibold">{l.identifier}</span>
+                    <span className="block font-semibold">{toLocalMsisdn(l.identifier)}</span>
                     <span className="block caption-secondary">{l.label}</span>
                   </span>
                   <Badge variant={badgeVariantFor(status)}>{status}</Badge>

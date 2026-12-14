@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 import { ServiceTypeTag } from '../primitives/ServiceTypeTag';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../primitives/offerCardParts';
 import { loadCustomerLines, lineIneligibility } from './lineSelectionModel';
@@ -63,7 +64,7 @@ export function LineSelectionStep({ customerId, lineType, value, onChange, requi
           >
             {selected && !reason && <SelectedTick />}
             <div className="row gap-2 mb-1">
-              <span className="text-fg font-semibold">{line.identifier}</span>
+              <span className="text-fg font-semibold">{toLocalMsisdn(line.identifier)}</span>
               <ServiceTypeTag type={line.lineType} />
             </div>
             <p className="body-text">{line.productName}</p>

@@ -1,7 +1,12 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip, Tooltip } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, DateInput, Select, TabStrip, Tooltip, GRID, MENU } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
+import { TicketsGlance } from './TicketsGlance';
+import { TicketDrafts } from './TicketDrafts';
+import { draftsOfAgent } from '../../../workspace/support/ticketDraftModel';
+import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
+import { ViewSwitch } from './ViewSwitch';
 import { Link, useNavigate, useSearchParams } from '../../../lib/router';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -17,8 +22,8 @@ import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
 import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/queryFlowModel';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
-import type { DateView } from '../ticketDashboardModel';
-import { canReassignTo, summaryCards, myQueuesTop, DATE_VIEWS, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
+import type { DateView, GlanceKey } from '../ticketDashboardModel';
+import { canReassignTo, ticketGlance, glanceMembers, myQueuesTop, DATE_VIEWS, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -147,8 +152,8 @@ const filterProps = (value: string, set: (v: string) => void, allLabel: string, 
 
 type Scope = 'all' | 'queues' | 'assigned' | 'created' | 'rejected' | 'escalated';
 /** The page's tabs: My Tickets (with its parts as filter tabs: all of mine, created, assigned, rejected, escalated), My Queues, then All Tickets. The tab keys are the scope keys, with 'every' for the whole list and 'all' for all of mine. */
-type PageTab = 'every' | Scope;
-const TAB_KEYS = ['every', 'all', 'queues', 'assigned', 'created', 'rejected', 'escalated'];
+type PageTab = 'every' | 'drafts' | Scope;
+const TAB_KEYS = ['every', 'all', 'queues', 'drafts', 'assigned', 'created', 'rejected', 'escalated'];
 /** The scopes shown as filter tabs under My Tickets; My Queues is a page tab of its own. */
 type TicketColumns = ComponentProps<typeof DataTable<Ticket>>['columns'];
 const MINE_SCOPES: Scope[] = ['all', 'created', 'assigned', 'rejected', 'escalated'];
@@ -184,6 +189,8 @@ function inScope(t: { queue?: string; assignedTo?: string | null; createdBy?: st
 
 export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const allTickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as Ticket[];
+  // The drafts this agent saved with Save and Exit (the Draft Tickets tab).
+  const myDrafts = draftsOfAgent((useEntityRecords('ticket-drafts') ?? []) as unknown as TicketDraftRecord[], currentAgentId());
   // Tickets of a protected-segment customer this role may not see are left out (and counted), never drawn; nothing is listed until customers are known.
   const guard = useRestrictedCustomers();
   const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; name?: string; phone?: string; qid?: string; segment?: string; nationality?: string; customerSubType?: string }[];
@@ -251,6 +258,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   }, []);
   const myQueues = useMemo(() => queuesOfAgent(membership, me), [membership, me]); // the signed-in agent, read reactively (a createdBy match needs a real id)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // The At a Glance figure whose tickets the list shows (none: the list is as the tabs and filters make it).
+  const [glanceKey, setGlanceKey] = useState<GlanceKey | ''>('');
   // Full or Wrapped table view: only the layout changes; the filters, search results, page and selection stay as they are. Wrapped by default; the choice is remembered for the session.
   const [viewMode, setViewMode] = useState<'full' | 'wrapped'>(() => {
     try {
@@ -282,27 +291,32 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: tickets.filter((t) => inTab(t, k)).length }), {} as Record<Scope, number>);
 
   // Tickets this agent created, whoever owns them now: creator and owner are separate fields, so a ticket handed to another agent stays here.
-  const matching = useMemo(() => {
+  // The tickets of a tab that pass the applied filters (the SLA position reads the clock, BR-349, so it is applied with them).
+  const passing = (scope: PageTab) => {
     const q = applied.search.trim().toLowerCase();
     return tickets.filter((t) => {
-      if (tab !== 'every' && !inTab(t, tab)) return false;
+      if (scope !== 'every' && scope !== 'drafts' && !inTab(t, scope)) return false;
       if (applied.category && t.category !== applied.category) return false;
       if (applied.more.assignee && (applied.more.assignee === UNASSIGNED ? !!t.assignedTo : t.assignedTo !== applied.more.assignee)) return false;
       for (const f of MORE_SELECTS) if (applied.more[f.key] && f.pick(t) !== applied.more[f.key]) return false;
       if (applied.status && t.status !== applied.status) return false;
       if (applied.priority && t.priority !== applied.priority) return false;
       if (!createdWithin(t.createdAt, applied.from, applied.to)) return false;
-      if (q && !((t.searchText ?? '').includes(q) || matchesIdentifier(t.identifiers ?? [], q) || matchesTicketNumber(t.numbers ?? [], q))) {
-        return false;
-      }
+      if (q && !((t.searchText ?? '').includes(q) || matchesIdentifier(t.identifiers ?? [], q) || matchesTicketNumber(t.numbers ?? [], q))) return false;
+      if (applied.sla && slaRagOf(t) !== applied.sla) return false;
       return true;
     });
-  }, [tickets, applied, tab, me, myQueues, queueTop]);
-  // The SLA position reads the clock (BR-349), so it is applied outside the memo above.
-  const bySla = applied.sla ? matching.filter((t) => slaRagOf(t) === applied.sla) : matching;
+  };
+  const bySla = passing(tab);
+  // The At a Glance figures read only My Tickets (what the agent created or owns, each once) after the applied filters, so a figure, the My Tickets list it opens and the filters always agree.
+  // All Tickets and My Queues are not touched by them.
+  const kpiTickets = passing('all');
   // All Tickets is an on-demand search: nothing is listed (or exported) until the agent searches or applies a filter. The other tabs list their own tickets as before.
   const searched = hasCriteria({ search: applied.search, from: applied.from, to: applied.to, status: applied.status, priority: applied.priority, category: applied.category, sla: applied.sla, assignee: '', more: applied.more });
-  const filtered = tab === 'every' && !searched ? [] : bySla;
+  const glanceIds = glanceKey ? new Set(glanceMembers(kpiTickets, Date.now(), glanceKey).map((t) => t.ticketId)) : undefined;
+  // A chosen figure narrows only the My Tickets list.
+  const retrieved = glanceIds && MINE_SCOPES.includes(tab as Scope) ? bySla.filter((t) => glanceIds.has(t.ticketId)) : bySla;
+  const filtered = tab === 'every' && !searched ? [] : retrieved;
   useEffect(() => {
     try {
       sessionStorage.setItem(TICKET_VIEW_KEY, JSON.stringify({ tab, ...applied }));
@@ -323,6 +337,15 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // than carrying them along invisibly - there's no existing selection
   // precedent anywhere else in this codebase to follow here (research
   // confirmed this is the first row-selection UI in the app).
+  // Choosing a figure lists the My Tickets it counts, with the filters left as they are (the figure already reads them); choosing it again clears it.
+  const pickGlance = (key: GlanceKey) => {
+    const next = glanceKey === key ? '' : key;
+    setGlanceKey(next);
+    if (next) {
+      setTab('all');
+      requestAnimationFrame(() => document.querySelector('[aria-label="Ticket Views"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
+  };
   const filteredIds = filtered.map((t) => t.ticketId).join(',');
   const [prevFilteredIds, setPrevFilteredIds] = useState(filteredIds);
   if (prevFilteredIds !== filteredIds) {
@@ -663,16 +686,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       {/* Embedded in the Support workspace, that page's own header carries the title and the New Ticket button. */}
       {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
-      {/* Summary: two rows of seven cards, counted from the tickets the table lists - by operations status, then totals and shares. */}
-      <div className="kpi-grid mb-6" aria-label="Ticket summary">
-        {summaryCards(tickets, Date.now()).flat().map((c) => (
-          <Card key={c.key} className={`kpi-card kpi-${c.tone}`}>
-            <div className="caption-muted">{c.label}</div>
-            <div className={c.verdict ? 'title title-xl uppercase' : 'title title-xl whitespace-nowrap'}>{c.value}</div>
-            <div className="caption-secondary">{c.sub}</div>
-          </Card>
-        ))}
-      </div>
+      {/* At a Glance: the month's total, the seven workflow stages and the measures, counted from the tickets the table lists. */}
+      <TicketsGlance glance={ticketGlance(kpiTickets, Date.now(), new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }))} active={glanceKey} onPick={pickGlance} />
 
       {isManagement && (
         <Card className="p-3 mb-6" aria-label="Management view">
@@ -728,9 +743,10 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             { key: 'mine', label: `My Tickets (${scopeCounts.all})` },
             { key: 'queues', label: `My Queues (${scopeCounts.queues})` },
             { key: 'every', label: 'All Tickets' },
+            { key: 'drafts', label: `Draft Tickets (${myDrafts.length})` },
           ]}
-          active={tab === 'every' || tab === 'queues' ? tab : 'mine'}
-          onChange={(k) => setTab(k === 'mine' ? (MINE_SCOPES.includes(tab as Scope) ? tab : 'all') : (k as PageTab))}
+          active={tab === 'every' || tab === 'queues' || tab === 'drafts' ? tab : 'mine'}
+          onChange={(k) => { setGlanceKey(''); setTab(k === 'mine' ? (MINE_SCOPES.includes(tab as Scope) ? tab : 'all') : (k as PageTab)); }}
         />
         <div className="tabs-row-action">
           {/* The created-date filter, at the right of the tabs row beside Export: a View (Daily, Monthly, Yearly or a custom range) and its entry, which give the created-date range. */}
@@ -767,121 +783,126 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           <TicketExportMenu disabled={filtered.length === 0} selectedCount={selectedIds.size > 0 ? exportTickets.length : 0} onCsv={exportCsv} onPdf={exportPdf} />
         </div>
       </div>
-      {/* Under My Tickets: its parts as filter tabs - what I created, what is assigned to me, what I rejected, what is escalated. The Full / Wrapped table switch sits at the right of this row on every tab. */}
-      <div className="row-between mb-4">
-        {MINE_SCOPES.includes(tab as Scope) ? (
-          <TabStrip
-            variant="filter"
-            label="Show My Tickets"
-            items={SCOPES.map((o) => ({ key: o.key, label: `${o.label} (${scopeCounts[o.key]})` }))}
-            active={tab}
-            onChange={(k) => setTab(k as PageTab)}
-          />
-        ) : (
-          <span />
-        )}
-        <TabStrip
-          variant="filter"
-          label="Table View"
-          items={[{ key: 'wrapped', label: 'Wrapped View' }, { key: 'full', label: 'Full View' }]}
-          active={viewMode}
-          onChange={chooseView}
-        />
-      </div>
-        <div className="wrap-loose gap-2 items-end mb-4">
-          <SearchField
-            aria-label="Search ticket #, customer, MSISDN, category, issue"
-            placeholder="Search ticket #, customer, MSISDN, issue…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch('')}
-            onKeyDown={(e) => { if (e.key === 'Enter') applyNow(); }}
-            wrapperClassName="w-52"
-          />
-          <div className="w-36">
-            <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...KNOWN_CATEGORIES.map((c) => ({ value: c, label: c })), ...optionsOf(tickets, (t) => t.category).filter((o) => !KNOWN_CATEGORIES.some((k) => k === o.value))])} />
+      {tab === 'drafts' ? (
+        <TicketDrafts drafts={myDrafts} />
+      ) : (
+        <>
+          {/* Under My Tickets: its parts as filter tabs - what I created, what is assigned to me, what I rejected, what is escalated. The Full / Wrapped table switch sits at the right of this row on every tab. */}
+          <div className="row-between mb-4">
+            {MINE_SCOPES.includes(tab as Scope) ? (
+              <TabStrip
+                variant="filter"
+                label="Show My Tickets"
+                items={SCOPES.map((o) => ({ key: o.key, label: `${o.label} (${scopeCounts[o.key]})` }))}
+                active={tab}
+                onChange={(k) => { setGlanceKey(''); setTab(k as PageTab); }}
+              />
+            ) : (
+              <span />
+            )}
+            <ViewSwitch
+              label="Table View"
+              items={[{ key: 'wrapped', label: 'Wrapped View', icon: GRID }, { key: 'full', label: 'Full View', icon: MENU }]}
+              active={viewMode}
+              onChange={chooseView}
+            />
           </div>
-          <div className="w-36">
-            <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((st) => ({ value: st, label: st })))} />
-          </div>
-          <div className="w-36">
-            <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
-          </div>
-          <div className="w-36">
-            <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
-          </div>
-          <Button variant="secondary" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-            More Filters{anyMore ? ` (${Object.values(more).filter(Boolean).length})` : ''}
-          </Button>
-          <span className="ml-auto row gap-2">
-            {/* Reset clears the filters (category, status, priority, SLA and the More Filters) and closes the More Filters panel; the search keyword and the date range stay. */}
-            <Button
-              variant="secondary"
-              disabled={!(statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || applied.status || applied.priority || applied.category || applied.sla || Object.values(applied.more).some(Boolean) || moreOpen)}
-              onClick={() => {
-                setStatusFilter('');
-                setPriorityFilter('');
-                setTypeFilter('');
-                setSlaFilter('');
-                setMoreState({});
-                setMoreOpen(false);
-                setApplied((a) => ({ ...a, status: '', priority: '', category: '', sla: '', more: {} }));
-              }}
-            >
-              Reset filters
-            </Button>
-            <Button onClick={applyNow}>Apply Filters / Search</Button>
-          </span>
-        </div>
-
-      {canBulkChange && selectedIds.size > 0 && (
-        <Card className="row mb-3 p-3">
-          <span className="body-text">{selectedIds.size} selected</span>
-          <Button variant="secondary" size="sm" onClick={bulkAssign}>Bulk Assign to Me</Button>
-          <Button variant="secondary" size="sm" onClick={bulkClose}>Bulk Close</Button>
-          {canReassignQueue && (
-            <>
-              <div className="w-48">
-                <Select aria-label="Reassign selected tickets to queue" value={bulkQueue} onChange={(e) => setBulkQueue(e.target.value)} placeholder="Reassign queue…" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} />
+            <div className="wrap-loose gap-2 items-end mb-4">
+              <SearchField
+                aria-label="Search ticket #, customer, MSISDN, category, issue"
+                placeholder="Search ticket #, customer, MSISDN, issue…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch('')}
+                onKeyDown={(e) => { if (e.key === 'Enter') applyNow(); }}
+                wrapperClassName="w-52"
+              />
+              <div className="w-36">
+                <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...KNOWN_CATEGORIES.map((c) => ({ value: c, label: c })), ...optionsOf(tickets, (t) => t.category).filter((o) => !KNOWN_CATEGORIES.some((k) => k === o.value))])} />
               </div>
-              <Button variant="secondary" size="sm" onClick={bulkReassign} disabled={!bulkQueue}>Reassign</Button>
-            </>
+              <div className="w-36">
+                <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((st) => ({ value: st, label: st })))} />
+              </div>
+              <div className="w-36">
+                <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
+              </div>
+              <div className="w-36">
+                <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
+              </div>
+              <Button variant="secondary" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+                More Filters{anyMore ? ` (${Object.values(more).filter(Boolean).length})` : ''}
+              </Button>
+              <span className="ml-auto row gap-2">
+                {/* Reset clears the filters (category, status, priority, SLA and the More Filters) and closes the More Filters panel; the search keyword and the date range stay. */}
+                <Button
+                  variant="secondary"
+                  disabled={!(statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || applied.status || applied.priority || applied.category || applied.sla || Object.values(applied.more).some(Boolean) || moreOpen)}
+                  onClick={() => {
+                    setStatusFilter('');
+                    setPriorityFilter('');
+                    setTypeFilter('');
+                    setSlaFilter('');
+                    setMoreState({});
+                    setMoreOpen(false);
+                    setApplied((a) => ({ ...a, status: '', priority: '', category: '', sla: '', more: {} }));
+                  }}
+                >
+                  Reset filters
+                </Button>
+                <Button onClick={applyNow}>Apply Filters / Search</Button>
+              </span>
+            </div>
+
+          {canBulkChange && selectedIds.size > 0 && (
+            <Card className="row mb-3 p-3">
+              <span className="body-text">{selectedIds.size} selected</span>
+              <Button variant="secondary" size="sm" onClick={bulkAssign}>Bulk Assign to Me</Button>
+              <Button variant="secondary" size="sm" onClick={bulkClose}>Bulk Close</Button>
+              {canReassignQueue && (
+                <>
+                  <div className="w-48">
+                    <Select aria-label="Reassign selected tickets to queue" value={bulkQueue} onChange={(e) => setBulkQueue(e.target.value)} placeholder="Reassign queue…" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} />
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={bulkReassign} disabled={!bulkQueue}>Reassign</Button>
+                </>
+              )}
+              <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
+            </Card>
           )}
-          <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
-        </Card>
-      )}
 
-      {dirty && <p className="caption-secondary mb-3" role="status">Filters changed. Select Apply Filters / Search to update the results.</p>}
-      {search.trim() && search.trim().length < MIN_TICKET_SEARCH && tab === 'every' && <p className="caption-secondary mb-3" role="status">Type at least {MIN_TICKET_SEARCH} characters to search.</p>}
-      {moreOpen && (
-        <Card className="p-4 mb-4" aria-label="More filters">
-          <div className="fields fields-3">
-            <Select label="Assignee" {...filterProps(more.assignee ?? '', (v) => setMore('assignee', v), 'All Assignees', [{ value: UNASSIGNED, label: 'Unassigned' }, ...optionsOf(tickets, (t) => t.assignedTo).map((o) => ({ value: o.value, label: assigneeLabel(o.value) }))])} />
-            {MORE_SELECTS.map((f) => (
-              <Select key={f.key} label={f.label} {...filterProps(more[f.key] ?? '', (v) => setMore(f.key, v), f.all, optionsOf(tickets, f.pick))} />
-            ))}
+          {dirty && <p className="caption-secondary mb-3" role="status">Filters changed. Select Apply Filters / Search to update the results.</p>}
+          {search.trim() && search.trim().length < MIN_TICKET_SEARCH && tab === 'every' && <p className="caption-secondary mb-3" role="status">Type at least {MIN_TICKET_SEARCH} characters to search.</p>}
+          {moreOpen && (
+            <Card className="p-4 mb-4" aria-label="More filters">
+              <div className="fields fields-3">
+                <Select label="Assignee" {...filterProps(more.assignee ?? '', (v) => setMore('assignee', v), 'All Assignees', [{ value: UNASSIGNED, label: 'Unassigned' }, ...optionsOf(tickets, (t) => t.assignedTo).map((o) => ({ value: o.value, label: assigneeLabel(o.value) }))])} />
+                {MORE_SELECTS.map((f) => (
+                  <Select key={f.key} label={f.label} {...filterProps(more[f.key] ?? '', (v) => setMore(f.key, v), f.all, optionsOf(tickets, f.pick))} />
+                ))}
+              </div>
+            </Card>
+          )}
+
+          <ErrorBanner message={loadError} />
+          {/* The same column widths on every tab (set by column position in .ticket-table), so moving between tabs never shifts the table. */}
+          <div className={viewMode === 'wrapped' ? 'ticket-table ticket-table-wrapped' : 'ticket-table'}>
+            <DataTable<Ticket>
+              // The columns of the operations view: the ticket, the customer, why they called, where the ticket stands (status, SLA, age, last action), and who it waits on.
+              columns={viewMode === 'wrapped' ? wrappedColumns : fullColumns}
+              rows={paging.slice}
+              rowKey={(r) => r.ticketId}
+              emptyMessage={tab === 'every' && !searched ? 'Apply filters or search by Ticket ID to view tickets.' : tab === 'every' ? 'No tickets found matching your search criteria.' : 'No trouble tickets match the current filters.'}
+              loading={loading || !guard.ready}
+            />
           </div>
-        </Card>
+          <div className="relative">
+            <Pagination page={paging.page} total={paging.total} pageSize={paging.pageSize} onPage={paging.setPage} />
+            <p className={paging.total > paging.pageSize ? 'caption-secondary pager-count' : 'caption-secondary pt-6'} role="status">
+              {filtered.length} {filtered.length === 1 ? 'ticket' : 'tickets'}
+            </p>
+          </div>
+        </>
       )}
-
-      <ErrorBanner message={loadError} />
-      {/* The same column widths on every tab (set by column position in .ticket-table), so moving between tabs never shifts the table. */}
-      <div className={viewMode === 'wrapped' ? 'ticket-table ticket-table-wrapped' : 'ticket-table'}>
-        <DataTable<Ticket>
-          // The columns of the operations view: the ticket, the customer, why they called, where the ticket stands (status, SLA, age, last action), and who it waits on.
-          columns={viewMode === 'wrapped' ? wrappedColumns : fullColumns}
-          rows={paging.slice}
-          rowKey={(r) => r.ticketId}
-          emptyMessage={tab === 'every' && !searched ? 'Apply filters or search by Ticket ID to view tickets.' : tab === 'every' ? 'No tickets found matching your search criteria.' : 'No trouble tickets match the current filters.'}
-          loading={loading || !guard.ready}
-        />
-      </div>
-      <div className="relative">
-        <Pagination page={paging.page} total={paging.total} pageSize={paging.pageSize} onPage={paging.setPage} />
-        <p className={paging.total > paging.pageSize ? 'caption-secondary pager-count' : 'caption-secondary pt-6'} role="status">
-          {filtered.length} {filtered.length === 1 ? 'ticket' : 'tickets'}
-        </p>
-      </div>
 
       <TicketCreationModal open={modalOpen} onClose={() => setModalOpen(false)} onSubmit={createTicket} initialCustomerId={createForCustomer} />
     </div>

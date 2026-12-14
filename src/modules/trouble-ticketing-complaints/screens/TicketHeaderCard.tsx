@@ -1,17 +1,16 @@
 import { Link } from '../../../lib/router';
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
-import { BELL, Badge, CHECK_CIRCLE, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
+import { Badge, CHECK_CIRCLE, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
 import type { ReactNode } from 'react';
-import type { OsbNotification, Ticket } from './ticketDetailModel';
+import type { Ticket } from './ticketDetailModel';
+import { surveyOf } from '../ticketDashboardModel';
 
 interface Props {
   ticket: Ticket;
   ragVariant: 'filled-neutral' | 'danger' | 'warning' | 'success';
   ragLabel: string;
-  notesCount: number;
   slaMessage: string | undefined;
-  surveyNotifications: OsbNotification[];
 }
 
 // One labelled fact: its caption over its value.
@@ -24,7 +23,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function TicketHeaderCard({ ticket, ragVariant, ragLabel, notesCount, slaMessage, surveyNotifications }: Props) {
+export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage }: Props) {
+  // Read from the ticket on every render, so a rating that arrives later shows without reloading.
+  const survey = surveyOf(ticket);
   return (
     <Card className="p-5">
       <div className="row mb-3">
@@ -32,9 +33,6 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, notesCount, sla
           <Icon path={TICKET} className="size-[var(--size-detail-icon)]" />
         </span>
         <h1 className="title title-xl">Ticket {ticket.ticketId}</h1>
-        <span className="ml-auto row gap-1 text-fg-2" title="Notifications">
-          <Icon path={BELL} className="icon-sm" /> <span className="text-[length:var(--fs-caption)]">{notesCount}</span>
-        </span>
       </div>
       <div className="wrap-loose gap-2 mb-3">
         <Badge variant={badgeVariantFor(ticket.status)}>
@@ -53,17 +51,26 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, notesCount, sla
       <Fact label="Assigned To">{ticket.assignedTo ?? 'Unassigned'}</Fact>
       <Fact label="SLA / RAG">{slaMessage}</Fact>
       </div>
-      <div className="row-between fact-note">
-        <div className="row">
-          <Icon path={CLIPBOARD} className="icon-sm text-muted" />
-          <span className="eyebrow">Customer Feedback Survey</span>
+      {/* The survey is triggered by the closure: nothing is shown for a ticket that is not Closed. */}
+      {survey.state !== 'none' && (
+        <div className="row-between fact-note">
+          <div className="row">
+            <Icon path={CLIPBOARD} className="icon-sm text-muted" />
+            <span className="eyebrow">Customer Feedback Survey</span>
+          </div>
+          {survey.state === 'received' ? (
+            <span className="row gap-2">
+              <Badge variant="success">Feedback Received</Badge>
+              <Badge variant={survey.score >= 9 ? 'success' : survey.score >= 7 ? 'warning' : 'danger-solid'}>{survey.label}</Badge>
+            </span>
+          ) : (
+            <span className="row gap-2">
+              <Badge variant="warning">Awaiting Feedback</Badge>
+              <span className="caption-secondary">{survey.triggeredAt ? `Survey sent ${formatDateTime(survey.triggeredAt)}` : 'Survey sent on closure'}</span>
+            </span>
+          )}
         </div>
-        {surveyNotifications.length > 0 ? (
-          <span className="body-text">Triggered on {formatDateTime(surveyNotifications[surveyNotifications.length - 1].dbTimestamp)}</span>
-        ) : (
-          <span className="italic text-muted">Not Yet Triggered</span>
-        )}
-      </div>
+      )}
     </Card>
   );
 }

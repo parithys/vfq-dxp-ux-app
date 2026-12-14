@@ -69,22 +69,25 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
                 const rows = parseAuditDetail(s.detail);
                 return (
                   <li key={i} className="py-2 row-rule">
-                    <div className="split-top gap-3">
-                      <span className="caption-secondary font-semibold text-fg">{s.step}</span>
-                      {s.at && <span className="caption-muted shrink-0">{formatDateTime(s.at)}</span>}
-                    </div>
-                    {rows ? (
-                      <dl className="mt-1">
-                        {rows.map((r) => (
-                          <div key={r.label} className="split-top gap-3 py-0.5 caption-secondary">
-                            <dt className="text-muted">{r.label}</dt>
-                            <dd className="value-right">{r.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : (
-                      s.detail && <p className="caption-secondary">{s.detail}</p>
-                    )}
+                    {/* One line per step (what and when); its details open on demand. */}
+                    <details>
+                      <summary className="split-top gap-3 cursor-pointer">
+                        <span className="caption-secondary font-semibold text-fg">{s.step}</span>
+                        {s.at && <span className="caption-muted shrink-0">{formatDateTime(s.at)}</span>}
+                      </summary>
+                      {rows ? (
+                        <dl className="mt-1">
+                          {rows.map((r) => (
+                            <div key={r.label} className="split-top gap-3 py-0.5 caption-secondary">
+                              <dt className="text-muted">{r.label}</dt>
+                              <dd className="value-right">{r.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        s.detail && <p className="caption-secondary mt-1">{s.detail}</p>
+                      )}
+                    </details>
                   </li>
                 );
               })}
@@ -92,8 +95,8 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
           </section>
         )}
         {external.map((c) => (
-          <section key={`${c.system}-${c.identifier}`}>
-            <h3 className="caption-heading">{c.system} - {c.identifier}</h3>
+          <details key={`${c.system}-${c.identifier}`}>
+            <summary className="caption-heading cursor-pointer">{c.system} - {c.identifier}</summary>
             {c.retrievedAt && <p className="caption-secondary">Retrieved {formatDateTime(c.retrievedAt)}</p>}
             {Object.keys(c.fields).length === 0 ? (
               <p className="muted-body">No data returned.</p>
@@ -107,7 +110,7 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
                 ))}
               </dl>
             )}
-          </section>
+          </details>
         ))}
       </div>
     </Card>

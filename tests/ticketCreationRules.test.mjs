@@ -149,7 +149,7 @@ test('ASG-08: the bell announces the tickets assigned to the agent that are stil
 test('Submit with something missing marks each missing field instead of staying disabled', () => {
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
   for (const f of ['Source', 'TT Category', 'Area', 'Sub Area', 'Ticket Description', 'Queue']) assert.match(page, new RegExp(`error=\\{flag\\('${f}'\\)\\}`), f);
-  assert.match(page, /flag\('Service MSISDN'\)/);
+  assert.doesNotMatch(page, /flag\('Service MSISDN'\)/, 'an MSISDN is optional: nothing is flagged for it');
   assert.match(page, /onClick=\{trySubmit\} disabled=\{duplicates\.open\.length > 0 \|\| blocked/);
   // the missing list is the same one that stops the submit, so a marked field is exactly a missing one
   assert.match(page, /const flag = \(label: string\)[^\n]*missing\.includes\(label\)/);
@@ -181,7 +181,8 @@ test('the ticket\'s Agent ID, Linked Activity and Priority sit in the Priority, 
   // How urgent it is and when, then who handles it, then where it came from.
   assert.deepEqual(facts.filter((f) => f !== 'Severity Condition').slice(0, 6), ['Priority', 'Severity', 'SLA Target', 'Queue', 'Agent ID', 'Linked Activity']);
   assert.doesNotMatch(page, /aria-label="Ticket summary"/);
-  assert.match(page, /\{flag\('Service MSISDN'\) && \(\s*<p[^>]*data-invalid="true">Select at least one service MSISDN\./, 'the missing-MSISDN message sits by Add More');
+  assert.doesNotMatch(page, /Select at least one service MSISDN/, 'an MSISDN is optional: no message asks for one');
+  assert.match(page, /Add More MSISDN/, 'more numbers can still be added');
 });
 
 test('seeded ticket timelines are consistent: due = created + the configured SLA target, and every event sits between creation and closing', () => {
@@ -216,15 +217,15 @@ test('seeded ticket timelines are consistent: due = created + the configured SLA
   }
 });
 
-test('issue-specific fields follow the design reference: common group on every ticket, the Roaming Data template for that issue, then Comments', async () => {
+test('issue-specific fields follow the design reference: common group on every ticket, the Roaming Data template for that issue, then the Actual Issue', async () => {
   const cfg = JSON.parse(fs.readFileSync('public/config/ticket-issue-fields.json', 'utf8'));
   const g = t.issueFieldGroups(cfg, 'Roaming Data');
-  assert.deepEqual(g.map((x) => x.title), ['Location, Device & Network', 'Roaming Data Template', 'Comments']);
+  assert.deepEqual(g.map((x) => x.title), ['Location, Device & Network', 'Roaming Data Template', 'Actual Issue']);
   assert.deepEqual(g[0].fields.map((f) => f.label), ['Address / Landmark', 'Latched Site ID', 'Coordinates', 'Zone / Area', 'Device Information', 'Signal Strength', 'Network Mode', 'Radio Access Type', 'Indoor / Outdoor', 'Problem Start Details']);
   assert.deepEqual(g[1].fields.map((f) => f.label), ['Speed Test Results', 'Upload Speed', 'Download Speed', 'Current Balance', 'Preferred Callback Time']);
-  assert.deepEqual(g.flatMap((x) => x.fields).filter((f) => f.required).map((f) => f.label), ['Coordinates', 'Preferred Callback Time', 'Comments']);
+  assert.deepEqual(g.flatMap((x) => x.fields).filter((f) => f.required).map((f) => f.label), ['Coordinates', 'Preferred Callback Time', 'Actual Issue']);
   assert.equal(g[1].fields.find((f) => f.label === 'Current Balance').type, 'auto');
-  assert.deepEqual(t.issueFieldGroups(cfg, 'Slow Data').map((x) => x.title), ['Location, Device & Network', 'Comments'], 'an issue with no template has the common group and Comments');
+  assert.deepEqual(t.issueFieldGroups(cfg, 'Slow Data').map((x) => x.title), ['Location, Device & Network', 'Actual Issue'], 'an issue with no template has the common group and the Actual Issue');
   assert.deepEqual(t.issueFieldGroups(undefined, 'Roaming Data'), []);
   for (const f of g.flatMap((x) => x.fields).filter((f) => f.type === 'select')) assert.ok(f.options?.length || f.optionsFrom, `${f.label} has a list`);
 });
@@ -232,8 +233,8 @@ test('issue-specific fields follow the design reference: common group on every t
 test('mandatory issue fields: empty ones are named, the app\'s own field is never the agent\'s to fill, and every field is stored in order', () => {
   const cfg = JSON.parse(fs.readFileSync('public/config/ticket-issue-fields.json', 'utf8'));
   const g = t.issueFieldGroups(cfg, 'Roaming Data');
-  assert.deepEqual(t.missingIssueFields(g, {}), ['Coordinates', 'Preferred Callback Time', 'Comments']);
-  assert.deepEqual(t.missingIssueFields(g, { coordinates: ' 25.2,51.5 ', preferredCallbackTime: 'Morning', comments: '   ' }), ['Comments']);
+  assert.deepEqual(t.missingIssueFields(g, {}), ['Coordinates', 'Preferred Callback Time', 'Actual Issue']);
+  assert.deepEqual(t.missingIssueFields(g, { coordinates: ' 25.2,51.5 ', preferredCallbackTime: 'Morning', comments: '   ' }), ['Actual Issue']);
   assert.deepEqual(t.missingIssueFields(g, { coordinates: 'x', preferredCallbackTime: 'Evening', comments: 'y', currentBalance: '' }), []);
   const entries = t.issueFieldEntries(g, { coordinates: '25.2,51.5', currentBalance: 'QAR 120', comments: 'ok' });
   assert.equal(entries.length, 16, 'every field of every group is stored');
@@ -253,13 +254,22 @@ test('Create Ticket ends with Cancel Ticket (asks first, then drops the draft), 
   const order = [page.indexOf('>Cancel Ticket</Button>'), page.indexOf('>Save and Exit</Button>'), page.indexOf("'Submit Ticket'")];
   assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], 'Cancel Ticket, Save and Exit, Submit Ticket in that order');
   assert.match(page, /onClick=\{\(\) => setCancelOpen\(true\)\}>Cancel Ticket<\/Button>/, 'the first button asks before discarding');
-  const modal = page.slice(page.indexOf('<Modal'), page.indexOf('</Modal>'));
+  // The cancellation is a side drawer: a Reason for Cancellation (mandatory) and Additional Details (optional); Cancel Ticket is held until a reason is chosen.
+  const modal = page.slice(page.indexOf('<Drawer\n        open={cancelOpen}'), page.indexOf('</Drawer>'));
+  assert.ok(modal.length > 0, 'a Drawer, not a Modal');
+  assert.doesNotMatch(page, /<Modal/);
   assert.match(modal, /title="Cancel Ticket Draft"/);
   assert.match(modal, /not yet submitted/);
   assert.match(modal, /Cancelling discards the details entered so far\. Activity \{ctx\.interactionId\} stays recorded on the customer\./);
   assert.match(modal, />Keep Draft<\/Button>/);
-  assert.match(modal, /label="Reason"/);
+  assert.match(modal, /<Select label="Reason for Cancellation" required/);
+  assert.match(modal, /<Textarea label="Additional Details"/);
+  assert.doesNotMatch(modal.slice(modal.indexOf('<Textarea')), /required/, 'the additional details are optional');
+  assert.match(modal, /onClick=\{\(\) => void cancelTicket\(\)\} disabled=\{!cancelReason\}>Cancel Ticket<\/Button>/, 'no reason, no cancellation');
   const cancel = page.slice(page.indexOf('const cancelTicket'), page.indexOf('const saveAndExit'));
+  assert.match(cancel, /if \(!cancelReason\) return;/, 'cancelling needs a reason');
+  assert.match(cancel, /draftCancelReason: cancelReason/);
+  assert.match(cancel, /draftCancelDetails: cancelDetails\.trim\(\)/);
   assert.match(cancel, /sessionStorage\.removeItem\(key\)/);
   assert.doesNotMatch(page.slice(page.indexOf('const saveAndExit'), page.indexOf('const trySubmit')), /removeItem/, 'Save and Exit keeps the draft');
   assert.match(page, /const ticketId = draftTicketId;/, 'the number shown on the draft is the one the ticket gets');
@@ -273,7 +283,7 @@ test('Add More opens the Select MSISDNs drawer: search, selected count, primary 
   for (const text of ['Select MSISDNs for This Ticket', 'Search by MSISDN or Plan', 'Primary on Ticket', 'Add MSISDNs in Bulk']) assert.ok(d.includes(text), text);
   assert.match(d, /\{chosen\} of \{lines\.length\} selected/);
   assert.doesNotMatch(d, /Make Primary|bulkNote|keeps its own tracking|Clear All|onClear: \(\) => void/);
-  assert.match(d, /footer=\{\s*<div className="actions-end">\s*<Button onClick=\{\(\) => \{ if \(bulk\.trim\(\)\) onAddBulk\(\); onClose\(\); \}\}>\{bulk\.trim\(\) \? 'Add Numbers' : 'Done'\}<\/Button>/, 'the footer button is always enabled: Add Numbers when numbers were typed, Done otherwise, and it closes the drawer');
+  assert.match(d, /footer=\{\s*<div className="actions-end">\s*<Button variant="secondary" onClick=\{cancel\}>Cancel<\/Button>\s*<Button onClick=\{\(\) => \{ if \(bulk\.trim\(\)\) onAddBulk\(\); onClose\(\); \}\}>\{bulk\.trim\(\) \? 'Add Numbers' : 'Done'\}<\/Button>/, 'the footer button is always enabled: Add Numbers when numbers were typed, Done otherwise, and it closes the drawer');
 });
 
 test('the MSISDN drawer has a Select All for the services listed, partly ticked when only some are selected', () => {
@@ -316,10 +326,10 @@ test('issue-specific groups and fields follow the query: a hidden field is neith
   shaped.templates['Roaming Data'].hideFor = { serviceTypes: ['Fixed/5G Complaints'] };
   const roaming = t.issueFieldGroups(shaped, 'Roaming Data', { serviceType: 'Mobile Complaints', category: 'Service Related', issue: 'Roaming Data' });
   assert.ok(!roaming[0].fields.some((f) => f.label === 'Coordinates'), 'Coordinates is for Network Related only');
-  assert.deepEqual(t.missingIssueFields(roaming, {}), ['Preferred Callback Time', 'Comments']);
+  assert.deepEqual(t.missingIssueFields(roaming, {}), ['Preferred Callback Time', 'Actual Issue']);
   assert.ok(!t.issueFieldEntries(roaming, {}).some((e) => e.label === 'Coordinates'));
   const fixed = t.issueFieldGroups(shaped, 'Roaming Data', { serviceType: 'Fixed/5G Complaints', category: 'Network Related', issue: 'Roaming Data' });
-  assert.deepEqual(fixed.map((g) => g.title), ['Location, Device & Network', 'Comments'], 'the template group is hidden for fixed / 5G');
+  assert.deepEqual(fixed.map((g) => g.title), ['Location, Device & Network', 'Actual Issue'], 'the template group is hidden for fixed / 5G');
   assert.ok(fixed[0].fields.some((f) => f.label === 'Coordinates'));
   assert.deepEqual(t.issueFieldGroups(cfg, 'Roaming Data', { serviceType: 'Mobile Complaints', category: 'Service Related', issue: 'Roaming Data' }).map((g) => g.title), t.issueFieldGroups(cfg, 'Roaming Data').map((g) => g.title), 'for the reference issue every group shows');
 });
@@ -334,15 +344,15 @@ test('the page applies the rules to CPE Details and to the issue fields; it has 
   assert.match(page, /const about = \{ serviceType, category: issue\.category, issue: issue\.name, ttCategory \}/);
 });
 
-test('the Location, Device & Network group follows the query: shown for Network Related and for Roaming Data, left out for other categories; Comments always; a list of entries matches when any one does', () => {
+test('the Location, Device & Network group follows the query: shown for Network Related and for Roaming Data, left out for other categories; the Actual Issue always; a list of entries matches when any one does', () => {
   const cfg = JSON.parse(fs.readFileSync('public/config/ticket-issue-fields.json', 'utf8'));
   const titles = (category, issue) => t.issueFieldGroups(cfg, issue, { category, issue, serviceType: 'Mobile Complaints' }).map((g) => g.title);
-  assert.deepEqual(titles('Network Related', 'Dropped Calls'), ['Location, Device & Network', 'Comments']);
-  assert.deepEqual(titles('Service Related', 'Roaming Data'), ['Location, Device & Network', 'Roaming Data Template', 'Comments']);
-  for (const c of ['Billing & Payment Related', 'Account & Order Related', 'Human Error', 'Requests', 'Retention', 'Digital & eShop Related']) assert.deepEqual(titles(c, 'Some Issue'), ['Comments'], c);
+  assert.deepEqual(titles('Network Related', 'Dropped Calls'), ['Location, Device & Network', 'Actual Issue']);
+  assert.deepEqual(titles('Service Related', 'Roaming Data'), ['Location, Device & Network', 'Roaming Data Template', 'Actual Issue']);
+  for (const c of ['Billing & Payment Related', 'Account & Order Related', 'Human Error', 'Requests', 'Retention', 'Digital & eShop Related']) assert.deepEqual(titles(c, 'Some Issue'), ['Actual Issue'], c);
   assert.equal(t.isVisibleFor({ showFor: [{ categories: ['A'] }, { issues: ['X'] }] }, { category: 'B', issue: 'X' }), true);
   assert.equal(t.isVisibleFor({ showFor: [{ categories: ['A'] }, { issues: ['X'] }] }, { category: 'B', issue: 'Y' }), false);
-  assert.deepEqual(t.missingIssueFields(t.issueFieldGroups(cfg, 'Some Issue', { category: 'Retention', issue: 'Some Issue' }), {}), ['Comments'], 'a hidden Coordinates is not required');
+  assert.deepEqual(t.missingIssueFields(t.issueFieldGroups(cfg, 'Some Issue', { category: 'Retention', issue: 'Some Issue' }), {}), ['Actual Issue'], 'a hidden Coordinates is not required');
 });
 
 test('Ticket Type: a configured rule wins, else the service type says Complaint or Request, else the agent chooses Query / Complaint / Request', () => {
@@ -376,5 +386,62 @@ test('the ticket actions add Send SMS (opens the Communication tab) and Return /
 
 test('the number chosen in the Preview is the ticket\'s service MSISDN even when a saved draft holds no selection', () => {
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
-  assert.match(page, /useState<string\[\]>\(draft\?\.refs\?\.length \? draft\.refs : ctx\?\.lineRef \? \[ctx\.lineRef\] : \[\]\)/);
+  assert.match(page, /useState<string\[\]>\(draft\?\.refs\?\.length \? draft\.refs : ctx\?\.lineRefs\?\.length \? ctx\.lineRefs : ctx\?\.lineRef \? \[ctx\.lineRef\] : \[\]\)/, 'every number the agent selected in the Preview, none included');
+});
+
+test('the Select MSISDNs drawer lists the primary line first; Service Details lists each number on its own line; Copied on submit is gone', () => {
+  const drawer = fs.readFileSync('src/workspace/support/SelectMsisdnsDrawer.tsx', 'utf8');
+  assert.match(drawer, /\.sort\(\(a, b\) => Number\(b\.ref === primary\) - Number\(a\.ref === primary\)\)/);
+  const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
+  assert.match(page, /<Fact label="Service Details" lines=\{selected\.map\(\(l\) => toLocalMsisdn\(l\.identifier\)\)\} \/>/);
+  assert.match(page, /lines\.map\(\(l\) => <span key=\{l\} className="block">\{l\}<\/span>\)/, 'one below the other');
+  assert.doesNotMatch(page, /Copied on submit/);
+});
+
+test('the Query flow cards are compact, and a Query Service Type never breaks onto two lines', () => {
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  assert.match(card, /option-card-row option-card-row-compact option-card-scroll/);
+  assert.match(card, /option-card option-card-center option-card-inline px-5 py-2\.5 \$\{selected/, 'the same height as the Query Service Type cards, the tag beside the number');
+  assert.match(card, /option-card-row option-card-row-compact">\s*\{offeredTypes\.map/, 'the Query Service Type cards use the same row, so the same spacing');
+  assert.match(card, /option-card option-card-center option-card-inline px-5 py-2\.5 \$\{selected \? CARD_SELECTED : CARD_IDLE\}`\}>\s*\{selected && <SelectedTick \/>\}\s*<span className="body-text font-semibold">\{t\}/);
+});
+
+test('Create Ticket: the query\'s details are a collapsed disclosure, and the multiline issue field is the Actual Issue', () => {
+  const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
+  assert.match(page, /<details className="ticket-disclosure">\s*<summary>Interaction &amp; Network Details<\/summary>\s*<dl className="ticket-strip">/, 'closed until opened (no open attribute)');
+  assert.doesNotMatch(page, /<details className="ticket-disclosure" open/);
+  const cfg = JSON.parse(fs.readFileSync('public/config/ticket-issue-fields.json', 'utf8'));
+  assert.equal(cfg.comments.label, 'Actual Issue');
+  assert.equal(cfg.comments.key, 'comments', 'the stored key is unchanged');
+});
+
+test('Create Ticket layout: callback slots as cards, Actual Issue and Severity in one row, a rule above the issue-specific fields, room above the details disclosure', () => {
+  const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
+  assert.match(page, /f\.type === 'select' && f\.display === 'cards'/);
+  assert.match(page, /role="radio" aria-checked=\{on\}/);
+  const cfg = JSON.parse(fs.readFileSync('public/config/ticket-issue-fields.json', 'utf8'));
+  const cb = Object.values(cfg.templates ?? cfg).flatMap((t) => t.fields ?? []).find((f) => f.key === 'preferredCallbackTime');
+  assert.equal(cb.display, 'cards');
+  assert.deepEqual(cb.options, ['Morning', 'Afternoon', 'Evening']);
+  assert.match(page, /<div className="fields fields-2">\s*<Select\s*label="Actual Issue"[\s\S]*?<Input label="Severity"[^\n]*\/>\s*<\/div>/);
+  assert.match(page, /<div className="stack gap-3 divider-top mt-4 pt-6">\s*<div className="split-top gap-4">\s*<h3[^>]*>\{issue\.name\} &middot; issue-specific fields/);
+});
+
+test('the MSISDN drawer has a Cancel that puts the selection back as it was when the drawer opened', () => {
+  const d = fs.readFileSync('src/workspace/support/SelectMsisdnsDrawer.tsx', 'utf8');
+  assert.match(d, /if \(open\) opening\.current = refs;/, 'the selection is noted as the drawer opens');
+  assert.match(d, /const cancel = \(\) => \{\s*onRestore\(opening\.current\);\s*onBulk\(''\);\s*onClose\(\);/);
+  assert.match(d, /onClose=\{cancel\}/, 'closing it with the X or Escape is a cancel too');
+  const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
+  assert.match(page, /onRestore=\{\(r\) => \{ setRefs\(r\); stamp\(\); \}\}/);
+});
+
+test('numbers are shown without the +974 prefix wherever one is chosen, and stored in full', () => {
+  for (const f of ['src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'src/workspace/support/SelectMsisdnsDrawer.tsx', 'src/modules/trouble-ticketing-complaints/screens/SelectRecipientsDrawer.tsx', 'src/components/patterns/LineSelectionStep.tsx']) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.match(src, /toLocalMsisdn\(l(ine)?\.identifier\)/, f);
+    assert.doesNotMatch(src, />\{l(ine)?\.identifier\}</, `${f} shows the raw number nowhere`);
+  }
+  // Searching still finds a number by either form.
+  assert.match(fs.readFileSync('src/workspace/support/SelectMsisdnsDrawer.tsx', 'utf8'), /\$\{l\.identifier\} \$\{toLocalMsisdn\(l\.identifier\)\} \$\{l\.label\}/);
 });

@@ -52,6 +52,40 @@ PENDING = ['FST Onshore', 'FST Offshore', 'GNOC', 'TSSI', 'OSN', 'Callback', 'Cu
 VENDORS = ['Bin Omran', 'SIRTI']
 
 
+# Callbacks scheduled on some tickets, in minutes from the time of the run (negative: due already): what the dashboard's Callback and In Progress cards count.
+CALLBACKS = {}
+
+
+def featured_rows(customers, used):
+    """Tickets the signed-in agent (USR-1101) raised today, one or more for every stage and measure of the At a Glance panel, so none of its figures is empty."""
+    pool = sorted(c for c, v in customers.items() if c not in used and v.get('lineType') and v.get('phone') and v.get('segment') in ('Consumer', 'Consumer (HRN)', 'Enterprise (EBU)'))
+    by = 'USR-1101'
+    spec = [
+        # status, who, remaining (h, m), age (h, m), last action, reopen, pending, vendor, callback minutes
+        ('Not Solved', None, (-2, 0), (6, 10), 'Awaiting assignment', 0, 'FST Offshore', None, None),
+        ('Not Solved', None, (5, 0), (1, 5), 'Submitted from the counter', 0, 'FST Onshore', None, None),
+        ('Assigned', ME, (7, 30), (2, 15), 'Line test run', 0, 'FST Onshore', None, -20),
+        ('Assigned', ME, (8, 0), (3, 40), 'Customer asked 18:00', 1, 'FST Onshore', None, None),
+        ('Assigned', ME, (4, 0), (2, 5), 'Customer asked 18:00', 0, 'Callback', None, 90),
+        ('Assigned', OTHER, (6, 0), (1, 30), 'Called \u00b7 no answer', 0, 'Callback', None, 150),
+        ('Assigned', ME, (9, 0), (4, 20), 'OWOI ref NW-90417', 0, 'GNOC', None, None),
+        ('Assigned', ME, (10, 0), (3, 10), 'Router reset requested', 0, 'TSSI', None, None),
+        ('Assigned', OTHER, (11, 0), (5, 0), 'Visit booked 21 Sep', 1, 'Field', 'Bin Omran', None),
+        ('Assigned', ME, (12, 0), (2, 50), 'Awaiting CPE swap', 0, 'Field', 'SIRTI', None),
+        ('Assigned', OTHER, (14, 0), (6, 30), 'Note from A. Varghese', 0, 'OSN', 'SIRTI', None),
+        ('Assigned', ME, (13, 0), (1, 45), 'Note from A. Varghese', 2, 'OSN', 'Bin Omran', None),
+        ('Closed', ME, (0, 0), (9, 0), 'Resolved on the call', 0, '', None, None),
+        ('Closed', OTHER, (0, 0), (8, 0), 'Closed after the field visit', 0, '', 'SIRTI', None),
+    ]
+    rows = []
+    for i, (status, who, rem, age, text, reopen, pending, vendor, cb) in enumerate(spec):
+        tid = f'1-SR-{4471500 - 7 * i}'
+        cid = pool[i % len(pool)]
+        CALLBACKS[tid] = cb
+        rows.append((tid, cid, REASONS[i % len(REASONS)][0], REASONS[i % len(REASONS)][1], status, who, by, rem, age, text, None, reopen, 3 + (i * 3) % 8, pending, vendor, 2 + i * 9))
+    return rows
+
+
 def extra_rows(customers):
     sample = {r[1] for r in ROWS}
     pool = sorted(c for c, v in customers.items() if c not in sample and v.get('lineType') and v.get('phone') and v.get('segment') in ('Consumer', 'Consumer (HRN)', 'Enterprise (EBU)'))
@@ -83,6 +117,7 @@ def main():
     customers = {c['customerId']: c for c in json.load(open(MOCK / 'customers.json'))}
     phone = {k: c['phone'] for k, c in customers.items()}
     rows = ROWS + extra_rows(customers)
+    rows += featured_rows(customers, {r[1] for r in rows})
     out = []
     for n, (tid, cid, reason, sub, status, who, by, rem, age, last, at, reopen, tnps, pending, vendor, act) in enumerate(rows):
         created = now - timedelta(hours=age[0], minutes=age[1])
@@ -98,6 +133,9 @@ def main():
         when = max(when, created + timedelta(minutes=1))
         acts = [{'type': 'Auto', 'description': 'Ticket created.', 'createdAt': iso(created), 'createdBy': 'System', 'open': False},
                 {'type': 'Auto', 'description': last, 'createdAt': iso(when), 'createdBy': who or 'System', 'open': False}]
+        if CALLBACKS.get(tid) is not None:
+            acts.append({'type': 'Manual', 'description': 'Callback to the customer', 'createdAt': iso(created + timedelta(minutes=2)), 'createdBy': who or 'System', 'open': True,
+                         'callback': {'at': iso(now + timedelta(minutes=CALLBACKS[tid])), 'status': 'Scheduled'}})
         out.append({
             'ticketId': tid, 'customerId': cid, 'msisdns': [FIXED_SERVICE.get(cid, phone[cid])], 'status': status,
             'category': 'Fixed/5G Complaints', 'area': FIXED_AREA, 'ticketType': 'Complaint', 'source': 'Customer', 'ttCategory': 'Fixed_QA',

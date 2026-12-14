@@ -190,10 +190,9 @@ export interface SubmitInput {
   classification: { source?: string; ttCategory?: string; area?: string; subArea?: string };
 }
 
-/** CRE-06.2: the ticket can be submitted once every mandatory field is filled. Returns what is missing (empty = ready). */
+/** CRE-06.2: the ticket can be submitted once every mandatory field is filled. Returns what is missing (empty = ready). A service MSISDN is not one of them: a ticket can be raised with none, one or several. */
 export function missingFields(i: SubmitInput): string[] {
   const out: string[] = [];
-  if (i.availableLines > 0 && i.selectedLines === 0) out.push('Service MSISDN');
   if (!i.classification.source) out.push('Source');
   if (!i.classification.ttCategory) out.push('TT Category');
   if (!i.classification.area) out.push('Area');
@@ -300,6 +299,8 @@ export interface IssueFieldDef {
   type: 'text' | 'select' | 'auto';
   required?: boolean;
   options?: string[];
+  /** How a `select` is drawn: the default drop-down, or one card per option (a short list of slots). */
+  display?: 'cards';
   /** A drop-down whose list is another data set rather than written here. */
   optionsFrom?: 'qatar-areas';
   multiline?: boolean;
@@ -320,11 +321,11 @@ export interface IssueFieldsConfig {
   comments: IssueFieldDef;
 }
 
-/** The groups a ticket for this Query Issue shows, in order: the common group, the issue's own template when it has one, then Comments. */
+/** The groups a ticket for this Query Issue shows, in order: the common group, the issue's own template when it has one, then the Actual Issue (the config's `comments` field). */
 export function issueFieldGroups(cfg: IssueFieldsConfig | undefined, issueName: string, context?: VisibilityContext): IssueFieldGroup[] {
   if (!cfg) return [];
   const template = cfg.templates[issueName];
-  const all = [cfg.common, ...(template ? [template] : []), { title: 'Comments', fields: [cfg.comments] }];
+  const all = [cfg.common, ...(template ? [template] : []), { title: 'Actual Issue', fields: [cfg.comments] }];
   if (!context) return all;
   // Only the groups and fields that apply to this query; a group left with no field is not shown.
   return all.filter((g) => isVisibleFor(g, context)).map((g) => ({ ...g, fields: g.fields.filter((f) => isVisibleFor(f, context)) })).filter((g) => g.fields.length > 0);

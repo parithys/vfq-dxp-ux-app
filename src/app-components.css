@@ -277,6 +277,10 @@
   .divider-top {
     @apply border-t border-border-soft;
   }
+  /* A table whose last row keeps the rule under it (the row rule drops it on the last row), at the same thickness and colour as the rules between rows. */
+  .rule-after-last tbody tr:last-child {
+    border-bottom: 1px solid var(--border-soft);
+  }
   .row-rule-card {
     @apply border-b border-[var(--field-card-border)] last:border-0;
   }
@@ -595,7 +599,7 @@
     @apply rounded-[var(--radius-button)] border px-3 py-1.5 text-[length:var(--fs-caption)];
   }
   .chip-button {
-    @apply inline-flex items-center gap-1.5;
+    @apply inline-flex items-center gap-2;
   }
   .dropdown-popover {
     @apply absolute z-[var(--z-popover)] top-full overflow-y-auto shadow-raised;
@@ -616,30 +620,290 @@
     @apply bg-[image:var(--dash-hero-gradient)] p-5 space-y-4 rounded-t-[var(--radius-card)] last:rounded-b-[var(--radius-card)];
   }
   /* The page's action bar, floating at the bottom of the view over whatever scrolls behind it, edge to edge of the page padding. */
+  /* A bar fixed to the bottom of the page, drawn outside its card (PageFloatingBar): above the page content, with a rule over it. */
+  .page-floating-bar {
+    @apply fixed bottom-0 z-[var(--z-popover)] border-t border-border-soft bg-bg px-8 py-3;
+  }
   .floating-actions {
     @apply sticky bottom-0 z-[var(--z-popover)] -mx-8 -mb-8 mt-6 border-t border-border-soft bg-bg px-8 py-3;
   }
-  /* The dashboard's summary: seven design-system Cards to a row. The text takes the design system's roles (.caption-muted label, .title figure, .caption-secondary detail); the card adds only its layout and a slim accent edge in the tone's colour. */
-  .kpi-grid {
-    @apply grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7;
+  /* The Tickets dashboard's "At a Glance" panel: the month's total on a dark card with its trend, the seven workflow stages along a distribution bar, and the measures with the field KPI. */
+  /* A view switch: a soft tray with one option per view, each an icon and its name; the chosen one is raised on a white face. */
+  .view-switch {
+    @apply inline-flex items-center gap-1 rounded-[var(--radius-card)] bg-surface p-1;
   }
-  .kpi-card {
-    @apply flex min-w-0 flex-col gap-1.5 border-t-[3px] p-4;
+  .view-switch-option {
+    @apply inline-flex items-center gap-2 rounded-[var(--radius-button)] px-4 py-2 text-[length:var(--fs-body)] font-medium text-fg-2 transition-colors hover:text-fg focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
   }
-  .kpi-red {
-    border-top-color: var(--danger-solid);
+  .view-switch-chosen {
+    @apply bg-bg font-semibold text-fg shadow-raised;
   }
-  .kpi-green {
-    border-top-color: var(--success-solid);
+  /* Every figure of the At a Glance panel is a button listing the tickets it counts: it takes the card hover (a pale fill, the focus border) and, chosen, keeps it. */
+  .glance-hit {
+    @apply cursor-pointer text-left transition-colors hover:bg-[var(--field-card-hover-bg)] hover:shadow-[inset_0_0_0_1px_var(--field-focus-border)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none aria-pressed:bg-[var(--field-card-hover-bg)] aria-pressed:shadow-[inset_0_0_0_1px_var(--field-focus-border)];
   }
-  .kpi-amber {
-    border-top-color: var(--warn-solid);
+  /* The dark total card keeps its dark fill (the pale card hover would put white text on white): hovered, it lifts a shade lighter; chosen, it is outlined. */
+  .glance-total.glance-hit {
+    box-shadow: none;
   }
-  .kpi-blue {
-    border-top-color: var(--signal-blue);
+  .glance-total.glance-hit:hover {
+    background-color: color-mix(in oklab, var(--title-band-bg), white 10%);
   }
-  .kpi-violet {
-    border-top-color: var(--info-solid);
+  .glance-total.glance-hit[aria-pressed='true'] {
+    background-color: var(--title-band-bg);
+    box-shadow: inset 0 0 0 2px var(--on-dark);
+  }
+  .glance-kpi-hit {
+    @apply flex w-full flex-col gap-1.5 rounded-[var(--radius-button)] p-1;
+  }
+  .glance-head {
+    @apply mb-3 flex flex-wrap items-center justify-between gap-2;
+  }
+  .glance-live {
+    @apply inline-flex items-center gap-2 whitespace-nowrap;
+  }
+  .glance-live-dot {
+    @apply inline-block size-2 rounded-full bg-[var(--success-solid)];
+  }
+  .glance-live-rule {
+    @apply inline-block h-4 w-px bg-[var(--field-card-border)];
+  }
+  .glance-top {
+    @apply mb-3 grid gap-3 lg:grid-cols-[minmax(14rem,19rem)_1fr];
+  }
+  .glance-total {
+    @apply flex flex-col gap-2 rounded-[var(--radius-card)] bg-[var(--title-band-bg)] p-5 text-[var(--on-dark)];
+  }
+  /* The design's soft red glow in the card's top right corner. */
+  .glance-total {
+    background-image: radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--danger-solid) 40%, transparent), transparent 55%);
+  }
+  .glance-total-head {
+    @apply flex items-center justify-between gap-2 text-[length:var(--fs-caption)];
+  }
+  .glance-chip {
+    @apply rounded-[var(--radius-button)] bg-[var(--on-dark)]/15 px-2.5 py-0.5 text-[length:var(--fs-caption)];
+  }
+  .glance-total-figure {
+    @apply text-[length:var(--fs-h2)] font-bold leading-none;
+  }
+  .glance-total-note {
+    @apply text-[length:var(--fs-caption)] opacity-80;
+  }
+  .glance-bars {
+    @apply mt-auto flex h-10 items-end gap-1.5 pt-3;
+  }
+  .glance-bar {
+    @apply w-full rounded-sm bg-[var(--on-dark)]/30;
+  }
+  .glance-bar-recent {
+    background-color: var(--danger-solid);
+  }
+  .glance-card {
+    @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg p-5;
+  }
+  .glance-card-head {
+    @apply mb-3 flex items-center justify-between gap-2;
+  }
+  .glance-dist {
+    @apply mb-2 flex h-6 gap-1;
+  }
+  .glance-seg {
+    @apply relative flex min-w-0 basis-0 items-center justify-center overflow-hidden rounded-[var(--radius-sm)];
+  }
+  /* The overdue part of a segment: a hatch over the stage's colour, at its right edge. */
+  .glance-urgent {
+    @apply absolute inset-y-0 right-0 flex items-center justify-center;
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.55) 0 3px, transparent 3px 6px);
+  }
+  .glance-seg-label {
+    @apply relative text-[length:var(--fs-caption)] font-bold text-[var(--on-dark)];
+  }
+  /* The overdue count, on the hatched part: a small dark chip so it reads over the stripes. */
+  .glance-urgent-count {
+    @apply relative z-10 rounded-full bg-[var(--title-band-bg)]/70 px-1.5 text-[length:var(--fs-caption)] font-bold leading-snug text-[var(--on-dark)];
+  }
+  .glance-legend {
+    @apply mb-3 flex flex-wrap items-center gap-x-5 gap-y-1;
+  }
+  .glance-legend-item {
+    @apply inline-flex items-center gap-2 text-fg-2;
+  }
+  .glance-legend-hatch {
+    @apply inline-block h-2.5 w-4 rounded-sm bg-fg-2;
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.6) 0 2px, transparent 2px 4px);
+  }
+  .glance-stages {
+    @apply grid grid-cols-2 gap-y-4 md:grid-cols-4 xl:grid-cols-7;
+  }
+  .glance-stage {
+    @apply flex min-w-0 flex-col items-start gap-1 border-l border-[var(--field-card-border)] px-3 first:border-l-0 first:pl-0;
+  }
+  /* The foot of a stage column: its age mix and pill sit at the bottom of the column, level across the stages. */
+  .glance-stage-foot {
+    @apply mt-auto flex w-full flex-col items-start gap-1.5 pt-2;
+  }
+  .glance-stage-label {
+    @apply flex items-center gap-2 text-[length:var(--fs-caption)] text-fg-2;
+  }
+  .glance-figure {
+    @apply text-[length:var(--fs-h4)] font-bold leading-tight text-fg;
+  }
+  .glance-turn-up {
+    transform: rotate(-45deg);
+  }
+  .glance-turn-down {
+    transform: rotate(135deg);
+  }
+  .glance-pill {
+    @apply inline-flex items-center gap-1 rounded-[var(--radius-button)] px-2 py-0.5 text-[length:var(--fs-caption)] font-medium;
+  }
+  .glance-measures {
+    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.3fr)];
+  }
+  .glance-measure {
+    @apply flex min-w-0 items-center gap-3 xl:border-l xl:border-[var(--field-card-border)] xl:pl-4 xl:first:border-l-0 xl:first:pl-0;
+  }
+  .glance-ring {
+    @apply size-12 shrink-0 fill-none;
+  }
+  .glance-ring-track {
+    stroke: var(--field-card-border);
+    stroke-width: 5;
+    fill: none;
+  }
+  .glance-ring-arc {
+    stroke-width: 5;
+    stroke-linecap: round;
+    fill: none;
+  }
+  .glance-measure-body {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+  .glance-measure-line {
+    @apply flex items-center gap-2;
+  }
+  .glance-kpi-icon {
+    @apply flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-card)];
+  }
+  .glance-kpi-label {
+    @apply inline-flex items-center gap-1;
+  }
+  .glance-help {
+    @apply inline-flex text-muted;
+  }
+  .glance-kpi-verdict {
+    @apply flex flex-wrap items-center justify-between gap-2 text-[length:var(--fs-body)];
+  }
+  .glance-kpi-note {
+    @apply inline-flex items-center gap-1 text-[length:var(--fs-caption)] font-medium;
+  }
+  .glance-gauge {
+    @apply relative block h-2 w-full rounded-full bg-[var(--field-card-border)];
+  }
+  .glance-gauge-fill {
+    @apply absolute inset-y-0 left-0 rounded-full;
+  }
+  .glance-gauge-mark {
+    @apply absolute -inset-y-1 w-0.5 bg-fg;
+  }
+  .glance-ink-teal {
+    color: var(--link);
+    stroke: var(--link);
+  }
+  .glance-fill-teal {
+    background-color: var(--link);
+  }
+  .glance-pill-teal {
+    color: var(--link);
+    background-color: color-mix(in oklab, var(--link) 14%, transparent);
+  }
+  .glance-fill-soft-teal {
+    background-color: color-mix(in oklab, var(--link) 14%, transparent);
+  }
+  .glance-ink-pink {
+    color: var(--tint-pink-fg);
+    stroke: var(--tint-pink-fg);
+  }
+  .glance-fill-pink {
+    background-color: var(--tint-pink-fg);
+  }
+  .glance-pill-pink {
+    color: var(--tint-pink-fg);
+    background-color: color-mix(in oklab, var(--tint-pink-fg) 14%, transparent);
+  }
+  .glance-fill-soft-pink {
+    background-color: color-mix(in oklab, var(--tint-pink-fg) 14%, transparent);
+  }
+  .glance-ink-red {
+    color: var(--danger-solid);
+    stroke: var(--danger-solid);
+  }
+  .glance-fill-red {
+    background-color: var(--danger-solid);
+  }
+  .glance-pill-red {
+    color: var(--danger-solid);
+    background-color: color-mix(in oklab, var(--danger-solid) 14%, transparent);
+  }
+  .glance-fill-soft-red {
+    background-color: color-mix(in oklab, var(--danger-solid) 14%, transparent);
+  }
+  .glance-ink-green {
+    color: var(--success-solid);
+    stroke: var(--success-solid);
+  }
+  .glance-fill-green {
+    background-color: var(--success-solid);
+  }
+  .glance-pill-green {
+    color: var(--success-solid);
+    background-color: color-mix(in oklab, var(--success-solid) 14%, transparent);
+  }
+  .glance-fill-soft-green {
+    background-color: color-mix(in oklab, var(--success-solid) 14%, transparent);
+  }
+  .glance-ink-amber {
+    color: var(--warn-solid);
+    stroke: var(--warn-solid);
+  }
+  .glance-fill-amber {
+    background-color: var(--warn-solid);
+  }
+  .glance-pill-amber {
+    color: var(--warn-solid);
+    background-color: color-mix(in oklab, var(--warn-solid) 14%, transparent);
+  }
+  .glance-fill-soft-amber {
+    background-color: color-mix(in oklab, var(--warn-solid) 14%, transparent);
+  }
+  .glance-ink-blue {
+    color: var(--signal-blue);
+    stroke: var(--signal-blue);
+  }
+  .glance-fill-blue {
+    background-color: var(--signal-blue);
+  }
+  .glance-pill-blue {
+    color: var(--signal-blue);
+    background-color: color-mix(in oklab, var(--signal-blue) 14%, transparent);
+  }
+  .glance-fill-soft-blue {
+    background-color: color-mix(in oklab, var(--signal-blue) 14%, transparent);
+  }
+  .glance-ink-violet {
+    color: var(--info-solid);
+    stroke: var(--info-solid);
+  }
+  .glance-fill-violet {
+    background-color: var(--info-solid);
+  }
+  .glance-pill-violet {
+    color: var(--info-solid);
+    background-color: color-mix(in oklab, var(--info-solid) 14%, transparent);
+  }
+  .glance-fill-soft-violet {
+    background-color: color-mix(in oklab, var(--info-solid) 14%, transparent);
   }
   .pair-grid {
     @apply grid grid-cols-2 gap-4;
@@ -673,7 +937,7 @@
   /* A ticket's Details rows, in the Overview card's style: the label at the left, the value at the right, a thin rule between rows. */
   /* The rows in two columns on a wide card (one on a narrow one); a long row or a group heading spans both. */
   .detail-grid {
-    @apply grid grid-cols-1 gap-x-10 md:grid-cols-2;
+    @apply grid grid-cols-1 gap-x-12 md:grid-cols-2;
   }
   .detail-grid > .detail-row-long,
   .detail-grid > .detail-group-head {
@@ -915,9 +1179,17 @@
     @apply grid gap-3 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))];
   }
   /* A long run of option cards scrolls inside its own box; the padding keeps the selected tick and focus ring from being clipped. */
-  /* Not full width: a short row of option cards (the two Query Service Types) stops at a readable width. */
-  .option-card-row-narrow {
-    @apply max-w-xl;
+  /* The compact variants: the Selected MSISDN cards and the Query Service Type cards of the query flow, with less padding and gap. A type's name never breaks across lines, so its column fits the longest. */
+  .option-card-row-compact {
+    @apply flex flex-wrap items-stretch gap-4;
+  }
+  /* Each card is exactly as wide as its number (and tag) need, with even padding: it never stretches to fill the row, and a row that runs out of room wraps. */
+  .option-card-row-compact > .option-card {
+    @apply shrink-0 grow-0 basis-auto whitespace-nowrap;
+  }
+  /* Room above and to the right for the selected tick, which sits half outside its card's corner (the scroll box would otherwise clip it). */
+  .option-card-row-compact.option-card-scroll {
+    @apply pt-3 pr-3;
   }
   .option-card-scroll {
     @apply max-h-72 overflow-y-auto pt-2 pr-2;
@@ -935,6 +1207,10 @@
     @apply w-full text-left;
   }
   /* An option card whose text is centred (the Query Service Type and Selected MSISDN cards). */
+  /* A centred option card whose contents sit side by side (a number and its tag), so it is one line tall like its neighbours. */
+  .option-card-inline {
+    @apply flex-row gap-2;
+  }
   .option-card-center {
     @apply items-center justify-center text-center;
   }
@@ -1066,6 +1342,10 @@
   }
   .split-pane-side {
     @apply w-full lg:w-72 shrink-0 space-y-6;
+  }
+  /* The ticket page's two columns share the width equally (the side column is normally a fixed narrow rail). */
+  .split-pane-half {
+    @apply lg:w-auto lg:flex-1 lg:basis-0 min-w-0;
   }
   .scroll-area {
     @apply min-h-0 flex-1 overflow-y-auto;
@@ -2528,6 +2808,27 @@
     @apply flex items-baseline gap-3 text-[length:var(--fs-h5)] font-semibold text-fg;
   }
   /* The query's own issue and category, read-only, on a tinted strip. */
+  /* A collapsed disclosure: a bold summary line with a turning triangle, its details below once opened. */
+  .ticket-disclosure {
+    @apply mt-5;
+  }
+  .ticket-disclosure > summary {
+    @apply flex cursor-pointer list-none items-center gap-2 text-[length:var(--fs-body)] font-bold text-fg;
+  }
+  .ticket-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ticket-disclosure > summary::before {
+    content: '\25B6';
+    font-size: 0.7em;
+    transition: transform var(--motion-base);
+  }
+  .ticket-disclosure[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  .ticket-disclosure > dl {
+    @apply mt-3;
+  }
   .ticket-strip {
     @apply grid grid-cols-1 gap-x-8 gap-y-3 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)] sm:grid-cols-3;
   }

@@ -456,68 +456,159 @@ export function opsStatusOf(t: { status: string; pendingWith?: string | null }):
   return 'In Progress';
 }
 
-export type CardTone = 'red' | 'green' | 'amber' | 'blue' | 'violet';
-export interface SummaryCard {
-  key: string;
+export type CardTone = 'red' | 'green' | 'amber' | 'blue' | 'violet' | 'teal' | 'pink';
+
+/** One of the seven workflow stages of the At a Glance panel. */
+export interface GlanceStage {
+  key: 'submitted' | 'progress' | 'callback' | 'network' | 'field' | 'handover' | 'reopened';
   label: string;
-  value: string;
+  value: number;
+  /** The line under the figure. */
+  sub: string;
+  /** The small status pill under it. */
+  pill: string;
+  /** How many of its open tickets are overdue or due within URGENT_WITHIN_HOURS: the hatched part of its segment. */
+  urgent: number;
+  /** Its open tickets by age: under 4 hours, 4 to 24 hours, over 24 hours (AGE_BUCKET_HOURS). */
+  ages: [number, number, number];
+  tone: CardTone;
+}
+
+/** One of the five measures along the bottom of the panel. */
+export interface GlanceMeasure {
+  key: 'closed' | 'fieldResolution' | 'technology' | 'within24';
+  label: string;
+  /** The figure, and - for the shares - the percentage that follows it ("10 / 27.0%"). */
+  value: number;
+  percent: number;
+  /** The percentage as shown ("27.0%"). */
+  percentLabel: string;
   sub: string;
   tone: CardTone;
-  /** The figure is a verdict, not a count: set large and in the verdict's colour. */
-  verdict?: boolean;
+}
+
+export interface TicketGlance {
+  /** "December 2026": the month the panel reads. */
+  monthLabel: string;
+  total: number;
+  /** The tickets the distribution bar divides: the seven stages' own counts added (a ticket can be in two, a reopened one included). */
+  stageTotal: number;
+  /** The line under the total. */
+  totalNote: string;
+  /** Tickets created on each of the last twelve days, the oldest first (the little bar chart). */
+  perDay: number[];
+  stages: GlanceStage[];
+  measures: GlanceMeasure[];
+  fieldKpi: { within: boolean; share: number; target: number; shareLabel: string };
 }
 
 /** The target for the share of tickets with a field team. */
 export const FIELD_TARGET_PCT = 40;
-const pct = (n: number, of: number): string => `${of === 0 ? '0.0' : ((n / of) * 100).toFixed(1)}%`;
+const pct = (n: number, of: number): number => (of === 0 ? 0 : (n / of) * 100);
+const pctLabel = (n: number, of: number): string => `${pct(n, of).toFixed(1)}%`;
 const FIELD_TEAMS = new Set(['Field', 'OSN']);
 const TECH_TEAMS = new Set(['FST Onshore', 'FST Offshore', 'GNOC', 'TSSI']);
+const DAY_MS = 86400000;
+/** A ticket is urgent when its SLA is past or falls due within this many hours. */
+export const URGENT_WITHIN_HOURS = 2;
+/** The age buckets of the age mix, in hours: under the first, up to the second, over it. */
+export const AGE_BUCKET_HOURS: readonly [number, number] = [4, 24];
+/** The calendar day of a moment in Qatar (UTC+3), as "YYYY-MM-DD". */
+const qatarDay = (ts: number): string => new Date(ts + 3 * 3600000).toISOString().slice(0, 10);
 
-type CardTicket = { status: string; pendingWith?: string | null; fieldVendor?: string | null; reopenCount?: number; createdAt?: string; closedAt?: string | null; slaDueAt?: string; activities?: { description: string; createdAt: string; callback?: { at: string; status: string } }[] };
+type GlanceTicket = { status: string; assignedTo?: string | null; pendingWith?: string | null; fieldVendor?: string | null; reopenCount?: number; createdAt?: string; closedAt?: string | null; slaDueAt?: string; activities?: { description: string; createdAt: string; callback?: { at: string; status: string } }[] };
 
-/** The two rows of summary cards, counted from the tickets given (the ones the table lists): seven by operations status, then seven totals and shares. */
-export function summaryCards(tickets: CardTicket[], now: number): SummaryCard[][] {
-  const by = (s: OpsStatus) => tickets.filter((t) => opsStatusOf(t) === s);
-  const atRisk = (t: CardTicket) => ['Red', 'Amber'].includes(slaRagOf({ slaDueAt: t.slaDueAt, status: t.status }) ?? '');
-  const said = (list: CardTicket[], word: string) => list.filter((t) => (lastAction(t)?.text ?? '').includes(word)).length;
-  const submitted = by('Submitted');
-  const progress = by('In Progress');
-  const callbacks = by('Callback');
-  const network = by('Re-Assigned Network');
-  const field = by('Re-Assigned Field');
-  const handover = by('Handover');
-  const reopened = tickets.filter((t) => (t.reopenCount ?? 0) > 0);
-  const nextAt = callbacks.map((t) => nextCallback(t)).filter((x): x is string => !!x).sort()[0];
-  const dueNow = progress.filter((t) => { const at = nextCallback(t); return !!at && Date.parse(at) <= now; }).length;
+/** The panel's tickets by group: the month's tickets, each workflow stage, and what the measures count. One definition, so a figure and the list it opens always agree. */
+export type GlanceKey = 'total' | GlanceStage['key'] | GlanceMeasure['key'] | 'fieldKpi';
+
+function glanceGroups<T extends GlanceTicket>(all: T[], now: number) {
+  const month = qatarDay(now).slice(0, 7);
+  const tickets = all.filter((t) => (t.createdAt ? qatarDay(Date.parse(t.createdAt)).startsWith(month) : false));
+  const by = (st: OpsStatus) => tickets.filter((t) => opsStatusOf(t) === st);
   const closed = tickets.filter((t) => isClosedTicket(t.status));
-  const onCall = closed.filter((t) => !t.fieldVendor).length;
-  const fieldAssigned = tickets.filter((t) => FIELD_TEAMS.has(t.pendingWith ?? '') || !!t.fieldVendor).length;
-  const techAssigned = tickets.filter((t) => TECH_TEAMS.has(t.pendingWith ?? '')).length;
-  const within24 = closed.filter((t) => t.createdAt && t.closedAt && Date.parse(t.closedAt) - Date.parse(t.createdAt) <= 24 * 3600000).length;
-  const fieldShare = tickets.length === 0 ? 0 : (fieldAssigned / tickets.length) * 100;
-  const within = fieldShare <= FIELD_TARGET_PCT;
-  return [
-    [
-      { key: 'submitted', label: 'Submitted', value: String(submitted.length), sub: `${submitted.filter(atRisk).length} breach soon`, tone: 'red' },
-      { key: 'progress', label: 'In Progress', value: String(progress.length), sub: `${dueNow} callback due`, tone: 'green' },
-      { key: 'callback', label: 'Callback', value: String(callbacks.length), sub: nextAt ? `Next ${new Date(nextAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'None scheduled', tone: 'amber' },
-      { key: 'network', label: 'Re-Assigned Network', value: String(network.length), sub: `${said(network, 'OWOI')} with OWOI ref`, tone: 'amber' },
-      { key: 'field', label: 'Re-Assigned Field', value: String(field.length), sub: `${said(field, 'Visit booked')} visit booked`, tone: 'blue' },
-      { key: 'handover', label: 'Handover', value: String(handover.length), sub: `${handover.filter((t) => !!t.fieldVendor).length} with a vendor`, tone: 'violet' },
-      { key: 'reopened', label: 'Reopened Tickets', value: String(reopened.length), sub: `${reopened.length} of ${tickets.length} tickets`, tone: 'amber' },
-    ],
-    [
-      { key: 'total', label: 'Total Tickets', value: String(tickets.length), sub: 'Tickets received in selected period', tone: 'green' },
-      { key: 'closed', label: 'Closed Tickets', value: String(closed.length), sub: 'Closed from selected tickets', tone: 'green' },
-      { key: 'onCall', label: 'Closed on Call', value: `${onCall} · ${pct(onCall, closed.length)}`, sub: 'Without field visit · % of closed', tone: 'green' },
-      { key: 'fieldAssigned', label: 'Field Assigned', value: `${fieldAssigned} · ${pct(fieldAssigned, tickets.length)}`, sub: 'With a field team · % of total tickets', tone: 'green' },
-      { key: 'techAssigned', label: 'Technology Assigned', value: `${techAssigned} · ${pct(techAssigned, tickets.length)}`, sub: '% of total tickets', tone: 'violet' },
-      { key: 'within24', label: 'Closed Within 24 Hours', value: `${within24} · ${pct(within24, closed.length)}`, sub: 'From creation to closure · % of closed', tone: 'green' },
-      { key: 'fieldKpi', label: `Field KPI ≤${FIELD_TARGET_PCT}%`, value: within ? 'WITHIN TARGET' : 'OVER TARGET', sub: `${fieldShare.toFixed(1)}% vs ${FIELD_TARGET_PCT}% target`, tone: within ? 'green' : 'red', verdict: true },
-    ],
-  ];
+  const fieldAssigned = tickets.filter((t) => FIELD_TEAMS.has(t.pendingWith ?? '') || !!t.fieldVendor);
+  return {
+    total: tickets,
+    submitted: by('Submitted'),
+    progress: by('In Progress'),
+    callback: by('Callback'),
+    network: by('Re-Assigned Network'),
+    field: by('Re-Assigned Field'),
+    handover: by('Handover'),
+    reopened: tickets.filter((t) => (t.reopenCount ?? 0) > 0),
+    closed,
+    onCall: closed.filter((t) => !t.fieldVendor),
+    fieldResolution: fieldAssigned,
+    technology: tickets.filter((t) => TECH_TEAMS.has(t.pendingWith ?? '')),
+    within24: closed.filter((t) => t.createdAt && t.closedAt && Date.parse(t.closedAt) - Date.parse(t.createdAt) <= DAY_MS),
+  };
 }
 
+/** The tickets a figure of the panel counts, for listing them: the same groups ticketGlance counts. The Field KPI is the field-assigned share, so it lists those. */
+export function glanceMembers<T extends GlanceTicket>(all: T[], now: number, key: GlanceKey): T[] {
+  const g = glanceGroups(all, now);
+  return key === 'fieldKpi' ? g.fieldResolution : g[key];
+}
+
+/**
+ * The At a Glance panel, counted from the tickets given, for the month of `now`: the tickets created in it are the total, grouped into seven workflow stages (by operations
+ * status, see opsStatusOf), then the measures along the bottom. The bar chart reads the last twelve days of all the tickets given.
+ */
+export function ticketGlance(all: GlanceTicket[], now: number, monthLabel: string): TicketGlance {
+  const g = glanceGroups(all, now);
+  const tickets = g.total;
+  const today = qatarDay(now);
+  const createdToday = (t: GlanceTicket) => !!t.createdAt && qatarDay(Date.parse(t.createdAt)) === today;
+  const said = (list: GlanceTicket[], word: string) => list.filter((t) => (lastAction(t)?.text ?? '').includes(word)).length;
+  const { submitted, progress, callback: callbacks, network, field, handover, reopened, closed } = g;
+  const nextAt = callbacks.map((t) => nextCallback(t)).filter((x): x is string => !!x).sort()[0];
+  const dueNow = progress.filter((t) => { const at = nextCallback(t); return !!at && Date.parse(at) <= now; }).length;
+  const total = tickets.length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const onCall = g.onCall.length;
+  const fieldAssigned = g.fieldResolution.length;
+  const techAssigned = g.technology.length;
+  const within24 = g.within24.length;
+  const fieldShare = pct(fieldAssigned, total);
+  const state = (n: number, word: string) => (n > 0 ? word : 'None');
+  // Urgency and age read the open tickets of a stage (a closed ticket has no clock running).
+  const open = (list: GlanceTicket[]) => list.filter((t) => !isClosedTicket(t.status));
+  const urgentOf = (list: GlanceTicket[]) => open(list).filter((t) => !!t.slaDueAt && Date.parse(t.slaDueAt) - now <= URGENT_WITHIN_HOURS * 3600000).length;
+  const agesOf = (list: GlanceTicket[]): [number, number, number] => {
+    const out: [number, number, number] = [0, 0, 0];
+    for (const t of open(list)) {
+      const hours = t.createdAt ? (now - Date.parse(t.createdAt)) / 3600000 : NaN;
+      if (!Number.isFinite(hours)) continue;
+      out[hours < AGE_BUCKET_HOURS[0] ? 0 : hours <= AGE_BUCKET_HOURS[1] ? 1 : 2] += 1;
+    }
+    return out;
+  };
+  const extras = (list: GlanceTicket[]) => ({ urgent: urgentOf(list), ages: agesOf(list) });
+  const stages: GlanceStage[] = [
+    { key: 'submitted', label: 'Submitted', value: submitted.length, sub: `${submitted.filter((t) => !('assignedTo' in t) || !(t as { assignedTo?: string | null }).assignedTo).length} unassigned`, pill: `${submitted.filter(createdToday).length} today`, ...extras(submitted), tone: 'red' },
+    { key: 'progress', label: 'In Progress', value: progress.length, sub: plural(dueNow, 'callback due', 'callbacks due'), pill: `+${progress.filter(createdToday).length} today`, ...extras(progress), tone: 'green' },
+    { key: 'callback', label: 'Callback', value: callbacks.length, sub: nextAt ? `Next ${new Date(nextAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'None scheduled', pill: state(callbacks.length, 'Pending'), ...extras(callbacks), tone: 'amber' },
+    { key: 'network', label: 'Network Assigned', value: network.length, sub: `${said(network, 'OWOI')} with OWOI ref.`, pill: state(network.length, 'Active'), ...extras(network), tone: 'blue' },
+    { key: 'field', label: 'Field Assigned', value: field.length, sub: `${said(field, 'Visit booked')} visit booked`, pill: state(field.length, 'Active'), ...extras(field), tone: 'teal' },
+    { key: 'handover', label: 'Handover', value: handover.length, sub: `${handover.filter((t) => !!t.fieldVendor).length} with a vendor`, pill: state(handover.length, 'In queue'), ...extras(handover), tone: 'violet' },
+    { key: 'reopened', label: 'Reopened', value: reopened.length, sub: `${reopened.length} of ${total} tickets`, pill: pctLabel(reopened.length, total), ...extras(reopened), tone: 'pink' },
+  ];
+  const onCallAll = closed.length > 0 && onCall === closed.length;
+  const measures: GlanceMeasure[] = [
+    {
+      key: 'closed', label: 'Closed Tickets', value: closed.length, percent: pct(onCall, closed.length), percentLabel: pctLabel(onCall, closed.length), tone: 'green',
+      sub: closed.length === 0 ? 'No closed tickets yet' : onCallAll ? (closed.length === 1 ? 'Resolved on the first call' : closed.length === 2 ? 'Both resolved on the first call' : 'All resolved on the first call') : `${onCall} of ${closed.length} resolved on the first call`,
+    },
+    { key: 'fieldResolution', label: 'Field Resolution', value: fieldAssigned, percent: fieldShare, percentLabel: pctLabel(fieldAssigned, total), sub: 'Of all tickets · field assigned', tone: 'blue' },
+    { key: 'technology', label: 'Technology Assigned', value: techAssigned, percent: pct(techAssigned, total), percentLabel: pctLabel(techAssigned, total), sub: 'Of all tickets · technical team', tone: 'violet' },
+    { key: 'within24', label: 'Closed Within 24 Hours', value: within24, percent: pct(within24, closed.length), percentLabel: pctLabel(within24, closed.length), sub: 'From creation to resolution', tone: 'green' },
+  ];
+  const perDay = Array.from({ length: 12 }, (_, i) => {
+    const day = qatarDay(now - (11 - i) * DAY_MS);
+    return all.filter((t) => !!t.createdAt && qatarDay(Date.parse(t.createdAt)) === day).length;
+  });
+  return { monthLabel, total, stageTotal: stages.reduce((n, st) => n + st.value, 0), totalNote: 'Created by or Assigned to You', perDay, stages, measures, fieldKpi: { within: fieldShare <= FIELD_TARGET_PCT, share: fieldShare, target: FIELD_TARGET_PCT, shareLabel: `${fieldShare.toFixed(1)}%` } };
+}
 
 /** My Queues lists at most this many tickets. */
 export const MY_QUEUES_LIMIT = 10;
@@ -528,4 +619,13 @@ export function myQueuesTop<T extends { ticketId: string; status: string; slaDue
   return [...inQueues]
     .sort((a, b) => Number(isClosedTicket(a.status)) - Number(isClosedTicket(b.status)) || due(a) - due(b) || a.ticketId.localeCompare(b.ticketId))
     .slice(0, limit);
+}
+
+
+/** The Customer Feedback Survey of a ticket: none until the ticket is Closed (the survey is triggered by the closure); then Awaiting Feedback, or Feedback Received with the customer's score. */
+export type SurveyState = { state: 'none' } | { state: 'awaiting'; triggeredAt?: string } | { state: 'received'; score: number; label: string; triggeredAt?: string };
+export function surveyOf(t: { status: string; closedAt?: string | null; tnps?: number | null }): SurveyState {
+  if (t.status !== 'Closed') return { state: 'none' };
+  const triggeredAt = t.closedAt ?? undefined;
+  return typeof t.tnps === 'number' ? { state: 'received', score: t.tnps, label: tnpsLabel(t.tnps), triggeredAt } : { state: 'awaiting', triggeredAt };
 }

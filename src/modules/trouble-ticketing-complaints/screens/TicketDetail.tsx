@@ -23,11 +23,13 @@ import { TicketCustomerHistoryCard } from './TicketCustomerHistoryCard';
 import { TicketInteractionCard } from './TicketInteractionCard';
 import { TicketDrawers } from './TicketDrawers';
 import { TICKET_APPROVAL_ELIGIBLE_JOB_TITLES } from '../../../data/reference/ticketReferenceData';
-import { useNavigate } from '../../../lib/router';
+import { useNavigate, useSearchParams } from '../../../lib/router';
+import { DraftTicketDetail } from './DraftTicketDetail';
+import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
 import { useState } from 'react';
 import { useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
-import { useKindPending } from '../../../services/entityHooks';
+import { useEntityRecords, useKindPending } from '../../../services/entityHooks';
 
 // SCR-029 (Ticket detail: public notes / bell icon notifications) + SCR-210
 // (Ticket Homepage: fields filled by which role is responsible, internal
@@ -38,9 +40,21 @@ import { useKindPending } from '../../../services/entityHooks';
 // Escalation (ESC), Resolution/Completion/Closure/Cancellation/Reopen (RES),
 // Attachments (ATT), real Activities (VEW), and Audit Trail (AUD) - see the
 // per-action comments below for exact requirement/rule citations.
+/**
+ * The Ticket Details page. A number that is a saved draft (not yet a ticket) opens the draft's own view - everything saved, Continue Editing and Discard Draft - and any other
+ * number opens the ticket.
+ */
 export function TicketDetail() {
+  const [params] = useSearchParams();
+  const id = params.get('id') ?? '';
+  const drafts = (useEntityRecords('ticket-drafts') ?? []) as unknown as TicketDraftRecord[];
+  const draft = id ? drafts.find((d) => d.draftId === id) : undefined;
+  return draft ? <DraftTicketDetail draft={draft} /> : <TicketDetailBody />;
+}
+
+function TicketDetailBody() {
   const s = useTicketDetailState();
-  const { ticket, updateRecord, activePersonaId, noteText, setNoteText, auditRecords, surveyNotifications } = s;
+  const { ticket, updateRecord, activePersonaId, noteText, setNoteText, auditRecords } = s;
   const { guard } = useSubmitGuard();
   const ticketsPending = useKindPending('trouble-tickets');
   const restricted = useRestrictedCustomers();
@@ -104,7 +118,7 @@ export function TicketDetail() {
     <div className="p-8 w-full">
       <div className="split-pane">
         <div className="flex-1 min-w-0 space-y-6">
-          <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} notesCount={notes.length} slaMessage={slaRule.message} surveyNotifications={surveyNotifications} />
+          <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} slaMessage={slaRule.message} />
 
           <TicketOverviewCard ticket={ticket} />
 
@@ -135,7 +149,7 @@ export function TicketDetail() {
           )}
         </div>
 
-        <div className="split-pane-side">
+        <div className="split-pane-side split-pane-half">
           <TicketActionsCard
             ticket={ticket}
             terminal={terminal}

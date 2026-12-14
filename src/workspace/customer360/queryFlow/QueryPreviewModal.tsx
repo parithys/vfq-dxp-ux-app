@@ -19,6 +19,8 @@ import { blacklistReasonText } from '../../../engines/blacklistReasons';
 import type { InteractionClassification, InteractionResolution } from './interactionModel';
 import { ticketServiceIdentifiers } from '../../../modules/trouble-ticketing-complaints/networkDetailsModel';
 import { sameNumber } from '../../support/createTicketModel';
+import { PageFloatingBar } from './PageFloatingBar';
+import { Link } from '../../../lib/router';
 
 type Rec = Record<string, unknown>;
 const NOT_ON_FILE = 'Not on file';
@@ -31,7 +33,7 @@ const dateTime = (v: string | undefined): string => {
 const text = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 
 /** A contained section: icon + title header, optionally collapsible. */
-function SectionCard({ icon, title, description, wide = false, children }: { icon: string; title: string; description?: string; wide?: boolean; children: ReactNode }) {
+function SectionCard({ icon, title, description, wide = false, flush = false, children }: { icon: string; title: string; description?: string; wide?: boolean; /** The content starts right under the heading's rule (a table whose header band meets it). */ flush?: boolean; children: ReactNode }) {
   return (
     <section className={wide ? 'col-span-full' : undefined}>
       <div className="row gap-2.5 flat-section-head">
@@ -41,7 +43,7 @@ function SectionCard({ icon, title, description, wide = false, children }: { ico
           {description && <p className="caption-secondary">{description}</p>}
         </div>
       </div>
-      <div className="pt-1">{children}</div>
+      <div className={flush ? undefined : 'pt-1'}>{children}</div>
     </section>
   );
 }
@@ -270,7 +272,7 @@ export function QueryPreviewModal({
   const recentTickets = lineTickets.slice(0, 3);
 
   return (
-    <section className="card" aria-label="Preview Details" data-coverage-ignore>
+    <section className="card mb-24" aria-label="Preview Details" data-coverage-ignore>
       <div className="row px-6 py-4 divider-bottom">
         <IconTile icon={IC.phone} tone="red" />
         <div className="min-w-0 flex-1">
@@ -309,16 +311,28 @@ export function QueryPreviewModal({
           </dl>
         </SectionCard>
 
-        <SectionCard wide icon={IC.headset} title={`Recent Tickets (${lineTickets.length})`} description="Review existing tickets before creating a new one.">
+        <SectionCard wide flush icon={IC.headset} title={`Recent Tickets (${lineTickets.length})`} description="Review existing tickets before creating a new one.">
           {recentTickets.length === 0 ? (
             <p className="muted-body py-2">{service ? 'No Recent Tickets' : 'Select an MSISDN to see its recent tickets.'}</p>
           ) : (
+            <div className="rule-after-last">
             <DataTable<RecentTicketRow>
               variant="plain"
               dense
               pageSize={Infinity}
               columns={[
-                { key: 'ticketId', header: 'Ticket', sortable: false, strong: true, cellClassName: 'whitespace-nowrap' },
+                {
+                  key: 'ticketId',
+                  header: 'Ticket',
+                  sortable: false,
+                  cellClassName: 'whitespace-nowrap',
+                  // A text link to the ticket, opened as a new page in this tab's history, so Back from the ticket returns here (the query flow is kept for the customer).
+                  render: (r) => (
+                    <Link className="link-truncate font-semibold" to={`/trouble-ticketing-complaints/ticket-homepage?id=${encodeURIComponent(r.ticketId)}`} onClick={(e) => e.stopPropagation()}>
+                      {r.ticketId}
+                    </Link>
+                  ),
+                },
                 { key: 'subject', header: 'Subject', sortable: false, render: (r) => r.subject ?? '' },
                 { key: 'queue', header: 'Queue', sortable: false, render: (r) => r.queue ?? '' },
                 { key: 'priority', header: 'Priority', sortable: false, render: (r) => (r.priority ? <Badge variant="filled-neutral">{r.priority}</Badge> : null) },
@@ -330,6 +344,7 @@ export function QueryPreviewModal({
               rowKey={(r) => r.ticketId}
               onRowClick={(r) => onOpenTicket(r.ticketId)}
             />
+            </div>
           )}
         </SectionCard>
 
@@ -355,7 +370,8 @@ export function QueryPreviewModal({
         </div>
       </div>
       </div>
-      <div className="actions-end divider-top px-6 py-4">
+      {/* The actions float at the bottom of the page, outside this card (see PageFloatingBar), so they stay in reach however long the Preview is. */}
+      <PageFloatingBar>
         {/* Mark as Resolved opens the Close Interaction form as Resolved; Create Ticket raises a ticket for what is still unresolved. */}
         <Button variant="secondary" disabled={creating} onClick={() => onCloseInteraction('Resolved', '')}>
           Mark as Resolved
@@ -370,7 +386,7 @@ export function QueryPreviewModal({
         >
           Create Ticket
         </Button>
-      </div>
+      </PageFloatingBar>
     </section>
   );
 }

@@ -18,12 +18,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T13:02:00+03:00",
+    "createdAt": "2026-12-14T04:07:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T13:07:00+03:00",
+    "assignedAt": "2026-12-14T04:12:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T20:02:00+03:00",
+    "slaDueAt": "2026-12-14T11:07:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -31,14 +31,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T13:02:00+03:00",
+        "createdAt": "2026-12-14T04:07:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Line test run",
-        "createdAt": "2026-12-13T13:03:00+03:00",
+        "createdAt": "2026-12-14T04:08:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -74,12 +74,12 @@
     "actualIssue": "Slow Internet",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T12:48:00+03:00",
+    "createdAt": "2026-12-14T03:53:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T14:48:00+03:00",
+    "slaDueAt": "2026-12-14T05:53:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -87,14 +87,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T12:48:00+03:00",
+        "createdAt": "2026-12-14T03:53:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Assigned",
-        "createdAt": "2026-12-13T13:10:00+03:00",
+        "createdAt": "2026-12-14T03:54:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -130,12 +130,12 @@
     "actualIssue": "Internet Fluctuation",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T08:35:00+03:00",
+    "createdAt": "2026-12-13T23:40:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T08:40:00+03:00",
+    "assignedAt": "2026-12-13T23:45:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T03:20:00+03:00",
+    "slaDueAt": "2026-12-14T18:25:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -143,14 +143,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T08:35:00+03:00",
+        "createdAt": "2026-12-13T23:40:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "OWOI ref NW-88214",
-        "createdAt": "2026-12-13T11:37:00+03:00",
+        "createdAt": "2026-12-14T02:42:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -186,12 +186,12 @@
     "actualIssue": "IPTV Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T12:30:00+03:00",
+    "createdAt": "2026-12-14T03:35:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-13T17:45:00+03:00",
+    "slaDueAt": "2026-12-14T08:50:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -199,14 +199,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T12:30:00+03:00",
+        "createdAt": "2026-12-14T03:35:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Customer asked 18:00",
-        "createdAt": "2026-12-13T13:35:00+03:00",
+        "createdAt": "2026-12-14T04:40:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -242,12 +242,12 @@
     "actualIssue": "Landline Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T10:56:00+03:00",
+    "createdAt": "2026-12-14T02:01:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T11:01:00+03:00",
+    "assignedAt": "2026-12-14T02:06:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T23:51:00+03:00",
+    "slaDueAt": "2026-12-14T14:56:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -255,14 +255,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T10:56:00+03:00",
+        "createdAt": "2026-12-14T02:01:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "ONT power confirmed",
-        "createdAt": "2026-12-13T12:48:00+03:00",
+        "createdAt": "2026-12-14T03:53:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -298,12 +298,12 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T13:54:00+03:00",
+    "createdAt": "2026-12-14T04:59:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T13:59:00+03:00",
+    "assignedAt": "2026-12-14T05:04:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T15:06:00+03:00",
+    "slaDueAt": "2026-12-14T06:11:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -311,14 +311,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T13:54:00+03:00",
+        "createdAt": "2026-12-14T04:59:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Called · no answer",
-        "createdAt": "2026-12-13T14:17:00+03:00",
+        "createdAt": "2026-12-14T05:22:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -354,12 +354,12 @@
     "actualIssue": "Proactive Activity",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T20:20:00+03:00",
+    "createdAt": "2026-12-13T11:25:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-12T20:25:00+03:00",
+    "assignedAt": "2026-12-13T11:30:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T20:20:00+03:00",
+    "slaDueAt": "2026-12-15T11:25:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -367,14 +367,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T20:20:00+03:00",
+        "createdAt": "2026-12-13T11:25:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-13T05:30:00+03:00",
+        "createdAt": "2026-12-13T20:35:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -410,12 +410,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T07:28:00+03:00",
+    "createdAt": "2026-12-13T22:33:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T07:33:00+03:00",
+    "assignedAt": "2026-12-13T22:38:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T07:28:00+03:00",
+    "slaDueAt": "2026-12-14T22:33:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -423,14 +423,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T07:28:00+03:00",
+        "createdAt": "2026-12-13T22:33:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Note from A. Varghese",
-        "createdAt": "2026-12-13T11:04:00+03:00",
+        "createdAt": "2026-12-14T02:09:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -466,12 +466,12 @@
     "actualIssue": "Slow Internet",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T03:35:00+03:00",
+    "createdAt": "2026-12-13T18:40:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T03:40:00+03:00",
+    "assignedAt": "2026-12-13T18:45:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T03:35:00+03:00",
+    "slaDueAt": "2026-12-14T18:40:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -479,14 +479,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T03:35:00+03:00",
+        "createdAt": "2026-12-13T18:40:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Awaiting CPE swap",
-        "createdAt": "2026-12-13T09:07:00+03:00",
+        "createdAt": "2026-12-14T00:12:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -522,12 +522,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T05:10:00+03:00",
+    "createdAt": "2026-12-13T20:15:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T04:17:00+03:00",
+    "slaDueAt": "2026-12-14T19:22:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -535,14 +535,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T05:10:00+03:00",
+        "createdAt": "2026-12-13T20:15:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Line test run",
-        "createdAt": "2026-12-13T09:55:00+03:00",
+        "createdAt": "2026-12-14T01:00:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -578,12 +578,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T07:24:00+03:00",
+    "createdAt": "2026-12-13T22:29:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T07:29:00+03:00",
+    "assignedAt": "2026-12-13T22:34:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T17:51:00+03:00",
+    "slaDueAt": "2026-12-15T08:56:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -591,14 +591,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T07:24:00+03:00",
+        "createdAt": "2026-12-13T22:29:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Customer asked 18:00",
-        "createdAt": "2026-12-13T11:02:00+03:00",
+        "createdAt": "2026-12-14T02:07:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -634,12 +634,12 @@
     "actualIssue": "Proactive Activity",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T01:06:00+03:00",
+    "createdAt": "2026-12-12T16:11:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-12T01:11:00+03:00",
+    "assignedAt": "2026-12-12T16:16:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T18:29:00+03:00",
+    "slaDueAt": "2026-12-15T09:34:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -647,14 +647,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T01:06:00+03:00",
+        "createdAt": "2026-12-12T16:11:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-12T19:53:00+03:00",
+        "createdAt": "2026-12-13T10:58:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -690,18 +690,18 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T03:12:00+03:00",
+    "createdAt": "2026-12-13T18:17:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T03:17:00+03:00",
+    "assignedAt": "2026-12-13T18:22:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-13T11:28:00+03:00",
+    "slaDueAt": "2026-12-14T02:33:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [
       {
         "reason": "SLA Breach Imminent",
-        "escalatedAt": "2026-12-13T11:28:00+03:00",
+        "escalatedAt": "2026-12-14T02:33:00+03:00",
         "escalatedBy": "System (SLA auto-escalation)"
       }
     ],
@@ -709,14 +709,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T03:12:00+03:00",
+        "createdAt": "2026-12-13T18:17:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Called · no answer",
-        "createdAt": "2026-12-13T08:56:00+03:00",
+        "createdAt": "2026-12-14T00:01:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -752,12 +752,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T13:06:00+03:00",
+    "createdAt": "2026-12-14T04:11:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T13:11:00+03:00",
+    "assignedAt": "2026-12-14T04:16:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-13T15:28:00+03:00",
+    "slaDueAt": "2026-12-14T06:33:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -765,14 +765,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T13:06:00+03:00",
+        "createdAt": "2026-12-14T04:11:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-13T13:53:00+03:00",
+        "createdAt": "2026-12-14T04:58:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -808,12 +808,12 @@
     "actualIssue": "Proactive Activity",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T06:48:00+03:00",
+    "createdAt": "2026-12-12T21:53:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-13T15:20:00+03:00",
+    "slaDueAt": "2026-12-14T06:25:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -821,14 +821,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T06:48:00+03:00",
+        "createdAt": "2026-12-12T21:53:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Called · no answer",
-        "createdAt": "2026-12-12T22:44:00+03:00",
+        "createdAt": "2026-12-13T13:49:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -864,12 +864,12 @@
     "actualIssue": "Internet Fluctuation",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T01:43:00+03:00",
+    "createdAt": "2026-12-13T16:48:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T01:48:00+03:00",
+    "assignedAt": "2026-12-13T16:53:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T04:46:00+03:00",
+    "slaDueAt": "2026-12-14T19:51:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -877,14 +877,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T01:43:00+03:00",
+        "createdAt": "2026-12-13T16:48:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Assigned",
-        "createdAt": "2026-12-13T08:11:00+03:00",
+        "createdAt": "2026-12-13T23:16:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -920,12 +920,12 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T08:25:00+03:00",
+    "createdAt": "2026-12-13T23:30:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T08:30:00+03:00",
+    "assignedAt": "2026-12-13T23:35:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T19:32:00+03:00",
+    "slaDueAt": "2026-12-14T10:37:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -933,14 +933,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T08:25:00+03:00",
+        "createdAt": "2026-12-13T23:30:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Awaiting CPE swap",
-        "createdAt": "2026-12-13T11:32:00+03:00",
+        "createdAt": "2026-12-14T02:37:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -976,12 +976,12 @@
     "actualIssue": "Landline Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T10:07:00+03:00",
+    "createdAt": "2026-12-14T01:12:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T10:12:00+03:00",
+    "assignedAt": "2026-12-14T01:17:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T08:54:00+03:00",
+    "slaDueAt": "2026-12-14T23:59:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -989,14 +989,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T10:07:00+03:00",
+        "createdAt": "2026-12-14T01:12:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "OWOI ref NW-44109",
-        "createdAt": "2026-12-13T12:23:00+03:00",
+        "createdAt": "2026-12-14T03:28:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -1032,12 +1032,12 @@
     "actualIssue": "Landline Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T07:49:00+03:00",
+    "createdAt": "2026-12-13T22:54:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-13T07:54:00+03:00",
+    "assignedAt": "2026-12-13T22:59:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T19:32:00+03:00",
+    "slaDueAt": "2026-12-14T10:37:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1045,14 +1045,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T07:49:00+03:00",
+        "createdAt": "2026-12-13T22:54:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "ONT power confirmed",
-        "createdAt": "2026-12-13T11:14:00+03:00",
+        "createdAt": "2026-12-14T02:19:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -1088,12 +1088,12 @@
     "actualIssue": "Slow Internet",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T10:44:00+03:00",
+    "createdAt": "2026-12-13T01:49:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T20:03:00+03:00",
+    "slaDueAt": "2026-12-15T11:08:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1101,14 +1101,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T10:44:00+03:00",
+        "createdAt": "2026-12-13T01:49:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-13T00:42:00+03:00",
+        "createdAt": "2026-12-13T15:47:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -1144,12 +1144,12 @@
     "actualIssue": "Slow Internet",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-11T23:08:00+03:00",
+    "createdAt": "2026-12-12T14:13:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-11T23:13:00+03:00",
+    "assignedAt": "2026-12-12T14:18:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T04:03:00+03:00",
+    "slaDueAt": "2026-12-14T19:08:00+03:00",
     "resolutionCode": "Resolved - Network Fix",
     "l3Reference": null,
     "escalations": [],
@@ -1157,21 +1157,21 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-11T23:08:00+03:00",
+        "createdAt": "2026-12-12T14:13:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Line test run",
-        "createdAt": "2026-12-12T18:54:00+03:00",
+        "createdAt": "2026-12-13T09:59:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
     ],
     "attachments": [],
     "reopenCount": 0,
-    "closedAt": "2026-12-12T18:54:00+03:00",
+    "closedAt": "2026-12-13T09:59:00+03:00",
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
@@ -1200,12 +1200,12 @@
     "actualIssue": "Landline Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T07:08:00+03:00",
+    "createdAt": "2026-12-13T22:13:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T07:13:00+03:00",
+    "assignedAt": "2026-12-13T22:18:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T20:35:00+03:00",
+    "slaDueAt": "2026-12-15T11:40:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1213,14 +1213,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T07:08:00+03:00",
+        "createdAt": "2026-12-13T22:13:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-13T10:54:00+03:00",
+        "createdAt": "2026-12-14T01:59:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1256,12 +1256,12 @@
     "actualIssue": "Internet Fluctuation",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T07:20:00+03:00",
+    "createdAt": "2026-12-12T22:25:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-12T07:25:00+03:00",
+    "assignedAt": "2026-12-12T22:30:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-13T15:55:00+03:00",
+    "slaDueAt": "2026-12-14T07:00:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1269,14 +1269,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T07:20:00+03:00",
+        "createdAt": "2026-12-12T22:25:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-12T23:00:00+03:00",
+        "createdAt": "2026-12-13T14:05:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1312,12 +1312,12 @@
     "actualIssue": "Internet Fluctuation",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T19:00:00+03:00",
+    "createdAt": "2026-12-13T10:05:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-12T19:05:00+03:00",
+    "assignedAt": "2026-12-13T10:10:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T12:07:00+03:00",
+    "slaDueAt": "2026-12-15T03:12:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1325,14 +1325,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T19:00:00+03:00",
+        "createdAt": "2026-12-13T10:05:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-13T04:50:00+03:00",
+        "createdAt": "2026-12-13T19:55:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1368,12 +1368,12 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T10:52:00+03:00",
+    "createdAt": "2026-12-13T01:57:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T15:43:00+03:00",
+    "slaDueAt": "2026-12-15T06:48:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1381,14 +1381,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T10:52:00+03:00",
+        "createdAt": "2026-12-13T01:57:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Customer asked 18:00",
-        "createdAt": "2026-12-13T00:46:00+03:00",
+        "createdAt": "2026-12-13T15:51:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -1424,12 +1424,12 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T03:00:00+03:00",
+    "createdAt": "2026-12-13T18:05:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T03:05:00+03:00",
+    "assignedAt": "2026-12-13T18:10:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T16:03:00+03:00",
+    "slaDueAt": "2026-12-15T07:08:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1437,14 +1437,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T03:00:00+03:00",
+        "createdAt": "2026-12-13T18:05:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Line test run",
-        "createdAt": "2026-12-13T08:50:00+03:00",
+        "createdAt": "2026-12-13T23:55:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1480,12 +1480,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-11T23:04:00+03:00",
+    "createdAt": "2026-12-12T14:09:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-11T23:09:00+03:00",
+    "assignedAt": "2026-12-12T14:14:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T14:56:00+03:00",
+    "slaDueAt": "2026-12-14T06:01:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1493,14 +1493,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-11T23:04:00+03:00",
+        "createdAt": "2026-12-12T14:09:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-12T18:52:00+03:00",
+        "createdAt": "2026-12-13T09:57:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1536,12 +1536,12 @@
     "actualIssue": "IPTV Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T02:48:00+03:00",
+    "createdAt": "2026-12-13T17:53:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T02:53:00+03:00",
+    "assignedAt": "2026-12-13T17:58:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T02:35:00+03:00",
+    "slaDueAt": "2026-12-14T17:40:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1549,14 +1549,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T02:48:00+03:00",
+        "createdAt": "2026-12-13T17:53:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Called · no answer",
-        "createdAt": "2026-12-13T08:44:00+03:00",
+        "createdAt": "2026-12-13T23:49:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1592,18 +1592,18 @@
     "actualIssue": "Internet Fluctuation",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T02:56:00+03:00",
+    "createdAt": "2026-12-13T18:01:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-13T03:01:00+03:00",
+    "assignedAt": "2026-12-13T18:06:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T10:12:00+03:00",
+    "slaDueAt": "2026-12-14T01:17:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [
       {
         "reason": "SLA Breach Imminent",
-        "escalatedAt": "2026-12-13T10:12:00+03:00",
+        "escalatedAt": "2026-12-14T01:17:00+03:00",
         "escalatedBy": "System (SLA auto-escalation)"
       }
     ],
@@ -1611,14 +1611,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T02:56:00+03:00",
+        "createdAt": "2026-12-13T18:01:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Visit booked 21 Sep",
-        "createdAt": "2026-12-13T08:48:00+03:00",
+        "createdAt": "2026-12-13T23:53:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1654,12 +1654,12 @@
     "actualIssue": "Internet Not Working",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T04:21:00+03:00",
+    "createdAt": "2026-12-13T19:26:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T14:49:00+03:00",
+    "slaDueAt": "2026-12-14T05:54:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1667,14 +1667,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T04:21:00+03:00",
+        "createdAt": "2026-12-13T19:26:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "ONT power confirmed",
-        "createdAt": "2026-12-13T09:30:00+03:00",
+        "createdAt": "2026-12-14T00:35:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -1710,12 +1710,12 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-11T22:35:00+03:00",
+    "createdAt": "2026-12-12T13:40:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-11T22:40:00+03:00",
+    "assignedAt": "2026-12-12T13:45:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T15:03:00+03:00",
+    "slaDueAt": "2026-12-14T06:08:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1723,14 +1723,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-11T22:35:00+03:00",
+        "createdAt": "2026-12-12T13:40:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "OWOI ref NW-42049",
-        "createdAt": "2026-12-12T18:37:00+03:00",
+        "createdAt": "2026-12-13T09:42:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -1766,12 +1766,12 @@
     "actualIssue": "Customer Request",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T20:21:00+03:00",
+    "createdAt": "2026-12-13T11:26:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-12T20:26:00+03:00",
+    "assignedAt": "2026-12-13T11:31:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T12:44:00+03:00",
+    "slaDueAt": "2026-12-15T03:49:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1779,14 +1779,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T20:21:00+03:00",
+        "createdAt": "2026-12-13T11:26:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "ONT power confirmed",
-        "createdAt": "2026-12-13T05:30:00+03:00",
+        "createdAt": "2026-12-13T20:35:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
@@ -1822,12 +1822,12 @@
     "actualIssue": "Internet Fluctuation",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T05:55:00+03:00",
+    "createdAt": "2026-12-12T21:00:00+03:00",
     "createdBy": "USR-1101",
     "assignedTo": "Current Agent",
-    "assignedAt": "2026-12-12T06:00:00+03:00",
+    "assignedAt": "2026-12-12T21:05:00+03:00",
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-13T15:21:00+03:00",
+    "slaDueAt": "2026-12-14T06:26:00+03:00",
     "resolutionCode": "Resolved - Network Fix",
     "l3Reference": null,
     "escalations": [],
@@ -1835,21 +1835,21 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T05:55:00+03:00",
+        "createdAt": "2026-12-12T21:00:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Assigned",
-        "createdAt": "2026-12-12T22:17:00+03:00",
+        "createdAt": "2026-12-13T13:22:00+03:00",
         "createdBy": "Current Agent",
         "open": false
       }
     ],
     "attachments": [],
     "reopenCount": 0,
-    "closedAt": "2026-12-12T22:17:00+03:00",
+    "closedAt": "2026-12-13T13:22:00+03:00",
     "cancelReason": null,
     "excludedFromReporting": false,
     "publicNotes": [],
@@ -1878,12 +1878,12 @@
     "actualIssue": "IPTV Issue",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-12T07:12:00+03:00",
+    "createdAt": "2026-12-12T22:17:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": "Omar Al-Mansoori",
-    "assignedAt": "2026-12-12T07:17:00+03:00",
+    "assignedAt": "2026-12-12T22:22:00+03:00",
     "slaTargetHours": 48,
-    "slaDueAt": "2026-12-14T13:47:00+03:00",
+    "slaDueAt": "2026-12-15T04:52:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1891,14 +1891,14 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-12T07:12:00+03:00",
+        "createdAt": "2026-12-12T22:17:00+03:00",
         "createdBy": "System",
         "open": false
       },
       {
         "type": "Auto",
         "description": "Called · no answer",
-        "createdAt": "2026-12-12T22:56:00+03:00",
+        "createdAt": "2026-12-13T14:01:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
       }
@@ -1916,6 +1916,823 @@
     "activationDays": 74
   },
   {
+    "ticketId": "1-SR-4471500",
+    "customerId": "CUST-1002",
+    "msisdns": [
+      "+97455512002"
+    ],
+    "status": "Not Solved",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Internet Not Working",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Internet Not Working",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-13T23:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": null,
+    "assignedAt": null,
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T03:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-13T23:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Awaiting assignment",
+        "createdAt": "2026-12-14T02:40:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 3,
+    "pendingWith": "FST Offshore",
+    "fieldVendor": null,
+    "activationDays": 2
+  },
+  {
+    "ticketId": "1-SR-4471493",
+    "customerId": "CUST-3001",
+    "msisdns": [
+      "+97455513001"
+    ],
+    "status": "Not Solved",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Slow Internet",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Slow Internet",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T04:40:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": null,
+    "assignedAt": null,
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T10:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T04:40:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Submitted from the counter",
+        "createdAt": "2026-12-14T05:12:00+03:00",
+        "createdBy": "System",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 6,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 11
+  },
+  {
+    "ticketId": "1-SR-4471486",
+    "customerId": "CUST-3002",
+    "msisdns": [
+      "+97455513002"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Internet Fluctuation",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Internet Fluctuation",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T03:30:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T03:35:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T13:15:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T03:30:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Line test run",
+        "createdAt": "2026-12-14T04:37:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Callback to the customer",
+        "createdAt": "2026-12-14T03:32:00+03:00",
+        "createdBy": "Current Agent",
+        "open": true,
+        "callback": {
+          "at": "2026-12-14T05:25:00+03:00",
+          "status": "Scheduled"
+        }
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 9,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 20
+  },
+  {
+    "ticketId": "1-SR-4471479",
+    "customerId": "CUST-3004",
+    "msisdns": [
+      "+97455513003"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "TBC",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "IPTV Issue",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T02:05:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T02:10:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T13:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T02:05:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Customer asked 18:00",
+        "createdAt": "2026-12-14T03:55:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 1,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 4,
+    "pendingWith": "FST Onshore",
+    "fieldVendor": null,
+    "activationDays": 29
+  },
+  {
+    "ticketId": "1-SR-4471472",
+    "customerId": "CUST-3013",
+    "msisdns": [
+      "+97455513007"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Voice Calling Issue",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Landline Issue",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T03:40:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T03:45:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T09:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T03:40:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Customer asked 18:00",
+        "createdAt": "2026-12-14T04:42:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Callback to the customer",
+        "createdAt": "2026-12-14T03:42:00+03:00",
+        "createdBy": "Current Agent",
+        "open": true,
+        "callback": {
+          "at": "2026-12-14T07:15:00+03:00",
+          "status": "Scheduled"
+        }
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 7,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 38
+  },
+  {
+    "ticketId": "1-SR-4471465",
+    "customerId": "CUST-3014",
+    "msisdns": [
+      "+97455513008"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "TBC",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Customer Request",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T04:15:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Omar Al-Mansoori",
+    "assignedAt": "2026-12-14T04:20:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T11:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T04:15:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Called · no answer",
+        "createdAt": "2026-12-14T05:00:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Callback to the customer",
+        "createdAt": "2026-12-14T04:17:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": true,
+        "callback": {
+          "at": "2026-12-14T08:15:00+03:00",
+          "status": "Scheduled"
+        }
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 10,
+    "pendingWith": "Callback",
+    "fieldVendor": null,
+    "activationDays": 47
+  },
+  {
+    "ticketId": "1-SR-4471458",
+    "customerId": "CUST-3015",
+    "msisdns": [
+      "+97455513009"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "TBC",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Proactive Activity",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T01:25:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T01:30:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T14:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T01:25:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "OWOI ref NW-90417",
+        "createdAt": "2026-12-14T03:35:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 5,
+    "pendingWith": "GNOC",
+    "fieldVendor": null,
+    "activationDays": 56
+  },
+  {
+    "ticketId": "1-SR-4471451",
+    "customerId": "CUST-3016",
+    "msisdns": [
+      "+97455513010"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Internet Not Working",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Internet Not Working",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T02:35:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T02:40:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T15:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T02:35:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Router reset requested",
+        "createdAt": "2026-12-14T04:10:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 8,
+    "pendingWith": "TSSI",
+    "fieldVendor": null,
+    "activationDays": 65
+  },
+  {
+    "ticketId": "1-SR-4471444",
+    "customerId": "CUST-3021",
+    "msisdns": [
+      "+97455513012"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Slow Internet",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Slow Internet",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T00:45:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Omar Al-Mansoori",
+    "assignedAt": "2026-12-14T00:50:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T16:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T00:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Visit booked 21 Sep",
+        "createdAt": "2026-12-14T03:15:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 1,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 3,
+    "pendingWith": "Field",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 74
+  },
+  {
+    "ticketId": "1-SR-4471437",
+    "customerId": "CUST-3023",
+    "msisdns": [
+      "+97455513014"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Internet Fluctuation",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Internet Fluctuation",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T02:55:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T03:00:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T17:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T02:55:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Awaiting CPE swap",
+        "createdAt": "2026-12-14T04:20:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 6,
+    "pendingWith": "Field",
+    "fieldVendor": "SIRTI",
+    "activationDays": 83
+  },
+  {
+    "ticketId": "1-SR-4471430",
+    "customerId": "CUST-3025",
+    "msisdns": [
+      "+97455513016"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "TBC",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "IPTV Issue",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-13T23:15:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Omar Al-Mansoori",
+    "assignedAt": "2026-12-13T23:20:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T19:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-13T23:15:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Note from A. Varghese",
+        "createdAt": "2026-12-14T02:30:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 9,
+    "pendingWith": "OSN",
+    "fieldVendor": "SIRTI",
+    "activationDays": 92
+  },
+  {
+    "ticketId": "1-SR-4471423",
+    "customerId": "CUST-3027",
+    "msisdns": [
+      "+97455513018"
+    ],
+    "status": "Assigned",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "Voice Calling Issue",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Landline Issue",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-14T04:00:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-14T04:05:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T18:45:00+03:00",
+    "resolutionCode": null,
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-14T04:00:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Note from A. Varghese",
+        "createdAt": "2026-12-14T04:52:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 2,
+    "closedAt": null,
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 4,
+    "pendingWith": "OSN",
+    "fieldVendor": "Bin Omran",
+    "activationDays": 101
+  },
+  {
+    "ticketId": "1-SR-4471416",
+    "customerId": "CUST-3028",
+    "msisdns": [
+      "+97455513019"
+    ],
+    "status": "Closed",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "TBC",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Customer Request",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-13T20:45:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Current Agent",
+    "assignedAt": "2026-12-13T20:50:00+03:00",
+    "slaTargetHours": 48,
+    "slaDueAt": "2026-12-14T05:45:00+03:00",
+    "resolutionCode": "Resolved - Network Fix",
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-13T20:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Resolved on the call",
+        "createdAt": "2026-12-14T01:15:00+03:00",
+        "createdBy": "Current Agent",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": "2026-12-14T01:15:00+03:00",
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 7,
+    "pendingWith": "",
+    "fieldVendor": null,
+    "activationDays": 110
+  },
+  {
+    "ticketId": "1-SR-4471409",
+    "customerId": "CUST-3031",
+    "msisdns": [
+      "+97455513024"
+    ],
+    "status": "Closed",
+    "category": "Fixed/5G Complaints",
+    "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
+    "ticketType": "Complaint",
+    "source": "Customer",
+    "ttCategory": "Fixed_QA",
+    "subArea": "TBC",
+    "severity": null,
+    "queryCategory": "Network Related",
+    "hashtags": [],
+    "actualIssue": "Proactive Activity",
+    "queue": "FL Agents",
+    "priority": "3-Medium",
+    "createdAt": "2026-12-13T21:45:00+03:00",
+    "createdBy": "USR-1101",
+    "assignedTo": "Omar Al-Mansoori",
+    "assignedAt": "2026-12-13T21:50:00+03:00",
+    "slaTargetHours": 24,
+    "slaDueAt": "2026-12-14T05:45:00+03:00",
+    "resolutionCode": "Resolved - Network Fix",
+    "l3Reference": null,
+    "escalations": [],
+    "activities": [
+      {
+        "type": "Auto",
+        "description": "Ticket created.",
+        "createdAt": "2026-12-13T21:45:00+03:00",
+        "createdBy": "System",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Closed after the field visit",
+        "createdAt": "2026-12-14T01:45:00+03:00",
+        "createdBy": "Omar Al-Mansoori",
+        "open": false
+      }
+    ],
+    "attachments": [],
+    "reopenCount": 0,
+    "closedAt": "2026-12-14T01:45:00+03:00",
+    "cancelReason": null,
+    "excludedFromReporting": false,
+    "publicNotes": [],
+    "_note": "Operations sample (Tickets dashboard table)",
+    "tnps": 10,
+    "pendingWith": "",
+    "fieldVendor": "SIRTI",
+    "activationDays": 119
+  },
+  {
     "ticketId": "TT-40101",
     "customerId": "CUST-3102",
     "status": "Not Solved",
@@ -1928,12 +2745,12 @@
     "actualIssue": "Slow Data Performance",
     "queue": "FL Agents",
     "priority": "3-Medium",
-    "createdAt": "2026-12-13T10:40:00+03:00",
+    "createdAt": "2026-12-14T01:45:00+03:00",
     "createdBy": "AGENT-VINODHINIR",
     "assignedTo": null,
     "assignedAt": null,
     "slaTargetHours": 24,
-    "slaDueAt": "2026-12-14T10:40:00+03:00",
+    "slaDueAt": "2026-12-15T01:45:00+03:00",
     "resolutionCode": null,
     "l3Reference": null,
     "escalations": [],
@@ -1941,7 +2758,7 @@
       {
         "type": "Auto",
         "description": "Ticket created.",
-        "createdAt": "2026-12-13T10:40:00+03:00",
+        "createdAt": "2026-12-14T01:45:00+03:00",
         "createdBy": "System",
         "open": false
       }
@@ -1955,7 +2772,7 @@
       {
         "author": "Current Agent",
         "text": "Slow data on the postpaid line. Customer asked for a call back once the network team has checked.",
-        "createdAt": "2026-12-13T11:00:00+03:00"
+        "createdAt": "2026-12-14T02:05:00+03:00"
       }
     ],
     "_note": "Demo seed (2026-10-22) - belongs to a protected-segment customer (Safwa / Safwa+ / Royal): shown only to a role holding that segment's grant; every other role sees these lists without it.",

@@ -316,7 +316,10 @@ export function browseLevel(issues: QueryIssue[], category?: string, serviceType
 export interface QueryFlowSnapshot {
   query: string;
   issueId: string;
-  msisdnRef: string;
+  /** The lines the agent selected (any number, none included). */
+  msisdnRefs: string[];
+  /** The agent chose no number: a lone line is then not selected for them. */
+  msisdnNone: boolean;
   manualType: string;
   category: string;
   serviceType: string;
@@ -324,16 +327,18 @@ export interface QueryFlowSnapshot {
 
 export const queryFlowKey = (customerId: string): string => `vfq-query-flow:${customerId}`;
 
-export const isEmptySnapshot = (s: QueryFlowSnapshot): boolean => !(s.query || s.issueId || s.msisdnRef || s.manualType || s.category || s.serviceType);
+export const isEmptySnapshot = (s: QueryFlowSnapshot): boolean => !(s.query || s.issueId || s.msisdnRefs.length || s.msisdnNone || s.manualType || s.category || s.serviceType);
 
 /** Reads a stored snapshot; anything missing, malformed or of the wrong shape is an empty one (the flow just starts fresh). */
 export function parseSnapshot(raw: string | null | undefined): QueryFlowSnapshot {
-  const empty: QueryFlowSnapshot = { query: '', issueId: '', msisdnRef: '', manualType: '', category: '', serviceType: '' };
+  const empty: QueryFlowSnapshot = { query: '', issueId: '', msisdnRefs: [], msisdnNone: false, manualType: '', category: '', serviceType: '' };
   try {
     const v = JSON.parse(raw ?? 'null') as Partial<Record<keyof QueryFlowSnapshot, unknown>> | null;
     if (!v || typeof v !== 'object') return empty;
     const str = (x: unknown): string => (typeof x === 'string' ? x : '');
-    return { query: str(v.query), issueId: str(v.issueId), msisdnRef: str(v.msisdnRef), manualType: str(v.manualType), category: str(v.category), serviceType: str(v.serviceType) };
+    // Earlier snapshots held one line under `msisdnRef`.
+    const refs = Array.isArray(v.msisdnRefs) ? v.msisdnRefs.filter((r): r is string => typeof r === 'string' && r !== '') : str((v as { msisdnRef?: unknown }).msisdnRef) ? [str((v as { msisdnRef?: unknown }).msisdnRef)] : [];
+    return { query: str(v.query), issueId: str(v.issueId), msisdnRefs: [...new Set(refs)], msisdnNone: v.msisdnNone === true, manualType: str(v.manualType), category: str(v.category), serviceType: str(v.serviceType) };
   } catch {
     return empty;
   }

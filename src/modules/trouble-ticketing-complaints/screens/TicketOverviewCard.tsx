@@ -1,3 +1,4 @@
+import { Link } from '../../../lib/router';
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
 import { Badge, Card } from '@vfq-it-stack/dxp-ui';
@@ -11,7 +12,7 @@ export function TicketOverviewCard({ ticket }: Props) {
   return (
     <Card className="p-5">
       <h2 className="title title-md mb-3">Overview</h2>
-      <div className="text-[length:var(--fs-body)]">
+      <div className="detail-grid text-[length:var(--fs-body)]">
         <div className="split-nowrap row-rule gap-2 py-2.5">
           <span className="text-muted">Status</span>
           <Badge variant={badgeVariantFor(ticket.status)}>{ticket.status}</Badge>
@@ -38,7 +39,7 @@ export function TicketOverviewCard({ ticket }: Props) {
         </div>
         <div className="split-nowrap row-rule gap-2 py-2.5">
           <span className="text-muted">Customer</span>
-          <span className="text-fg">{ticket.customerId}</span>
+          <Link className="link-truncate" to={`/customer/${ticket.customerId}`}>{ticket.customerId}</Link>
         </div>
         {ticket.createdAt && (
           <div className="split-nowrap row-rule gap-2 py-2.5">

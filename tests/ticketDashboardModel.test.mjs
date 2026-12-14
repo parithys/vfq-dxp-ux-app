@@ -187,11 +187,15 @@ test('each headline card lists exactly the tickets it counts', async () => {
   for (const k of ['open', 'escalated', 'atRisk']) for (const id of ids(k)) assert.equal(list.find((x) => x.ticketId === id).assignedTo, 'Current Agent', `${k} ${id}`);
 });
 
-test('the dashboard summary is two rows of seven cards counted from the tickets the table lists', async () => {
+test('the dashboard summary is the At a Glance panel, counted from the tickets the table lists', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /summaryCards\(tickets, Date\.now\(\)\)\.flat\(\)\.map/);
-  assert.match(src, /className="kpi-grid mb-6" aria-label="Ticket summary"/);
+  assert.match(src, /<TicketsGlance glance=\{ticketGlance\(kpiTickets, Date\.now\(\)/);
+  assert.match(src, /const kpiTickets = passing\('all'\);/, 'the figures read My Tickets after the applied filters, never All Tickets');
+  const panel = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
+  // Every element of the design: the heading, the live month line, the total card with its chip and trend, the stage distribution and its seven stages, the four measures and the field KPI.
+  for (const must of ['At a Glance', 'Live Overview', 'glance.monthLabel', 'This Month', 'glance-bars', 'Workflow Distribution', 'glance-dist', 'glance.stages.map', 'glance-pill', '<Ring', 'Field KPI', 'glance-gauge', 'glance-gauge-mark', 'About the Field KPI', 'Looking Good', 'Needs Attention', 'benchmark'])
+    assert.ok(panel.includes(must), must);
 });
 
 test('the ticket list names the signed-in agent "You" and has no Repeats column', async () => {
@@ -268,7 +272,7 @@ test('the follow-ups page offers Request Another Callback on callback rows, sche
   assert.match(src, /fieldModified: 'Callback'/);
 });
 
-test('summary cards: operations status, totals and shares are counted from the tickets, with nothing over or under counted', async () => {
+test('At a Glance: stages, measures and the field KPI are counted from the tickets, with nothing over or under counted', async () => {
   const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
   const now = Date.parse('2026-12-13T12:00:00+03:00');
   const T = (o) => ({ status: 'Assigned', pendingWith: 'FST Onshore', createdAt: '2026-12-13T08:00:00+03:00', slaDueAt: '2026-12-14T08:00:00+03:00', activities: [], ...o });
@@ -280,33 +284,53 @@ test('summary cards: operations status, totals and shares are counted from the t
     [{ pendingWith: 'FST Onshore' }, 'In Progress'], [{ pendingWith: 'Customer' }, 'In Progress'], [{ status: 'Escalate', pendingWith: 'GNOC' }, 'Re-Assigned Network'], [{ status: 'Escalate', pendingWith: 'Customer' }, 'In Progress'],
   ];
   for (const [o, want] of cases) assert.equal(dm.opsStatusOf(T(o)), want, JSON.stringify(o));
-  // Conservation: the seven status cards (Closed has none) plus the closed tickets are every ticket.
   const list = cases.map(([o]) => T(o));
-  const rows = dm.summaryCards(list, now);
-  assert.equal(rows.length, 2);
-  assert.deepEqual(rows.map((r) => r.length), [7, 7]);
-  assert.deepEqual(rows[0].slice(0, 6).map((c) => c.label), ['Submitted', 'In Progress', 'Callback', 'Re-Assigned Network', 'Re-Assigned Field', 'Handover']);
-  const open = rows[0].slice(0, 6).reduce((n, c) => n + Number(c.value), 0);
-  const total = Number(rows[1][0].value);
-  const closed = Number(rows[1][1].value);
-  assert.equal(total, list.length);
-  assert.equal(open + closed, total, 'conservation: open by status + closed = all');
+  const g = dm.ticketGlance(list, now, 'December 2026');
+  assert.equal(g.monthLabel, 'December 2026');
+  assert.deepEqual(g.stages.map((s) => s.label), ['Submitted', 'In Progress', 'Callback', 'Network Assigned', 'Field Assigned', 'Handover', 'Reopened']);
+  assert.equal(g.stages.length, 7);
+  assert.equal(g.total, list.length);
+  // Conservation: the six open stages plus the closed tickets are every ticket.
+  const open = g.stages.slice(0, 6).reduce((n, s) => n + s.value, 0);
+  const closed = g.measures.find((m) => m.key === 'closed').value;
+  assert.equal(open + closed, g.total);
   assert.equal(closed, 3);
+  // The month: a ticket from another month is not in the panel's total, but the twelve-day trend reads every ticket's day.
+  const old = T({ createdAt: '2026-11-20T08:00:00+03:00' });
+  const gm = dm.ticketGlance([...list, old], now, 'December 2026');
+  assert.equal(gm.total, list.length, 'a November ticket is not December\'s');
+  assert.equal(gm.perDay.length, 12);
+  assert.equal(gm.perDay[11], list.length, 'today\'s bar counts the tickets created today');
+  assert.equal(dm.ticketGlance([T({ createdAt: '2026-12-01T08:00:00+03:00' })], now, 'December 2026').perDay.reduce((a, b) => a + b, 0), 0, 'the 1st is outside the twelve days ending on the 13th');
+  assert.equal(dm.ticketGlance([T({ createdAt: '2026-12-02T08:00:00+03:00' })], now, 'December 2026').perDay[0], 1, 'the 2nd is the first of them');
   // Shares: a one-decimal percentage of the right base; no division by zero on an empty list.
-  const empty = dm.summaryCards([], now);
-  assert.deepEqual(empty[1].slice(2, 4).map((c) => c.value), ['0 · 0.0%', '0 · 0.0%']);
-  assert.equal(empty[1][6].value, 'WITHIN TARGET', 'no field tickets is within the field target');
-  // The field target: 40% or less is within; above it is over.
+  const empty = dm.ticketGlance([], now, 'December 2026');
+  assert.equal(empty.total, 0);
+  assert.deepEqual(empty.measures.map((m) => m.percentLabel), ['0.0%', '0.0%', '0.0%', '0.0%']);
+  assert.equal(empty.fieldKpi.within, true, 'no field tickets is within the field target');
+  // The field KPI: 40% or less is within; above it is over; the figures are the field share.
   const mix = (field, other) => [...Array(field).fill(T({ pendingWith: 'Field' })), ...Array(other).fill(T({ pendingWith: 'FST Onshore' }))];
-  assert.equal(dm.summaryCards(mix(4, 6), now)[1][6].value, 'WITHIN TARGET');
-  assert.equal(dm.summaryCards(mix(5, 5), now)[1][6].value, 'OVER TARGET');
-  assert.equal(dm.summaryCards(mix(4, 6), now)[1][3].value, '4 · 40.0%');
-  assert.equal(dm.summaryCards(mix(4, 6), now)[1][4].value, '6 · 60.0%');
-  // Closed within 24 hours counts closure time from creation.
+  const k46 = dm.ticketGlance(mix(4, 6), now, 'x');
+  assert.equal(k46.fieldKpi.within, true);
+  assert.equal(k46.fieldKpi.shareLabel, '40.0%');
+  assert.equal(k46.measures.find((m) => m.key === 'fieldResolution').percentLabel, '40.0%');
+  assert.equal(k46.measures.find((m) => m.key === 'technology').percentLabel, '60.0%');
+  assert.equal(dm.ticketGlance(mix(5, 5), now, 'x').fieldKpi.within, false);
+  assert.equal(dm.ticketGlance(mix(5, 5), now, 'x').fieldKpi.target, 40);
+  // Closed within 24 hours counts closure time from creation; closed on the first call = no field vendor.
   const c1 = T({ status: 'Closed', pendingWith: '', closedAt: '2026-12-13T20:00:00+03:00' });
-  const c2 = T({ status: 'Closed', pendingWith: '', createdAt: '2026-12-10T08:00:00+03:00', closedAt: '2026-12-13T08:00:00+03:00' });
-  assert.equal(dm.summaryCards([c1, c2], now)[1][5].value, '1 · 50.0%');
-  assert.equal(dm.summaryCards([c1, c2], now)[1][2].value, '2 · 100.0%', 'both closed without a field vendor');
+  const c2 = T({ status: 'Closed', pendingWith: '', createdAt: '2026-12-12T08:00:00+03:00', closedAt: '2026-12-13T09:00:00+03:00' });
+  const gc = dm.ticketGlance([c1, c2], now, 'x');
+  assert.equal(gc.measures.find((m) => m.key === 'within24').percentLabel, '50.0%');
+  assert.equal(gc.measures.find((m) => m.key === 'closed').sub, 'Both resolved on the first call');
+  const c3 = T({ status: 'Closed', pendingWith: '', fieldVendor: 'SIRTI', closedAt: '2026-12-13T09:00:00+03:00' });
+  assert.equal(dm.ticketGlance([c1, c3], now, 'x').measures[0].sub, '1 of 2 resolved on the first call');
+  // The stage pills and lines: the reopened share, the callback line.
+  const re = dm.ticketGlance([T({ reopenCount: 1 }), T()], now, 'x');
+  assert.equal(re.stages[6].value, 1);
+  assert.equal(re.stages[6].pill, '50.0%');
+  assert.equal(re.stages[6].sub, '1 of 2 tickets');
+  assert.equal(re.stages[2].sub, 'None scheduled');
 });
 
 test('My Queues lists at most ten tickets: the most urgent, open before closed, the same ones every time', async () => {
@@ -326,4 +350,83 @@ test('My Queues lists at most ten tickets: the most urgent, open before closed, 
   const mixed = [mk(1, { status: 'Closed', slaDueAt: '2026-01-01T00:00:00+03:00' }), mk(2), mk(3, { slaDueAt: undefined })];
   assert.deepEqual(dm.myQueuesTop(mixed).map((t) => t.ticketId), ['T-002', 'T-003', 'T-001']);
   assert.deepEqual(dm.myQueuesTop(mixed, 2).map((t) => t.ticketId), ['T-002', 'T-003'], 'open first');
+});
+
+test('every At a Glance figure lists exactly the tickets it counts, and is a button that toggles', async () => {
+  const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
+  const fs = await import('node:fs');
+  const now = Date.parse('2026-12-13T12:00:00+03:00');
+  let n = 0;
+  const T = (o) => ({ ticketId: `T-${++n}`, status: 'Assigned', pendingWith: 'FST Onshore', createdAt: '2026-12-13T08:00:00+03:00', slaDueAt: '2026-12-14T08:00:00+03:00', activities: [], ...o });
+  const list = [
+    T({}), T({ status: 'Not Solved' }), T({ pendingWith: 'Callback' }), T({ pendingWith: 'GNOC' }), T({ pendingWith: 'Field' }), T({ pendingWith: 'OSN', fieldVendor: 'SIRTI' }), T({ reopenCount: 2 }),
+    T({ status: 'Closed', pendingWith: '', closedAt: '2026-12-13T20:00:00+03:00' }), T({ status: 'Closed', pendingWith: '', fieldVendor: 'SIRTI', closedAt: '2026-12-15T20:00:00+03:00' }),
+    T({ createdAt: '2026-11-02T08:00:00+03:00' }),
+  ];
+  const g = dm.ticketGlance(list, now, 'December 2026');
+  const counted = { total: g.total, ...Object.fromEntries(g.stages.map((s) => [s.key, s.value])), ...Object.fromEntries(g.measures.map((m) => [m.key, m.value])) };
+  for (const [key, value] of Object.entries(counted)) assert.equal(dm.glanceMembers(list, now, key).length, value, `${key}: the list is the figure`);
+  assert.equal(dm.glanceMembers(list, now, 'total').length, 9, 'a November ticket is in no group');
+  assert.ok(dm.glanceMembers(list, now, 'total').every((t) => t.createdAt.startsWith('2026-12')));
+  // The Field KPI lists the field-assigned tickets, whose share it judges.
+  assert.deepEqual(dm.glanceMembers(list, now, 'fieldKpi').map((t) => t.ticketId), dm.glanceMembers(list, now, 'fieldResolution').map((t) => t.ticketId));
+  // Each group's members are tickets of the input, never copies or inventions.
+  for (const key of Object.keys(counted)) for (const t of dm.glanceMembers(list, now, key)) assert.ok(list.includes(t), key);
+  const panel = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
+  const hits = (panel.match(/\{\.\.\.hit\(/g) ?? []).length;
+  assert.equal(hits, 6, 'in the source: the total, the stages (mapped), closed, the field and technology measures (mapped), closed within 24 hours and the field KPI - 13 buttons in all');
+  assert.match(panel, /aria-pressed': active === key/);
+  const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  assert.match(dash, /const next = glanceKey === key \? '' : key;/, 'choosing it again clears it');
+  assert.match(dash, /glanceMembers\(kpiTickets, Date\.now\(\), glanceKey\)/, 'a figure lists what it counted, from the same My Tickets tickets');
+  assert.match(dash, /glanceIds && MINE_SCOPES\.includes\(tab as Scope\)/, 'a figure narrows only the My Tickets list; All Tickets is untouched');
+  assert.match(dash, /const pickGlance = [\s\S]*?setTab\('all'\);/, 'choosing one opens My Tickets');
+});
+
+test('Workflow Distribution: each stage carries its urgent count and age mix, counted from its own open tickets', async () => {
+  const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
+  const now = Date.parse('2026-12-13T12:00:00+03:00');
+  const h = (n) => new Date(now - n * 3600000).toISOString();
+  const T = (o) => ({ status: 'Assigned', pendingWith: 'GNOC', createdAt: h(1), slaDueAt: new Date(now + 10 * 3600000).toISOString(), activities: [], ...o });
+  const list = [
+    T({ createdAt: h(1) }),                                                       // under 4h, not urgent
+    T({ createdAt: h(10), slaDueAt: new Date(now + 3600000).toISOString() }),    // 4-24h, due in 1h: urgent
+    T({ createdAt: h(10), slaDueAt: new Date(now - 3600000).toISOString() }),    // 4-24h, overdue: urgent
+    T({ createdAt: h(30), slaDueAt: new Date(now + 2 * 3600000).toISOString() }), // over 24h... but must be this month
+    T({ status: 'Closed', pendingWith: '', createdAt: h(5), closedAt: h(1), slaDueAt: new Date(now - 9 * 3600000).toISOString() }),
+  ];
+  const g = dm.ticketGlance(list, now, 'December 2026');
+  const net = g.stages.find((s) => s.key === 'network');
+  assert.equal(net.value, 4);
+  assert.deepEqual(net.ages, [1, 2, 1], 'under 4h, 4 to 24h, over 24h');
+  assert.equal(net.urgent, 3, 'overdue or due within 2 hours (the boundary counts)');
+  // A closed ticket has no clock: it is in no age bucket and never urgent.
+  const closedOnly = dm.ticketGlance([list[4]], now, 'x');
+  for (const s of closedOnly.stages) assert.deepEqual([s.urgent, ...s.ages], [0, 0, 0, 0], s.key);
+  // Conservation: the age buckets add up to the stage's open tickets; urgent never exceeds them.
+  for (const s of g.stages) {
+    assert.ok(s.ages[0] + s.ages[1] + s.ages[2] <= s.value, s.key);
+    assert.ok(s.urgent <= s.value, s.key);
+  }
+  assert.equal(g.stageTotal, g.stages.reduce((n, s) => n + s.value, 0));
+  const panel = (await import('node:fs')).readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
+  for (const must of ['glance-urgent', 'glance-urgent-count', 'glance-seg-label', 'share >= 7', 'glance-legend', 'glance-stage-foot', 'segmentTip(st, share)']) assert.ok(panel.includes(must), must);
+  assert.ok(!panel.includes('glance-age'), 'the age bars are not drawn');
+  // Every stage has its own colour.
+  assert.equal(new Set(g.stages.map((s) => s.tone)).size, 7, 'no colour is used twice among the seven stages');
+});
+
+test('Customer Feedback Survey: none until the ticket is Closed, then Awaiting Feedback or Feedback Received with the score', async () => {
+  const dm = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts'));
+  for (const status of ['Not Solved', 'Assigned', 'Escalate', 'Pending Approval', 'Solved', 'Cancelled', 'Completed']) {
+    assert.deepEqual(dm.surveyOf({ status, tnps: 9, closedAt: '2026-12-13T10:00:00Z' }), { state: 'none' }, `${status}: no survey, even with a score`);
+  }
+  assert.deepEqual(dm.surveyOf({ status: 'Closed', closedAt: '2026-12-13T10:00:00Z', tnps: null }), { state: 'awaiting', triggeredAt: '2026-12-13T10:00:00Z' });
+  assert.equal(dm.surveyOf({ status: 'Closed' }).state, 'awaiting', 'a ticket with no score yet is awaiting');
+  const got = dm.surveyOf({ status: 'Closed', closedAt: '2026-12-13T10:00:00Z', tnps: 4 });
+  assert.deepEqual([got.state, got.score, got.label], ['received', 4, '4 · Detractor']);
+  assert.equal(dm.surveyOf({ status: 'Closed', tnps: 0 }).state, 'received', 'a score of 0 is a score');
+  const card = (await import('node:fs')).readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketHeaderCard.tsx', 'utf8');
+  assert.match(card, /survey\.state !== 'none' && \(/, 'nothing is drawn until closed');
+  assert.match(card, /const survey = surveyOf\(ticket\);/, 'read from the ticket each render');
 });

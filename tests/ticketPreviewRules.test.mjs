@@ -321,8 +321,13 @@ test('the Tickets dashboard has three page-level tabs, My Tickets, My Queues and
   assert.deepEqual(labels, ['All', 'Created by Me', 'Assigned to Me', 'Rejected', 'Escalated']);
   assert.match(src, /\{ key: 'mine', label: `My Tickets \(\$\{scopeCounts\.all\}\)` \},\s*\{ key: 'queues', label: `My Queues \(\$\{scopeCounts\.queues\}\)` \},\s*\{ key: 'every', label: 'All Tickets' \}/, 'My Tickets, My Queues, then All Tickets (no count on All Tickets: the total is not shown before a search)');
   assert.match(src, /\{MINE_SCOPES\.includes\(tab as Scope\) \? \(\s*<TabStrip\s*variant="filter"/, 'the parts are filter tabs, shown only under My Tickets');
-  assert.equal((src.match(/<TabStrip/g) ?? []).length, 3, 'page tabs, the My Tickets parts, and the Full / Wrapped table view switch');
-  assert.match(src, /<div className="row-between mb-4">[\s\S]*?<TabStrip\s*variant="filter"\s*label="Table View"/, 'the table view switch is a segmented toggle at the right of the filter-tabs row');
+  assert.equal((src.match(/<TabStrip/g) ?? []).length, 2, 'the page tabs and the My Tickets parts');
+  assert.match(src, /<div className="row-between mb-4">[\s\S]*?<ViewSwitch\s*label="Table View"/, 'the table view switch is a icon-and-name switch at the right of the filter-tabs row');
+  const sw = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ViewSwitch.tsx', 'utf8');
+  assert.match(sw, /role="radiogroup"/);
+  assert.match(sw, /role="radio"/);
+  assert.match(sw, /aria-checked=\{chosen\}/);
+  assert.match(sw, /<Icon path=\{item\.icon\}/, 'each option is an icon and its name');
   assert.doesNotMatch(src, /label="Show My Tickets"[\s\S]{0,300}'every'/);
   assert.match(src, /useState<PageTab>\(saved\.tab as PageTab\)/, 'the page opens on the remembered tab');
   const dm0 = fs.readFileSync('src/modules/trouble-ticketing-complaints/ticketDashboardModel.ts', 'utf8');
@@ -356,7 +361,7 @@ test('All Tickets is an on-demand search: nothing is listed or exported until a 
   const kept = tickets.filter((t) => dm.createdWithin(t.createdAt, '2026-12-05', '2026-12-09'));
   assert.deepEqual(kept.map((t) => t.ticketId).sort(), tickets.filter((t) => t.createdAt.slice(0, 10) >= '2026-12-05' && t.createdAt.slice(0, 10) <= '2026-12-09').map((t) => t.ticketId).sort());
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
-  assert.match(src, /const filtered = tab === 'every' && !searched \? \[\] : bySla;/, 'the table, the count, the selection and the export all read this one list');
+  assert.match(src, /const filtered = tab === 'every' && !searched \? \[\] : retrieved;/, 'the table, the count, the selection and the export all read this one list');
   assert.match(src, /Apply filters or search by Ticket ID to view tickets\./);
   assert.match(src, /No tickets found matching your search criteria\./);
   assert.match(src, /<TicketExportMenu disabled=\{filtered\.length === 0\}/);
@@ -431,12 +436,12 @@ test('the Tickets dashboard filters and searches on demand: the controls edit a 
   const code = matching.replace(/\/\/[^\n]*/g, '').replace(/applied\.[a-zA-Z.]+/g, '').replace(/\bsearch:/g, '');
   for (const draftState of ['search', 'statusFilter', 'priorityFilter', 'typeFilter', 'slaFilter', 'dateFrom', 'dateTo']) assert.doesNotMatch(code, new RegExp(`\\b${draftState}\\b`), `${draftState} does not drive the list`);
   assert.doesNotMatch(code.replace(/\bmore:/g, ''), /\bmore\b/, 'nor does the draft of the More Filters');
-  assert.match(src, /const applyNow = \(\) => setApplied\(draft\)/);
+  assert.match(src, /const applyNow = \(\) => setApplied\(draft\)/, 'Apply reads the draft');
   assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">[\s\S]*?aria-label="Date Range"[\s\S]*?<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row');
   assert.match(src, /if \(e\.key === 'Enter'\) applyNow\(\)/, 'Enter in the search box applies');
   assert.doesNotMatch(src, /<Button onClick=\{applyNow\}>Search<\/Button>/, 'one apply button, beside Export');
   assert.match(src, /Filters changed\. Select Apply Filters \/ Search to update the results\./);
-  // The summary cards are display-only, so nothing resets every filter at once; Reset filters keeps the search keyword and the date range.
+  // Choosing an At a Glance figure leaves the filters alone (it reads them); Reset filters keeps the search keyword and the date range.
   assert.equal((src.match(/setApplied\(\{ search: '', status: ''/g) ?? []).length, 0);
   const reset = src.slice(src.indexOf('Reset clears the filters'), src.indexOf('Reset filters\n'));
   assert.match(reset, /setMoreOpen\(false\)/);
@@ -536,7 +541,8 @@ test('the table cells: age, TNPS, last action, follow-up, activation and segment
   for (const t of tickets) {
     assert.ok(t.tnps === null || (Number.isInteger(t.tnps) && t.tnps >= 0 && t.tnps <= 10), `${t.ticketId} tnps`);
     assert.equal(closed.has(t.status), t.pendingWith === '', `${t.ticketId} pending with matches its status`);
-    assert.equal(!!t.fieldVendor, ['Field', 'OSN'].includes(t.pendingWith), `${t.ticketId} vendor only where waiting on Field or OSN`);
+    // A vendor is where the ticket waits on Field or OSN; a closed ticket may keep the vendor that did its field visit.
+    if (!closed.has(t.status)) assert.equal(!!t.fieldVendor, ['Field', 'OSN'].includes(t.pendingWith), `${t.ticketId} vendor only where waiting on Field or OSN`);
     assert.ok(Number.isInteger(t.activationDays) && t.activationDays >= 1, `${t.ticketId} activation`);
   }
 });
@@ -559,11 +565,13 @@ test('the SLA cell: the SLA given, the ticket\'s age, and the time left or how f
   assert.equal(dm.slaCell({ status: 'Not Solved', createdAt: '2026-12-13T08:00:00Z' }, now).remaining, undefined);
   // Over every ticket: exceeded exactly when the deadline has passed, left otherwise, and a stopped clock shows neither.
   const tickets = json('public/mock-data/trouble-tickets.json');
+  // The seeded tickets are made relative to the moment the seed ran, so they are read at the present.
+  const present = Date.now();
   for (const t of tickets) {
-    const c = dm.slaCell(t, now);
+    const c = dm.slaCell(t, present);
     const stopped = t.status === 'Closed' || t.status === 'Cancelled';
     if (stopped || !t.slaDueAt) assert.equal(c.remaining, undefined, t.ticketId);
-    else assert.equal(c.remaining.label, Date.parse(t.slaDueAt) < now ? 'Exceeded' : 'Left', t.ticketId);
+    else assert.equal(c.remaining.label, Date.parse(t.slaDueAt) < present ? 'Exceeded' : 'Left', t.ticketId);
     assert.ok(c.duration !== '' && c.age !== '', `${t.ticketId} has an SLA and an age`);
   }
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');

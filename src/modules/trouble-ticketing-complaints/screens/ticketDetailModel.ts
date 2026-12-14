@@ -62,6 +62,8 @@ export interface Ticket {
   attachments?: Attachment[];
   reopenCount?: number;
   closedAt?: string | null;
+  /** The customer's TNPS survey score (0-10); null or absent until the customer answers. */
+  tnps?: number | null;
   cancelReason?: string | null;
   publicNotes?: PublicNote[];
   hashtags?: string[];

@@ -24,9 +24,9 @@
         { "key": "uploadSpeed", "label": "Upload Speed", "type": "text" },
         { "key": "downloadSpeed", "label": "Download Speed", "type": "text" },
         { "key": "currentBalance", "label": "Current Balance", "type": "auto", "helper": "Auto-populated" },
-        { "key": "preferredCallbackTime", "label": "Preferred Callback Time", "type": "select", "required": true, "options": ["Morning", "Afternoon", "Evening"] }
+        { "key": "preferredCallbackTime", "label": "Preferred Callback Time", "type": "select", "display": "cards", "required": true, "options": ["Morning", "Afternoon", "Evening"] }
       ]
     }
   },
-  "comments": { "key": "comments", "label": "Comments", "type": "text", "multiline": true, "required": true }
+  "comments": { "key": "comments", "label": "Actual Issue", "type": "text", "multiline": true, "required": true }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { compactStepDetail } from '../../modules/trouble-ticketing-complaints/screens/troubleshootingStepModel';
 import { formatTime } from '../../lib/format';
-import { Badge, Button, Card, Input, Modal, Select, Textarea, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Input, Select, Textarea, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
 import { DocumentCaptureActions } from '../../capabilities';
 import { Link, useLocation, useNavigate } from '../../lib/router';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
@@ -19,7 +20,11 @@ import type { QueryIssue } from '../customer360/queryFlow/queryFlowModel';
 import { TICKET_TYPES, addAttachments, classificationOptions, cpeForCustomer, draftKey, findDuplicates, isVisibleFor, issueFieldEntries, issueFieldGroups, missingFields, missingIssueFields, parseBulkNumbers, present, severityFor, ticketTypeOf } from './createTicketModel';
 import type { CpeRecord, IssueFieldDef, IssueFieldsConfig, TicketRules } from './createTicketModel';
 import { useIssueFieldsConfig } from './issueFields';
+import { Drawer } from '../../capabilities';
+import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { SelectMsisdnsDrawer } from './SelectMsisdnsDrawer';
+import { buildTicketDraftRecord, uniqueDraftNumber } from './ticketDraftModel';
+import type { TicketDraftRecord } from './ticketDraftModel';
 import { qar } from '../customer360/sections/c360KitModel';
 import { useTicketRules } from './ticketRules';
 import type { AttachmentMeta, ExistingTicket, Line } from './createTicketModel';
@@ -42,8 +47,10 @@ export interface CreateTicketContext {
   issue: QueryIssue;
   serviceType: string;
   lines: Line[];
-  /** The MSISDN the agent chose in the query flow. */
+  /** The MSISDN the Preview was for in the query flow (the first selected). */
   lineRef?: string;
+  /** Every MSISDN the agent selected in the query flow: none, one or several. */
+  lineRefs?: string[];
   /** The auto-stamped description built from the Preview's details (the troubleshooting context of the interaction). */
   description: string;
   /** The interaction (activity) the query was started on; the ticket is linked to it (CRE-03.1g). */
@@ -88,11 +95,13 @@ const readDraft = (key: string): Draft | undefined => {
 
 const clock = (iso?: string): string | undefined => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : undefined);
 
-function Fact({ label, value, stacked }: { label: string; value?: string; stacked?: boolean }) {
+function Fact({ label, value, stacked, lines }: { label: string; value?: string; stacked?: boolean; /** Several values, one below the other. */ lines?: string[] }) {
   return (
     <div className={`${stacked ? 'ticket-fact-stacked' : 'ticket-fact'} row-rule`}>
       <dt className="text-muted">{label}</dt>
-      <dd className={`${stacked ? 'text-[length:var(--fs-body)]' : 'value-right'} ${value ? 'text-fg' : 'text-muted'}`}>{value ?? NO}</dd>
+      <dd className={`${stacked ? 'text-[length:var(--fs-body)]' : 'value-right'} ${value || lines?.length ? 'text-fg' : 'text-muted'}`}>
+        {lines?.length ? lines.map((l) => <span key={l} className="block">{l}</span>) : value ?? NO}
+      </dd>
     </div>
   );
 }
@@ -124,6 +133,8 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const persona = useAppSelector((s) => s.persona.activePersonaId);
   const pushToast = useAction(notificationActions.pushToast);
   const createRecord = useEntityOps().createRecord;
+  const removeRecord = useEntityOps().removeRecord;
+  const savedDrafts = (useEntityRecords('ticket-drafts') ?? []) as unknown as TicketDraftRecord[];
   const updateRecord = useEntityOps().updateRecord;
   const existing = (useEntityRecords('trouble-tickets') ?? []) as unknown as ExistingTicket[];
   const guard = useRestrictedCustomers();
@@ -142,7 +153,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const [description, setDescription] = useState(draft?.description ?? ctx?.description ?? '');
   const [actualIssue, setActualIssue] = useState(draft?.actualIssue ?? (ctx ? defaultActualIssue(ctx.issue) : ''));
   // The number chosen in the Preview is the ticket's service line; a saved draft only overrides it when the draft holds a selection of its own.
-  const [refs, setRefs] = useState<string[]>(draft?.refs?.length ? draft.refs : ctx?.lineRef ? [ctx.lineRef] : []);
+  const [refs, setRefs] = useState<string[]>(draft?.refs?.length ? draft.refs : ctx?.lineRefs?.length ? ctx.lineRefs : ctx?.lineRef ? [ctx.lineRef] : []);
   const [queue, setQueue] = useState(draft?.queue ?? '');
   const [source, setSource] = useState(draft?.source ?? (auto('source') ? present(ctx?.issue.source) : undefined) ?? '');
   const [ttCategory, setTtCategory] = useState(draft?.ttCategory ?? (auto('ttCategory') ? present(ctx?.issue.ticketCategory) : undefined) ?? '');
@@ -152,11 +163,12 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const [subArea, setSubArea] = useState(draft?.subArea ?? (auto('subArea') ? present(ctx?.issue.subArea) : undefined) ?? '');
   const [attachments, setAttachments] = useState<AttachmentMeta[]>(draft?.attachments ?? []);
   const [issueValues, setIssueValues] = useState<Record<string, string>>(draft?.issueValues ?? {});
-  const [draftTicketId] = useState(() => draft?.ticketId ?? newTicketId());
+  const [draftTicketId, setDraftTicketId] = useState(() => draft?.ticketId ?? newTicketId());
   const [typeChoice, setTypeChoice] = useState<string>(draft?.ticketType ?? '');
   const [cancelOpen, setCancelOpen] = useState(false);
   const [msisdnsOpen, setMsisdnsOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [cancelDetails, setCancelDetails] = useState('');
   const [savedAt, setSavedAt] = useState<string | undefined>(draft?.savedAt);
   const [bulk, setBulk] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -246,20 +258,42 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   // Choosing Submit with something missing marks the fields instead of doing nothing; nothing the agent entered is touched.
   const flag = (label: string): string | undefined => (attempted && missing.includes(label) ? `${label} is required.` : undefined);
   // Cancel Ticket drops the draft and leaves; Save and Exit leaves with the draft kept (it is already saved as the agent types) so the ticket can be continued from the same query.
+  // A saved draft ends with the ticket: submitted or cancelled, it leaves the Draft Tickets list.
+  const dropSavedDraft = async () => {
+    if (savedDrafts.some((d) => d.draftId === draftTicketId)) await removeRecord('ticket-drafts', 'draftId', draftTicketId).catch(() => undefined);
+  };
   const cancelTicket = async () => {
+    // A reason is required to cancel; the additional details are optional.
+    if (!cancelReason) return;
     try {
       sessionStorage.removeItem(key);
     } catch {
       /* storage blocked: there is no kept draft to drop */
     }
     // The interaction the query started stays recorded on the customer; it notes that its ticket draft was cancelled, and why when the agent said.
-    await updateRecord('customer-activities', 'activityNumber', ctx.interactionId, { draftCancelledAt: new Date().toISOString(), ...(cancelReason ? { draftCancelReason: cancelReason } : {}) });
+    await updateRecord('customer-activities', 'activityNumber', ctx.interactionId, { draftCancelledAt: new Date().toISOString(), draftCancelReason: cancelReason, ...(cancelDetails.trim() ? { draftCancelDetails: cancelDetails.trim() } : {}) });
+    await dropSavedDraft();
     pushToast('info', `Ticket draft ${draftTicketId} was cancelled.`);
     setCancelOpen(false);
     navigate(-1);
   };
-  const saveAndExit = () => {
-    pushToast('success', 'Draft saved. You can continue this ticket from the same query.');
+  // Save and Exit keeps the ticket as a draft without submitting it: a draft number (the number the ticket will get, made unique here), every value entered, and the query's context, so
+  // the agent can find it in Tickets & Support > Draft Tickets, reopen it, change it and carry on.
+  const saveAndExit = async () => {
+    const taken = new Set([...existing.map((t) => t.ticketId), ...savedDrafts.filter((d) => d.draftId !== draftTicketId).map((d) => d.draftId)]);
+    const draftId = uniqueDraftNumber(draftTicketId, taken);
+    const savedNow = new Date().toISOString();
+    const form = { description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, ticketType: typeChoice, ticketId: draftId, savedAt: savedNow };
+    const record = buildTicketDraftRecord({ draftId, context: ctx, form, msisdns, savedAt: savedNow, savedBy: currentAgentId() });
+    try {
+      if (savedDrafts.some((d) => d.draftId === draftId)) await updateRecord('ticket-drafts', 'draftId', draftId, record as unknown as Record<string, unknown>);
+      else await createRecord('ticket-drafts', record as unknown as Record<string, unknown>);
+    } catch {
+      pushToast('error', 'The draft could not be saved. Try again.');
+      return;
+    }
+    setDraftTicketId(draftId);
+    pushToast('success', `Draft ${draftId} saved. Continue it from Tickets & Support, Draft Tickets.`);
     navigate(-1);
   };
   const trySubmit = () => {
@@ -276,6 +310,26 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
     const value = f.type === 'auto' ? issueEntered[f.key] || NO : issueValues[f.key] ?? '';
     const error = flag(f.label);
     if (f.type === 'auto') return <Input key={f.key} label={f.label} value={value} disabled readOnly />;
+    if (f.type === 'select' && f.display === 'cards') {
+      // A short list of slots (the preferred callback time) is chosen from cards, not a dropdown: the card chosen again is cleared.
+      return (
+        <div key={f.key} className="stack col-span-full" role="radiogroup" aria-label={f.label}>
+          <span className="text-[length:var(--fs-label)] text-fg">{f.label}{f.required && <span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span>}</span>
+          <div className="option-card-row option-card-row-compact">
+            {(f.options ?? []).map((o) => {
+              const on = value === o;
+              return (
+                <button key={o} type="button" role="radio" aria-checked={on} onClick={() => setIssueValue(f.key, on ? '' : o)} className={`option-card option-card-center px-4 py-2.5 ${on ? CARD_SELECTED : CARD_IDLE}`}>
+                  {on && <SelectedTick />}
+                  <span className="body-text font-semibold">{o}</span>
+                </button>
+              );
+            })}
+          </div>
+          {error && <span className="text-[length:var(--fs-caption)] text-danger" role="alert">{error}</span>}
+        </div>
+      );
+    }
     if (f.type === 'select') {
       const options = (f.optionsFrom === 'qatar-areas' ? areaOptions : f.options ?? []).map((o) => ({ value: o, label: o }));
       return <Select key={f.key} label={f.label} required={f.required} error={error} value={value} onChange={(e) => setIssueValue(f.key, e.target.value)} placeholder={`Select ${f.label}`} options={options} />;
@@ -355,6 +409,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
       } catch {
         /* nothing to clear */
       }
+      await dropSavedDraft();
       pushToast('success', `Ticket ${ticketId} was created for "${issue.name}".`);
       navigate(`${DETAIL_PATH}?id=${ticketId}`);
     } finally {
@@ -436,63 +491,69 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
               />
               <Select label="Sub Area" required error={flag('Sub Area')} value={subArea} onChange={(e) => { setSubArea(e.target.value); stamp(); }} placeholder="Select a sub area" options={withCurrent(options.subAreas, subArea).map((v) => ({ value: v, label: v }))} />
             </div>
-            <dl className="ticket-strip">
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Type</dt>
-                <dd className="font-medium">{ticketType ?? NO}</dd>
-              </div>
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Service</dt>
-                <dd className="font-medium">{/fixed/i.test(serviceType) ? 'Fixed/5G' : 'Mobile'}</dd>
-              </div>
-              {ttDerived && (
+            {/* The query's own details, kept out of the way until the agent wants them: a collapsed disclosure, opened to read them. */}
+            <details className="ticket-disclosure">
+              <summary>Interaction &amp; Network Details</summary>
+              <dl className="ticket-strip">
                 <div className="ticket-strip-pair">
-                  <dt className="text-muted">TT Category</dt>
-                  <dd className="font-medium">{ttCategory}</dd>
+                  <dt className="text-muted">Type</dt>
+                  <dd className="font-medium">{ticketType ?? NO}</dd>
                 </div>
-              )}
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Query Issue</dt>
-                <dd className="font-medium">{issue.name}</dd>
-              </div>
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Query Category</dt>
-                <dd className="font-medium">{present(issue.category) ?? NO}</dd>
-              </div>
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Interaction Type</dt>
-                <dd className="font-medium">{ctx.classification.interactionType ?? NO}</dd>
-              </div>
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Topic</dt>
-                <dd className="font-medium">{ctx.classification.topic ?? NO}</dd>
-              </div>
-              <div className="ticket-strip-pair">
-                <dt className="text-muted">Sub-Topic</dt>
-                <dd className="font-medium">{ctx.classification.subTopic ?? NO}</dd>
-              </div>
-            </dl>
+                <div className="ticket-strip-pair">
+                  <dt className="text-muted">Service</dt>
+                  <dd className="font-medium">{/fixed/i.test(serviceType) ? 'Fixed/5G' : 'Mobile'}</dd>
+                </div>
+                {ttDerived && (
+                  <div className="ticket-strip-pair">
+                    <dt className="text-muted">TT Category</dt>
+                    <dd className="font-medium">{ttCategory}</dd>
+                  </div>
+                )}
+                <div className="ticket-strip-pair">
+                  <dt className="text-muted">Query Issue</dt>
+                  <dd className="font-medium">{issue.name}</dd>
+                </div>
+                <div className="ticket-strip-pair">
+                  <dt className="text-muted">Query Category</dt>
+                  <dd className="font-medium">{present(issue.category) ?? NO}</dd>
+                </div>
+                <div className="ticket-strip-pair">
+                  <dt className="text-muted">Interaction Type</dt>
+                  <dd className="font-medium">{ctx.classification.interactionType ?? NO}</dd>
+                </div>
+                <div className="ticket-strip-pair">
+                  <dt className="text-muted">Topic</dt>
+                  <dd className="font-medium">{ctx.classification.topic ?? NO}</dd>
+                </div>
+                <div className="ticket-strip-pair">
+                  <dt className="text-muted">Sub-Topic</dt>
+                  <dd className="font-medium">{ctx.classification.subTopic ?? NO}</dd>
+                </div>
+              </dl>
+            </details>
           </Card>
 
           <Card className="ticket-section p-6">
             <SectionTitle>Issue Details</SectionTitle>
             <Textarea className="ticket-description" label="Ticket Description" required error={flag('Ticket Description')} value={description} onChange={(e) => { setDescription(e.target.value); stamp(); }} placeholder="Describe the issue and what has been checked." />
-            <Select
-              label="Actual Issue"
-              value={actualIssue}
-              onChange={(e) => { setActualIssue(e.target.value); stamp(); }}
-              placeholder="Select the actual issue"
-              options={[...new Set([defaultActualIssue(ctx.issue), ...TT_ACTUAL_ISSUES])].filter(Boolean).map((i) => ({ value: i, label: i }))}
-            />
-            <Input label="Severity" value={severity ? `${severity} · derived by system` : NO} disabled readOnly />
+            <div className="fields fields-2">
+              <Select
+                label="Actual Issue"
+                value={actualIssue}
+                onChange={(e) => { setActualIssue(e.target.value); stamp(); }}
+                placeholder="Select the actual issue"
+                options={[...new Set([defaultActualIssue(ctx.issue), ...TT_ACTUAL_ISSUES])].filter(Boolean).map((i) => ({ value: i, label: i }))}
+              />
+              <Input label="Severity" value={severity ? `${severity} · derived by system` : NO} disabled readOnly />
+            </div>
             {groups.length > 0 && (
-              <div className="stack gap-3">
+              <div className="stack gap-3 divider-top mt-4 pt-6">
                 <div className="split-top gap-4">
                   <h3 className="title title-md font-semibold">{issue.name} &middot; issue-specific fields</h3>
                 </div>
                 {groups.map((g) => (
                   <div key={g.title} className="stack gap-2">
-                    {g.title !== 'Comments' && <h4 className="caption-heading pt-4">{g.title}</h4>}
+                    {g.title !== 'Actual Issue' && <h4 className="caption-heading pt-4">{g.title}</h4>}
                     <div className="fields fields-2">
                       {g.fields.map((f) => issueField(f))}
                     </div>
@@ -534,12 +595,9 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
             {info('contactDetails') && <Fact label="Contact Email" value={customer.email} />}
             <Fact label="Customer Type" value={customer.accountType ? customer.accountType.charAt(0) + customer.accountType.slice(1).toLowerCase() : undefined} />
             <Fact label="Service Type" value={serviceType} />
-            {info('serviceDetails') && <Fact label="Service Details" value={selected.map((l) => l.identifier).join(', ') || undefined} />}
+            {info('serviceDetails') && <Fact label="Service Details" lines={selected.map((l) => toLocalMsisdn(l.identifier))} />}
             {showCpe && <Fact label="CPE Details" value={cpeText} />}
           </dl>
-          {flag('Service MSISDN') && (
-            <p className="text-[length:var(--fs-caption)] text-danger" role="alert" data-invalid="true">Select at least one service MSISDN.</p>
-          )}
           <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setMsisdnsOpen(true)}>
             Add More MSISDN
           </Button>
@@ -549,7 +607,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
             <Card className="ticket-section p-6">
               <div className="split-nowrap timeline-head">
                 <h2 className="ticket-section-title">Troubleshooting</h2>
-                <span className="caption-secondary">{transfer ? 'Copied on submit' : 'Not copied: a matching ticket was found'}</span>
+                {!transfer && <span className="caption-secondary">Not copied: a matching ticket was found</span>}
               </div>
               {steps.length === 0 && external.length === 0 ? (
                 <p className="muted-body">No troubleshooting steps or external-system details were captured on this interaction.</p>
@@ -605,7 +663,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
       <div className="actions-end floating-actions">
         {missing.length > 0 && <span className="caption-secondary mr-auto" role="status">Required: {missing.join(', ')}</span>}
         <Button variant="secondary" onClick={() => setCancelOpen(true)}>Cancel Ticket</Button>
-        <Button variant="secondary" onClick={saveAndExit}>Save and Exit</Button>
+        <Button variant="secondary" onClick={() => void saveAndExit()}>Save and Exit</Button>
         <Button onClick={trySubmit} disabled={duplicates.open.length > 0 || blocked || !guard.ready || submitting}>{submitting ? 'Submitting…' : 'Submit Ticket'}</Button>
       </div>
 
@@ -622,9 +680,10 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         bulk={bulk}
         onBulk={setBulk}
         onAddBulk={addBulk}
+        onRestore={(r) => { setRefs(r); stamp(); }}
       />
 
-      <Modal
+      <Drawer
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
         title="Cancel Ticket Draft"
@@ -632,16 +691,16 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         footer={
           <div className="actions-end">
             <Button variant="secondary" onClick={() => setCancelOpen(false)}>Keep Draft</Button>
-            <Button onClick={() => void cancelTicket()}>Cancel Ticket</Button>
+            <Button onClick={() => void cancelTicket()} disabled={!cancelReason}>Cancel Ticket</Button>
           </div>
         }
       >
         <div className="stack gap-4">
           <div className="notice-warning p-3">The ticket has not been submitted. Cancelling discards the details entered so far. Activity {ctx.interactionId} stays recorded on the customer.</div>
-          <Select label="Reason" openUp value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCELLATION_REASONS.map((r) => ({ value: r, label: r }))} />
-          <p className="caption-secondary">Drafts that are saved but never submitted are cancelled automatically after X days.</p>
+          <Select label="Reason for Cancellation" required value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCELLATION_REASONS.map((r) => ({ value: r, label: r }))} />
+          <Textarea label="Additional Details" value={cancelDetails} onChange={(e) => setCancelDetails(e.target.value)} placeholder="Add any other information about why this ticket is being cancelled" />
         </div>
-      </Modal>
+      </Drawer>
     </div>
   );
 }

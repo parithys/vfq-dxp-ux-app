@@ -70,11 +70,56 @@ test('a selection that stops being valid is dropped when another changes; valid 
 test('the card applies them: service types, MSISDN list, derived type and Topic / Sub-Topic / Area follow the category and chosen type', () => {
   const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
   assert.match(card, /role="radiogroup" aria-label="Query Service Type">[\s\S]*?\{offeredTypes\.map\(\(t\) => \{/, 'the Query Service Type cards offer only the valid types the customer has a line for');
-  assert.match(card, /onClick=\{\(\) => setManualType\(t\)\}/, 'choosing a card sets the manual type');
-  assert.match(card, /if \(msisdnRef && !lineOptions\.some\(\(l\) => l\.ref === msisdnRef\)\) setMsisdnRef\(''\)/);
+  assert.match(card, /if \(selected\) \{ setManualType\(''\); setTypeNone\(true\); \} else \{ setManualType\(t\); setTypeNone\(false\); \}/, 'choosing a card sets the type, choosing the chosen one clears it');
+  assert.match(card, /if \(msisdnRefs\.some\(\(r\) => !lineOptions\.some\(\(l\) => l\.ref === r\)\)\) setMsisdnRefs\(msisdnRefs\.filter\(\(r\) => lineOptions\.some\(\(l\) => l\.ref === r\)\)\)/, 'a selected number that stops fitting is dropped, the others kept');
   assert.match(card, /if \(manualType && !offeredTypes\.includes\(manualType\)\) setManualType\(''\)/);
-  assert.match(card, /const derivedType = rawDerived && validTypes\.includes\(rawDerived\)/);
+  assert.match(card, /const derivedType = !typeNone \? validDerived : undefined;/);
   assert.match(card, /pruneOverrides\(interaction\?\.overrides \?\? \{\}, catalogue\.issues, scope\)/);
   assert.match(card, /topics=\{scopedClassificationChoices\(catalogue\.issues, scope\)\.topics\}/, 'the closure form offers only the Topics of the category and type');
   assert.match(card, /subTopicsOf=\{\(t\) => scopedClassificationChoices\(catalogue\.issues, scope, t\)\.subTopics\}/, 'and the Sub-Topics of the chosen Topic');
+});
+
+test('MSISDNs are optional and may be several: the card is a checkbox group, "none" is a choice that sticks, and the ticket carries every selected number', () => {
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  assert.match(card, /role="group" aria-label="Selected MSISDNs"/);
+  assert.match(card, /role="checkbox" aria-checked=\{selected\} onClick=\{\(\) => toggleLine\(l\.ref\)\}/);
+  assert.match(card, /setMsisdnNone\(next\.length === 0\)/, 'unticking the last number is a choice: a lone line is not then selected again');
+  assert.match(card, /const effectiveRefs = msisdnNone \? \[\] : msisdnRefs\.length > 0 \? msisdnRefs : lineOptions\.length === 1/);
+  assert.match(card, /lineRefs: ticketRefs/, 'every selected number goes to the Create Ticket page');
+  assert.match(card, /const ticketRefs = effectiveRefs\.length > 0 \? effectiveRefs : msisdnNone \? \[\] : presentLine \? \[presentLine\.ref\] : lineOptions\.length === 1/, 'the interaction\'s own number is preselected unless the agent chose none');
+  assert.match(card, /\{serviceType && \(\s*<QueryPreviewModal/, 'the Preview and its Create Ticket need a service type, not a number');
+});
+
+test('a chosen issue shows as a trail: Identified Issue > the issue > its area', () => {
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  assert.match(card, /<nav aria-label="Identified issue"/);
+  assert.match(card, /Identified Issue<\/span>/);
+  assert.ok(card.indexOf('aria-label={`Show all ${categoryCount} issues in') < card.indexOf('aria-current="location">{issue.name}'), 'Identified Issue > category > the issue');
+  assert.match(card, /<span className="font-semibold text-fg" aria-current="location">\{issue\.name\}<\/span>/, 'the issue is the current item');
+  assert.match(card, /aria-label=\{`Show all \$\{categoryCount\} issues in \$\{issueAreaOf\(issue, ''\)\}`\}/, 'the category is a control, with its issue count');
+  assert.match(card, /\{issueAreaOf\(issue, ''\)\} \(\{categoryCount\}\)/, 'the count shows beside the category');
+  assert.match(card, /const results = listing \? \(catalogue\?\.issues \?\? \[\]\)\.filter\(\(i\) => issueAreaOf\(i, ''\) === categoryView\) : search\.issues;/, 'its issues fill the results');
+  assert.match(card, /setCategoryView\(''\);\s*if \(issue\) setIssue\(null\);/, 'a new search leaves the category');
+});
+
+test('the "How can we help today?" band is always shown; a chosen issue opens its details below it, and a new search brings the results back', () => {
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  const band = card.indexOf('<div className="hero-band">');
+  const branch = card.indexOf('{!issue ? (');
+  assert.ok(band > 0 && band < branch, 'the band comes before, and outside, the issue / no-issue branch');
+  assert.match(card, /const searchFor = \(v: string\) => \{\s*setQuery\(v\);\s*setCategoryView\(''\);\s*if \(issue\) setIssue\(null\);/);
+  assert.match(card, /<SearchBox value=\{query\} onChange=\{\(v\) => searchFor\(v\)\}/);
+});
+
+test('the Query Service Type is optional: deselecting it stays unchosen and lists every active number; choosing one lists only its numbers', () => {
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  assert.match(card, /const chosenType = typeNone \? '' : manualType \|\| /, 'nothing is picked for an agent who deselected');
+  assert.match(card, /\.filter\(\(l\) => \(chosenType \? lineFitsServiceType\(l\.tab, chosenType\) : true\)\)/, 'no type: every active number');
+});
+
+test('the Preview opens as soon as a number is selected, with or without a Query Service Type, and follows each selection', () => {
+  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
+  assert.match(card, /const serviceType = explicitType \?\? \(service && issue \? validDerived \?\? validTypes\.find\(\(t\) => lineFitsServiceType\(service\.tab, t\)\) : undefined\);/, 'a selected number supplies the type');
+  assert.match(card, /const selected = explicitType === t;/, 'the type cards show only a type the agent chose');
+  assert.match(card, /key=\{`\$\{issue\.id\}\|\$\{serviceType\}\|\$\{effectiveRef\}`\}/, 'the Preview is rebuilt when the number or type changes');
 });

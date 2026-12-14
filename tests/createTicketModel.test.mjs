@@ -54,12 +54,13 @@ test('bulk numbers are matched to the customer\'s own lines; unknown ones are re
   assert.equal(m.parseBulkNumbers('', lines).matched.length, 0);
 });
 
-test('submit needs the mandatory fields: an MSISDN when the customer has lines, a description, and a queue only when routing leaves it open', () => {
+test('submit needs the mandatory fields: a description, the four classification fields, and a queue only when routing leaves it open; an MSISDN is optional', () => {
   const ok = { description: 'Slow data', selectedLines: 1, availableLines: 3, queueRequired: false, queue: '', classification: { source: 'Customer', ttCategory: 'Complaints', area: 'Network Coverage', subArea: 'Slow Data' } };
   assert.deepEqual(m.missingFields(ok), []);
   assert.deepEqual(m.missingFields({ ...ok, description: '   ' }), ['Ticket Description']);
-  assert.deepEqual(m.missingFields({ ...ok, selectedLines: 0 }), ['Service MSISDN']);
+  assert.deepEqual(m.missingFields({ ...ok, selectedLines: 0 }), [], 'no MSISDN selected: the ticket can still be raised');
   assert.deepEqual(m.missingFields({ ...ok, selectedLines: 0, availableLines: 0 }), [], 'no lines on the account: nothing to select');
+  assert.deepEqual(m.missingFields({ ...ok, selectedLines: 3 }), [], 'several MSISDNs: fine too');
   assert.deepEqual(m.missingFields({ ...ok, queueRequired: true }), ['Queue']);
   assert.deepEqual(m.missingFields({ ...ok, queueRequired: true, queue: 'FL Agents' }), []);
   assert.deepEqual(m.missingFields({ ...ok, classification: { source: 'Customer', ttCategory: '', area: 'Network Coverage', subArea: '' } }), ['TT Category', 'Sub Area'], 'the four classification fields are mandatory');
