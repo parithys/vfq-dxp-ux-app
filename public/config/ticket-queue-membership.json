@@ -1,0 +1,6 @@
+{
+  "_note": "Prototype data, not from a source document: which ticket queues each agent belongs to (the corpus holds no queue membership; users-agents.json carries only a team name). My Queues on the Tickets dashboard lists the tickets in these queues, assigned to an individual or not. An agent not listed belongs to no queue.",
+  "byUserId": {
+    "USR-1101": ["Complaints Team", "FL Agents"]
+  }
+}

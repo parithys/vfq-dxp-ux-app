@@ -1,0 +1,6 @@
+{
+  "_note": "Close Interaction form. The Activity Type, Channel and Resolution status lists are DEMONSTRATION values (the reference shows the fields, not their lists): Channel uses the values the app's activities already carry. Topic, Sub-Topic and Interaction Type come from the categorisation mapping, not from here. autoClosureDays is not defined in the BRSD, so the form says X.",
+  "activityTypes": ["Customer Interaction"],
+  "channels": ["Call Center", "Store", "Digital App"],
+  "autoClosureDays": null
+}
