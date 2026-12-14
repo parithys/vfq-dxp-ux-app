@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import '../src/index.css';
+import { appPath } from '../src/lib/basePath';
 import { ClientRoot } from './ClientRoot';
 
 // Head tags as index.html has them.
@@ -10,9 +11,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet" />
+        {/* Figtree is self-hosted in public/fonts (no Google Fonts request), so the app looks the same offline, including the Android app. */}
+        <link href={appPath('/fonts/figtree.css')} rel="stylesheet" />
       </head>
       <body>
         <div id="root">

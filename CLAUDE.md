@@ -195,8 +195,8 @@ Reusable assets live in one dedicated location, not beside the component that ha
   file - the library test fails on a duplicate name or a path under two names. `assets` imports nothing else in the app. The only
   path data allowed elsewhere is bespoke artwork drawn inside its own SVG component (logos, country markers, ID-card specimens,
   `PanelIcon`, the step-status discs); the `ARTWORK` list in `tests/architecture.test.mjs` names them.
-- **Images and logos**: `public/brand/`. **Design tokens and global styles**: `src/tokens.css`, `src/index.css`. **Fonts**: the single
-  `<link>` in `app/layout.tsx`.
+- **Images and logos**: `public/brand/`. **Design tokens and global styles**: `src/tokens.css`, `src/index.css`. **Fonts**: self-hosted in `public/fonts/`
+  (`figtree.css` + woff2), loaded by the single `<link>` in `app/layout.tsx`; no Google Fonts request.
 - Card hover changes the fill (`hover:bg-[var(--field-card-hover-bg)]`, a pale teal) and the border colour (`hover:border-[var(--field-focus-border)]`, the form fields' focus border), never a ring or shadow; a test enforces it. A selected card keeps its own border.
 
 ## Semantic UI classes

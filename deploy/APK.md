@@ -25,6 +25,6 @@ What the export setting (`APK_EXPORT=1`, in `next.config.mjs`) changes - nothing
 ## Known limits of the export
 
 - **Ids created while using the app** (a new customer, a new task) have no pre-built page. Opening one by address from outside the app (not by clicking inside it) will not find a file. Clicking inside the app is the supported way.
-- **Fonts:** the Figtree font is loaded from Google Fonts, so with no internet the app falls back to the system font. Self-host the font files in `public/` for an identical look offline.
+- **Fonts:** none - Figtree is self-hosted in `public/fonts/` (`figtree.css` + woff2, from `@fontsource-variable/figtree`, OFL), so the app looks the same offline.
 - **Cannot be built in the Claude sandbox:** Next's CSS step opens a local port, which the sandbox refuses. Run `npm run build:apk` in your own terminal.
 - The export has not been run end to end yet; check `out/` and open it (for example `npx serve out`) before wrapping it.
