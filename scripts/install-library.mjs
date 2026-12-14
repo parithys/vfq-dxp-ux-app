@@ -5,11 +5,11 @@
 // Where the library comes from, in order:
 //   1. the argument: a library FOLDER (packed here with `npm pack`), a .tgz, a tarball URL or an npm spec
 //   2. DXP_UI_SOURCE: the same forms
-//   3. the library folder next to this one (../dxp-ui-library-app, or DXP_UI_DIR): packed here, so sharing the library folder is enough
+//   3. the library folder next to this one (../vfq-dxp-ui-library-app, or DXP_UI_DIR): packed here, so sharing the library folder is enough
 //   4. the registry: dxpUi.package@dxpUi.version (needs NODE_AUTH_TOKEN where the registry is private)
 //
 //   npm run lib:install                                    # 3 (or 4 when there is no library folder)
-//   npm run lib:install -- ../dxp-ui-library-app           # pack that folder and install the result
+//   npm run lib:install -- ../vfq-dxp-ui-library-app           # pack that folder and install the result
 //   npm run lib:install -- ../some/vfq-it-stack-dxp-ui-0.1.3.tgz
 //   DXP_UI_SOURCE=npm:@vfq-it-stack/dxp-ui@^0.1.3 npm run lib:install      # CI: from the registry
 //
@@ -26,7 +26,7 @@ const alias = cfg.alias ?? cfg.package;
 const win = process.platform === 'win32';
 const npm = win ? 'npm.cmd' : 'npm';
 const packDir = path.join(root, 'node_modules', '.cache', 'dxp-ui');
-const libraryFolder = process.env.DXP_UI_DIR ? path.resolve(process.env.DXP_UI_DIR) : path.resolve(root, '..', 'dxp-ui-library-app');
+const libraryFolder = process.env.DXP_UI_DIR ? path.resolve(process.env.DXP_UI_DIR) : path.resolve(root, '..', 'vfq-dxp-ui-library-app');
 
 // npm pack in a library folder: the folder must hold a built dist/ (npm run build there first).
 function pack(dir) {

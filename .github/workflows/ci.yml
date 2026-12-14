@@ -45,7 +45,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The design-system library, from GitHub Packages. Locally, lib:install packs ../dxp-ui-library-app instead.
+      # The design-system library, from GitHub Packages. Locally, lib:install packs ../vfq-dxp-ui-library-app instead.
       - name: Install the design-system library
         run: npm run lib:install
         env:
