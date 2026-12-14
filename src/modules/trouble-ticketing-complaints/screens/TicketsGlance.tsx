@@ -47,12 +47,6 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
     <section className="glance mb-6" aria-label="Ticket summary">
       <header className="glance-head">
         <h2 className="title title-lg">At a Glance</h2>
-        <span className="glance-live caption-secondary">
-          <span className="glance-live-dot" aria-hidden="true" />
-          Live Overview
-          <span className="glance-live-rule" aria-hidden="true" />
-          {glance.monthLabel}
-        </span>
       </header>
 
       <div className="glance-top">
@@ -80,15 +74,17 @@ export function TicketsGlance({ glance, active, onPick }: { glance: TicketGlance
               const share = glance.stageTotal > 0 ? (st.value / glance.stageTotal) * 100 : 0;
               return (
                 <span key={st.key} className={`glance-seg glance-fill-${st.tone}`} style={{ flexGrow: st.value }} title={segmentTip(st, share)}>
-                  {/* The urgent part: hatched, at the segment's right edge. */}
+                  {/* The segment is its two parts side by side: the tickets that are fine (their count, in the stage colour) and the urgent ones (hatched, their count), so 8 reads as 6 + 2. */}
+                  {st.value - st.urgent > 0 && (
+                    <span className="glance-seg-ok" style={{ flexGrow: st.value - st.urgent }}>
+                      {share * ((st.value - st.urgent) / st.value) >= 3 && <span className="glance-seg-label">{st.value - st.urgent}</span>}
+                    </span>
+                  )}
                   {st.urgent > 0 && (
-                    <span className="glance-urgent" style={{ width: `${(st.urgent / st.value) * 100}%` }}>
-                      {/* The overdue count, where the hatched part is wide enough to hold it. */}
+                    <span className="glance-urgent" style={{ flexGrow: st.urgent }}>
                       {share * (st.urgent / st.value) >= 3 && <span className="glance-urgent-count">{st.urgent}</span>}
                     </span>
                   )}
-                  {/* The figure, where the segment is wide enough to hold it. */}
-                  {share >= 7 && <span className="glance-seg-label">{st.value}</span>}
                 </span>
               );
             })}

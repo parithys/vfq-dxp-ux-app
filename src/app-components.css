@@ -659,15 +659,6 @@
   .glance-head {
     @apply mb-3 flex flex-wrap items-center justify-between gap-2;
   }
-  .glance-live {
-    @apply inline-flex items-center gap-2 whitespace-nowrap;
-  }
-  .glance-live-dot {
-    @apply inline-block size-2 rounded-full bg-[var(--success-solid)];
-  }
-  .glance-live-rule {
-    @apply inline-block h-4 w-px bg-[var(--field-card-border)];
-  }
   .glance-top {
     @apply mb-3 grid gap-3 lg:grid-cols-[minmax(14rem,19rem)_1fr];
   }
@@ -712,8 +703,12 @@
     @apply relative flex min-w-0 basis-0 items-center justify-center overflow-hidden rounded-[var(--radius-sm)];
   }
   /* The overdue part of a segment: a hatch over the stage's colour, at its right edge. */
+  /* The fine part of a segment: the stage colour, with its count centred. */
+  .glance-seg-ok {
+    @apply flex h-full min-w-0 basis-0 items-center justify-center;
+  }
   .glance-urgent {
-    @apply absolute inset-y-0 right-0 flex items-center justify-center;
+    @apply flex h-full min-w-0 basis-0 items-center justify-center;
     background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.55) 0 3px, transparent 3px 6px);
   }
   .glance-seg-label {

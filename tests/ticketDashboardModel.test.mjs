@@ -194,7 +194,7 @@ test('the dashboard summary is the At a Glance panel, counted from the tickets t
   assert.match(src, /const kpiTickets = passing\('all'\);/, 'the figures read My Tickets after the applied filters, never All Tickets');
   const panel = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
   // Every element of the design: the heading, the live month line, the total card with its chip and trend, the stage distribution and its seven stages, the four measures and the field KPI.
-  for (const must of ['At a Glance', 'Live Overview', 'glance.monthLabel', 'This Month', 'glance-bars', 'Workflow Distribution', 'glance-dist', 'glance.stages.map', 'glance-pill', '<Ring', 'Field KPI', 'glance-gauge', 'glance-gauge-mark', 'About the Field KPI', 'Looking Good', 'Needs Attention', 'benchmark'])
+  for (const must of ['At a Glance', 'This Month', 'glance-bars', 'Workflow Distribution', 'glance-dist', 'glance.stages.map', 'glance-pill', '<Ring', 'Field KPI', 'glance-gauge', 'glance-gauge-mark', 'About the Field KPI', 'Looking Good', 'Needs Attention', 'benchmark'])
     assert.ok(panel.includes(must), must);
 });
 
@@ -410,7 +410,7 @@ test('Workflow Distribution: each stage carries its urgent count and age mix, co
   }
   assert.equal(g.stageTotal, g.stages.reduce((n, s) => n + s.value, 0));
   const panel = (await import('node:fs')).readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx', 'utf8');
-  for (const must of ['glance-urgent', 'glance-urgent-count', 'glance-seg-label', 'share >= 7', 'glance-legend', 'glance-stage-foot', 'segmentTip(st, share)']) assert.ok(panel.includes(must), must);
+  for (const must of ['glance-urgent', 'glance-urgent-count', 'glance-seg-label', '>= 3', 'glance-seg-ok', 'st.value - st.urgent', 'glance-legend', 'glance-stage-foot', 'segmentTip(st, share)']) assert.ok(panel.includes(must), must);
   assert.ok(!panel.includes('glance-age'), 'the age bars are not drawn');
   // Every stage has its own colour.
   assert.equal(new Set(g.stages.map((s) => s.tone)).size, 7, 'no colour is used twice among the seven stages');
