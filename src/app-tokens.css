@@ -65,6 +65,7 @@
   --size-device-preview-w: 375px;
   --size-scan-frame-passport-max-w: 9.5rem;
   --size-stat-tile-min-w: 7.5rem;
+  --size-orders-table-min-w: 56rem; /* My Orders / Approval Queue: narrower than this, the table scrolls sideways rather than squeezing its columns */
   --size-toast-top: calc(4rem + 0.75rem);
 }
 :root.dark {

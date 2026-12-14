@@ -395,6 +395,10 @@
   .document-slot {
     @apply flex w-full flex-wrap items-center gap-3 rounded-[var(--field-radius)] border border-dashed border-[var(--field-border)] bg-[var(--upload-section-bg)] px-3 py-3;
   }
+  /* The attached file's name and its Remove, kept on one line when the slot's buttons wrap. */
+  .document-slot-file {
+    @apply inline-flex min-w-0 items-center gap-1;
+  }
   /* A document upload section (Additional Documents, the signed-copy containers, the CAF upload): one dedicated tint so it stands apart from the page around it; the white cards inside it stay white. */
   .upload-section {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-[var(--upload-section-bg)];
@@ -2765,8 +2769,13 @@
   .journey-bar-heading {
     @apply flex flex-col justify-center py-3 pl-5 pr-8 max-lg:hidden;
   }
+  /* Content from the top, so the icons and names line up across the bar whatever the subtitles do. */
   .journey-option {
-    @apply relative flex min-w-36 flex-1 flex-col justify-center gap-1 py-3 pl-4 pr-8 text-left transition-colors hover:bg-[var(--field-card-hover-bg)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
+    @apply relative flex min-w-36 flex-1 flex-col justify-start gap-1 py-3 pl-4 pr-8 text-left transition-colors hover:bg-[var(--field-card-hover-bg)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
+  }
+  /* An option's subtitle stays on one line ("Home broadband" broke in two on a tablet, leaving the options at different heights). */
+  .journey-option-hint {
+    @apply whitespace-nowrap;
   }
   /* The hairline before each option: three quarters of the option's height, centred. */
   .journey-option::before {
@@ -3011,5 +3020,27 @@
   }
   .hero-stat {
     @apply min-w-0 rounded-[var(--radius-card)] border border-on-dark-line-2 bg-on-dark-fill-2 p-3 sm:min-w-[var(--size-stat-tile-min-w)] sm:px-5 sm:py-4;
+  }
+  /* An uploaded ID file with its image above the name (touch devices and narrow screens; see QidImageUpload): a column, not the data row's line. */
+  .upload-file {
+    @apply flex-col items-stretch gap-2;
+  }
+  .upload-file-preview {
+    @apply block w-full max-w-xs;
+  }
+  /* My Orders and the Approval Queue: a fixed-layout DataTable with percentage columns. On a phone or tablet its columns were squeezed until
+     order numbers and names ran into the next column; with a minimum width it scrolls sideways inside DataTable's own overflow-x-auto wrapper. */
+  .orders-table .data-table {
+    min-width: var(--size-orders-table-min-w);
+  }
+  /* An attached document's picture on a phone or tablet (HeldDocumentPreview): framed, at most 20rem wide; a button when tapping it opens the document. */
+  .doc-preview {
+    @apply block w-full max-w-xs overflow-hidden rounded-[var(--radius-card)] border border-border-soft bg-paper;
+  }
+  .doc-preview-button {
+    @apply cursor-pointer p-0 text-left hover:border-[var(--field-focus-border)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+  }
+  .doc-preview-frame {
+    @apply block aspect-[4/3] w-full object-contain;
   }
 }

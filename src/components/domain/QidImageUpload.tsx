@@ -9,11 +9,35 @@ import { SCAN_DURATION_MS } from './qidImageUploadModel';
 import type { QidImageUploadProps } from './qidImageUploadModel';
 import { PassportScanSections } from './PassportScanSections';
 import { IdFileUpload } from './IdFileUpload';
+import { usePreviewUploads } from './AdditionalDocumentsUpload';
 import { applyIdUpload, missingUploadSide, removeIdUpload, removeIdUploadAt, swapUploadedSides, uploadedSidesInverted } from './idUploadModel';
 
 
 // The four corner brackets of a scan frame.
 
+
+/**
+ * One uploaded (or camera-captured) file: its name and Delete. On a touch device or a phone/tablet-width screen the image (or PDF page) is shown
+ * above the name, so the agent can check the photo they just took; on a desktop-width pointer screen the list stays names only. Nothing is drawn
+ * when the file could not be read: a drawn specimen in its place would pass for the customer's document.
+ */
+function UploadedIdFileRow({ as: Tag = 'div', name, image, side, documentType, preview, onDelete, className }: { as?: 'li' | 'div'; name?: string; image?: string; side: 'front' | 'back'; documentType: string; preview: boolean; onDelete: () => void; className: string }) {
+  const row = (
+    <>
+      <span className="value-text truncate">{name ?? 'Uploaded file'}</span>
+      <IconButton icon={TRASH} tone="danger" label={`Delete ${name ?? 'the uploaded file'}`} onClick={onDelete} />
+    </>
+  );
+  if (!preview || !image) return <Tag className={`split-nowrap ${className}`}>{row}</Tag>;
+  return (
+    <Tag className={`${className} upload-file`}>
+      <span className="upload-file-preview">
+        <ScannedIdPreview side={side} documentType={documentType} src={image} fullPage />
+      </span>
+      <div className="split-nowrap">{row}</div>
+    </Tag>
+  );
+}
 
 export function QidImageUpload({
   value,
@@ -38,6 +62,8 @@ export function QidImageUpload({
   verified,
 }: QidImageUploadProps) {
   const { confirmRemoval, dialog: removeDialog } = useConfirmedRemoval();
+  // Uploads and camera captures are previewed on a touch device and below md (768px); a desktop-width pointer screen keeps the names-only list.
+  const previewUploads = usePreviewUploads();
   const scanned = Boolean(value.frontScanned && value.backScanned);
   // An upload with only one side in so far.
   const missing = documentType === 'Passport' ? null : missingUploadSide(value);
@@ -240,14 +266,19 @@ export function QidImageUpload({
               capture is usable - the previews are deliberately similar
               (same document, same crop) and the maroon band alone is a thin
               cue to hang that on. */}
-          {/* An uploaded document is not previewed: its file name and a Delete action. */}
+          {/* An uploaded document: its file name and a Delete action, with the image above it on a touch device or a narrow screen. */}
           {value.source === 'upload' ? (
             <ul aria-label={`Uploaded ${documentType} documents`} className="stack gap-1 data-rows-ruled">
-              {(value.uploads?.length ? value.uploads.map((f, i) => ({ key: `${i}-${f.name}`, name: f.name, remove: () => confirmRemoval(f.name, () => onChange(removeIdUploadAt(value, i))) })) : value.combined ? [{ key: 'all', name: value.frontFile, remove: () => confirmRemoval(value.frontFile ?? 'This file', () => onChange(removeIdUpload(value, 'all'))) }] : [{ key: 'front', name: value.frontFile, remove: () => confirmRemoval(value.frontFile ?? 'This file', () => onChange(removeIdUpload(value, 'front'))) }, { key: 'back', name: value.backFile, remove: () => confirmRemoval(value.backFile ?? 'This file', () => onChange(removeIdUpload(value, 'back'))) }].filter((f) => f.name)).map(({ key, name, remove }) => (
-                <li key={key} className="split-nowrap data-row">
-                  <span className="value-text truncate">{name ?? 'Uploaded file'}</span>
-                  <IconButton icon={TRASH} tone="danger" label={`Delete ${name ?? 'the uploaded file'}`} onClick={remove} />
-                </li>
+              {(value.uploads?.length
+                ? value.uploads.map((f, i) => ({ key: `${i}-${f.name}`, name: f.name, image: f.image, side: 'front' as const, remove: () => confirmRemoval(f.name, () => onChange(removeIdUploadAt(value, i))) }))
+                : value.combined
+                  ? [{ key: 'all', name: value.frontFile, image: value.frontImage, side: 'front' as const, remove: () => confirmRemoval(value.frontFile ?? 'This file', () => onChange(removeIdUpload(value, 'all'))) }]
+                  : [
+                      { key: 'front', name: value.frontFile, image: value.frontImage, side: 'front' as const, remove: () => confirmRemoval(value.frontFile ?? 'This file', () => onChange(removeIdUpload(value, 'front'))) },
+                      { key: 'back', name: value.backFile, image: value.backImage, side: 'back' as const, remove: () => confirmRemoval(value.backFile ?? 'This file', () => onChange(removeIdUpload(value, 'back'))) },
+                    ].filter((f) => f.name)
+              ).map(({ key, name, image, side, remove }) => (
+                <UploadedIdFileRow key={key} as="li" name={name} image={image} side={side} documentType={documentType} preview={previewUploads} onDelete={remove} className="data-row" />
               ))}
             </ul>
           ) : value.combined ? (
@@ -309,10 +340,15 @@ export function QidImageUpload({
                   return (
                     <figure key={side} className="stack-center gap-2">
                       {have ? (
-                        <div className="split-nowrap data-row border-y border-border-soft">
-                          <span className="value-text truncate">{file ?? 'Uploaded file'}</span>
-                          <IconButton icon={TRASH} tone="danger" label={`Delete ${file ?? 'the uploaded file'}`} onClick={() => confirmRemoval(file ?? 'This file', () => onChange(removeIdUpload(value, side)))} />
-                        </div>
+                        <UploadedIdFileRow
+                          name={file}
+                          image={side === 'front' ? value.frontImage : value.backImage}
+                          side={side}
+                          documentType={documentType}
+                          preview={previewUploads}
+                          onDelete={() => confirmRemoval(file ?? 'This file', () => onChange(removeIdUpload(value, side)))}
+                          className="data-row border-y border-border-soft"
+                        />
                       ) : (
                         <div className="dropzone-card dropzone">
                           <span className="value-text">{documentType} {side} side needed</span>

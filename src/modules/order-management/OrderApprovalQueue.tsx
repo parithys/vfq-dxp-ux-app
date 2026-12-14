@@ -109,7 +109,7 @@ export function OrderApprovalQueue({ padded = true, query = '', filters }: Order
   if (!canUseFeature(activePersonaId, 'orders.approval-queue')) return <p className="p-8 text-fg-2" role="alert">Your role does not have access to the approval queue.</p>;
 
   return (
-    <div className={padded ? 'p-8' : ''}>
+    <div className={`orders-table ${padded ? 'p-8' : ''}`}>
       <ErrorBanner message={loadError} />
       {list.toolbar}
       <DataTable<Order>

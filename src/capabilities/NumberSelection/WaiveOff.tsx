@@ -3,7 +3,7 @@ import { Drawer } from '../SideDrawer';
 import { useState } from 'react';
 import { chargeAfterWaiverQar, waivedQar, waiverAmountProblem, type NumberWaiver } from '../../engines/numberWaiver';
 import { formatQar } from '../../engines/postpaidPricing';
-import { DocumentCaptureActions, UPLOAD_RULES, uploadFileProblem, type AdditionalDocument } from '../DocumentUpload';
+import { DocumentCaptureActions, HeldDocumentPreview, UPLOAD_RULES, uploadFileProblem, usePreviewUploads, type AdditionalDocument } from '../DocumentUpload';
 import { formatBytes } from '../../lib/format';
 
 /**
@@ -35,6 +35,7 @@ export function WaiveOff({
   const [text, setText] = useState('');
   // The document chosen in the dialog: attached to the journey on Apply only, so Cancel leaves what was attached as it was.
   const [draftDoc, setDraftDoc] = useState<AdditionalDocument | undefined>(document);
+  const previewUploads = usePreviewUploads();
   const [fileError, setFileError] = useState<string | null>(null);
   // A file chosen in the dialog is held in memory at once (to be opened later); one that is not applied is forgotten again.
   const dropDraft = () => {
@@ -154,16 +155,19 @@ export function WaiveOff({
               <div className="document-slot">
                 <DocumentCaptureActions what="supporting document" documentType={documentRequirement?.label ?? 'Supporting Document'} hasDocument={Boolean(draftDoc)} onFile={(f) => void chooseFile(f)} />
                 {draftDoc ? (
-                  <>
+                  // The file name and Remove stay together on one line when the slot wraps on a narrow screen.
+                  <span className="document-slot-file">
                     <span className="line-fg-caption">
                       {draftDoc.fileName} <span className="text-muted">({formatBytes(draftDoc.sizeBytes)})</span>
                     </span>
                     <IconButton icon={TRASH} tone="danger" label="Remove the Attached Document" onClick={() => { dropDraft(); setDraftDoc(undefined); }} />
-                  </>
+                  </span>
                 ) : (
                   <span className="caption-muted">{UPLOAD_RULES.supporting.formatsLabel}, up to {UPLOAD_RULES.supporting.maxLabel}</span>
                 )}
               </div>
+              {/* On a phone or tablet the attached document's picture, so the agent can check the photo or file before applying the discount. */}
+              {draftDoc && previewUploads && <HeldDocumentPreview id={draftDoc.id} label={`${draftDoc.label}: ${draftDoc.fileName}`} />}
               {fileError && (
                 <p role="alert" className="text-danger text-[length:var(--fs-caption)]">
                   {fileError}

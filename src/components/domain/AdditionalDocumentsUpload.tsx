@@ -1,4 +1,4 @@
-import { Button, Card, CHEVRON_DOWN, detectDeviceType, DOC, DocumentCaptureActions, DocumentFileMeta, documentFileOf, FileImagePreview, FilePagesPreview, forgetDocumentFile, Icon, IconButton, Input, pdfFromImageFiles, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, RemoveDocumentDialog, scannedFileName, Select, SORT_ASC_ICON, TRASH, uploadFileProblem, useDocumentScan } from '@vfq-it-stack/dxp-ui';
+import { Button, Card, CHEVRON_DOWN, detectDeviceType, DOC, DocumentCaptureActions, DocumentFileMeta, documentFileOf, FileImagePreview, FilePagesPreview, forgetDocumentFile, Icon, IconButton, Input, pdfFromImageFiles, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, RemoveDocumentDialog, scannedFileName, Select, SORT_ASC_ICON, TRASH, uploadFileProblem, useDocumentScan, useMinWidth } from '@vfq-it-stack/dxp-ui';
 import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { scannerTypeFor } from '../../engines/documentScanner';
 import { fileSizeLabel, pagesLabel } from '../../lib/format';
@@ -78,6 +78,41 @@ const MAX_DOCUMENTS = 10;
 const RULES = UPLOAD_RULES.supporting;
 
 
+/**
+ * Whether an attached document's picture is shown where it was attached: on a touch device (phone or tablet) and below md (768px), so the agent
+ * can check the photo they just took or the file they just chose. A desktop-width pointer screen keeps the file name, which opens the document.
+ */
+export function usePreviewUploads(): boolean {
+  const wide = useMinWidth(768);
+  return detectDeviceType() === 'tablet' || !wide;
+}
+
+/**
+ * The picture of an attached document - its image, or a PDF's page - from the copy held for it (documentFileOf). Nothing when no copy is held:
+ * a stand-in picture would pass for the customer's document. With `onOpen`, tapping the picture opens the document.
+ */
+export function HeldDocumentPreview({ id, label, onOpen }: { id: string; label: string; onOpen?: () => void }) {
+  const held = documentFileOf(id);
+  if (!held) return null;
+  if (held.mime === 'application/pdf' || held.dataUrl.startsWith('data:application/pdf')) {
+    return (
+      <span className="doc-preview">
+        <object data={`${held.dataUrl}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`} type="application/pdf" aria-label={`${label} (PDF)`} className="doc-preview-frame">
+          <span className="block p-4 caption-secondary">This browser cannot show the PDF here. The file is attached all the same.</span>
+        </object>
+      </span>
+    );
+  }
+  const picture = <img src={held.dataUrl} alt={label} className="doc-preview-frame" />;
+  return onOpen ? (
+    <button type="button" aria-label={`Open ${label}`} onClick={onOpen} className="doc-preview doc-preview-button">
+      {picture}
+    </button>
+  ) : (
+    <span className="doc-preview">{picture}</span>
+  );
+}
+
 /** A data URL as an object URL: browsers will not open a data: URL as a page, but they open a blob. */
 export function blobUrlOf(dataUrl: string): string | undefined {
   const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(dataUrl);
@@ -104,6 +139,7 @@ export function AdditionalDocumentsUpload({
   journeyDocuments = [],
 }: AdditionalDocumentsUploadProps) {
   const [label, setLabel] = useState('');
+  const previewUploads = usePreviewUploads();
   // The file chosen or dropped but not uploaded yet.
   const [staged, setStaged] = useState<File | null>(null);
   // A flatbed scan: the pages scanned so far, to be combined into one PDF when the document is uploaded.
@@ -380,6 +416,10 @@ export function AdditionalDocumentsUpload({
                       {!held && <span className="block caption-muted">{RULES.formatsLabel}, up to {RULES.maxLabel}</span>}
                     </span>
                     {held ? (
+                      <>
+                      {previewUploads && (
+                        <HeldDocumentPreview id={held.id} label={`${held.label}: ${held.fileName}`} onOpen={heldUrl ? () => setViewing({ title: `${held.label} - ${held.fileName}`, pages: [{ dataUrl: heldUrl }] }) : undefined} />
+                      )}
                       <span className="split-nowrap data-row">
                         <span className="value-text truncate">
                           {heldUrl ? (
@@ -393,6 +433,7 @@ export function AdditionalDocumentsUpload({
                         </span>
                         <IconButton icon={TRASH} tone="danger" label={`Remove ${held.fileName}`} onClick={() => askRemove(held.fileName, () => remove(held.id))} />
                       </span>
+                      </>
                     ) : previewing && reviewing ? (
                       <span className="stack gap-3 items-center text-center" aria-label="Scanned document preview">
                         <FileImagePreview file={reviewing} />
@@ -581,8 +622,8 @@ export function AdditionalDocumentsUpload({
                       <span className="text-fg-2">{d.label}</span>
                     );
                     // Rows, everywhere a document list is shown: the document and its file on the left, Remove at the right, a rule between.
-                    return (
-                      <li key={d.id} className="split-nowrap data-row">
+                    const row = (
+                      <>
                         <span className="value-text truncate">
                           {name}
                           <span className="block caption-muted">{[d.fileName, pagesLabel(d.pageCount)].filter(Boolean).join(' · ')}</span>
@@ -590,7 +631,16 @@ export function AdditionalDocumentsUpload({
                         {removableHere(d) && (
                           <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => askRemove(d.fileName, () => remove(d.id))} />
                         )}
+                      </>
+                    );
+                    // On a phone or tablet the picture sits above the row (see usePreviewUploads).
+                    return previewUploads && dataUrl ? (
+                      <li key={d.id} className="data-row upload-file">
+                        <HeldDocumentPreview id={d.id} label={`${d.label}: ${d.fileName}`} onOpen={() => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] })} />
+                        <span className="split-nowrap">{row}</span>
                       </li>
+                    ) : (
+                      <li key={d.id} className="split-nowrap data-row">{row}</li>
                     );
                   })}
                 </ul>

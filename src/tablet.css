@@ -37,10 +37,11 @@
 [data-device='tablet'] .pager-button {
   min-width: var(--touch-target);
 }
+/* A table cell's link (one line, cut with an ellipsis): finger height from the line height, not a flex box. inline-flex sized the link to its
+   whole text and lost the ellipsis, so long order numbers and names ran over the next column on a tablet or phone. */
 [data-device='tablet'] .link-truncate {
-  display: inline-flex;
-  align-items: center;
   min-height: var(--touch-target);
+  line-height: var(--touch-target);
 }
 [data-device='tablet'] .select-chevron-btn {
   min-width: var(--touch-target);

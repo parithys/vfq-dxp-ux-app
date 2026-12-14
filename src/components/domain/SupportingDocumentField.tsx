@@ -2,6 +2,7 @@ import { DocumentCaptureActions, forgetDocumentFile, IconButton, pdfPageCountOfF
 import { useState } from 'react';
 import { UPLOAD_RULES } from './documentUploadRules';
 import { fileSizeLabel } from '../../lib/format';
+import { HeldDocumentPreview, usePreviewUploads } from './AdditionalDocumentsUpload';
 import type { AdditionalDocument } from './AdditionalDocumentsUpload';
 
 /**
@@ -22,6 +23,7 @@ export function SupportingDocumentField({
   onChange: (document: AdditionalDocument | undefined) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const previewUploads = usePreviewUploads();
   const choose = async (file: File | undefined) => {
     if (!file) return;
     const problem = uploadFileProblem(file, UPLOAD_RULES.supporting);
@@ -48,18 +50,20 @@ export function SupportingDocumentField({
       <div className="document-slot">
         <DocumentCaptureActions what={label.toLowerCase()} documentType={requirement?.label ?? label} hasDocument={Boolean(document)} onFile={(f) => void choose(f)} />
         {document ? (
-          <>
+          <span className="document-slot-file">
             <span className="line-fg-caption">
               {document.fileName} <span className="text-muted">({fileSizeLabel(document.sizeBytes, document.pageCount)})</span>
             </span>
             <IconButton icon={TRASH} tone="danger" label="Remove the Attached Document" onClick={() => { forgetDocumentFile(document.id); onChange(undefined); }} />
-          </>
+          </span>
         ) : (
           <span className="caption-muted">
             {UPLOAD_RULES.supporting.formatsLabel}, up to {UPLOAD_RULES.supporting.maxLabel}
           </span>
         )}
       </div>
+      {/* On a phone or tablet the attached document's picture, so the agent can check the photo or file before going on. */}
+      {document && previewUploads && <HeldDocumentPreview id={document.id} label={`${requirement?.label ?? label}: ${document.fileName}`} />}
       {error && (
         <p role="alert" className="text-danger text-[length:var(--fs-caption)]">
           {error}

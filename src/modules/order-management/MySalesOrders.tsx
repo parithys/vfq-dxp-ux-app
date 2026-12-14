@@ -76,7 +76,7 @@ export function MySalesOrders({ padded = true, query = '', filters, pendingOnly 
   const loadError = useEntityError('orders');
 
   return (
-    <div className={padded ? 'p-8' : ''}>
+    <div className={`orders-table ${padded ? 'p-8' : ''}`}>
       <ErrorBanner message={loadError} />
       <DataTable<Order>
         fixedLayout
