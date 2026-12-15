@@ -38,6 +38,8 @@
   --toast-dot-success: color-mix(in oklab, var(--success), white 30%);
   --toast-dot-error: color-mix(in oklab, var(--danger), white 30%);
   --toast-dot-warning: color-mix(in oklab, var(--warn), white 15%);
+  --size-table-full-max-h: 70vh;
+  --size-time-pick-room: 18rem;     /* a pop-up holding a time dropdown: room for its open list inside the pop-up */    /* the Tickets table in Full View: taller lists scroll inside it */
   --size-dropzone-min-h: 9rem;      /* upload drop zones */
   --size-field-message-max-w: 24rem;/* wrapped error lists under an upload zone */
   /* Layout dimensions that used to be arbitrary lengths in a class (w-[280px], max-w-[34rem] ...): named here once, read through var(). */

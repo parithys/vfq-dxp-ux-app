@@ -241,5 +241,563 @@
     "fieldModified": "Approval",
     "newValue": "Rejected",
     "timestamp": "2026-12-08T14:05:00+03:00"
+  },
+  {
+    "auditId": "AUD-WF-000001",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471902",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-14T02:22:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000002",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471875",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "GNOC",
+    "timestamp": "2026-12-13T21:55:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000003",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471840",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "TSSI",
+    "timestamp": "2026-12-14T00:16:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000004",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471822",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Customer",
+    "timestamp": "2026-12-14T03:14:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000005",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471803",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-13T09:40:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000006",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471803",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-13T09:42:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000007",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471790",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-13T20:48:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000008",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471790",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T20:50:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000009",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471771",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "FST Offshore",
+    "timestamp": "2026-12-13T16:55:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000010",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471748",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-13T20:44:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000011",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471748",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T20:46:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000012",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471737",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "Customer",
+    "timestamp": "2026-12-12T14:26:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000013",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471726",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-13T16:32:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000014",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471715",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "GNOC",
+    "timestamp": "2026-12-14T02:26:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000015",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471693",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "FST Offshore",
+    "timestamp": "2026-12-13T15:03:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000016",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471682",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-13T21:45:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000017",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471682",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-13T21:47:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000018",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471671",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "FST Offshore",
+    "timestamp": "2026-12-13T23:27:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000019",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471660",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-13T21:09:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000020",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471660",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-13T21:11:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000021",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471627",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-13T20:28:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000022",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471627",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T20:30:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000023",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471616",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-12T20:40:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000024",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471616",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-12T20:42:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000025",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471605",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-13T08:20:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000026",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471583",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-13T16:20:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000027",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471572",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-12T12:24:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000028",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471572",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-12T12:26:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000029",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471561",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-13T16:08:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000030",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471550",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-13T16:16:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000031",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471528",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Callback",
+    "timestamp": "2026-12-12T11:55:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000032",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471517",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "TSSI",
+    "timestamp": "2026-12-13T09:41:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000033",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471495",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-12T20:32:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000034",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471495",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-12T20:34:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000035",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471486",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-14T01:45:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000036",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471479",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-14T00:20:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000037",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471472",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Callback",
+    "timestamp": "2026-12-14T01:55:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000038",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471465",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "Callback",
+    "timestamp": "2026-12-14T02:30:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000039",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471458",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "GNOC",
+    "timestamp": "2026-12-13T23:40:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000040",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471451",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "TSSI",
+    "timestamp": "2026-12-14T00:50:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000041",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471444",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-13T23:00:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000042",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471444",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-13T23:02:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000043",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471437",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-14T01:10:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000044",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471437",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-14T01:12:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000045",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471430",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-13T21:30:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000046",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471430",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T21:32:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000047",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471423",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-14T02:15:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000048",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471423",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-14T02:17:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000049",
+    "recordType": "Ticket",
+    "recordId": "1-SR-4471409",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T20:02:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000050",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002755",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-11T10:55:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000051",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002755",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-11T10:57:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000052",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002757",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "GNOC",
+    "timestamp": "2026-12-11T02:23:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000053",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002762",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "OSN",
+    "timestamp": "2026-12-12T06:19:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000054",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002762",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "Bin Omran",
+    "timestamp": "2026-12-12T06:21:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000055",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002763",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-12T11:03:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000056",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002763",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-12T11:05:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000057",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002765",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "FST Onshore",
+    "timestamp": "2026-12-12T02:31:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000058",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002770",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-13T04:57:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000059",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002770",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T04:59:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000060",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002776",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Pending With",
+    "newValue": "Field",
+    "timestamp": "2026-12-13T20:56:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000061",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002776",
+    "employeeUser": "Omar Al-Mansoori",
+    "fieldModified": "Field Vendor",
+    "newValue": "SIRTI",
+    "timestamp": "2026-12-13T20:58:00Z"
+  },
+  {
+    "auditId": "AUD-WF-000062",
+    "recordType": "Ticket",
+    "recordId": "1-SR-5002778",
+    "employeeUser": "Current Agent",
+    "fieldModified": "Pending With",
+    "newValue": "GNOC",
+    "timestamp": "2026-12-14T05:05:00Z"
   }
 ]

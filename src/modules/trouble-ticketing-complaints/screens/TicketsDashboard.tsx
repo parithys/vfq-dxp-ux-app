@@ -1,6 +1,6 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, PageHeader, SearchField, Select, TabStrip, Tooltip, GRID, MENU } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, IconButton, PageHeader, SearchField, Select, TabStrip, Tooltip, CLOSE, GRID, MENU } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
 import { TicketsGlance } from './TicketsGlance';
 import { TicketDrafts } from './TicketDrafts';
@@ -24,7 +24,7 @@ import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/qu
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
 import type { GlanceKey } from '../ticketDashboardModel';
-import { canReassignTo, ticketGlance, glanceMembers, myQueuesTop, periodOfRange, periodRange, activationLabel, createdWithin, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
+import { canReassignTo, releaseOwner, ticketGlance, glanceMembers, myQueuesTop, periodOfRange, periodRange, activationLabel, inDateRange, hasCriteria, lastAction, nextCallback, segmentLabel, slaCell, tnpsClass, tnpsLabel, inAgentQueues, queuesOfAgent, matchesIdentifier, matchesTicketNumber, optionsOf, parseTicketView, EMPTY_PERIOD, EMPTY_VIEW, MIN_TICKET_SEARCH, TICKET_VIEW_KEY, UNASSIGNED, createdByPeriod, managementCounts, nextTicketFor, rankBy, slaRagOf, workloadByAgent } from '../ticketDashboardModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
@@ -252,6 +252,32 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // The Date filter is a page-wide choice: picking a day, week, month, year or range applies at once, so the figures, charts and lists all follow it (the other filters wait for Apply).
   useEffect(() => { setApplied((a) => (a.from === dateFrom && a.to === dateTo ? a : { ...a, from: dateFrom, to: dateTo })); setGlanceKey(''); }, [dateFrom, dateTo]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
+  // The filters the list is built from, one chip each. Removing a chip clears that filter in the controls and in the list at once (no Apply needed); the date range has its own control.
+  const clearMoreKey = (key: string) => {
+    setMore(key, '');
+    setApplied((a) => { const m = { ...a.more }; delete m[key]; return { ...a, more: m }; });
+  };
+  const activeFilters: { key: string; label: string; clear: () => void }[] = [
+    ...(applied.search.trim() ? [{ key: 'search', label: `Search: ${applied.search.trim()}`, clear: () => { setSearch(''); setApplied((a) => ({ ...a, search: '' })); } }] : []),
+    ...(applied.category ? [{ key: 'category', label: `Category: ${applied.category}`, clear: () => { setTypeFilter(''); setApplied((a) => ({ ...a, category: '' })); } }] : []),
+    ...(applied.status ? [{ key: 'status', label: `Status: ${applied.status}`, clear: () => { setStatusFilter(''); setApplied((a) => ({ ...a, status: '' })); } }] : []),
+    ...(applied.priority ? [{ key: 'priority', label: `Priority: ${applied.priority}`, clear: () => { setPriorityFilter(''); setApplied((a) => ({ ...a, priority: '' })); } }] : []),
+    ...(applied.sla ? [{ key: 'sla', label: `SLA: ${applied.sla}`, clear: () => { setSlaFilter(''); setApplied((a) => ({ ...a, sla: '' })); } }] : []),
+    ...Object.entries(applied.more).filter(([, v]) => Boolean(v)).map(([k, v]) => ({
+      key: `more-${k}`,
+      label: k === 'assignee' ? `Assignee: ${v === UNASSIGNED ? 'Unassigned' : assigneeLabel(v)}` : `${MORE_SELECTS.find((f) => f.key === k)?.label ?? k}: ${v}`,
+      clear: () => clearMoreKey(k),
+    })),
+  ];
+  const clearAllFilters = () => {
+    setSearch('');
+    setStatusFilter('');
+    setPriorityFilter('');
+    setTypeFilter('');
+    setSlaFilter('');
+    setMoreState({});
+    setApplied((a) => ({ ...a, search: '', status: '', priority: '', category: '', sla: '', more: {} }));
+  };
   // A headline card chosen as the filter (its count is the list it opens).
   const me = useAppSelector((s) => s.auth.profile?.userId);
   // The queues the signed-in agent belongs to (local mock data): My Queues lists the tickets in them.
@@ -286,17 +312,34 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // The management view (BRSD VEW-07) is for the roles holding the dashboard at Full (Supervisor, Manager/Approver, Complaints); agents never see it.
   const isManagement = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Full');
   useTicketSlaEscalationSweep();
+  // Reset All Filters starts the page over: the search, every filter (the More Filters too, its panel closed), the At a Glance figure chosen, the
+  // ticked tickets and the bulk queue choice are cleared, and the date goes back to today (the Day view). The tab stays.
+  const todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const isToday = applied.from === todayIso && applied.to === todayIso && dateFrom === todayIso && dateTo === todayIso;
+  const canReset = Boolean(search || statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || moreOpen || activeFilters.length > 0 || glanceKey || selectedIds.size > 0 || bulkQueue || !isToday);
+  const resetFilters = () => {
+    setSearch('');
+    setStatusFilter('');
+    setPriorityFilter('');
+    setTypeFilter('');
+    setSlaFilter('');
+    setMoreState({});
+    setMoreOpen(false);
+    setGlanceKey('');
+    setSelectedIds(new Set());
+    setBulkQueue('');
+    setPeriod({ ...EMPTY_PERIOD, view: 'daily', day: todayIso });
+    setApplied({ search: '', status: '', priority: '', category: '', sla: '', from: todayIso, to: todayIso, more: {} });
+  };
 
-  // What each My Tickets filter holds (before the search and the other filters), so the tab shows how many it would list.
   // My Queues lists only the most urgent few of the tickets in the agent's queues (MY_QUEUES_LIMIT); the other tabs list all of theirs.
   const queueTop = useMemo(() => new Set(myQueuesTop(tickets.filter((t) => inScope(t, 'queues', me, myQueues))).map((t) => t.ticketId)), [tickets, me, myQueues]);
   const inTab = (t: Ticket, k: Scope) => (k === 'queues' ? queueTop.has(t.ticketId) : inScope(t, k, me, myQueues));
-  // Everything below the filters reads the tickets created in the chosen date range.
-  const dated = tickets.filter((t) => createdWithin(t.createdAt, applied.from, applied.to));
-  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: dated.filter((t) => inTab(t, k)).length }), {} as Record<Scope, number>);
 
   // Tickets this agent created, whoever owns them now: creator and owner are separate fields, so a ticket handed to another agent stays here.
-  // The tickets of a tab that pass the applied filters (the SLA position reads the clock, BR-349, so it is applied with them).
+  // The tickets of a tab that pass the applied filters (the SLA position reads the clock, BR-349, so it is applied with them). The date range is the period's
+  // tickets: raised in it, plus open ones an agent still holds, carried over from earlier days (inDateRange). Every figure on the page reads this one function,
+  // so the At a Glance cards, the tab counts, the Management View and the table always count the same tickets.
   const passing = (scope: PageTab) => {
     const q = applied.search.trim().toLowerCase();
     return tickets.filter((t) => {
@@ -306,7 +349,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       for (const f of MORE_SELECTS) if (applied.more[f.key] && f.pick(t) !== applied.more[f.key]) return false;
       if (applied.status && t.status !== applied.status) return false;
       if (applied.priority && t.priority !== applied.priority) return false;
-      if (!createdWithin(t.createdAt, applied.from, applied.to)) return false;
+      if (!inDateRange(t, applied.from, applied.to)) return false;
       if (q && !((t.searchText ?? '').includes(q) || matchesIdentifier(t.identifiers ?? [], q) || matchesTicketNumber(t.numbers ?? [], q))) return false;
       if (applied.sla && slaRagOf(t) !== applied.sla) return false;
       return true;
@@ -322,6 +365,11 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // A chosen figure narrows only the My Tickets list.
   const retrieved = glanceIds && MINE_SCOPES.includes(tab as Scope) ? bySla.filter((t) => glanceIds.has(t.ticketId)) : bySla;
   const filtered = tab === 'every' && !searched ? [] : retrieved;
+  // Each tab's count is exactly what it lists when chosen: its tickets after the date range, search and every filter. Choosing a tab clears a picked figure,
+  // so the other tabs count without one; the open tab counts what it shows now, the figure included.
+  const scopeCounts = ([...MINE_SCOPES, 'queues'] as Scope[]).reduce((acc, k) => ({ ...acc, [k]: k === tab ? filtered.length : passing(k).length }), {} as Record<Scope, number>);
+  // The Management View counts the whole team's tickets (no My Tickets scope) after the same date range, search and filters.
+  const teamTickets = passing('every');
   useEffect(() => {
     try {
       sessionStorage.setItem(TICKET_VIEW_KEY, JSON.stringify({ tab, ...applied }));
@@ -330,13 +378,13 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     }
   }, [tab, applied]);
   const paging = usePagination(filtered, TICKETS_PER_PAGE);
-  const mgmt = managementCounts(dated);
+  const mgmt = managementCounts(teamTickets);
   const trend = createdByPeriod(tickets);
-  const byAgent = workloadByAgent(dated);
-  const topIssues = rankBy(dated, (t) => t.actualIssue);
-  const topResolutions = rankBy(dated, (t) => t.resolutionCode);
+  const byAgent = workloadByAgent(teamTickets);
+  const topIssues = rankBy(teamTickets, (t) => t.actualIssue);
+  const topResolutions = rankBy(teamTickets, (t) => t.resolutionCode);
   // Issue trends grouped by Trouble Ticket category: every category that has tickets, the busiest first.
-  const byCategory = rankBy(tickets, (t) => t.category, Infinity);
+  const byCategory = rankBy(teamTickets, (t) => t.category, Infinity);
 
   // Drops selections that scrolled out of the current filter/search rather
   // than carrying them along invisibly - there's no existing selection
@@ -420,7 +468,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       eligible.map(async (t, i) => {
         await updateRecord('trouble-tickets', 'ticketId', t.ticketId, {
           queue: bulkQueue,
-          activities: addBulkActivity(t, `Reassigned from ${t.queue} to ${bulkQueue} by supervisor (bulk action).`),
+          ...releaseOwner(t),
+          activities: addBulkActivity(t, `Reassigned from ${t.queue} to ${bulkQueue} by supervisor (bulk action)${t.assignedTo ? `; released from ${t.assignedTo}` : ''}.`),
         });
         await createRecord('audit-trail', {
           auditId: `AUD-TT-${Date.now().toString().slice(-6)}-${i + 1}`,
@@ -692,8 +741,12 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       {padded && <PageHeader bleed level={1} title="Tickets Dashboard" description="Trouble tickets and complaints across all queues." actions={<NewTicketButton />} />}
 
       {/* At a Glance: the month's total, the seven workflow stages and the measures, counted from the tickets the table lists. */}
+      {/* The date tabs, with Reset All Filters beside them (drafts have no filters, so no Reset there). */}
       <TicketsGlance headerAction={(
-      <DatePeriodMenu period={period} onChange={setEntry} monthOptions={monthOptions} yearOptions={yearOptions} />
+        <span className="glance-head-actions">
+          <DatePeriodMenu period={period} onChange={setEntry} monthOptions={monthOptions} yearOptions={yearOptions} />
+          {tab !== 'drafts' && <Button variant="secondary" disabled={!canReset} onClick={resetFilters}>Reset All Filters</Button>}
+        </span>
       )} glance={ticketGlance(kpiTickets, Date.now(), new Date().toLocaleString('en-GB', { month: 'long', year: 'numeric' }), 'all')} active={glanceKey} onPick={pickGlance} />
 
       {isManagement && (
@@ -808,25 +861,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
               <Button variant="secondary" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
                 More Filters{anyMore ? ` (${Object.values(more).filter(Boolean).length})` : ''}
               </Button>
-              <span className="ml-auto row gap-2">
-                {/* Reset clears the filters (category, status, priority, SLA and the More Filters) and closes the More Filters panel; the search keyword and the date range stay. */}
-                <Button
-                  variant="secondary"
-                  disabled={!(statusFilter || priorityFilter || typeFilter || slaFilter || anyMore || applied.status || applied.priority || applied.category || applied.sla || Object.values(applied.more).some(Boolean) || moreOpen)}
-                  onClick={() => {
-                    setStatusFilter('');
-                    setPriorityFilter('');
-                    setTypeFilter('');
-                    setSlaFilter('');
-                    setMoreState({});
-                    setMoreOpen(false);
-                    setApplied((a) => ({ ...a, status: '', priority: '', category: '', sla: '', more: {} }));
-                  }}
-                >
-                  Reset filters
-                </Button>
-                <Button onClick={applyNow}>Apply Filters / Search</Button>
-              </span>
+              <Button className="ml-auto" onClick={applyNow}>Apply Filters / Search</Button>
             </div>
 
           {canBulkChange && selectedIds.size > 0 && (
@@ -846,6 +881,20 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             </Card>
           )}
 
+          {activeFilters.length > 0 && (
+            // The active filters as chips, each with its own remove, then Clear All.
+            <ul aria-label="Active filters" className="filter-chips">
+              {activeFilters.map((f) => (
+                <li key={f.key} className="chip filter-chip">
+                  <span className="truncate">{f.label}</span>
+                  <IconButton icon={CLOSE} size="sm" label={`Remove filter ${f.label}`} onClick={f.clear} />
+                </li>
+              ))}
+              <li>
+                <Button variant="link" className="link" onClick={clearAllFilters}>Clear All</Button>
+              </li>
+            </ul>
+          )}
           {dirty && <p className="caption-secondary mb-3" role="status">Filters changed. Select Apply Filters / Search to update the results.</p>}
           {search.trim() && search.trim().length < MIN_TICKET_SEARCH && tab === 'every' && <p className="caption-secondary mb-3" role="status">Type at least {MIN_TICKET_SEARCH} characters to search.</p>}
           {moreOpen && (

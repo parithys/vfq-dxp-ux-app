@@ -11,6 +11,8 @@ the customer's own line (customers.json phone), so Customer 360 finds it. Age an
 slaDueAt = now + SLA remaining, so the table reads like the sample when freshly seeded (re-run to refresh). Idempotent.
 
 This REPLACES every ticket (the nine, plus the protected-segment demo ticket TT-40101 that the access-restriction rules need). seed_line_tickets.py / seed_ticket_ops_fields.py / rebase_ticket_timelines.py belong to the previous 350-ticket set: do not run them after.
+Then run `node reference/scripts/seed_2026_ticket_volume.mjs`, which adds the year of 2026 tickets back (this script drops them),
+and `node reference/scripts/seed_ticket_work_records.mjs`, which adds the work done on the tickets (activities, notes, audit records, integration calls).
 """
 import json, pathlib, re, zlib
 from datetime import datetime, timedelta, timezone

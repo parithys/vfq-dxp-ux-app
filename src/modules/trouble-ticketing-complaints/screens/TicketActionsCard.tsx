@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
-import { FollowUpDrawer } from './FollowUpDrawer';
+import { canChangeFollowUp, readFollowUp } from '../followUpModel';
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, Ticket } from './ticketDetailModel';
 import { useCanChangeTicket } from './ticketPermissions';
@@ -31,15 +30,16 @@ interface Props {
   /** Opens this ticket in the approval review, where it is returned or rejected (approvers only). */
   openApproval: () => void;
   canDecide: boolean;
+  /** Opens the Schedule Follow-Up drawer (held by the page, which also shows the follow-up). */
+  openFollowUp: () => void;
 }
 
 export function TicketActionsCard({
   ticket, terminal, pendingApproval, canResolve, canReassignQueue, openActivities, withinReopenWindow, reopenWindowDays,
   reassignQueue, setReassignQueue, setEscalateOpen, setResolveOpen, setRetentionCloseOpen, setCancelOpen, setReopenOpen,
-  assignToMe, reassignQueueSubmit, complete, closeTicket, openSms, openApproval, canDecide,
+  assignToMe, reassignQueueSubmit, complete, closeTicket, openSms, openApproval, canDecide, openFollowUp,
 }: Props) {
   const canAct = useCanChangeTicket();
-  const [followUpOpen, setFollowUpOpen] = useState(false);
   if (!canAct) {
     return (
       <Card className="p-4">
@@ -110,14 +110,12 @@ export function TicketActionsCard({
           </p>
         )}
         {!terminal && <Button variant="secondary" size="sm" onClick={openSms}>Send SMS</Button>}
-        {!terminal && !pendingApproval && <Button variant="secondary" size="sm" onClick={() => setFollowUpOpen(true)}>Schedule Follow-up</Button>}
+        {canChangeFollowUp(ticket.status) && <Button variant="secondary" size="sm" onClick={openFollowUp}>{readFollowUp(ticket) ? 'Reschedule Follow-up' : 'Schedule Follow-up'}</Button>}
         {!terminal && !pendingApproval && (
           <Button variant="secondary" size="sm" onClick={() => setCancelOpen(true)}>Completed</Button>
         )}
         {ticket.cancelReason && <p className="w-full text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}
       </div>
-      {/* Mounted only while open, so it reads this browser's saved reminder each time it is opened. */}
-      {followUpOpen && <FollowUpDrawer ticket={ticket} open onClose={() => setFollowUpOpen(false)} />}
     </Card>
   );
 }

@@ -31,3 +31,7 @@ Also: the Tickets dashboard's view switch wants a table glyph (a grid of rows an
 Also: the Tickets dashboard's Date filter (`modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx`, `dateMenuModel.ts`) is a tray whose options each open a panel directly below them (a day or range calendar, a week list, a month list, a year list). `dxp-ui` has no popover and no standalone calendar (the `DateInput` calendar is inside the field). Needed: a `Popover` anchored to its trigger and a `Calendar` (single, week and range selection).
 
 Also: `dxp-ui`'s `DataTable` with `fixedLayout` has no minimum width, so on a phone or tablet its percentage columns shrink until cell text (order numbers, names) runs into the next column. My Orders and the Approval Queue work around it in the app (`.orders-table .data-table { min-width: var(--size-orders-table-min-w) }`, so the table scrolls inside DataTable's own `overflow-x-auto` wrapper). Needed: a `minWidth` option (or a default minimum for `fixedLayout`), after which the app rule can go.
+
+## Removable filter chip
+
+The library's `.chip` class has no component with a remove button. The Tickets dashboard (`TicketsDashboard.tsx`) shows its active filters as chips built from `.chip` + `IconButton` (CLOSE) with the app classes `.filter-chips` / `.filter-chip`. Move it to a library `FilterChip` (label, `onRemove`, accessible remove name) when one exists.

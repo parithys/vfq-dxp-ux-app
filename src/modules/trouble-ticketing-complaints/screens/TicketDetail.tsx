@@ -17,6 +17,9 @@ import { TicketActivitiesTab } from './TicketActivitiesTab';
 import { TicketAttachmentsTab } from './TicketAttachmentsTab';
 import { TicketNetworkDetailsTab } from './TicketNetworkDetailsTab';
 import { TicketAuditTab } from './TicketAuditTab';
+import { TicketWorkflowTab } from './TicketWorkflowTab';
+import { TicketFollowUpCard } from './TicketFollowUpCard';
+import { FollowUpDrawer } from './FollowUpDrawer';
 import { TicketActionsCard } from './TicketActionsCard';
 import { TicketOverviewCard } from './TicketOverviewCard';
 import { TicketCustomerHistoryCard } from './TicketCustomerHistoryCard';
@@ -54,12 +57,14 @@ export function TicketDetail() {
 
 function TicketDetailBody() {
   const s = useTicketDetailState();
-  const { ticket, updateRecord, activePersonaId, noteText, setNoteText, auditRecords } = s;
+  const { ticket, updateRecord, activePersonaId, noteText, setNoteText, auditRecords, ticketMessages } = s;
   const { guard } = useSubmitGuard();
   const ticketsPending = useKindPending('trouble-tickets');
   const restricted = useRestrictedCustomers();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('details');
+  // The tabbed card holds Activities, Attachments, Communication, Audit Trail and Workflow Log; Details is a card of its own above it.
+  const [activeTab, setActiveTab] = useState('activities');
+  const [followUpOpen, setFollowUpOpen] = useState(false);
   const jobTitle = useAppSelector((st) => st.auth.profile?.jobTitle);
   // The reopen window is the one configured for the Create Ticket rules (ticket-rules.json), the same window the duplicate check uses.
   const reopenWindowDays = (useTicketRules() ?? DEFAULT_TICKET_RULES).duplicateCheck.reopenWindowDays;
@@ -111,7 +116,7 @@ function TicketDetailBody() {
 
   const {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
-    escalate, resolve, complete, closeTicket, cancel, reopen, attach, removeAttachment,
+    escalate, resolve, complete, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
   return (
@@ -120,18 +125,27 @@ function TicketDetailBody() {
         <div className="split-pane-main">
           <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} slaMessage={slaRule.message} />
 
+          {/* The scheduled follow-up, when there is one; rescheduled or cancelled from here or from Actions. */}
+          <TicketFollowUpCard ticket={ticket} onReschedule={() => setFollowUpOpen(true)} onCancel={cancelFollowUp} />
+
           <TicketOverviewCard ticket={ticket} />
 
+          {/* Details: a container of its own, always shown. */}
+          <Card className="p-5" aria-label="Details">
+            <h2 className="title title-md mb-3">Details</h2>
+            <TicketDetailsTab ticket={ticket} updateRecord={updateRecord} />
+          </Card>
+
+          {/* The ticket's records, one tab each. */}
           <Card className="p-5">
             <Tabs
               activeKey={activeTab}
               onChange={setActiveTab}
               items={[
-                { key: 'details', label: 'Details', content: <TicketDetailsTab ticket={ticket} updateRecord={updateRecord} /> },
                 {
                   key: 'activities',
                   label: 'Activities',
-                  content: <TicketActivitiesTab activities={activities} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
+                  content: <TicketActivitiesTab ticket={ticket} messages={ticketMessages} activities={activities} addNote={addNote} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
                 { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} remove={removeAttachment} /> },
                 {
@@ -139,14 +153,13 @@ function TicketDetailBody() {
                   label: 'Communication',
                   content: <TicketCommunicationTab ticketId={ticket.ticketId} customerId={ticket.customerId} ticket={ticket} onSend={notify} />,
                 },
-                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab activities={ticket.activities ?? []} auditRecords={auditRecords} ticketId={ticket.ticketId} /> },
+                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab ticket={ticket} auditRecords={auditRecords} /> },
+                { key: 'workflow', label: 'Workflow Log', content: <TicketWorkflowTab ticket={ticket} messages={ticketMessages} /> },
               ]}
             />
           </Card>
 
-          {activeTab === 'details' && (
-            <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
-          )}
+          <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
         </div>
 
         <div className="split-pane-side split-pane-half">
@@ -159,6 +172,7 @@ function TicketDetailBody() {
             openActivities={openActivities}
             withinReopenWindow={withinReopenWindow}
             openSms={() => setActiveTab('communication')}
+            openFollowUp={() => setFollowUpOpen(true)}
             canDecide={canPerformFeature(activePersonaId, 'tickets.approval-detail', 'Approve') && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES.includes(jobTitle ?? '')}
             openApproval={() => navigate(`/trouble-ticketing-complaints/approval-review?id=${encodeURIComponent(ticket.ticketId)}`)}
             reopenWindowDays={reopenWindowDays}
@@ -188,6 +202,8 @@ function TicketDetailBody() {
       </div>
 
       <TicketDrawers s={s} escalate={escalate} resolve={resolve} cancel={cancel} reopen={reopen} closeTicket={closeTicket} />
+      {/* Mounted only while open, so it starts from the ticket's follow-up each time. */}
+      {followUpOpen && <FollowUpDrawer ticket={ticket} open onClose={() => setFollowUpOpen(false)} onSave={scheduleFollowUp} />}
     </div>
   );
 }

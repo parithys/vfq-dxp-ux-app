@@ -1,11 +1,16 @@
-import { useState } from 'react';
-import { Badge, Button, DataTable, DateInput, EmptyState, Input, Label, Modal, Select } from '@vfq-it-stack/dxp-ui';
-import { formatDateTime } from '../../../lib/format';
-import { CALLBACK_STATUSES } from '../ticketCallbackModel';
+import { useMemo, useState } from 'react';
+import { Badge, Button, DateInput, EmptyState, Input, Label, Modal, OptionToggle, Select, Textarea } from '@vfq-it-stack/dxp-ui';
+import type { BadgeVariant } from '@vfq-it-stack/dxp-ui';
+import { formatDate, formatDateTime, formatTime } from '../../../lib/format';
+import { CALLBACK_STATUSES, timeOptions } from '../ticketCallbackModel';
+import { activityTimeline, initialsOf, isSystemActor, stepStatusOf, type IntegrationRecord, type RecordTicket, type TimelineItem, type TimelineKind } from '../ticketRecordsModel';
 import type { Activity, CallbackStatus } from './ticketDetailModel';
 
 interface Props {
+  ticket: RecordTicket;
+  messages: IntegrationRecord[];
   activities: Activity[];
+  addNote: (text: string) => Promise<unknown> | void;
   closeActivity: (index: number) => void;
   addManualActivity: (text: string, dueAt?: string, activityAt?: string) => Promise<unknown> | void;
   addCallback: (at: string, title?: string, status?: CallbackStatus, dueAt?: string) => Promise<unknown> | void;
@@ -19,9 +24,18 @@ interface Row {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TYPES = ['General', 'Callback'] as const;
+type Mode = 'note' | 'activity';
+const MODES: { key: Mode; label: string }[] = [{ key: 'note', label: 'Add Note' }, { key: 'activity', label: 'Log Activity' }];
+
+// What each kind of entry is called on its badge, and its colour.
+const KIND_BADGE: Record<TimelineKind, BadgeVariant> = { Milestone: 'filled-neutral', Activity: 'tag-blue', Callback: 'tag-violet', Note: 'tag-amber', 'SMS': 'tag-green' };
+const SMS_BADGE = { Completed: 'success', Failed: 'danger', Retrying: 'warning', Pending: 'filled-neutral' } as const;
 
 // BRSD TT-001-VEW-03/04/05: create an activity under the ticket, view every activity on it, and for a callback record its status and ask for another one.
-export function TicketActivitiesTab({ activities, closeActivity, addManualActivity, addCallback, setCallbackStatusOf }: Props) {
+// The work on the ticket reads as one timeline, newest first and grouped by day: its milestones, the work agents logged, callbacks, notes and the SMS sent to the customer.
+export function TicketActivitiesTab({ ticket, messages, activities, addNote, closeActivity, addManualActivity, addCallback, setCallbackStatusOf }: Props) {
+  const [mode, setMode] = useState<Mode>('note');
+  const [note, setNote] = useState('');
   const [type, setType] = useState<(typeof TYPES)[number]>('General');
   const [title, setTitle] = useState('');
   const [actDate, setActDate] = useState('');
@@ -46,6 +60,12 @@ export function TicketActivitiesTab({ activities, closeActivity, addManualActivi
     reset();
   };
 
+  const saveNote = async () => {
+    if (!note.trim()) return;
+    await addNote(note);
+    setNote('');
+  };
+
   const scheduleAgain = async () => {
     if (!again || !date || !validTime) return;
     await addCallback(`${date}T${time}`, again.activity.description);
@@ -54,65 +74,84 @@ export function TicketActivitiesTab({ activities, closeActivity, addManualActivi
     setTime('');
   };
 
-  const rows: Row[] = activities.map((activity, index) => ({ index, activity })).sort((a, b) => b.activity.createdAt.localeCompare(a.activity.createdAt));
+  // The ticket's own activities are what the actions change, so the timeline is read from them (not a copy held on the ticket record).
+  const items = useMemo(() => activityTimeline({ ...ticket, activities }, messages), [ticket, activities, messages]);
+  const days = useMemo(() => {
+    const out: { day: string; items: TimelineItem[] }[] = [];
+    for (const it of items) {
+      const day = formatDate(it.at);
+      if (out.at(-1)?.day === day) out.at(-1)!.items.push(it);
+      else out.push({ day, items: [it] });
+    }
+    return out;
+  }, [items]);
 
   return (
     <div className="stack">
-      {/* One form, labelled field by field: what it is, what it is called, and (a callback must have one) when it is due. */}
-      <form className="activity-form" aria-label="Create Activity" onSubmit={(e) => { e.preventDefault(); if (canCreate) void create(); }}>
-        <h3 className="caption-heading">Create Activity</h3>
-        <div className="activity-form-main">
-          <Select label="Type" required value={type} onChange={(e) => setType(e.target.value as (typeof TYPES)[number])} options={TYPES.map((t) => ({ value: t, label: t }))} />
-          <Input label="Activity" required watermark="Enter activity details..." value={title} onChange={(e) => setTitle(e.target.value)} />
+      {/* The composer: a note, or a logged activity (a general piece of work or a callback). */}
+      <div className="activity-form">
+        <div className="row-between gap-3">
+          <h3 className="caption-heading">{mode === 'note' ? 'Add Note' : 'Create Activity'}</h3>
+          <OptionToggle label="What To Add" items={MODES} active={mode} onChange={setMode} />
         </div>
-        <div className="fields fields-2">
-          {/* The activity's date and its time are one required answer, so they share one label. */}
-          <div className="stack gap-1" role="group" aria-labelledby="activity-when-label">
-            <Label id="activity-when-label" className="text-[length:var(--fs-label)] text-fg">Date &amp; Time<span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span></Label>
-            <div className="row gap-2">
-              <div className="min-w-0 flex-1"><DateInput aria-label="Activity date" format="iso" required value={actDate} onChange={(e) => setActDate(e.target.value)} /></div>
-              <div className="w-24"><Input aria-label="Activity time (HH:MM)" required watermark="HH:MM" inputMode="numeric" maxLength={5} value={actTime} onChange={(e) => setActTime(e.target.value)} error={actTime && !TIME.test(actTime) ? 'Use HH:MM.' : undefined} /></div>
+        {mode === 'note' ? (
+          <form className="stack" aria-label="Add Note" onSubmit={(e) => { e.preventDefault(); void saveNote(); }}>
+            <Textarea aria-label="Note" placeholder="Add a note on this ticket…" value={note} onChange={(e) => setNote(e.target.value)} />
+            <div className="actions-end">
+              <Button type="submit" disabled={!note.trim()}>Add Note</Button>
             </div>
-          </div>
-          <DateInput label="Due (Optional)" format="iso" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-        </div>
-        <div className="actions-end">
-          {dirty && <Button type="button" variant="secondary" onClick={reset}>Clear</Button>}
-          <Button type="submit" disabled={!canCreate}>Create Activity</Button>
-        </div>
-      </form>
-      {rows.length === 0 ? (
+          </form>
+        ) : (
+          <form className="stack" aria-label="Create Activity" onSubmit={(e) => { e.preventDefault(); if (canCreate) void create(); }}>
+            <div className="activity-form-main">
+              <Select label="Type" required value={type} onChange={(e) => setType(e.target.value as (typeof TYPES)[number])} options={TYPES.map((t) => ({ value: t, label: t }))} />
+              <Input label="Activity" required watermark="Enter activity details..." value={title} onChange={(e) => setTitle(e.target.value)} />
+            </div>
+            <div className="fields fields-2">
+              {/* The activity's date and its time are one required answer, so they share one label. */}
+              <div className="stack gap-1" role="group" aria-labelledby="activity-when-label">
+                <Label id="activity-when-label" className="text-[length:var(--fs-label)] text-fg">Date &amp; Time<span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span></Label>
+                <div className="row gap-2">
+                  <div className="min-w-0 flex-1"><DateInput aria-label="Activity date" format="iso" required value={actDate} onChange={(e) => setActDate(e.target.value)} /></div>
+                  <div className="w-32"><Select aria-label="Activity time (24-hour)" required value={actTime} onChange={(e) => setActTime(e.target.value)} options={timeOptions()} /></div>
+                </div>
+              </div>
+              <DateInput label="Due (Optional)" format="iso" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </div>
+            <div className="actions-end">
+              {dirty && <Button type="button" variant="secondary" onClick={reset}>Clear</Button>}
+              <Button type="submit" disabled={!canCreate}>Create Activity</Button>
+            </div>
+          </form>
+        )}
+      </div>
+      {items.length === 0 ? (
         <EmptyState compact message="No activities logged yet." />
       ) : (
-        <DataTable<Row>
-          columns={[
-            { key: 'created', header: 'Created', render: (r) => formatDateTime(r.activity.createdAt), sortValue: (r) => r.activity.createdAt },
-            { key: 'type', header: 'Type', render: (r) => (r.activity.callback ? 'Callback' : r.activity.type === 'Auto' ? 'Auto' : 'General'), sortValue: (r) => (r.activity.callback ? 'Callback' : r.activity.type) },
-            { key: 'activity', header: 'Activity', render: (r) => r.activity.description, sortValue: (r) => r.activity.description },
-            { key: 'when', header: 'Date & Time', render: (r) => { const d = r.activity.activityAt ?? r.activity.callback?.at; return d ? formatDateTime(d) : '–'; }, sortValue: (r) => r.activity.activityAt ?? r.activity.callback?.at ?? '' },
-            { key: 'due', header: 'Due', render: (r) => (r.activity.dueAt ? formatDateTime(r.activity.dueAt) : '–'), sortValue: (r) => r.activity.dueAt ?? '' },
-            {
-              key: 'status',
-              header: 'Status',
-              sortable: false,
-              render: (r) =>
-                r.activity.callback ? (
-                  <div className="row">
-                    <div className="w-40">
-                      <Select aria-label={`Callback status for ${r.activity.description}`} value={r.activity.callback.status} onChange={(e) => setCallbackStatusOf(r.index, e.target.value as CallbackStatus)} options={CALLBACK_STATUSES.map((s) => ({ value: s, label: s }))} />
+        <div className="stack" aria-label="Activity timeline">
+          {days.map((d) => (
+            <section key={d.day} aria-label={d.day}>
+              <h4 className="eyebrow mb-3">{d.day}</h4>
+              <ol className="flex flex-col">
+                {d.items.map((it) => (
+                  <li key={it.id} className="feed-item">
+                    <span className={isSystemActor(it.actor) ? 'avatar avatar-system' : 'avatar'} aria-hidden="true">{initialsOf(it.actor)}</span>
+                    <div className="feed-body">
+                      <div className="feed-head">
+                        <span className="body-text font-semibold">{it.actor}</span>
+                        <Badge variant={KIND_BADGE[it.kind]}>{it.kind}</Badge>
+                        {it.state && <Badge variant={SMS_BADGE[stepStatusOf(it.state)]}>{stepStatusOf(it.state) === 'Completed' ? 'Sent' : stepStatusOf(it.state)}</Badge>}
+                        <time className="caption-secondary ml-auto" dateTime={it.at} title={formatDateTime(it.at)}>{formatTime(it.at)}</time>
+                      </div>
+                      <p className="body-text">{it.text}</p>
+                      <TimelineActions item={it} closeActivity={closeActivity} setCallbackStatusOf={setCallbackStatusOf} onAgain={setAgain} />
                     </div>
-                    <Button variant="secondary" size="sm" onClick={() => setAgain(r)}>Another Callback</Button>
-                  </div>
-                ) : r.activity.open ? (
-                  <Button variant="secondary" size="sm" onClick={() => closeActivity(r.index)}>Close</Button>
-                ) : (
-                  <Badge variant="filled-neutral">Closed</Badge>
-                ),
-            },
-          ]}
-          rows={rows}
-          rowKey={(r) => String(r.index)}
-        />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
       )}
       <Modal
         open={!!again}
@@ -126,11 +165,39 @@ export function TicketActivitiesTab({ activities, closeActivity, addManualActivi
           </div>
         }
       >
-        <div className="fields fields-2">
+        <div className="fields fields-2 time-pick-room">
           <DateInput label="Callback Date" format="iso" required value={date} onChange={(e) => setDate(e.target.value)} />
-          <Input label="Callback Time (HH:MM)" required placeholder="14:30" inputMode="numeric" maxLength={5} value={time} onChange={(e) => setTime(e.target.value)} error={time && !validTime ? 'Use 24-hour HH:MM.' : undefined} />
+          <Select label="Callback Time (24-Hour)" required tintedPanel value={time} onChange={(e) => setTime(e.target.value)} options={timeOptions()} />
         </div>
       </Modal>
+    </div>
+  );
+}
+
+// When it is for, when it is due, and what the agent can still do with it: close an open activity, or set a callback's status and ask for another.
+function TimelineActions({ item, closeActivity, setCallbackStatusOf, onAgain }: { item: TimelineItem; closeActivity: (index: number) => void; setCallbackStatusOf: (index: number, status: CallbackStatus) => void; onAgain: (r: Row) => void }) {
+  const a = item.activity as Activity | undefined;
+  if (!a || item.index === undefined || item.kind === 'Milestone') return null;
+  const index = item.index;
+  // When it is for, unless that is simply when it was logged (the timeline already shows that time).
+  const at = a.activityAt ?? a.callback?.at;
+  const when = at && Math.floor(Date.parse(at) / 60000) !== Math.floor(Date.parse(a.createdAt) / 60000) ? at : undefined;
+  return (
+    <div className="feed-meta">
+      {when && <span className="caption-secondary">{a.callback ? 'Callback' : 'For'} {formatDateTime(when)}</span>}
+      {a.dueAt && <span className="caption-secondary">Due {formatDateTime(a.dueAt)}</span>}
+      {a.callback ? (
+        <>
+          <div className="w-40">
+            <Select aria-label={`Callback status for ${a.description}`} value={a.callback.status} onChange={(e) => setCallbackStatusOf(index, e.target.value as CallbackStatus)} options={CALLBACK_STATUSES.map((s) => ({ value: s, label: s }))} />
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => onAgain({ index, activity: a })}>Another Callback</Button>
+        </>
+      ) : a.open ? (
+        <Button variant="secondary" size="sm" onClick={() => closeActivity(index)}>Close</Button>
+      ) : (
+        <Badge variant="filled-neutral">Closed</Badge>
+      )}
     </div>
   );
 }

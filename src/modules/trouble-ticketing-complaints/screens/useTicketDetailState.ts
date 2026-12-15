@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from '../../../lib/router';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
+import type { IntegrationRecord } from '../ticketRecordsModel';
 import type { Ticket, AuditRecord, OsbNotification } from './ticketDetailModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
@@ -18,6 +19,7 @@ export function useTicketDetailState() {
   const createRecord = useEntityOps().createRecord;
   const pushToast = useAction(notificationActions.pushToast);
   const activePersonaId = useAppSelector((s) => s.persona.activePersonaId);
+  const jobTitle = useAppSelector((s) => s.auth.profile?.jobTitle);
   const [noteText, setNoteText] = useState('');
   const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [escalateOpen, setEscalateOpen] = useState(false);
@@ -50,13 +52,19 @@ export function useTicketDetailState() {
   useEffect(() => {
     if (!ticketId) return;
     listEntities<OsbNotification>('osb-notifications').then((all) => {
-      setSurveyNotifications(all.filter((n) => n.orderId === ticketId && n.smsText.includes('satisfaction survey')));
+      setSurveyNotifications(all.filter((n) => n.orderId === ticketId && !!n.smsText?.includes('satisfaction survey')));
     });
   }, [ticketId, tickets]);
+
+  // Every integration message logged for this ticket (the SMS it sent, and the calls the workflow made), kept current as new ones are written.
+  const rawMessages = useEntityRecords('osb-notifications');
+  const ticketMessages = useMemo(() => ((rawMessages ?? []) as unknown as IntegrationRecord[]).filter((m) => m.orderId === ticketId), [rawMessages, ticketId]);
 
   const ticket = tickets.find((t) => t.ticketId === ticketId);
   return {
     ticket,
+    ticketMessages,
+    jobTitle,
     updateRecord,
     createRecord,
     pushToast,

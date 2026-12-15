@@ -442,13 +442,14 @@ test('the Tickets dashboard filters and searches on demand: the controls edit a 
   assert.match(src, /if \(e\.key === 'Enter'\) applyNow\(\)/, 'Enter in the search box applies');
   assert.doesNotMatch(src, /<Button onClick=\{applyNow\}>Search<\/Button>/, 'one apply button, beside Export');
   assert.match(src, /Filters changed\. Select Apply Filters \/ Search to update the results\./);
-  // Choosing an At a Glance figure leaves the filters alone (it reads them); Reset filters keeps the search keyword and the date range.
-  assert.equal((src.match(/setApplied\(\{ search: '', status: ''/g) ?? []).length, 0);
-  const reset = src.slice(src.indexOf('Reset clears the filters'), src.indexOf('Reset filters\n'));
-  assert.match(reset, /setMoreOpen\(false\)/);
-  assert.match(reset, /setApplied\(\(a\) => \(\{ \.\.\.a, status: '', priority: '', category: '', sla: '', more: \{\} \}\)\)/);
-  assert.doesNotMatch(reset, /setSearch|setDateFrom|setDateTo/, 'the search keyword and the date range are kept');
-  assert.ok(src.indexOf('Reset filters\n') < src.indexOf('Apply Filters / Search</Button>'), 'Reset filters sits just before Apply Filters / Search');
+  // Reset All Filters starts the page over: search, every filter, the chosen At a Glance figure, the ticked tickets and the bulk queue are cleared, and the date goes back to today (the Day view).
+  const resetAt = src.indexOf('const resetFilters = () => {');
+  assert.ok(resetAt > 0, 'the page has a Reset All Filters handler');
+  const reset = src.slice(resetAt, src.indexOf('\n  };', resetAt));
+  for (const call of ["setSearch('')", "setStatusFilter('')", "setPriorityFilter('')", "setTypeFilter('')", "setSlaFilter('')", 'setMoreState({})', 'setMoreOpen(false)', "setGlanceKey('')", 'setSelectedIds(new Set())', "setBulkQueue('')"]) assert.ok(reset.includes(call), `Reset All Filters runs ${call}`);
+  assert.match(reset, /setPeriod\(\{ \.\.\.EMPTY_PERIOD, view: 'daily', day: todayIso \}\)/, 'the date goes back to today, in the Day view');
+  assert.match(reset, /setApplied\(\{ search: '', status: '', priority: '', category: '', sla: '', from: todayIso, to: todayIso, more: \{\} \}\)/, 'and the list reads it at once');
+  assert.match(src, /<span className="glance-head-actions">\s*<DatePeriodMenu[^\n]*\/>\s*\{tab !== 'drafts' && <Button variant="secondary" disabled=\{!canReset\} onClick=\{resetFilters\}>Reset All Filters<\/Button>\}/, 'Reset All Filters sits beside the Day / Week / Month / Year / Custom tabs');
 });
 
 test('the More Filters panel has no closed or updated date fields', () => {
@@ -610,25 +611,56 @@ test('the Date filter: a View (Daily, Monthly, Yearly, Custom Date Range) and it
   assert.equal(dm.periodOfRange('', ''), dm.EMPTY_PERIOD);
 });
 
-test('Schedule Follow-up: a reminder kept in this browser, valid only with a real date and a 24-hour time, read back checked, and cleared', async () => {
-  const m = await import('./harness.mjs').then((h) => h.load('/src/modules/trouble-ticketing-complaints/followUpModel.ts'));
-  const mem = new Map();
-  const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+test('Schedule Follow-up: held on the ticket, a future date and 24-hour time with an optional note, each change logged with the value it replaced', async () => {
+  const h = await import('./harness.mjs');
+  const m = await h.load('/src/modules/trouble-ticketing-complaints/followUpModel.ts');
+  const cb = await h.load('/src/modules/trouble-ticketing-complaints/ticketCallbackModel.ts');
   assert.equal(m.followUpAt('2026-12-14', '09:30'), '2026-12-14T09:30');
   for (const [d, t] of [['', '09:30'], ['2026-12-14', ''], ['2026-13-40', '09:30'], ['2026-12-14', '24:00'], ['2026-12-14', '9:30'], ['14/12/2026', '09:30']]) assert.equal(m.followUpAt(d, t), '', `${d} ${t}`);
-  assert.equal(m.readFollowUp(store, 'T-1'), null);
-  m.saveFollowUp(store, 'T-1', { type: 'Callback', at: '2026-12-14T09:30' });
-  assert.deepEqual(m.readFollowUp(store, 'T-1'), { type: 'Callback', at: '2026-12-14T09:30' });
-  assert.equal(m.readFollowUp(store, 'T-2'), null, 'a reminder belongs to its ticket');
-  mem.set(m.followUpKey('T-3'), '{"type":"Visit","at":"x"}');
-  assert.equal(m.readFollowUp(store, 'T-3'), null, 'something that is not a reminder is ignored');
-  mem.set(m.followUpKey('T-4'), 'not json');
-  assert.equal(m.readFollowUp(store, 'T-4'), null);
-  m.clearFollowUp(store, 'T-1');
-  assert.equal(m.readFollowUp(store, 'T-1'), null);
-  const card = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketActionsCard.tsx', 'utf8');
-  assert.match(card, />Schedule Follow-up<\/Button>/, 'the action is on the ticket');
-  assert.match(card, /<FollowUpDrawer /);
+  // Only a future moment can be saved.
+  const now = Date.parse('2026-12-15T10:00:00');
+  assert.equal(m.followUpProblem('', now), 'Choose a date and a time.');
+  assert.equal(m.followUpProblem('2026-12-15T09:45', now), 'Choose a date and time in the future.');
+  assert.equal(m.followUpProblem('2026-12-15T10:00', now), 'Choose a date and time in the future.', 'now is not the future');
+  assert.equal(m.followUpProblem('2026-12-15T10:15', now), undefined);
+  // Changeable only while the ticket is being worked.
+  const changeable = { 'Not Solved': true, Assigned: true, Escalate: true, 'Pending Approval': false, Solved: false, Completed: false, Closed: false, Cancelled: false };
+  for (const [status, want] of Object.entries(changeable)) assert.equal(m.canChangeFollowUp(status), want, status);
+  // What the ticket holds is checked, not trusted.
+  assert.equal(m.readFollowUp({}), null);
+  assert.equal(m.readFollowUp({ followUp: null }), null);
+  assert.equal(m.readFollowUp({ followUp: { type: 'Visit', at: '2026-12-16T09:00:00Z', scheduledBy: 'A', scheduledAt: 'x' } }), null);
+  assert.equal(m.readFollowUp({ followUp: { type: 'Callback', at: 'soon', scheduledBy: 'A', scheduledAt: 'x' } }), null);
+  // Schedule, reschedule, cancel: the record, the activity line and the audit entry (previous and new value).
+  const at = new Date('2026-12-15T10:00:00');
+  const first = m.scheduleFollowUp(null, { type: 'Callback', at: '2026-12-16T09:30', note: '  Confirm the line is stable  ' }, 'Agent A', at);
+  assert.equal(first.followUp.type, 'Callback');
+  assert.equal(first.followUp.at, new Date('2026-12-16T09:30').toISOString());
+  assert.equal(first.followUp.note, 'Confirm the line is stable');
+  assert.equal(first.followUp.scheduledBy, 'Agent A');
+  assert.match(first.activity, /^Follow-up scheduled: Callback on .+ - Confirm the line is stable\.$/);
+  assert.equal(first.audit.previous, '—');
+  const second = m.scheduleFollowUp(first.followUp, { type: 'Follow-up', at: '2026-12-17T14:00', note: '' }, 'Agent B', at);
+  assert.equal(second.followUp.note, undefined, 'an empty note is no note');
+  assert.match(second.activity, /^Follow-up rescheduled from .+ to .+ \(Follow-up\)\.$/);
+  assert.equal(second.audit.previous, first.audit.next);
+  const gone = m.cancelFollowUp(second.followUp, 'Customer confirmed it is fixed');
+  assert.equal(gone.followUp, null);
+  assert.equal(gone.audit.previous, second.audit.next);
+  assert.equal(gone.audit.next, 'Cancelled');
+  assert.match(gone.activity, /^Follow-up cancelled \(was Follow-up on .+\) - Customer confirmed it is fixed\.$/);
+  // My Callback / Follow-Up lists it as pending while the ticket can still change, and not after.
+  const T = (status) => ({ ticketId: 'T-1', customerId: 'C', category: 'Mobile Complaints', status, followUp: first.followUp, activities: [] });
+  assert.deepEqual(cb.followUpRows([T('Assigned')]).map((r) => [r.view, r.at]), [['pending', first.followUp.at]]);
+  assert.deepEqual(cb.followUpRows([T('Closed')]), []);
+  // The page shows it and offers the drawer from Actions; the drawer is the page's, shared by Actions and the card.
+  const dir = 'src/modules/trouble-ticketing-complaints/screens/';
+  const card = fs.readFileSync(`${dir}TicketActionsCard.tsx`, 'utf8');
+  const page = fs.readFileSync(`${dir}TicketDetail.tsx`, 'utf8');
+  assert.match(card, /'Reschedule Follow-up' : 'Schedule Follow-up'/, 'the action is on the ticket');
+  assert.match(page, /<FollowUpDrawer ticket=\{ticket\} open onClose=\{\(\) => setFollowUpOpen\(false\)\} onSave=\{scheduleFollowUp\} \/>/);
+  assert.match(page, /<TicketFollowUpCard ticket=\{ticket\} onReschedule=\{\(\) => setFollowUpOpen\(true\)\} onCancel=\{cancelFollowUp\} \/>/);
+  assert.doesNotMatch(fs.readFileSync('src/modules/trouble-ticketing-complaints/followUpModel.ts', 'utf8'), /localStorage|getItem/, 'not a browser-only reminder any more');
 });
 
 test('notification configuration: channels, events, recipients and language come from notification-config.json, and the customer recipients follow the BRSD list', async () => {
@@ -661,4 +693,29 @@ test('notification configuration: channels, events, recipients and language come
   const actions = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8');
   assert.match(actions, /'ticket-escalated'/);
   assert.match(actions, /'ticket-closed'/);
+});
+
+test('every time a ticket screen asks for is a 24-hour dropdown of the whole day in 15-minute steps, from one shared list', async () => {
+  const cb = await load('/src/modules/trouble-ticketing-complaints/ticketCallbackModel.ts');
+  // The list, rebuilt independently: every quarter hour of a 24-hour day.
+  const expected = [];
+  for (let h = 0; h < 24; h++) for (let mm = 0; mm < 60; mm += 15) expected.push(`${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+  assert.equal(expected.length, 96);
+  assert.deepEqual(cb.timeOptions().map((o) => o.value), expected);
+  assert.ok(cb.timeOptions().every((o) => o.label === o.value));
+  // A time held from before (off the 15-minute steps) stays listed, in order, so it still shows; a malformed one is not added.
+  const kept = cb.timeOptions('14:37').map((o) => o.value);
+  assert.equal(kept.length, 97);
+  assert.deepEqual(kept.slice(kept.indexOf('14:30'), kept.indexOf('14:30') + 3), ['14:30', '14:37', '14:45']);
+  assert.equal(cb.timeOptions('14:30').length, 96, 'on a step: not listed twice');
+  for (const bad of ['24:00', '9:30', 'x', '']) assert.equal(cb.timeOptions(bad).length, 96, `${bad || 'empty'} is not added`);
+  // The four fields use it, through the app's searchable Select; no free-typed HH:MM is left.
+  const dir = 'src/modules/trouble-ticketing-complaints/screens/';
+  const tab = fs.readFileSync(`${dir}TicketActivitiesTab.tsx`, 'utf8');
+  const page = fs.readFileSync(`${dir}FollowUpsPage.tsx`, 'utf8');
+  const drawer = fs.readFileSync(`${dir}FollowUpDrawer.tsx`, 'utf8');
+  assert.match(tab, /<Select aria-label="Activity time \(24-hour\)" required value=\{actTime\} onChange=\{\(e\) => setActTime\(e\.target\.value\)\} options=\{timeOptions\(\)\} \/>/);
+  for (const src of [tab, page]) assert.match(src, /<Select label="Callback Time \(24-Hour\)" required tintedPanel value=\{time\} onChange=\{\(e\) => setTime\(e\.target\.value\)\} options=\{timeOptions\(\)\} \/>/);
+  assert.match(drawer, /<Select label="Time \(24-Hour\)" required tintedPanel value=\{time\} onChange=\{\(e\) => setTime\(e\.target\.value\)\} options=\{timeOptions\(kept \? start\.time : undefined\)\} \/>/);
+  for (const src of [tab, page, drawer]) assert.doesNotMatch(src, /HH:MM\)"|watermark="HH:MM"|placeholder="14:30"/, 'no typed time field');
 });

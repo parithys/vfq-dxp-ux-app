@@ -46,6 +46,12 @@ export function slaRemainingText(t: Pick<DashboardTicket, 'slaDueAt' | 'status'>
  * Whether a ticket can be moved to this queue: the single-ticket Reassign Queue's own conditions (not Closed, Cancelled or waiting on an approval decision),
  * and it must not already be in that queue.
  */
+/**
+ * What a supervisor's Reassign Queue does to the owner: a ticket stays with its agent until finished, escalated or reassigned by a supervisor, so a
+ * reassignment releases it - no owner, and "Assigned" goes back to "Not Solved" (the reverse of Assign to Me). Any other status is kept.
+ */
+export const releaseOwner = (t: { status: string }): { assignedTo: null; assignedAt: null; status: string } => ({ assignedTo: null, assignedAt: null, status: t.status === 'Assigned' ? 'Not Solved' : t.status });
+
 export const canReassignTo = (t: Pick<DashboardTicket, 'status' | 'queue'>, queue: string): boolean => !isSlaStopped(t.status) && t.status !== 'Pending Approval' && t.queue !== queue;
 
 /** The four headline cards of the dashboard, each a list of tickets: a card's count is the number of tickets `matchesIndicator` accepts for it. */
@@ -272,6 +278,32 @@ export function createdWithin(createdAt: string | undefined, from?: string, to?:
   const day = (createdAt ?? '').slice(0, 10);
   if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
   return (!from || day >= from) && (!to || day <= to);
+}
+
+const dayOf = (iso: string | null | undefined): string => {
+  const d = (iso ?? '').slice(0, 10);
+  return /^\d{4}-\d\d-\d\d$/.test(d) ? d : '';
+};
+
+/** When a finished ticket stopped being open, by day: its closedAt, else the last activity (Solved, Completed and Cancelled write one, no timestamp field). */
+const endedOn = (t: CarryTicket): string => dayOf(t.closedAt) || (t.activities ?? []).map((a) => dayOf(a.createdAt)).filter(Boolean).sort().at(-1) || dayOf(t.createdAt);
+
+export type CarryTicket = { status: string; createdAt?: string; assignedTo?: string | null; assignedAt?: string | null; closedAt?: string | null; activities?: { createdAt?: string }[] };
+
+/**
+ * Whether a ticket belongs to a date range on the Tickets dashboard: created in it, or carried over into it.
+ * Carry-over: a ticket assigned to an agent stays in that agent's queue until it is finished (Solved, Completed, Closed, Cancelled - isClosedTicket),
+ * so one still open at the end of a day carries into the next day, and every day after, until the day it is finished. It counts in a range when it
+ * was owned before the range ended (assignedAt, else createdAt) and had not been finished before the range began. A ticket nobody owns does not carry
+ * over: it waits in its team queue and is filed under the day it was raised.
+ */
+export function inDateRange(t: CarryTicket, from?: string, to?: string): boolean {
+  if (createdWithin(t.createdAt, from, to)) return true;
+  if (!from || !t.assignedTo) return false;
+  const created = dayOf(t.createdAt);
+  if (!created || created >= from) return false;
+  if (to && (dayOf(t.assignedAt) || created) > to) return false;
+  return !isClosedTicket(t.status) || endedOn(t) >= from;
 }
 
 /** How the Date filter reads its entry: a day, a month, a year, or a custom from-to range. */

@@ -165,7 +165,7 @@ test('the dashboard shows tickets by category, and leaves productivity to the ti
   const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
   assert.doesNotMatch(src, /My productivity|My Productivity/);
   assert.doesNotMatch(src, /SLA alerts|SLA Alerts/);
-  assert.match(src, /rankBy\(tickets, \(t\) => t\.category, Infinity\)/);
+  assert.match(src, /rankBy\(teamTickets, \(t\) => t\.category, Infinity\)/, 'by category, after the applied filters');
 });
 
 test('each headline card lists exactly the tickets it counts', async () => {
@@ -222,6 +222,76 @@ test('bulk Reassign Queue applies to tickets that are not Closed, Cancelled, awa
   const statuses = ['Not Solved', 'Assigned', 'Escalate', 'Pending Approval', 'Solved', 'Completed', 'Closed', 'Cancelled'];
   assert.deepEqual(statuses.filter((s) => m.canReassignTo(t(s, 'FL Agents'), 'Complaints Team')), ['Not Solved', 'Assigned', 'Escalate', 'Solved', 'Completed']);
   assert.equal(m.canReassignTo(t('Assigned', 'Complaints Team'), 'Complaints Team'), false, 'already there');
+});
+
+test('KPI parity: every figure, tab count and Management View figure reads the same filtered tickets as the table, so each number is the rows it lists', async () => {
+  const fs = await import('node:fs');
+  const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  // One filter function: date range (with carry-over), search and every attribute filter.
+  assert.match(dash, /const kpiTickets = passing\('all'\);/);
+  assert.match(dash, /const teamTickets = passing\('every'\);/);
+  // A tab counts what it lists when chosen: the open tab its rows now (a picked figure included), any other tab its filtered tickets.
+  assert.match(dash, /\[k\]: k === tab \? filtered\.length : passing\(k\)\.length/);
+  for (const f of ['managementCounts', 'workloadByAgent']) assert.match(dash, new RegExp(`${f}\\(teamTickets\\)`), `${f} reads the filtered team tickets`);
+  for (const f of ['actualIssue', 'resolutionCode', 'category']) assert.match(dash, new RegExp(`rankBy\\(teamTickets, \\(t\\) => t\\.${f}`), `${f} ranking reads the filtered team tickets`);
+  assert.doesNotMatch(dash, /const dated = /, 'no second, date-only ticket set for any figure');
+  // Over the whole dataset and several filtered subsets: each figure is exactly the number of tickets it lists.
+  const all = JSON.parse(fs.readFileSync('public/mock-data/trouble-tickets.json', 'utf8'));
+  const now = Date.parse('2026-12-15T12:00:00+03:00');
+  const subsets = {
+    all,
+    closed: all.filter((t) => t.status === 'Closed'),
+    march: all.filter((t) => m.inDateRange(t, '2026-03-01', '2026-03-31')),
+    mineToday: all.filter((t) => t.assignedTo === 'Current Agent' && m.inDateRange(t, '2026-12-15', '2026-12-15')),
+    none: [],
+  };
+  for (const [name, list] of Object.entries(subsets)) {
+    const g = m.ticketGlance(list, now, 'x', 'all');
+    assert.equal(g.total, m.glanceMembers(list, now, 'total', 'all').length, `${name}: total`);
+    for (const row of g.split) assert.equal(m.glanceMembers(list, now, row.key, 'all').length, row.value, `${name}: ${row.key}`);
+    for (const st of g.stages) assert.equal(m.glanceMembers(list, now, st.key, 'all').length, st.value, `${name}: ${st.key}`);
+    for (const ms of g.measures) assert.equal(m.glanceMembers(list, now, ms.key, 'all').length, ms.value, `${name}: ${ms.key}`);
+    // Conservation: every ticket with a created date is in the total, open + finished = total.
+    assert.equal(g.total, list.filter((t) => t.createdAt).length, `${name}: nothing dropped`);
+    assert.equal(m.glanceMembers(list, now, 'open', 'all').length + m.glanceMembers(list, now, 'closed', 'all').length, g.total, `${name}: open + closed = total`);
+  }
+});
+
+test('carry-over: an assigned ticket stays in its agent\'s queue, day after day, until it is finished; an unowned one stays on the day it was raised', () => {
+  // Expectation written from the rule, not the code: a ticket is in a period when it was raised in it, or when an agent held it, still open, at the start of it.
+  // Finished = Solved, Completed, Closed, Cancelled (the app's lifecycle); Not Solved, Assigned, Escalate and Pending Approval are open.
+  const act = (createdAt) => ({ createdAt });
+  const owned = (status, extra) => ({ status, createdAt: '2026-03-02T10:00:00+03:00', assignedTo: 'Current Agent', assignedAt: '2026-03-02T10:20:00+03:00', ...extra });
+  const days = ['2026-03-01', '2026-03-02', '2026-03-03', '2026-03-10', '2026-12-31'];
+  const on = (t) => days.filter((d) => m.inDateRange(t, d, d));
+  for (const s of ['Not Solved', 'Assigned', 'Escalate', 'Pending Approval']) assert.deepEqual(on(owned(s)), days.slice(1), `${s} is open: it carries into every later day`);
+  assert.deepEqual(on(owned('Closed', { closedAt: '2026-03-03T09:00:00+03:00' })), ['2026-03-02', '2026-03-03'], 'carried to the day it was closed, not after');
+  assert.deepEqual(on(owned('Closed', { closedAt: '2026-03-02T18:00:00+03:00' })), ['2026-03-02'], 'closed the same day: nothing to carry');
+  for (const s of ['Solved', 'Completed', 'Cancelled']) assert.deepEqual(on(owned(s, { activities: [act('2026-03-02T10:00:00+03:00'), act('2026-03-10T12:00:00+03:00')] })), ['2026-03-02', '2026-03-03', '2026-03-10'], `${s}: ends on its last action`);
+  assert.deepEqual(on(owned('Assigned', { assignedTo: null, assignedAt: null })), ['2026-03-02'], 'nobody owns it: it waits in the team queue, filed on its own day');
+  assert.deepEqual(on(owned('Assigned', { createdAt: '2026-03-01T09:00:00+03:00', assignedAt: '2026-03-03T08:00:00+03:00' })), ['2026-03-01', '2026-03-03', '2026-03-10', '2026-12-31'], 'in the agent\'s queue only from the day it was assigned');
+  // Ranges: a week or month holds it when any of its days does; with no start date, only the created date counts.
+  assert.equal(m.inDateRange(owned('Escalate'), '2026-03-08', '2026-03-14'), true);
+  assert.equal(m.inDateRange(owned('Escalate'), '2026-02-01', '2026-02-28'), false, 'never carried backwards');
+  assert.equal(m.inDateRange(owned('Escalate'), '', ''), true);
+  assert.equal(m.inDateRange(owned('Escalate'), undefined, '2026-03-01'), false);
+});
+
+test('a supervisor\'s Reassign Queue releases the agent: no owner, Assigned back to Not Solved, any other status kept; single and bulk both do it', async () => {
+  const statuses = ['Not Solved', 'Assigned', 'Escalate', 'Solved', 'Completed'];
+  assert.deepEqual(statuses.map((s) => m.releaseOwner({ status: s }).status), ['Not Solved', 'Not Solved', 'Escalate', 'Solved', 'Completed']);
+  assert.deepEqual(m.releaseOwner({ status: 'Assigned' }), { assignedTo: null, assignedAt: null, status: 'Not Solved' });
+  const fs = await import('node:fs');
+  const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
+  const single = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8');
+  assert.match(dash, /queue: bulkQueue,\s*\.\.\.releaseOwner\(t\),/);
+  assert.match(single, /queue: reassignQueue,\s*\.\.\.releaseOwner\(ticket\),/);
+  assert.match(single, /if \(ticket\.assignedTo\) await audit\('Assignment', 'Unassigned'\);/);
+  // The dashboard's period uses the carry-over rule everywhere it reads the date (the counts and the list), not the created date alone.
+  assert.equal((dash.match(/inDateRange\(t, applied\.from, applied\.to\)/g) ?? []).length, 1, 'one filter (passing) feeds the counts and the list');
+  assert.doesNotMatch(dash, /createdWithin\(/);
+  // Nothing else takes a ticket away from its agent: the only writes that set assignedTo are Assign to Me (unowned tickets only) and the release.
+  for (const [f, src] of [['dashboard', dash], ['detail', single]]) for (const w of src.match(/assignedTo: [^,}\n]+/g) ?? []) assert.ok(['assignedTo: CURRENT_AGENT'].includes(w.trim()), `${f}: ${w}`);
 });
 
 test('the selection bar offers Reassign Queue only to roles holding the queue-reassign capability, and writes the same activity and audit as the single action', async () => {
@@ -455,9 +525,10 @@ test('the Date filter applies at once and the figures, charts and tab counts all
   const dash = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx', 'utf8');
   assert.match(dash, /useEffect\(\(\) => \{ setApplied\(\(a\) => \(a\.from === dateFrom/, 'a pick is applied without pressing Apply');
   assert.match(dash, /ticketGlance\(kpiTickets, Date\.now\(\), .*year: 'numeric' \}\), 'all'\)/, 'At a Glance counts the filtered tickets, not a fixed month');
-  for (const name of ['managementCounts', 'workloadByAgent']) assert.match(dash, new RegExp(`${name}\\(dated\\)`), `${name} reads the dated tickets`);
-  assert.match(dash, /rankBy\(dated, \(t\) => t\.actualIssue\)/);
-  assert.match(dash, /dated\.filter\(\(t\) => inTab\(t, k\)\)/, 'tab counts follow the range');
+  // The range reaches every figure through passing(), the table's own filter (see the KPI parity test).
+  for (const name of ['managementCounts', 'workloadByAgent']) assert.match(dash, new RegExp(`${name}\\(teamTickets\\)`), `${name} reads the filtered tickets`);
+  assert.match(dash, /rankBy\(teamTickets, \(t\) => t\.actualIssue\)/);
+  assert.match(dash, /\[k\]: k === tab \? filtered\.length : passing\(k\)\.length/, 'tab counts follow the range and the filters');
 });
 
 test('the Date filter panels: the calendar grid, the weeks of a month, and how two clicks make a range', async () => {

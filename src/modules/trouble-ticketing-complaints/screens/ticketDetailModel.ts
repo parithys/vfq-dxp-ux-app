@@ -1,3 +1,4 @@
+import type { FollowUp } from '../followUpModel';
 import type { NetworkCapture } from '../networkDetailsModel';
 
 interface PublicNote {
@@ -94,6 +95,8 @@ export interface Ticket {
   msisdns?: string[];
   /** What the network systems returned for the ticket's services, every saved fetch kept (BRSD VEW-02 / CRE-09). */
   networkDetails?: NetworkCapture[];
+  /** The follow-up scheduled on the ticket (followUpModel.ts); null once cancelled. */
+  followUp?: FollowUp | null;
   createdBy?: string;
   description?: string;
   /** The issue-specific fields Create Ticket captured (location, device and network, the issue's template, comments), in order. */
@@ -148,6 +151,9 @@ export interface AuditRecord {
   employeeUser: string;
   fieldModified: string;
   newValue: string;
+  /** The value it replaced, and the actor's role, when the change recorded them. */
+  previousValue?: string;
+  role?: string;
   timestamp: string;
 }
 
@@ -161,5 +167,5 @@ export const canEscalate = (status: string): boolean => !NOT_ESCALATABLE.has(sta
 export interface OsbNotification {
   orderId: string;
   dbTimestamp: string;
-  smsText: string;
+  smsText?: string;
 }

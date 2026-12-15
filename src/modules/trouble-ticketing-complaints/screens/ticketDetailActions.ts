@@ -5,7 +5,9 @@ import type { NotificationConfig } from '../notificationConfigModel';
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
 import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
+import { releaseOwner } from '../ticketDashboardModel';
 import { newCallbackActivity, withCallbackStatus } from '../ticketCallbackModel';
+import { cancelFollowUp as cancelFollowUpChange, canChangeFollowUp, readFollowUp, scheduleFollowUp as scheduleFollowUpChange, type FollowUpChange, type FollowUpType } from '../followUpModel';
 import type { TicketDetailState } from './useTicketDetailState';
 
 export const CURRENT_AGENT = 'Current Agent';
@@ -37,14 +39,17 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     reassignQueue, setReassignQueue,
   } = s;
 
-  const audit = async (fieldModified: string, newValue: string) => {
+  const audit = async (fieldModified: string, newValue: string, previousValue?: string) => {
     await createRecord('audit-trail', {
       auditId: `AUD-TT-${Date.now().toString().slice(-6)}`,
       recordType: 'Ticket',
       recordId: ticket.ticketId,
       employeeUser: CURRENT_AGENT,
+      // The signed-in user's role, so the Audit Trail shows who (by role) made the change.
+      ...(s.jobTitle ? { role: s.jobTitle } : {}),
       fieldModified,
       newValue,
+      ...(previousValue !== undefined ? { previousValue } : {}),
       timestamp: new Date().toISOString(),
     });
   };
@@ -73,9 +78,10 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     });
   };
 
-  const addNote = async () => {
-    if (!noteText.trim()) return;
-    const next = [...notes, { author: CURRENT_AGENT, text: noteText, createdAt: new Date().toISOString() }];
+  // The Notes card passes nothing (it reads its own field); the Activities tab's Add Note passes the text it holds.
+  const addNote = async (text: string = noteText) => {
+    if (!text.trim()) return;
+    const next = [...notes, { author: CURRENT_AGENT, text: text.trim(), createdAt: new Date().toISOString() }];
     // BRSD RES-04.2: when someone other than the owner adds a note, the owner is told. The app has no agent inbox, so the notice is recorded on the
     // ticket's activity log and audit trail, where the owner reads it.
     const ownerToNotify = ticket.assignedTo && ticket.assignedTo !== CURRENT_AGENT ? ticket.assignedTo : undefined;
@@ -84,7 +90,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       ...(ownerToNotify ? { activities: addActivity(`Note added by ${CURRENT_AGENT}; owner ${ownerToNotify} notified.`) } : {}),
     });
     if (ownerToNotify) await audit('Note - Owner Notified', ownerToNotify);
-    setNoteText('');
+    if (text === noteText) setNoteText('');
   };
 
   // BRSD VEW-03: the agent creates an activity under the ticket (a title and, optionally, when it is due).
@@ -101,6 +107,25 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     if (!at) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { activities: [...activities, { ...newCallbackActivity(new Date(at).toISOString(), status, CURRENT_AGENT, undefined, title), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}) }] });
     await audit('Callback', `${status} - ${at}`);
+  };
+
+  // Schedule Follow-Up: held on the ticket, so everyone sees it; every change is logged on its activity history and its audit trail (with the value it replaced).
+  // Refused once the ticket is finished or waiting on an approval decision.
+  const applyFollowUp = async (change: FollowUpChange) => {
+    if (!canChangeFollowUp(ticket.status)) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { followUp: change.followUp, activities: addActivity(change.activity) });
+    await audit(change.audit.field, change.audit.next, change.audit.previous);
+  };
+  const scheduleFollowUp = async (input: { type: FollowUpType; at: string; note?: string }) => {
+    const change = scheduleFollowUpChange(readFollowUp(ticket), input, CURRENT_AGENT, new Date());
+    await applyFollowUp(change);
+    pushToast('success', change.audit.previous === '—' ? 'Follow-up scheduled.' : 'Follow-up rescheduled.');
+  };
+  const cancelFollowUp = async (reason?: string) => {
+    const current = readFollowUp(ticket);
+    if (!current) return;
+    await applyFollowUp(cancelFollowUpChange(current, reason));
+    pushToast('success', 'Follow-up cancelled.');
   };
 
   // VEW-02 / CRE-09: the agent saves what a fetch returned; earlier fetches stay, and the save is logged on the ticket and its audit trail.
@@ -144,9 +169,11 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     if (!reassignQueue) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       queue: reassignQueue,
-      activities: addActivity(`Reassigned from ${ticket.queue} to ${reassignQueue} by supervisor.`),
+      ...releaseOwner(ticket),
+      activities: addActivity(`Reassigned from ${ticket.queue} to ${reassignQueue} by supervisor${ticket.assignedTo ? `; released from ${ticket.assignedTo}` : ''}.`),
     });
     await audit('Queue', reassignQueue);
+    if (ticket.assignedTo) await audit('Assignment', 'Unassigned');
     pushToast('success', `Ticket ${ticket.ticketId} reassigned to ${reassignQueue}.`);
     setReassignQueue('');
   };
@@ -312,6 +339,8 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     closeActivity: guarded(closeActivity),
     saveNetworkDetails: guarded(saveNetworkDetails),
     addCallback: guarded(addCallback),
+    scheduleFollowUp: guarded(scheduleFollowUp),
+    cancelFollowUp: guarded(cancelFollowUp),
     setCallbackStatusOf: guarded(setCallbackStatusOf),
     assignToMe: guarded(assignToMe),
     reassignQueueSubmit: guarded(reassignQueueSubmit),

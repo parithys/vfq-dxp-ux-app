@@ -1074,6 +1074,16 @@
      Follow-up / Callback, Activation (the shares add up to 100%; each has a minimum, so a narrow frame scrolls sideways instead of squeezing a column). Text wraps inside its column. */
   .ticket-table {
     container-type: inline-size;
+    @apply min-w-0 max-w-full;
+  }
+  /* Full View: the table scrolls inside its own frame - down when the rows pass 70% of the viewport, sideways when the columns are wider than the
+     frame - so the page itself never scrolls sideways; the headings stay in view while the rows scroll. */
+  .ticket-table:not(.ticket-table-wrapped) .table-frame > div {
+    @apply overflow-auto;
+    max-height: var(--size-table-full-max-h);
+  }
+  .ticket-table:not(.ticket-table-wrapped) .table-head-row th {
+    @apply sticky top-0 z-[var(--z-sticky)] bg-[var(--table-header-bg)];
   }
   .ticket-table table {
     @apply table-fixed;
@@ -3042,5 +3052,89 @@
   }
   .doc-preview-frame {
     @apply block aspect-[4/3] w-full object-contain;
+  }
+  /* Tickets: the applied filters as removable chips under the filter bar (the library's .chip, with room for the remove button). */
+  .filter-chips {
+    @apply mb-4 flex flex-wrap items-center gap-2;
+  }
+  /* White on the grey page, with the form fields' border, so it reads as a control and not as text. */
+  .filter-chip {
+    @apply max-w-full border border-[var(--field-border)] bg-bg py-0.5 pr-1 text-fg;
+  }
+  /* Tickets: the At a Glance heading's right side - the date tabs and Reset filters on one row, wrapping under each other when narrow. */
+  .glance-head-actions {
+    @apply flex flex-wrap items-center justify-end gap-2;
+  }
+  /* A pop-up's date-and-time row: tall enough that the open time list shows inside the pop-up instead of being cut to one row. */
+  .time-pick-room {
+    min-height: var(--size-time-pick-room);
+    align-content: start;
+  }
+  /* Ticket Detail > Activities: the work on the ticket as a timeline - an avatar per entry on a rule that joins them, the actor, badges and time on one line. */
+  .feed-item {
+    @apply relative flex gap-3 pb-5;
+  }
+  .feed-item:not(:last-child)::before {
+    content: '';
+    @apply absolute bottom-0 left-3.5 top-8 border-l border-[var(--field-card-border)];
+  }
+  .feed-body {
+    @apply flex min-w-0 flex-1 flex-col gap-1;
+  }
+  .feed-head,
+  .feed-meta {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1;
+  }
+  .feed-meta {
+    @apply mt-1 gap-x-3;
+  }
+  /* An entry the system made: a quiet avatar, so the people stand out. */
+  .avatar-system {
+    @apply shrink-0 border border-[var(--field-card-border)] bg-surface text-fg-2;
+  }
+  /* Ticket Detail > Audit Trail: the search and its two filters on one row (stacked when narrow), and the replaced value, struck through. */
+  .audit-filters {
+    @apply grid grid-cols-1 gap-3 md:grid-cols-[1fr_12rem_14rem];
+  }
+  .audit-old {
+    @apply text-fg-2 line-through;
+  }
+  /* Ticket Detail > Workflow Log: one card per step, opening to the step's payload; a failed or retrying step has a red or amber border all round. */
+  .workflow-step {
+    @apply rounded-[var(--radius-card)] border border-border-soft bg-bg;
+  }
+  .workflow-step[data-status='Failed'] {
+    border-color: var(--danger-border);
+  }
+  .workflow-step[data-status='Retrying'] {
+    border-color: var(--warn-border);
+  }
+  .workflow-step-head {
+    @apply grid cursor-pointer grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[auto_1fr_auto_auto];
+  }
+  .workflow-step-head:focus-visible {
+    @apply rounded-[var(--radius-card)] shadow-[var(--focus-ring)] outline-none;
+  }
+  .workflow-step-no {
+    @apply flex size-6 items-center justify-center rounded-[var(--radius-pill)] bg-surface text-[length:var(--fs-caption)] font-semibold text-fg-2;
+  }
+  .workflow-step-tags {
+    @apply col-start-2 flex flex-wrap gap-1.5 md:col-start-auto;
+  }
+  .workflow-step-detail {
+    @apply flex flex-col gap-3 border-t border-border-soft px-4 py-3;
+  }
+  /* A step's payload: key and value per row, in a fixed-width face so ids and codes line up. */
+  .payload-list {
+    @apply grid grid-cols-1 gap-y-1 font-mono text-[length:var(--fs-caption)] sm:grid-cols-[14rem_1fr];
+  }
+  .payload-row {
+    @apply contents;
+  }
+  .payload-row dt {
+    @apply text-fg-2;
+  }
+  .payload-row dd {
+    @apply break-words text-fg;
   }
 }

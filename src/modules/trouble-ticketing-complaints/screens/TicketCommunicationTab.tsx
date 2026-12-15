@@ -74,7 +74,6 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [language, setLanguage] = useState<string | null>(null);
   const [edits, setEdits] = useState<Values>({});
-  const [category, setCategory] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [extra, setExtra] = useState<Contact[]>([]);
   const customers = useEntityRecords('customers');
@@ -122,9 +121,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   }, []);
 
   const q = search.trim().toLowerCase();
-  const categories = [...new Set(templates.map((t) => t.ttCategory).filter((c): c is string => !!c))].sort();
   const matches = templates
-    .filter((t) => !category || t.ttCategory === category)
     .filter((t) => !q || t.keyword.toLowerCase().includes(q) || (t.ttCategory ?? '').toLowerCase().includes(q) || (t.ttArea ?? '').toLowerCase().includes(q) || (t.ttSubArea ?? '').toLowerCase().includes(q));
 
   // The values a template's merge fields take: the ticket's number, the number it was raised on (without the +974 country code) and the customer's name come from the records; the appointment is the agent's.
@@ -223,15 +220,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
 
       <section className="stack" aria-label="SMS template search">
         <h3 className="title title-md">SMS Templates ({matches.length})</h3>
-        {/* Category and Search share one row across the full width of the tab. */}
-        <div className="row gap-4 items-start">
-          <div className="w-72 shrink-0">
-            <Select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="All Categories" options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
-          </div>
-        </div>
+        {/* One search across the full width of the tab: it matches the keyword, category, area and sub area. */}
+        <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
       </section>
 
       <div className="fields md:grid-cols-2 items-start">

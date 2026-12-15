@@ -24,7 +24,7 @@ export function TicketNotesCard({ notes, noteText, setNoteText, addNote }: Props
         </div>
       )}
       <Textarea aria-label="Add a public note" placeholder="Add a public note…" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
-      <Button variant="secondary" className="mt-2" onClick={addNote} disabled={!noteText.trim()}>
+      <Button variant="secondary" className="mt-2" onClick={() => addNote()} disabled={!noteText.trim()}>
         Add Note
       </Button>
     </Card>
