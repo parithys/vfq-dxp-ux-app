@@ -1,7 +1,7 @@
 // PROTECTED (docs/migration/phase5-specialised-components.md): the ID-type selector and per-type number field (keypad, label, scan/Fetch rules); not a plain text input - do not replace it.
 import { CARD_SELECTED, SelectedTick } from '../primitives/offerCardParts';
 import { BARCODE_DEMO_NUMBERS } from '../../data/synthetic/idScanSamples';
-import { ID_TYPES, type IdType } from '../../data/idTypes';
+import { DEMO_HIDDEN_ID_TYPES, ID_TYPES, type IdType } from '../../data/idTypes';
 import type { ReactNode, Ref } from 'react';
 import { Icon, Button, BARCODE_ICON, SEARCH_ICON } from '@vfq-it-stack/dxp-ui';
 
@@ -131,9 +131,10 @@ export function QidTypeSelector({
   unavailableHint,
 }: QidTypeSelectorProps) {
   const unavailable = new Set(unavailableTypes ?? []);
-  const offered = allowedTypes
+  const offered = (allowedTypes
     ? ID_TYPES.filter((t) => allowedTypes.includes(t.type) || unavailable.has(t.type))
-    : ID_TYPES;
+    : ID_TYPES
+  ).filter((t) => !DEMO_HIDDEN_ID_TYPES.includes(t.type));
   return (
     <div>
       <p className="text-[length:var(--fs-label)] text-fg-2">ID Type</p>

@@ -651,33 +651,33 @@ export function AdditionalDocumentsUpload({
             {/* Not on a page of its own (bare): there the documents attached here are all the agent needs, so the journey's other documents are not offered. */}
             {!bare && (
             <Button variant="secondary" size="sm" aria-expanded={journeyOpen} aria-controls="journey-documents-list" onClick={() => setJourneyOpen((o) => !o)}>
-              View All Journey Documents <span className="caption-muted font-normal">({rows.length - pendingHere.length})</span>
+              View All Journey Documents <span className="caption-muted font-normal">({sections.length + documents.length - pendingHere.length})</span>
               <Icon path={journeyOpen ? SORT_ASC_ICON : CHEVRON_DOWN} className="icon-sm " />
             </Button>
             )}
             <ul id="journey-documents-list" hidden={!journeyOpen || bare} className="stack gap-1 data-rows-ruled">
-              {sections.flatMap((g) => {
+              {sections.map((g) => {
                 // Only the document, not the journey step it came from ("QID Document", not "Customer Verification: QID Document").
                 const docTitle = g.title.includes(': ') ? g.title.slice(g.title.indexOf(': ') + 2) : g.title;
                 // Every image the document has (its front and back ...), each labelled by its side when there are several: opening any side shows them all.
                 const pages = g.items.map((d) => ({ label: g.items.length > 1 || g.kind !== d.label ? sideOf(d.label) : undefined, ...imageOf(d) })).filter((x) => x.dataUrl || x.scan);
-                return g.items.map((d) => {
-                  const viewable = Boolean(imageOf(d).dataUrl || imageOf(d).scan);
-                  // The document, then which side when the group holds several.
-                  const title = g.items.length > 1 || g.kind !== d.label ? `${docTitle} - ${sideOf(d.label)}` : docTitle;
-                  return (
-                    // A plain text link that opens the document; a document no copy is held of is just its name.
-                    <li key={d.id} className="data-row value-text">
-                      {viewable ? (
-                        <Button variant="link" type="button" className="underline text-left" onClick={() => setViewing({ title: docTitle, pages })}>
-                          {title}
-                        </Button>
-                      ) : (
-                        <span className="text-fg-2">{title}</span>
-                      )}
-                    </li>
-                  );
-                });
+                // A document with several sides (the ID's front and back) is ONE entry - "QID Document - Front and Back" - that opens every side.
+                // A single capture keeps its own title (the document, then its side when it is not the whole document).
+                const sides = g.items.map((d) => sideOf(d.label));
+                const viewable = pages.length > 0;
+                const title = g.items.length > 1 ? `${docTitle} - ${sides.join(' and ')}` : g.kind !== g.items[0].label ? `${docTitle} - ${sides[0]}` : docTitle;
+                return (
+                  // A plain text link that opens the document; a document no copy is held of is just its name.
+                  <li key={g.key} className="data-row value-text">
+                    {viewable ? (
+                      <Button variant="link" type="button" className="underline text-left" onClick={() => setViewing({ title: docTitle, pages })}>
+                        {title}
+                      </Button>
+                    ) : (
+                      <span className="text-fg-2">{title}</span>
+                    )}
+                  </li>
+                );
               })}
               {/* Whatever was uploaded here (the Under-18 Exception's Court Order included) belongs to the task and is opened from here too. */}
               {documents.filter((d) => !pendingHere.includes(d)).map((d) => {

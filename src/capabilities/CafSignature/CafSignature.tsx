@@ -142,7 +142,8 @@ export function CafSignature(props: CafSignatureProps) {
       cancelled = true;
     };
   }, [keyInformationScenario]);
-  const keyInformation = [...(props.keyInformation ?? []), ...scenarioTemplates.map((t) => t.template)];
+  // Each statement in the document's language where its content gives one (CafContentDoc.keyInformation, by scenario), else the built-in English.
+  const keyInformation = [...(props.keyInformation ?? []), ...scenarioTemplates.map((t) => content.primary?.keyInformation?.[t.scenarioKey] ?? t.template)];
   // With the full Terms & Conditions on the page the key statements are their first lines, not a panel of their own; without them (the standard capture) the panel stays.
   const mergeIntoTerms = props.variant === 'full' && Boolean(props.fullTerms);
   const capture =

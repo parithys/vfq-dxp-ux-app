@@ -314,3 +314,13 @@ test('the converter reads a Key Information table into the document and refuses 
   assert.equal(r.status, 1);
   assert.match(r.stderr, /unknown Key Information scenario\(s\) made-up/);
 });
+
+test('every prepaid Key Information scenario has an Arabic statement in the prepaid Arabic CAF content, which the signing screen shows in place of the English', () => {
+  const read = (f) => JSON.parse(fs.readFileSync(path.join('public', f), 'utf8'));
+  const scenarios = read('mock-data/tnc-summary-bullets.json').map((t) => t.scenarioKey).filter((k) => k.startsWith('prepaid-'));
+  assert.ok(scenarios.length >= 3, 'the prepaid scenarios exist');
+  const arabic = read('config/caf-content/CAF_prepaid_primary_arabic.json').keyInformation ?? {};
+  for (const key of scenarios) assert.match(arabic[key] ?? '', /[؀-ۿ]/, `${key} has an Arabic statement`);
+  // The screen takes the document's own statement by scenario key, else the English template (CafSignature.tsx).
+  assert.match(fs.readFileSync('src/capabilities/CafSignature/CafSignature.tsx', 'utf8'), /content\.primary\?\.keyInformation\?\.\[t\.scenarioKey\] \?\? t\.template/);
+});

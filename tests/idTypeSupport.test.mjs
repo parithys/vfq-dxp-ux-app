@@ -35,6 +35,13 @@ test('support is a property of the type: unsupported is only Others; an unchosen
 test('the selector renders the Others card with the same markup as the other types', async () => {
   const { QidTypeSelector } = await load('/src/components/domain/QidInput.tsx');
   const out = html(React.createElement(QidTypeSelector, { idType: undefined, onIdTypeChange() {}, allowedTypes: ids.idTypesFor('new-connection') }));
+  // While the card is hidden for the demo (DEMO_HIDDEN_ID_TYPES in data/idTypes.ts) it is absent; restoring it re-checks the markup below.
+  const { DEMO_HIDDEN_ID_TYPES } = await load('/src/data/idTypes.ts');
+  if (DEMO_HIDDEN_ID_TYPES.includes('Other ID')) {
+    assert.equal((out.match(/aria-pressed=/g) ?? []).length, 4);
+    assert.doesNotMatch(out, />Others \(Demo\)</, 'the Others card is hidden for the demo');
+    return;
+  }
   assert.equal((out.match(/aria-pressed=/g) ?? []).length, 5);
   assert.match(out, />Others \(Demo\)</);
   const card = (label) => out.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*>${label}<`))?.[0].replace(/<svg.*<\/svg>/, '').replace(label.replace(/\\/g, ''), '');

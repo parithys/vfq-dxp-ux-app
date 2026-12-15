@@ -135,6 +135,20 @@ test('View All Journey Documents lists an uploaded document under Additional Doc
   assert.match(out, /<button[^>]*>Additional Documents: Court Type Order<\/button>/, 'openable, not just a name');
 });
 
+test('View All Journey Documents lists an ID scan\'s front and back as ONE document, "QID Document - Front and Back"', async () => {
+  const { AdditionalDocumentsUpload } = await load('/src/components/domain/AdditionalDocumentsUpload.tsx');
+  const journeyDocuments = [
+    { id: 'id-front', label: 'QID Document (Front)', source: 'Customer Verification · Scanned', fileName: 'f.png' },
+    { id: 'id-back', label: 'QID Document (Back)', source: 'Customer Verification · Scanned', fileName: 'b.png' },
+    { id: 'caf', label: 'Signed CAF', source: 'CAF · Signed', fileName: 'caf.png' },
+  ];
+  const out = html(h(AdditionalDocumentsUpload, { documents: [], onChange() {}, journeyDocuments }));
+  assert.match(out, />QID Document - Front and Back</, 'one entry for both sides');
+  assert.doesNotMatch(out, />QID Document - (Front|Back)</, 'no separate Front / Back entries');
+  assert.match(out, />Signed CAF</, 'a single-capture document is unchanged');
+  assert.match(out, /View All Journey Documents <span[^>]*>\(2\)/, 'the count is of documents, not of sides');
+});
+
 test('the mandatory documents uploaded here are not repeated under View All Journey Documents until Continue saves them', async () => {
   const { AdditionalDocumentsUpload } = await load('/src/components/domain/AdditionalDocumentsUpload.tsx');
   const docs = ['Upfront Payment Receipt'].map((label, i) => ({ id: `m${i}`, label, fileName: `m${i}.pdf`, sizeBytes: 10 }));

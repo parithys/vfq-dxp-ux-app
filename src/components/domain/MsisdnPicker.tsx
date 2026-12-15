@@ -6,7 +6,7 @@ import { CARD_IDLE, CARD_SELECTED, SelectedTick, SelectedCardTexture } from '../
 
 import { getPersona } from '../../engines/configEngine';
 import { FREE_NUMBER_PRICE_CEILING_QAR, STAR_NUMBER_ENTITLEMENT_MULTIPLIER, roundedEntitlementQar, starNumberOverageQar } from '../../engines/postpaidPricing';
-import { TAB_LABELS, TAB_ORDER, PORTAL_TAB_ORDER, RETAIL_SALES_PERSONA_ID, toLocalMsisdn, MAX_RESERVATIONS_PER_AGENT, PAGE_SIZE, FREE_PAGE_SIZE, FREE_SORT_OPTIONS, SEARCH_MODE_OPTIONS, DEFAULT_SEARCH_MODE, matchesNumberSearch, matchesPriceRange, priceBound, hasRepeatingPairPattern, searchError, SORTERS, STAT_ICONS, blockedForViewer } from './msisdnPickerModel';
+import { DEMO_HIDDEN_TABS, TAB_LABELS, TAB_ORDER, PORTAL_TAB_ORDER, RETAIL_SALES_PERSONA_ID, toLocalMsisdn, MAX_RESERVATIONS_PER_AGENT, PAGE_SIZE, FREE_PAGE_SIZE, FREE_SORT_OPTIONS, SEARCH_MODE_OPTIONS, DEFAULT_SEARCH_MODE, matchesNumberSearch, matchesPriceRange, priceBound, hasRepeatingPairPattern, searchError, SORTERS, STAT_ICONS, blockedForViewer } from './msisdnPickerModel';
 import type { MsisdnRecord, NumberPickerProfile, NumberTab, SearchMode, SortKey } from './msisdnPickerModel';
 import { chargeAfterWaiverQar } from '../../engines/numberWaiver';
 import { store } from '../../stores/store';
@@ -124,7 +124,7 @@ export function MsisdnPicker({ refreshKey = 0, selected, onSelect, onDeselect, w
   const viewerGroup = getPersona(activePersonaId)?.name;
   // The tabs this role may see, when the journey restricts them (Mobile Prepaid: Mass Market sees Free numbers only).
   const allowedTabs = profile?.tabsFor?.(activePersonaId);
-  const tabAllowed = (t: NumberTab) => !allowedTabs || allowedTabs.length === 0 || allowedTabs.includes(t);
+  const tabAllowed = (t: NumberTab) => !DEMO_HIDDEN_TABS.includes(t) && (!allowedTabs || allowedTabs.length === 0 || allowedTabs.includes(t));
   const [starTiers, setStarTiers] = useState<{ valueRangeMin: number; valueRangeMax: number; lockInDurationMonths: number }[]>([]);
   // Open search (letters and numbers, 2-8 characters): `searchInput` is what is typed; `search` is the trimmed text the
   // list is actually filtered by, applied ~300 ms after typing stops and only once it has at least 2 characters.

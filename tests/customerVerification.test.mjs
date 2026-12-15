@@ -90,7 +90,10 @@ test('rendered: the Capability Library preview shows what the journey\'s Contact
   // And it is the contact-collecting mode: the identify-only mount (what the preview used to be) is a different, shorter form.
   const identifyOnly = renderToStaticMarkup(React.createElement(CustomerIdentification, { value: {}, onChange: () => {}, verifyThenFetch: true }));
   assert.notEqual(preview, identifyOnly);
-  for (const id of ['Qatar ID (QID)', 'Passport', 'GCC ID', 'Diplomatic ID', 'Others']) assert.match(preview, new RegExp(id.replace(/[()]/g, '\\$&')), `${id} is offered`);
+  // 'Others' is left out while it is hidden for the demo (DEMO_HIDDEN_ID_TYPES in data/idTypes.ts); restoring it re-checks it here.
+  const { DEMO_HIDDEN_ID_TYPES } = await load('/src/data/idTypes.ts');
+  const offered = ['Qatar ID (QID)', 'Passport', 'GCC ID', 'Diplomatic ID', ...(DEMO_HIDDEN_ID_TYPES.includes('Other ID') ? [] : ['Others'])];
+  for (const id of offered) assert.match(preview, new RegExp(id.replace(/[()]/g, '\\$&')), `${id} is offered`);
 });
 
 // ---- One implementation, one experience; the rules stay in the journeys -------------------------------------------------------------------------------
