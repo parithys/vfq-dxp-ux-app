@@ -129,3 +129,58 @@ test('seeded work records: in time (after raising and assignment, before finishi
   }
   assert.ok(n > 500);
 });
+
+test('timeline: the interaction a ticket was raised from is its own kind, oldest, with the SMS and the creation milestones above it', () => {
+  const t0 = Date.parse('2026-12-16T04:29:00Z');
+  const at = (n) => new Date(t0 + n).toISOString();
+  const tk = {
+    ticketId: 'TT-1', status: 'Not Solved',
+    activities: [
+      { type: 'Auto', description: 'Inbound Call - Dropped Calls - Ticket created from Customer 360', createdAt: at(0), createdBy: 'Aisha', open: false, interaction: true },
+      { type: 'Auto', description: 'Ticket created by Aisha (from interaction ACT-1).', createdAt: at(1), createdBy: 'Aisha', open: false },
+      { type: 'Auto', description: 'Submitted to Billing Desk (Unassigned).', createdAt: at(2), createdBy: 'Aisha', open: false },
+    ],
+  };
+  const sms = [{ messageId: 'MSG-1', orderId: 'TT-1', dbTimestamp: at(3), smsText: 'Auto SMS (DEFAULT TT SMS TEMPLATE) to +974 5501 1001: registered', state: 'COMPLETED' }];
+  const items = m.activityTimeline(tk, sms);
+  assert.deepEqual(items.map((i) => i.kind), ['SMS', 'Milestone', 'Milestone', 'Interaction']);
+  assert.equal(items.at(-1).text, 'Inbound Call - Dropped Calls - Ticket created from Customer 360');
+});
+
+test('workflow log: a ticket raised from the Create Ticket form shows that step and its duplicate check; one without those records shows neither', () => {
+  const base = { ticketId: 'TT-2', status: 'Not Solved', createdAt: '2026-12-16T04:29:00Z', createdBy: 'AG-1', queue: 'Billing Desk' };
+  const raised = { ...base, interactionId: 'ACT-1', msisdns: ['55011003'], duplicateCheck: { result: 'No duplicate found', matchedOn: ['msisdn', 'serviceType', 'area'] } };
+  const steps = m.workflowLog(raised, [], Date.parse('2026-12-16T05:00:00Z'), (id) => (id === 'AG-1' ? 'Aisha Al-Thani' : id));
+  const form = steps.find((s) => s.id === 'created-form');
+  assert.deepEqual(form.detail, { channel: 'Agent UI', createdBy: 'Aisha Al-Thani' });
+  const dup = steps.find((s) => s.id === 'dup-check');
+  assert.equal(dup.name, 'Duplicate check (MSISDN + Service Type + Area)');
+  assert.deepEqual(dup.detail, { result: 'No duplicate found', msisdns: '55011003' });
+  assert.ok(steps.indexOf(form) < steps.findIndex((s) => s.id === 'start'), 'the form step comes before the start event');
+  assert.equal(m.workflowLog(base, [], Date.now()).some((s) => s.id === 'created-form' || s.id === 'dup-check'), false);
+});
+
+test('all activities: every activity, note, SMS and the interaction on the agent\'s tickets, numbered and owned, newest first, none dropped or doubled', () => {
+  const at = (n) => new Date(Date.parse('2026-12-16T04:00:00Z') + n * 60000).toISOString();
+  const t = {
+    ticketId: 'TT-1', customerId: 'C-1', status: 'Not Solved', createdAt: at(0), interactionId: 'INT-9',
+    activities: [
+      { type: 'Auto', description: 'Inbound Call - X - Ticket created from Customer 360', createdAt: at(0), createdBy: 'Current Agent', open: false, interaction: true },
+      { type: 'Manual', description: 'Check line', createdAt: at(1), createdBy: 'Current Agent', open: true },
+      { type: 'Manual', description: 'Call back', createdAt: at(2), createdBy: 'Current Agent', open: true, callback: { at: at(3), status: 'Scheduled' } },
+    ],
+    publicNotes: [{ author: 'USR-1', text: 'n', createdAt: at(4) }],
+  };
+  const sms = [{ messageId: 'MSG-1', orderId: 'TT-1', dbTimestamp: at(5), smsText: 'hi', state: 'COMPLETED' }, { messageId: 'MSG-2', orderId: 'OTHER', dbTimestamp: at(5), smsText: 'no', state: 'COMPLETED' }];
+  const inter = [{ activityNumber: 'INT-9', agentId: 'USR-1', transactionDate: at(-1), status: 'Unresolved', linkedTicketId: 'TT-1' }];
+  const name = (a) => (a === 'USR-1' ? 'Aisha Al-Thani' : a === 'Current Agent' ? 'Me' : a);
+  const rows = m.activityRows([t], sms, inter, name);
+  assert.deepEqual(rows.map((r) => r.type), ['SMS', 'Note', 'Callback', 'General', 'Interaction']);
+  assert.deepEqual(rows.map((r) => r.activityNumber), ['MSG-1', 'TT-1-N1', 'TT-1-A3', 'TT-1-A2', 'INT-9']);
+  assert.deepEqual(rows.map((r) => r.status), ['Closed', 'Closed', 'Open', 'Open', 'Unresolved']);
+  assert.equal(rows.find((r) => r.type === 'Note').owner, 'Aisha Al-Thani');
+  assert.equal(rows.filter((r) => r.type === 'Interaction').length, 1, 'the interaction is its own record, not also the ticket\'s copy of it');
+  assert.ok(rows.every((r) => r.ticketId === 'TT-1'), 'another ticket\'s SMS is not listed');
+  // With no record of the interaction, the ticket's own entry for it is kept.
+  assert.equal(m.activityRows([t], [], [], name).filter((r) => r.type === 'Interaction').length, 1);
+});

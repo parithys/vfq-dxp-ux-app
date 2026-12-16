@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, Card, CLOCK, Icon, Modal, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Modal, Textarea } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import { FOLLOW_UP_NOTE_MAX, canChangeFollowUp, followUpState, readFollowUp } from '../followUpModel';
 import type { Ticket } from './ticketDetailModel';
@@ -31,10 +31,7 @@ export function TicketFollowUpCard({ ticket, onReschedule, onCancel }: Props) {
   return (
     <Card className="p-5" aria-label="Scheduled Follow-Up">
       <div className="row-between gap-3 mb-3">
-        <div className="row">
-          <span className="detail-icon-tile icon-tile"><Icon path={CLOCK} className="icon-sm" /></span>
-          <h2 className="title title-md">Scheduled Follow-Up</h2>
-        </div>
+        <h2 className="title title-md">Scheduled Follow-Up</h2>
         {changeable && (
           <div className="row gap-2">
             <Button variant="secondary" size="sm" onClick={onReschedule}>Reschedule</Button>
@@ -42,26 +39,27 @@ export function TicketFollowUpCard({ ticket, onReschedule, onCancel }: Props) {
           </div>
         )}
       </div>
-      <div className="fact-grid">
-        <div className="fact-row">
-          <span className="eyebrow">Due</span>
-          <span className="row gap-2 body-text font-semibold">
-            <time dateTime={f.at}>{formatDateTime(f.at)}</time>
+      {/* The same rows as Overview: the name at the left, its value at the right, a rule between them. */}
+      <div className="detail-grid text-[length:var(--fs-body)]">
+        <div className="split-nowrap row-rule gap-2 py-2.5">
+          <span className="text-muted">Due</span>
+          <span className="row gap-2">
+            <time className="text-fg" dateTime={f.at}>{formatDateTime(f.at)}</time>
             <Badge variant={state === 'Overdue' ? 'danger' : 'info'}>{state}</Badge>
           </span>
         </div>
-        <div className="fact-row">
-          <span className="eyebrow">Type</span>
-          <span className="body-text font-semibold">{f.type}</span>
+        <div className="split-nowrap row-rule gap-2 py-2.5">
+          <span className="text-muted">Type</span>
+          <span className="text-fg">{f.type}</span>
         </div>
-        <div className="fact-row">
-          <span className="eyebrow">Scheduled By</span>
-          <span className="body-text font-semibold">{f.scheduledBy}<span className="caption-secondary block">{formatDateTime(f.scheduledAt)}</span></span>
+        <div className="split-nowrap row-rule gap-2 py-2.5">
+          <span className="text-muted">Scheduled By</span>
+          <span className="text-fg text-right">{f.scheduledBy}<span className="caption-secondary block">{formatDateTime(f.scheduledAt)}</span></span>
         </div>
-      </div>
-      <div className="fact-row mt-3">
-        <span className="eyebrow">Note</span>
-        <span className="body-text">{f.note ?? <span className="caption-secondary">No note.</span>}</span>
+        <div className="split-nowrap row-rule gap-2 py-2.5">
+          <span className="text-muted">Note</span>
+          {f.note ? <span className="text-fg text-right">{f.note}</span> : <span className="text-muted italic">No note.</span>}
+        </div>
       </div>
       {!canChangeFollowUp(ticket.status) && <p className="caption-secondary mt-3">The ticket is {ticket.status.toLowerCase()}, so this follow-up can no longer be changed.</p>}
       <Modal

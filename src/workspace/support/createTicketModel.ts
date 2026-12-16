@@ -1,7 +1,7 @@
 // Rules behind the Create Ticket page (BRSD #02-#05: TT-001-CRE-03/04/05/06, TT-001-ASC-01). Pure, so each is testable.
 // Only what the BRSD states, on the data the app has. The BRSD's "configurable" matrices that the app has no definition of (assignment rules, mandatory
 // attachments, which categories allow several MSISDNs) are not guessed here; see the implementation report.
-import { REOPEN_WINDOW_DAYS } from '../../data/reference/ticketReferenceData';
+import { CLASSIFICATION_LIST_EXTRAS, REOPEN_WINDOW_DAYS } from '../../data/reference/ticketReferenceData';
 
 export interface ExistingTicket {
   ticketId: string;
@@ -241,11 +241,15 @@ const uniq = (xs: (string | undefined)[]): string[] => [...new Set(xs.filter((x)
 
 /** The values the Source, TT Category, Area and Sub Area pick-lists offer: the ones the categorization workbook uses. Sub Area is the sub-areas that go with the chosen Area. */
 export function classificationOptions(issues: ClassifiedIssue[], area: string | undefined) {
+  const x = CLASSIFICATION_LIST_EXTRAS;
+  const merge = (workbook: string[], extra: string[]) => [...new Set([...workbook, ...extra])];
+  const areaExtras = (a: string) => Object.entries(x.areaTree).filter(([k]) => k.toLowerCase() === a.toLowerCase()).flatMap(([, v]) => v);
   return {
-    sources: uniq(issues.map((i) => present(i.source))),
-    ttCategories: uniq(issues.map((i) => present(i.ticketCategory))),
-    areas: uniq(issues.map((i) => present(i.area))),
-    subAreas: area ? uniq(issues.filter((i) => present(i.area) === area).map((i) => present(i.subArea))) : [],
+    sources: merge(uniq(issues.map((i) => present(i.source))), x.sources),
+    ttCategories: merge(uniq(issues.map((i) => present(i.ticketCategory))), x.ttCategories),
+    severities: merge(uniq(issues.map((i) => present(i.severity))), x.severities),
+    areas: merge(uniq(issues.map((i) => present(i.area))), Object.keys(x.areaTree)),
+    subAreas: area ? merge(uniq(issues.filter((i) => present(i.area) === area).map((i) => present(i.subArea))), areaExtras(area)) : [],
   };
 }
 

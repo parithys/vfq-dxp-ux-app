@@ -1098,64 +1098,71 @@
     max-width: max(3.5rem, calc((100cqw - 2px) * 2 / 100));
   }
   .ticket-table :is(th, td):nth-child(2) {
-    width: max(9rem, calc((100cqw - 2px) * 8 / 100));
-    min-width: max(9rem, calc((100cqw - 2px) * 8 / 100));
-    max-width: max(9rem, calc((100cqw - 2px) * 8 / 100));
+    width: max(10.5rem, calc((100cqw - 2px) * 8 / 100));
+    min-width: max(10.5rem, calc((100cqw - 2px) * 8 / 100));
+    max-width: max(10.5rem, calc((100cqw - 2px) * 8 / 100));
   }
   .ticket-table :is(th, td):nth-child(3) {
-    width: max(10rem, calc((100cqw - 2px) * 12 / 100));
-    min-width: max(10rem, calc((100cqw - 2px) * 12 / 100));
-    max-width: max(10rem, calc((100cqw - 2px) * 12 / 100));
+    width: max(15rem, calc((100cqw - 2px) * 12 / 100));
+    min-width: max(15rem, calc((100cqw - 2px) * 12 / 100));
+    max-width: max(15rem, calc((100cqw - 2px) * 12 / 100));
   }
   .ticket-table :is(th, td):nth-child(4) {
-    width: max(10rem, calc((100cqw - 2px) * 13 / 100));
-    min-width: max(10rem, calc((100cqw - 2px) * 13 / 100));
-    max-width: max(10rem, calc((100cqw - 2px) * 13 / 100));
+    width: max(13rem, calc((100cqw - 2px) * 13 / 100));
+    min-width: max(13rem, calc((100cqw - 2px) * 13 / 100));
+    max-width: max(13rem, calc((100cqw - 2px) * 13 / 100));
   }
   .ticket-table :is(th, td):nth-child(5) {
-    width: max(8rem, calc((100cqw - 2px) * 6 / 100));
-    min-width: max(8rem, calc((100cqw - 2px) * 6 / 100));
-    max-width: max(8rem, calc((100cqw - 2px) * 6 / 100));
+    width: max(9.5rem, calc((100cqw - 2px) * 6 / 100));
+    min-width: max(9.5rem, calc((100cqw - 2px) * 6 / 100));
+    max-width: max(9.5rem, calc((100cqw - 2px) * 6 / 100));
   }
   .ticket-table :is(th, td):nth-child(6) {
-    width: max(7.5rem, calc((100cqw - 2px) * 8 / 100));
-    min-width: max(7.5rem, calc((100cqw - 2px) * 8 / 100));
-    max-width: max(7.5rem, calc((100cqw - 2px) * 8 / 100));
+    width: max(9.5rem, calc((100cqw - 2px) * 8 / 100));
+    min-width: max(9.5rem, calc((100cqw - 2px) * 8 / 100));
+    max-width: max(9.5rem, calc((100cqw - 2px) * 8 / 100));
   }
   .ticket-table :is(th, td):nth-child(7) {
-    width: max(10rem, calc((100cqw - 2px) * 9 / 100));
-    min-width: max(10rem, calc((100cqw - 2px) * 9 / 100));
-    max-width: max(10rem, calc((100cqw - 2px) * 9 / 100));
+    width: max(11rem, calc((100cqw - 2px) * 9 / 100));
+    min-width: max(11rem, calc((100cqw - 2px) * 9 / 100));
+    max-width: max(11rem, calc((100cqw - 2px) * 9 / 100));
   }
   .ticket-table :is(th, td):nth-child(8) {
-    width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-    min-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
-    max-width: max(7rem, calc((100cqw - 2px) * 6 / 100));
+    width: max(11rem, calc((100cqw - 2px) * 6 / 100));
+    min-width: max(11rem, calc((100cqw - 2px) * 6 / 100));
+    max-width: max(11rem, calc((100cqw - 2px) * 6 / 100));
   }
   .ticket-table :is(th, td):nth-child(9) {
-    width: max(12rem, calc((100cqw - 2px) * 15 / 100));
-    min-width: max(12rem, calc((100cqw - 2px) * 15 / 100));
-    max-width: max(12rem, calc((100cqw - 2px) * 15 / 100));
+    width: max(24rem, calc((100cqw - 2px) * 15 / 100));
+    min-width: max(24rem, calc((100cqw - 2px) * 15 / 100));
+    max-width: max(24rem, calc((100cqw - 2px) * 15 / 100));
   }
   .ticket-table :is(th, td):nth-child(10) {
-    width: max(8.5rem, calc((100cqw - 2px) * 8 / 100));
-    min-width: max(8.5rem, calc((100cqw - 2px) * 8 / 100));
-    max-width: max(8.5rem, calc((100cqw - 2px) * 8 / 100));
+    width: max(11rem, calc((100cqw - 2px) * 8 / 100));
+    min-width: max(11rem, calc((100cqw - 2px) * 8 / 100));
+    max-width: max(11rem, calc((100cqw - 2px) * 8 / 100));
   }
   .ticket-table :is(th, td):nth-child(11) {
-    width: max(5rem, calc((100cqw - 2px) * 4 / 100));
-    min-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
-    max-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    width: max(8rem, calc((100cqw - 2px) * 4 / 100));
+    min-width: max(8rem, calc((100cqw - 2px) * 4 / 100));
+    max-width: max(8rem, calc((100cqw - 2px) * 4 / 100));
   }
   .ticket-table :is(th, td):nth-child(12) {
-    width: max(7.5rem, calc((100cqw - 2px) * 5 / 100));
-    min-width: max(7.5rem, calc((100cqw - 2px) * 5 / 100));
-    max-width: max(7.5rem, calc((100cqw - 2px) * 5 / 100));
+    width: max(10.5rem, calc((100cqw - 2px) * 5 / 100));
+    min-width: max(10.5rem, calc((100cqw - 2px) * 5 / 100));
+    max-width: max(10.5rem, calc((100cqw - 2px) * 5 / 100));
   }
   .ticket-table :is(th, td):nth-child(13) {
-    width: max(5rem, calc((100cqw - 2px) * 4 / 100));
-    min-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
-    max-width: max(5rem, calc((100cqw - 2px) * 4 / 100));
+    width: max(8.5rem, calc((100cqw - 2px) * 4 / 100));
+    min-width: max(8.5rem, calc((100cqw - 2px) * 4 / 100));
+    max-width: max(8.5rem, calc((100cqw - 2px) * 4 / 100));
+  }
+  /* Full View: breathing room between the columns, and no wrapping of a heading or a cell - a long cell is cut at its column edge and the frame scrolls sideways. */
+  .ticket-table:not(.ticket-table-wrapped) :is(th, td):nth-child(n + 3) {
+    @apply px-4! whitespace-nowrap;
+  }
+  .ticket-table:not(.ticket-table-wrapped) :is(th, td):nth-child(9) {
+    @apply whitespace-normal;
   }
   /* Customer Segment: the tag and its sub-type centred under the heading. */
   .ticket-table:not(.ticket-table-wrapped) :is(th, td):nth-child(5) {
@@ -1203,14 +1210,11 @@
   }
   /* Wrapped View: every cell starts at the top of its row, so the groups line up across the row. */
   .ticket-table-wrapped td {
-    vertical-align: top;
+    @apply py-2! align-top;
   }
   /* Wrapped View: a cell holds several labelled data points, one under another, each with its small label above its value. */
-  .wrap-cell {
-    @apply flex flex-col gap-4 min-w-0;
-  }
   .wrap-field {
-    @apply flex flex-col items-start gap-0.5;
+    @apply flex flex-col items-start;
   }
   .wrap-label {
     @apply text-[length:var(--fs-caption)] font-semibold text-muted;
@@ -1300,15 +1304,15 @@
   .option-card-scroll {
     @apply max-h-72 overflow-y-auto overflow-x-hidden pt-2 pr-4;
   }
-  /* The SMS template list: no container, a rule above the first row and under every row, tall enough for five templates before it scrolls; the chosen row takes the pale card fill. */
+  /* The SMS template list: one row per template (its keyword) with only a rule under it - no box - tall enough for five before it scrolls; the chosen row takes the pale card fill and the focus-coloured rule. */
   .template-list {
-    @apply max-h-[25rem] overflow-y-auto border-t border-border-soft;
+    @apply flex max-h-[32rem] flex-col overflow-y-auto;
   }
-  .template-row {
-    @apply flex w-full cursor-pointer flex-col gap-1 border-b border-border-soft px-3 py-3 text-left hover:bg-[var(--field-card-hover-bg)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
+  .template-card {
+    @apply flex w-full cursor-pointer flex-col items-start gap-0.5 border-b border-border-soft px-3 py-3 text-left hover:bg-[var(--field-card-hover-bg)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none;
   }
-  .template-row-chosen {
-    @apply bg-[var(--field-card-hover-bg)];
+  .template-card-chosen {
+    @apply border-[var(--field-focus-border)] bg-[var(--field-card-hover-bg)];
   }
   /* A merge field in an SMS preview: marked, so what the agent fills in stands out from the template's own words. */
   .sms-field {
@@ -1317,12 +1321,22 @@
     background-color: color-mix(in oklab, var(--warn), var(--bg) 70%);
     box-shadow: inset 0 -2px 0 var(--warn);
   }
-  /* The top of the Communication tab: Recipients and Language side by side with no boxes, a vertical rule between them and a horizontal rule under both. */
-  .comm-top {
-    @apply grid items-start gap-6 border-b border-border-soft pb-5 md:grid-cols-[2fr_1fr];
+  /* The Communication tab in three columns: recipients and language (30%), the SMS templates (32%) and the message preview (38%). minmax(0, ...) keeps each at its share however much its content holds, so the columns never shift as a template or its variables appear. */
+  .comm-grid {
+    @apply grid items-start gap-6 md:grid-cols-[minmax(0,30fr)_minmax(0,32fr)_minmax(0,38fr)];
   }
-  .comm-side {
-    @apply md:border-l md:border-border-soft md:pl-6;
+  /* A thin vertical rule in the middle of each gap between the three columns, from the headings to the foot. They are drawn as the frame's background at the columns' fixed shares
+     (30%, 32% and 38% of the width left after the two 1.5rem gaps), so they stay straight whatever the columns hold. */
+  @media (min-width: 768px) {
+    .comm-frame {
+      background:
+        linear-gradient(var(--border-soft), var(--border-soft)) calc((100% - 3rem) * 0.30 + 0.75rem) 0 / 1px 100% no-repeat,
+        linear-gradient(var(--border-soft), var(--border-soft)) calc((100% - 3rem) * 0.62 + 2.25rem) 0 / 1px 100% no-repeat;
+    }
+  }
+  /* The heading row of those columns: the headings sit on one baseline with a single rule under all three. */
+  .comm-head {
+    @apply items-end border-b border-border-soft pb-3;
   }
   /* A recipient: one full-width row with the number and who it is; chosen, it takes the shared corner tick. */
   .recipient-row {
@@ -2977,6 +2991,27 @@
   .ticket-disclosure > dl {
     @apply mt-3;
   }
+  /* A collapsed section as a rounded bar: its title, and a triangle at the right that turns when it opens; the content follows below. */
+  .ticket-accordion {
+    @apply mt-4;
+  }
+  .ticket-accordion > summary {
+    @apply flex cursor-pointer list-none items-center justify-between gap-2 rounded-[var(--radius-card)] border border-border-soft bg-surface px-5 py-3 text-[length:var(--fs-body)] font-semibold text-fg;
+  }
+  .ticket-accordion > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ticket-accordion > summary::after {
+    content: '\25B6';
+    font-size: 0.7em;
+    transition: transform var(--motion-base);
+  }
+  .ticket-accordion[open] > summary::after {
+    transform: rotate(90deg);
+  }
+  .ticket-accordion-body {
+    @apply mt-4;
+  }
   .ticket-strip {
     @apply grid grid-cols-1 gap-x-8 gap-y-3 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)] sm:grid-cols-3;
   }
@@ -3001,7 +3036,8 @@
     @apply font-mono text-[length:var(--fs-caption)] leading-relaxed;
   }
   /* Each value sits below its label. */
-  .ticket-strip-pair {
+  .ticket-strip-pair,
+  .wrap-cell {
     @apply flex min-w-0 flex-col gap-1;
   }
   /* A list set off by a hairline above and below only (no side borders). */

@@ -95,12 +95,16 @@ const ISSUES = [
   { name: 'E', source: 'Customer', ticketCategory: 'Complaints', area: '#N/A', subArea: 'Other', severity: 'N/A' },
 ];
 
-test('pick-lists offer the workbook values (N/A left out) and the sub areas that belong to the chosen area', () => {
+test('pick-lists offer the workbook values (N/A left out) first, then the prototype\'s extras, and the sub areas that belong to the chosen area', () => {
   const o = m.classificationOptions(ISSUES, 'Billing');
-  assert.deepEqual(o.sources, ['Customer']);
-  assert.deepEqual(o.ttCategories, ['Complaints', 'Fixed_QA']);
-  assert.deepEqual(o.areas, ['Billing', 'Network']);
-  assert.deepEqual(o.subAreas, ['Payment', 'Refund']);
+  const startsWith = (list, head) => assert.deepEqual(list.slice(0, head.length), head);
+  startsWith(o.sources, ['Customer']);
+  startsWith(o.ttCategories, ['Complaints', 'Fixed_QA']);
+  startsWith(o.areas, ['Billing', 'Network']);
+  startsWith(o.subAreas, ['Payment', 'Refund']);
+  assert.ok(o.sources.includes('Outage Mgmt System') && o.severities.includes('3-Medium'), 'the prototype\'s Source and Severity values are offered');
+  assert.ok(o.subAreas.includes('Bill Dispute') && !o.subAreas.includes('Call Drop'), 'the prototype\'s Billing sub areas are added, other areas\' are not');
+  for (const list of [o.sources, o.ttCategories, o.areas, o.subAreas, o.severities]) assert.equal(new Set(list).size, list.length, 'no value twice');
   assert.deepEqual(m.classificationOptions(ISSUES, undefined).subAreas, []);
 });
 

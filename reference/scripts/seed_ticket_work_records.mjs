@@ -57,6 +57,12 @@ const NOTES = [
   () => 'Customer asked for a goodwill credit; to be decided once the fault is fixed.',
 ];
 
+const TODOS = [
+  'Chase the network team for the result of the line check.',
+  'Confirm with the customer that the service is back after the fix.',
+  'Update the customer on the expected resolution time.',
+];
+
 let k = 0;
 let auditSeq = 1;
 let msgSeq = 1;
@@ -154,7 +160,14 @@ for (const t of tickets) {
   const cbLogged = assigned + 2 * 60 * MIN;
   if ((t.status === 'Escalate' || t.status === 'Assigned' || t.status === 'Not Solved') && fits(cbLogged)) {
     const done = cbAt < NOW - 10 * MIN;
-    t.activities.push({ type: 'Manual', description: 'Call the customer back with the result of the network checks.', createdAt: isoZ(cbLogged), createdBy: agent, open: !done, callback: { at: isoZ(cbAt), status: done ? (k % 4 === 0 ? 'Attempted' : 'Done') : 'Scheduled' }, _seed: TAG });
+    t.activities.push({ type: 'Manual', description: 'Call the customer back with the result of the network checks.', createdAt: isoZ(cbLogged), createdBy: agent, open: !done, callback: { at: isoZ(cbAt), status: done ? (k % 4 === 0 ? (k % 8 === 0 ? 'Attempted' : 'Missed') : 'Done') : 'Scheduled' }, _seed: TAG });
+    counts.activities++;
+  }
+
+  // A to-do on some of the tickets still being worked: an activity the agent logged and has not yet closed (the Follow-Ups page lists it under To Do).
+  const todoAt = assigned + 4 * 60 * MIN + (k % 40) * MIN;
+  if ((t.status === 'Escalate' || t.status === 'Assigned' || t.status === 'Not Solved') && k % 3 === 1 && fits(todoAt)) {
+    t.activities.push({ type: 'Manual', description: TODOS[k % TODOS.length], createdAt: isoZ(todoAt), createdBy: agent, open: true, activityAt: isoZ(todoAt), _seed: TAG });
     counts.activities++;
   }
 

@@ -26,6 +26,8 @@ export interface Activity {
   /** When the activity takes place or took place (the agent's date and time); a callback's own is on `callback.at`. */
   activityAt?: string;
   callback?: Callback;
+  /** The interaction the ticket was raised from (the first entry of its timeline). */
+  interaction?: boolean;
 }
 
 export interface Escalation {

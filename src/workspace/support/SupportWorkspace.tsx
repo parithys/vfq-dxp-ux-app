@@ -1,4 +1,5 @@
-import { type TabItem, Tabs, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
+import { Button, type TabItem, Tabs, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
+import { useNavigate } from '../../lib/router';
 import { canUseFeature } from '../../engines/personaEngine';
 import { useAppSelector } from '../../stores/hooks';
 import { AssignNextButton, NewTicketButton, TicketsDashboard } from '../../modules/trouble-ticketing-complaints/screens/TicketsDashboard';
@@ -12,6 +13,12 @@ import { TicketApprovalQueue } from '../../modules/trouble-ticketing-complaints/
 const TICKETS_TAB: TabItem = { key: 'tickets', label: 'Tickets', content: <TicketsDashboard padded={false} /> };
 const APPROVAL_TAB: TabItem = { key: 'approval', label: 'Approval Queue', content: <TicketApprovalQueue padded={false} /> };
 
+// The agent's own callbacks and to-dos (the Follow-Ups page), for the roles that may use the ticket dashboard it belongs to.
+function FollowUpsButton() {
+  const navigate = useNavigate();
+  return <Button size="sm" variant="secondary" onClick={() => navigate('/trouble-ticketing-complaints/follow-ups')}>My Callback / Follow-Up</Button>;
+}
+
 export function SupportWorkspace() {
   // The Approval Queue is for the roles that hold it (`tickets.approval-queue`); any other sees the tickets only.
   const personaId = useAppSelector((s) => s.persona.activePersonaId);
@@ -20,7 +27,7 @@ export function SupportWorkspace() {
     <div className="p-8">
       {/* The same title band the guided journeys use (e.g. New Connection), so the two read as one height; page-bleed cancels this page's p-8. */}
       <div className="page-bleed mb-6">
-        <WizardTitleBand title="Tickets & Support" titleAction={<><AssignNextButton /><NewTicketButton /></>} />
+        <WizardTitleBand title="Tickets & Support" titleAction={<>{canUseFeature(personaId, 'tickets.dashboard') && <FollowUpsButton />}<AssignNextButton /><NewTicketButton /></>} />
       </div>
       {/* A lone "Tickets" tab is not a choice, so the strip appears only for a role that also has the Approval Queue. */}
       {TABS.length > 1 ? <Tabs items={TABS} label="Support Views" /> : TICKETS_TAB.content}

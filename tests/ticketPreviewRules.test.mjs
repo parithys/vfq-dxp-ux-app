@@ -274,7 +274,11 @@ test('SMS template entries: the appointment fills both {Date} and {Time}; a miss
   assert.deepEqual(sm.missingInputs(body, { ticketId: 'TT-1', installationAt: '2026-12-12T10:30' }), []);
   assert.equal(sm.templateInputs('[Service Request.SR Number] and [Service Request.Serial Number]').map((i) => i.id).join(), 'ticketId,number');
   assert.equal(sm.templateInputs('No fields here.').length, 0);
-  assert.deepEqual([0, 1, 160, 161, 306, 307].map(sm.smsSegments), [0, 1, 1, 2, 2, 3]);
+  assert.deepEqual([0, 1, 160, 161, 306, 307].map((n) => sm.smsSegments(n)), [0, 1, 1, 2, 2, 3]);
+  // An Arabic message goes as Unicode: 70 characters in one SMS, then segments of 67.
+  assert.equal(sm.isUnicodeText('Dear Customer 123'), false);
+  assert.equal(sm.isUnicodeText('عزيزي العميل'), true);
+  assert.deepEqual([0, 1, 70, 71, 134, 135].map((n) => sm.smsSegments(n, true)), [0, 1, 1, 2, 2, 3]);
 });
 
 test('every Query Category of the workbook has its own icon and colour in the search results; an unknown one gets the neutral tag', async () => {

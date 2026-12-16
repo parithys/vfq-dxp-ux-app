@@ -1,0 +1,757 @@
+{
+ "_note": "The Trouble Ticket data model's fields, as listed in Trouble_Tickets_UI_Fields_Anuj.xlsx (entity 'Trouble Ticket'), shown read-only in Create Ticket's 'All Ticket Attributes' section. A field that already has its own control on the form (Source, TT Category, Area, Sub-Area, Severity, Customer Type, Service Type, Coordinates, Address/Landmark, Latched Site ID, Zone/Area, Escalation Reason, Resolution Code, Group, TT Queue, Ticket Type) is not repeated. control: text, lookup (a search box) or select (the pick-list the data model gives).",
+ "fields": [
+  {
+   "name": "Ticket ID",
+   "control": "text"
+  },
+  {
+   "name": "Agent ID",
+   "control": "text"
+  },
+  {
+   "name": "Qnomy Ticket",
+   "control": "text"
+  },
+  {
+   "name": "Last Name",
+   "control": "lookup"
+  },
+  {
+   "name": "First Name",
+   "control": "lookup"
+  },
+  {
+   "name": "Account",
+   "control": "lookup"
+  },
+  {
+   "name": "Service Location",
+   "control": "lookup"
+  },
+  {
+   "name": "MSISDN",
+   "control": "lookup"
+  },
+  {
+   "name": "Contact Role",
+   "control": "select",
+   "options": [
+    "Chooser",
+    "End User",
+    "VIP User",
+    "Tech SPOC",
+    "VVIP User",
+    "FSM",
+    "Vodafone Account Manager"
+   ]
+  },
+  {
+   "name": "SIM",
+   "control": "text"
+  },
+  {
+   "name": "Account #",
+   "control": "lookup"
+  },
+  {
+   "name": "Tier",
+   "control": "select",
+   "options": [
+    "NA",
+    "Tier 1",
+    "Tier 2",
+    "Tier 3"
+   ]
+  },
+  {
+   "name": "Ticket Type/ TT Category",
+   "control": "text"
+  },
+  {
+   "name": "Asset Service Type",
+   "control": "text"
+  },
+  {
+   "name": "Order Number",
+   "control": "text"
+  },
+  {
+   "name": "TON Reason",
+   "control": "text"
+  },
+  {
+   "name": "MOI Reason",
+   "control": "select",
+   "options": [
+    "Deceased Customer",
+    "ID Cancellation"
+   ]
+  },
+  {
+   "name": "Plan",
+   "control": "text"
+  },
+  {
+   "name": "Appointment ID",
+   "control": "text"
+  },
+  {
+   "name": "NP Order ID",
+   "control": "text"
+  },
+  {
+   "name": "Existing Network Name Type",
+   "control": "text"
+  },
+  {
+   "name": "Existing Network Name",
+   "control": "text"
+  },
+  {
+   "name": "Requested Network Name",
+   "control": "text"
+  },
+  {
+   "name": "Requested Network Name Type",
+   "control": "select",
+   "options": [
+    "Basic",
+    "Premium"
+   ]
+  },
+  {
+   "name": "Date Opened",
+   "control": "text"
+  },
+  {
+   "name": "Date Owned",
+   "control": "text"
+  },
+  {
+   "name": "Date Modified",
+   "control": "text"
+  },
+  {
+   "name": "Resolution Description",
+   "control": "text"
+  },
+  {
+   "name": "Date Closed",
+   "control": "text"
+  },
+  {
+   "name": "Date Escalated",
+   "control": "text"
+  },
+  {
+   "name": "Escalated Duration (Hrs)",
+   "control": "text"
+  },
+  {
+   "name": "Escalated By",
+   "control": "text"
+  },
+  {
+   "name": "Priority",
+   "control": "select",
+   "options": [
+    "1-ASAP",
+    "2-High",
+    "3-Medium"
+   ]
+  },
+  {
+   "name": "Target Date",
+   "control": "text"
+  },
+  {
+   "name": "Language",
+   "control": "select",
+   "options": [
+    "Arabic – Khaliji",
+    "Arabic - Northern Arab",
+    "Arabic",
+    "Urdu",
+    "English",
+    "Hindi",
+    "Malayalam",
+    "Bengali",
+    "Tagalog",
+    "Nepali",
+    "Other",
+    "None"
+   ]
+  },
+  {
+   "name": "Created By",
+   "control": "text"
+  },
+  {
+   "name": "Location",
+   "control": "text"
+  },
+  {
+   "name": "Previous Owner",
+   "control": "text"
+  },
+  {
+   "name": "Owner",
+   "control": "lookup"
+  },
+  {
+   "name": "Hashtag",
+   "control": "select",
+   "options": [
+    "# Can Receive calls -No Issue",
+    "# Need to Latch_Preferred NT",
+    "#5G Outdoor login issue",
+    "#AE Duplicate Payment",
+    "#AE Recharged instd of Payment",
+    "#AE Wrong Account",
+    "#AE Wrong Amount Posted",
+    "#AE Wrong Billing Profile",
+    "#AE Wrong MSISDN",
+    "#AE Wrong Payment Method",
+    "#Accessibility",
+    "#Add-on is visible",
+    "#Add-on not visible by design",
+    "#Adjustment Posted Manually",
+    "#B-Party Issue",
+    "#Back in Qatar",
+    "#Balance Reserved",
+    "#CE (OTP Not entered)",
+    "#CE Duplicate Payment",
+    "#CE Recharged ins of Payment",
+    "#CE Wrong Amount Posted",
+    "#CE Wrong Billing Profile",
+    "#CE Wrong MSISDN",
+    "#CLIR enabled",
+    "#Call Forward active",
+    "#Call Routing Changed",
+    "#Can make calls-No Issue",
+    "#Can receive SMS-No Issue",
+    "#Carrier Issue",
+    "#Charged Correctly",
+    "#Correct Throttling",
+    "#Credit Delay",
+    "#Credit Issue -No Balance",
+    "#Customer Error Wrong Account",
+    "#Customer Changed of Mind",
+    "#Customer End Issue",
+    "#Data Usage seen-No Issue",
+    "#Destination Issue",
+    "#Destination not incl in pack",
+    "#Device Issue",
+    "#Drive Test Completed",
+    "#Duplicate Ticket",
+    "#Expected System Behaviour",
+    "#Far from nearby sites",
+    "#Getting Response ODS",
+    "#Guide not followed",
+    "#Hmfibertofiber",
+    "#Hung event",
+    "#Incident Related",
+    "#Incorrect Investigation",
+    "#Incorrect throttling applied",
+    "#Industrial Throttling",
+    "#Issue Resolved",
+    "#Knowledge Gap",
+    "#Limit reached_Phils Globe",
+    "#Location Update",
+    "#Location Update Required",
+    "#MNP Issue",
+    "#MSISDN not in Surepay",
+    "#MSISDN not linked",
+    "#Missing Information",
+    "#Missing Reversal Reason",
+    "#No Issue Observed",
+    "#No Offer Available",
+    "#No SMS request -No Issue",
+    "#No logs",
+    "#No logs available in OSB",
+    "#No postpaid number active",
+    "#ODS Sync Issue",
+    "#Ongoing data events",
+    "#Order Completion Delay",
+    "#Outage Related Ticket",
+    "#Payment Bank Failure",
+    "#Payment Posted Manually",
+    "#Payment Posted with Delay",
+    "#Payment Reallocation",
+    "#Product Configuration",
+    "#Proof of Payment Required",
+    "#Re-test Required",
+    "#Recharge Bank Failure",
+    "#Renewal Delay",
+    "#Required New Order",
+    "#Retest Required from User",
+    "#Roaming - Unpreferred NT",
+    "#Roaming Barring",
+    "#Roaming Partner Issue",
+    "#Routing/Steering Changed",
+    "#SIP Settings Issue",
+    "#SMS Sent- No Issue",
+    "#Slow Data Issue in Roaming",
+    "#Suspected coverage issue",
+    "#TS Steps Not Followed",
+    "#Temporary Outage",
+    "#Unbarring Delay",
+    "#Unlink Email Request",
+    "#User Behaviour-B Party",
+    "#User not latched in network",
+    "#Voucher Reserved and Posted",
+    "#Wrong Date & Time Settings",
+    "#Wrong Dialing Format",
+    "#Wrong SMSC"
+   ]
+  },
+  {
+   "name": "Description",
+   "control": "text"
+  },
+  {
+   "name": "Products",
+   "control": "lookup"
+  },
+  {
+   "name": "CL/Bill Status",
+   "control": "text"
+  },
+  {
+   "name": "Billed Usage",
+   "control": "text"
+  },
+  {
+   "name": "Unbilled Usage",
+   "control": "text"
+  },
+  {
+   "name": "Plan Penalty",
+   "control": "text"
+  },
+  {
+   "name": "Star Number Penalty",
+   "control": "text"
+  },
+  {
+   "name": "DOI Outstanding Amount",
+   "control": "text"
+  },
+  {
+   "name": "Activation Date",
+   "control": "text"
+  },
+  {
+   "name": "Login",
+   "control": "text"
+  },
+  {
+   "name": "Status",
+   "control": "select",
+   "options": [
+    "Open",
+    "Ready to Process",
+    "Solved",
+    "Pending",
+    "Re Open",
+    "Closed",
+    "Cancelled",
+    "Expection Handling",
+    "Quoted",
+    "In progress",
+    "Completed",
+    "Submitted",
+    "Approved",
+    "Revised",
+    "Rejected",
+    "Escalated",
+    "Not Solved",
+    "Not Started",
+    "Submitted for Approval",
+    "Reviewed with Comments"
+   ]
+  },
+  {
+   "name": "Sub-Status",
+   "control": "select",
+   "options": [
+    "Approved",
+    "Subject To",
+    "Assigned",
+    "Booked",
+    "Cancelled",
+    "Complete",
+    "Completed",
+    "Customer Update",
+    "Declined",
+    "Esacalated",
+    "Executed",
+    "In process",
+    "Incomplete",
+    "Known Error",
+    "Not an Issue",
+    "Pending",
+    "Product Issue Created",
+    "Resolved",
+    "Special Handing",
+    "Submitted",
+    "Supervisor approval",
+    "Unassigned",
+    "Waiting on documents",
+    "Waiting on Customer",
+    "Closed"
+   ]
+  },
+  {
+   "name": "Remedy Ref #",
+   "control": "text"
+  },
+  {
+   "name": "TT Actual Issue",
+   "control": "select",
+   "options": [
+    "Customer Device Issue",
+    "Damaged Fiber Cable",
+    "No Issue Found"
+   ]
+  },
+  {
+   "name": "Customer Resolution",
+   "control": "text"
+  },
+  {
+   "name": "App Resolution",
+   "control": "text"
+  },
+  {
+   "name": "Investigation Callback",
+   "control": "select",
+   "options": [
+    "Call Back NA - SMS Sent",
+    "Call NA/SMS Sent",
+    "Missing Info - Answered",
+    "Missing Info - Busy(SMS)",
+    "Missing Info - No Answer(SMS)",
+    "Missing Info - Not Rining(SMS)",
+    "Missing Information -  Answered",
+    "TS - Answered",
+    "TS - Busy(SMS)",
+    "TS - No Answer(SMS)",
+    "TS - Not Rining(SMS)"
+   ]
+  },
+  {
+   "name": "Follow Up Callback",
+   "control": "select",
+   "options": [
+    "Answered - Issue Not Resolved",
+    "Answered - Issue Resolved",
+    "Busy(SMS Sent)",
+    "Call Back NA - SMS Sent",
+    "Not Answered(SMS Sent)",
+    "Not Ringing( SMS Sent)"
+   ]
+  },
+  {
+   "name": "Resolution Callback",
+   "control": "select",
+   "options": [
+    "Answered - Issue Not Resolved",
+    "Answered - Issue Resolved",
+    "Busy(SMS Sent)",
+    "Call Back NA - SMS Sent",
+    "Not Answered(SMS Sent)",
+    "Not Ringing( SMS Sent)"
+   ]
+  },
+  {
+   "name": "Auto Approval Date Time",
+   "control": "text"
+  },
+  {
+   "name": "Total Outstanding Usage",
+   "control": "text"
+  },
+  {
+   "name": "Back Office Comments",
+   "control": "text"
+  },
+  {
+   "name": "Submission ID",
+   "control": "text"
+  },
+  {
+   "name": "Request Count",
+   "control": "text"
+  },
+  {
+   "name": "FNP Rejection Reason",
+   "control": "text"
+  },
+  {
+   "name": "FNP Service Type",
+   "control": "select",
+   "options": [
+    "Fixed",
+    "Mobile",
+    "Tollfree"
+   ]
+  },
+  {
+   "name": "NPAS Auto Generated",
+   "control": "text"
+  },
+  {
+   "name": "Initial Due Amount",
+   "control": "text"
+  },
+  {
+   "name": "Final Bill Amount",
+   "control": "text"
+  },
+  {
+   "name": "Final Due Amount",
+   "control": "text"
+  },
+  {
+   "name": "Service Degradation Level",
+   "control": "select",
+   "options": [
+    "Level 1",
+    "Level 2",
+    "Level 3"
+   ]
+  },
+  {
+   "name": "Suspend Level",
+   "control": "select",
+   "options": [
+    "Portation Suspend level due to missing Donor",
+    "Portation Need to be Rescheduled"
+   ]
+  },
+  {
+   "name": "FNP Postpone Reason",
+   "control": "select",
+   "options": [
+    "DO unable to provide resource as requested",
+    "RO unable to complete the work as planned",
+    "Customer Requested for to operational reasons",
+    "DO has techincal issues for multipl port requests",
+    "RO has  techincal issues for multipl port requests",
+    "Auto postponed due to expiry of Final Validation"
+   ]
+  },
+  {
+   "name": "FNP Postpone Desc",
+   "control": "text"
+  },
+  {
+   "name": "Payment Deadline",
+   "control": "text"
+  },
+  {
+   "name": "Quota Flag",
+   "control": "text"
+  },
+  {
+   "name": "Donor Attendence",
+   "control": "text"
+  },
+  {
+   "name": "Cancel Bundle Product",
+   "control": "text"
+  },
+  {
+   "name": "FNP MSISDN",
+   "control": "lookup"
+  },
+  {
+   "name": "Execution Type",
+   "control": "select",
+   "options": [
+    "Normal Execution Broadcast",
+    "Reversal"
+   ]
+  },
+  {
+   "name": "Repatriation Type",
+   "control": "select",
+   "options": [
+    "Dunning Repatriation(Missing Payment from cust)",
+    "Repatriated due to disconnected at RO"
+   ]
+  },
+  {
+   "name": "FNP Customer Mobile",
+   "control": "text"
+  },
+  {
+   "name": "FNP Customer Email",
+   "control": "text"
+  },
+  {
+   "name": "FNP Communication Channel",
+   "control": "select",
+   "options": [
+    "SMS",
+    "EMail"
+   ]
+  },
+  {
+   "name": "FNP Customer Language",
+   "control": "select",
+   "options": [
+    "Arabic",
+    "English",
+    "Hindi",
+    "Malayalam",
+    "Urdu",
+    "Tagalog",
+    "Nepali",
+    "Bengali"
+   ]
+  },
+  {
+   "name": "Raised Incident",
+   "control": "text"
+  },
+  {
+   "name": "Re-Open/Update Incident",
+   "control": "text"
+  },
+  {
+   "name": "Team Name",
+   "control": "text"
+  },
+  {
+   "name": "Fetch Incident Feedback",
+   "control": "text"
+  },
+  {
+   "name": "Incident Remarks",
+   "control": "text"
+  },
+  {
+   "name": "Date Re-Opened",
+   "control": "text"
+  },
+  {
+   "name": "Re-Open Count",
+   "control": "lookup"
+  },
+  {
+   "name": "Closed By",
+   "control": "lookup"
+  },
+  {
+   "name": "Re-Open/Update Incident Comments",
+   "control": "text"
+  },
+  {
+   "name": "User ID",
+   "control": "text"
+  },
+  {
+   "name": "Team",
+   "control": "lookup"
+  },
+  {
+   "name": "Sub-Team",
+   "control": "lookup"
+  },
+  {
+   "name": "Incident ID",
+   "control": "text"
+  },
+  {
+   "name": "Incident Resolver Team",
+   "control": "text"
+  },
+  {
+   "name": "Incident Resolution Date & Time",
+   "control": "text"
+  },
+  {
+   "name": "WFM Appointment ID",
+   "control": "text"
+  },
+  {
+   "name": "Appointment Date & Time",
+   "control": "text"
+  },
+  {
+   "name": "Rescheduling Reason & Comment",
+   "control": "text"
+  },
+  {
+   "name": "WFM Supervisor Comment",
+   "control": "text"
+  },
+  {
+   "name": "WFM Customer Issue",
+   "control": "text"
+  },
+  {
+   "name": "WFM Resolution Description",
+   "control": "text"
+  },
+  {
+   "name": "Survey Link",
+   "control": "text"
+  },
+  {
+   "name": "Date & Time",
+   "control": "text"
+  },
+  {
+   "name": "Employee Login / User Identity",
+   "control": "text"
+  },
+  {
+   "name": "Event Type",
+   "control": "text"
+  },
+  {
+   "name": "Operation",
+   "control": "text"
+  },
+  {
+   "name": "Field",
+   "control": "text"
+  },
+  {
+   "name": "Old Value",
+   "control": "text"
+  },
+  {
+   "name": "New Value",
+   "control": "text"
+  },
+  {
+   "name": "Interaction Type",
+   "control": "text"
+  },
+  {
+   "name": "SMS Text",
+   "control": "text"
+  },
+  {
+   "name": "Sent By",
+   "control": "text"
+  },
+  {
+   "name": "Last Updated by",
+   "control": "text"
+  },
+  {
+   "name": "Delivery Status",
+   "control": "text"
+  },
+  {
+   "name": "Type of Comms",
+   "control": "text"
+  }
+ ]
+}

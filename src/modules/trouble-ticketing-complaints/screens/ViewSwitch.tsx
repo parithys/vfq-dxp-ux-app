@@ -11,7 +11,7 @@ export interface ViewSwitchItem<K extends string> {
  * A switch between two or three views of the same data: a soft tray holding one option per view, each an icon and its name, the chosen one raised on a white face. It changes only how
  * the data is laid out, so it is a radio group (one view is always chosen), not tabs. Kept here until the design system has one (see LIBRARY_GAPS.md).
  */
-export function ViewSwitch<K extends string>({ items, active, onChange, label }: { items: ViewSwitchItem<K>[]; active: K; onChange: (key: K) => void; label: string }) {
+export function ViewSwitch<K extends string>({ items, active, onChange, label, iconOnly = false }: { items: ViewSwitchItem<K>[]; active: K; onChange: (key: K) => void; label: string; /** Icons alone: each option's name is kept for screen readers and as its tooltip. */ iconOnly?: boolean }) {
   const move = (from: number, step: number) => {
     const next = items[(from + step + items.length) % items.length];
     onChange(next.key);
@@ -29,6 +29,7 @@ export function ViewSwitch<K extends string>({ items, active, onChange, label }:
             type="button"
             role="radio"
             aria-checked={chosen}
+            {...(iconOnly ? { title: item.label } : {})}
             tabIndex={chosen ? 0 : -1}
             className={chosen ? 'view-switch-option view-switch-chosen' : 'view-switch-option'}
             onClick={() => onChange(item.key)}
@@ -43,7 +44,7 @@ export function ViewSwitch<K extends string>({ items, active, onChange, label }:
             }}
           >
             {item.icon && <Icon path={item.icon} className="icon-sm" />}
-            {item.label}
+            {iconOnly ? <span className="sr-only">{item.label}</span> : item.label}
           </button>
         );
       })}

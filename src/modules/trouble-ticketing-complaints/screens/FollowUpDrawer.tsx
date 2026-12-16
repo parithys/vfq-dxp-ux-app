@@ -62,7 +62,6 @@ export function FollowUpDrawer({ ticket, open, onClose, onSave }: Props) {
         </div>
         {tried && problem && <p role="alert" className="notice-danger">{problem}</p>}
         <Textarea label="Note (Optional)" placeholder="Why the follow-up, or what to check…" maxLength={FOLLOW_UP_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
-        <p className="caption-muted">Shown on the ticket and written to its activity history and audit trail.</p>
       </form>
     </Drawer>
   );

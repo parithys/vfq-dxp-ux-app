@@ -12,6 +12,7 @@ import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { notificationActions } from '../../stores/notificationSlice';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { currentAgentId } from '../../stores/currentAgent';
+import { listEntities } from '../../services/entityOps';
 import { CANCELLATION_REASONS, DEFAULT_QUEUE, TICKET_QUEUES, TT_ACTUAL_ISSUES, buildNewTicketRecord, derivePriorityFromSegment, slaTargetHours } from '../../data/reference/ticketReferenceData';
 import { interactionKey } from '../customer360/queryFlow/interactionModel';
 import type { ExternalCapture, TroubleshootingStep } from '../customer360/queryFlow/interactionModel';
@@ -20,6 +21,7 @@ import type { QueryIssue } from '../customer360/queryFlow/queryFlowModel';
 import { TICKET_TYPES, addAttachments, classificationOptions, cpeForCustomer, draftKey, findDuplicates, isVisibleFor, issueFieldEntries, issueFieldGroups, missingFields, missingIssueFields, parseBulkNumbers, present, severityFor, ticketTypeOf } from './createTicketModel';
 import type { CpeRecord, IssueFieldDef, IssueFieldsConfig, TicketRules } from './createTicketModel';
 import { useIssueFieldsConfig } from './issueFields';
+import { AllTicketAttributes } from './AllTicketAttributes';
 import { Drawer } from '../../capabilities';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { SelectMsisdnsDrawer } from './SelectMsisdnsDrawer';
@@ -74,6 +76,8 @@ interface Draft {
   attachments: AttachmentMeta[];
   issueValues?: Record<string, string>;
   ticketType?: string;
+  /** The severity the agent chose over the derived one (CRE-08 derives it; the agent may change it). */
+  severity?: string;
   /** The ticket number the draft will become, fixed when the draft is first made so what the agent sees is what is created. */
   ticketId?: string;
   savedAt?: string;
@@ -136,6 +140,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const persona = useAppSelector((s) => s.persona.activePersonaId);
   const pushToast = useAction(notificationActions.pushToast);
   const createRecord = useEntityOps().createRecord;
+  const agentName = useAppSelector((s) => s.auth.profile?.name) ?? currentAgentId();
   const removeRecord = useEntityOps().removeRecord;
   const savedDrafts = (useEntityRecords('ticket-drafts') ?? []) as unknown as TicketDraftRecord[];
   const updateRecord = useEntityOps().updateRecord;
@@ -167,6 +172,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const [attachments, setAttachments] = useState<AttachmentMeta[]>((draft?.attachments ?? []).map((a) => ({ ...a, scan: a.scan ?? 'Passed' }))); // a file saved in a draft before scan results were recorded is one the prototype passed
   const [issueValues, setIssueValues] = useState<Record<string, string>>(draft?.issueValues ?? {});
   const [draftTicketId, setDraftTicketId] = useState(() => draft?.ticketId ?? newTicketId());
+  const [severityChoice, setSeverityChoice] = useState<string>(draft?.severity ?? '');
   const [typeChoice, setTypeChoice] = useState<string>(draft?.ticketType ?? '');
   const [cancelOpen, setCancelOpen] = useState(false);
   const [msisdnsOpen, setMsisdnsOpen] = useState(false);
@@ -182,11 +188,11 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   useEffect(() => {
     if (!key) return;
     try {
-      sessionStorage.setItem(key, JSON.stringify({ description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, ticketType: typeChoice, ticketId: draftTicketId, savedAt } satisfies Draft));
+      sessionStorage.setItem(key, JSON.stringify({ description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, ticketType: typeChoice, severity: severityChoice, ticketId: draftTicketId, savedAt } satisfies Draft));
     } catch {
       /* storage blocked: the draft simply is not kept */
     }
-  }, [key, description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, typeChoice, draftTicketId, savedAt]);
+  }, [key, description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, typeChoice, severityChoice, draftTicketId, savedAt]);
   const stamp = () => setSavedAt(new Date().toISOString());
 
   const header = <WizardTitleBand title="Create Ticket" />;
@@ -230,7 +236,8 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const finalQueue = routing?.queue ?? (queueRequired ? queue : DEFAULT_QUEUE);
   const priority = derivePriorityFromSegment(customer.segment);
   const slaHours = slaTargetHours(customer.nationality);
-  const severity = severityFor(issues, issue, area || undefined, subArea || undefined);
+  const derivedSeverity = severityFor(issues, issue, area || undefined, subArea || undefined);
+  const severity = severityChoice || derivedSeverity;
   const severityNote = area === present(issue.area) && subArea === present(issue.subArea) ? present(issue.severityComment) : undefined;
   // What the query says it is (a configured rule, else the service type's wording); when it says none, the agent chooses from the three types.
   const derivedType = auto('ticketType') ? ticketTypeOf(serviceType, { serviceType, category: issue.category, issue: issue.name }, rules.ticketTypeRules) : undefined;
@@ -242,6 +249,27 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const cpe = cpeForCustomer(customer.customerId, accounts, assets, cpeDevices);
   const cpeText = cpe.map((c) => [c.cpeModel, c.serialNumber && `S/N ${c.serialNumber}`].filter(Boolean).join(' ')).join('; ') || undefined;
   // The issue-specific fields for this query (the common group, the issue's template, Comments); Current Balance is the app's own value from the customer's balance record.
+  // What the form already knows, for the read-only 'All Ticket Attributes' section (by data-model field name); the other attributes are left empty, not guessed.
+  const attributeValues: Record<string, string | undefined> = {
+    'Ticket ID': draftTicketId,
+    'Agent ID': currentAgentId(),
+    Account: customer.name,
+    MSISDN: msisdns.join(', ') || undefined,
+    'Account #': customer.accountId,
+    'Ticket Type/ TT Category': [ticketType, ttCategory].filter(Boolean).join(' / ') || undefined,
+    Plan: selected.map((l) => l.label).join(', ') || undefined,
+    Language: customer.preferredLanguage,
+    'Created By': agentName,
+    Login: agentName,
+    Description: description || undefined,
+    Status: 'Not Solved',
+    'Team Name': finalQueue,
+    Team: finalQueue,
+    Priority: priority,
+    'Re-Open Count': '0',
+    'Date Opened': new Date(now).toLocaleString('en-GB'),
+    'Target Date': new Date(now + slaHours * 3600000).toLocaleString('en-GB'),
+  };
   // What the ticket is about now: sections and fields that do not apply to it are not shown, and follow the query's category and the TT Category chosen.
   const about = { serviceType, category: issue.category, issue: issue.name, ttCategory };
   const showCpe = info('cpeDetails') && isVisibleFor(rules.visibility.cpeDetails, about);
@@ -286,7 +314,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
     const taken = new Set([...existing.map((t) => t.ticketId), ...savedDrafts.filter((d) => d.draftId !== draftTicketId).map((d) => d.draftId)]);
     const draftId = uniqueDraftNumber(draftTicketId, taken);
     const savedNow = new Date().toISOString();
-    const form = { description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, ticketType: typeChoice, ticketId: draftId, savedAt: savedNow };
+    const form = { description, actualIssue, refs, queue, source, ttCategory, area, subArea, attachments, issueValues, ticketType: typeChoice, severity: severityChoice, ticketId: draftId, savedAt: savedNow };
     const record = buildTicketDraftRecord({ draftId, context: ctx, form, msisdns, savedAt: savedNow, savedBy: currentAgentId() });
     try {
       if (savedDrafts.some((d) => d.draftId === draftId)) await updateRecord('ticket-drafts', 'draftId', draftId, record as unknown as Record<string, unknown>);
@@ -334,7 +362,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
       );
     }
     if (f.type === 'select') {
-      const options = (f.optionsFrom === 'qatar-areas' ? areaOptions : f.options ?? []).map((o) => ({ value: o, label: o }));
+      const options = (f.optionsFrom === 'qatar-areas' ? [...areaOptions, ...(f.options ?? [])] : f.options ?? []).map((o) => ({ value: o, label: o }));
       return <Select key={f.key} label={f.label} required={f.required} error={error} value={value} onChange={(e) => setIssueValue(f.key, e.target.value)} placeholder={`Select ${f.label}`} options={options} />;
     }
     if (f.multiline) return <div key={f.key} className="col-span-full"><Textarea label={f.label} required={f.required} error={error} value={value} onChange={(e) => setIssueValue(f.key, e.target.value)} /></div>;
@@ -354,6 +382,46 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
   const attach = (files: File[]) => {
     setAttachments((a) => addAttachments(a, files));
     stamp();
+  };
+
+  // The first entries of the ticket's Activities timeline, oldest first: the interaction, the ticket created by the agent from it, and its submission to the queue
+  // (the ticket is Unassigned until someone takes it). Each is a millisecond apart so they keep this order.
+  const creationActivities = (createdAt: string) => {
+    const t = Date.parse(createdAt);
+    const at = (n: number) => new Date(t + n).toISOString();
+    const interactionText = [ctx.classification.interactionType, issue.name].filter(Boolean).join(' - ');
+    return [
+      { type: 'Auto', description: interactionText ? `${interactionText} - Ticket created from Customer 360` : 'Ticket created from Customer 360', createdAt: at(0), createdBy: agentName, open: false, interaction: true },
+      { type: 'Auto', description: `Ticket created by ${agentName} (from interaction ${ctx.interactionId}).`, createdAt: at(1), createdBy: agentName, open: false },
+      { type: 'Auto', description: `Submitted to ${finalQueue} (Unassigned).`, createdAt: at(2), createdBy: agentName, open: false },
+    ];
+  };
+
+  // BRSD NOT-01: the customer is told the ticket is registered, in their language, with the SMS template the app holds for a new complaint. Delivery is not built:
+  // the message is written as a record, which the Activities timeline and the Workflow Log read. A template or number the records lack means no message, never a guessed one.
+  const sendCreatedSms = async (ticketId: string) => {
+    try {
+      if (!customer.phone) return;
+      const templates = await listEntities<{ keyword: string; bodyEn?: string; bodyAr?: string }>('sms-templates');
+      const tpl = templates.find((x) => x.keyword === 'DEFAULT TT SMS TEMPLATE');
+      const body = (customer.preferredLanguage === 'Arabic' && tpl?.bodyAr) || tpl?.bodyEn;
+      if (!tpl || !body) return;
+      await createRecord('osb-notifications', {
+        messageId: `MSG-TT-${Date.now().toString().slice(-6)}`,
+        orderId: ticketId,
+        dbTimestamp: new Date(Date.now() + 3).toISOString(),
+        server: 'OSB-PRD-NODE1',
+        state: 'COMPLETED',
+        node: 'Node1',
+        pipeline: 'PS_VFQA_Communication_Pipeline',
+        stage: 'SendSMS',
+        inboundService: 'PS_VFQA_Communication',
+        operation: 'CreateCommunication',
+        smsText: `Auto SMS (${tpl.keyword}) to ${customer.phone}: ${body.replace(/\[Service Request\.SR Number\]/g, ticketId)}`,
+      });
+    } catch {
+      /* the ticket is raised either way; a notification that could not be recorded is not a reason to undo it */
+    }
   };
 
   const submit = async () => {
@@ -390,6 +458,13 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         ttCategory,
         subArea,
         interactionId: ctx.interactionId,
+        // What the duplicate check found when the ticket was raised (the Workflow Log shows it as a step).
+        duplicateCheck: {
+          result: duplicates.reopenable.length ? `No open duplicate found; ${duplicates.reopenable.map((d) => d.ticketId).join(', ')} can be reopened` : 'No duplicate found',
+          matchedOn: rules.duplicateCheck.matchFields,
+        },
+        // The ticket's timeline opens with what happened: the interaction it came from, who raised it, and where it went.
+        activities: creationActivities(base.createdAt as string),
         // The description the agent submitted (the shared record builder keeps only a 40-character stand-in for it).
         description,
         // The issue-specific fields (location, device and network, the issue's template, comments), each with what was entered.
@@ -402,6 +477,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         // What was done and retrieved during the interaction (copied only when no duplicate ticket was found).
         ...(transfer ? { troubleshootingSteps: steps, externalSystemDetails: external } : {}),
       });
+      await sendCreatedSms(ticketId);
       // The interaction the query was started on now carries the ticket.
       await updateRecord('customer-activities', 'activityNumber', ctx.interactionId, { ticketId, linkedTicketId: ticketId });
       try {
@@ -458,17 +534,17 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
         <div className="ticket-form">
           <Card className="ticket-section p-6">
             <SectionTitle>Classification</SectionTitle>
-            {!derivedType && (
-              <Select
-                label="Ticket Type"
-                value={typeChoice}
-                onChange={(e) => { setTypeChoice(e.target.value); stamp(); }}
-                placeholder="Select a ticket type"
-                options={TICKET_TYPES.map((t) => ({ value: t, label: t }))}
-                helperText={ticketType ? `${rules.ticketTypeGuide[ticketType].whenToUse} Examples: ${rules.ticketTypeGuide[ticketType].examples}.` : 'Query: information or clarification. Complaint: a problem or dissatisfaction. Request: an action or change.'}
-              />
-            )}
             <div className="fields fields-3">
+              {!derivedType && (
+                <Select
+                  label="Ticket Type"
+                  value={typeChoice}
+                  onChange={(e) => { setTypeChoice(e.target.value); stamp(); }}
+                  placeholder="Select a ticket type"
+                  options={TICKET_TYPES.map((t) => ({ value: t, label: t }))}
+                  helperText={ticketType ? `${rules.ticketTypeGuide[ticketType].whenToUse} Examples: ${rules.ticketTypeGuide[ticketType].examples}.` : 'Query: information or clarification. Complaint: a problem or dissatisfaction. Request: an action or change.'}
+                />
+              )}
               <Select label="Source" required error={flag('Source')} value={source} onChange={(e) => { setSource(e.target.value); stamp(); }} placeholder="Select a source" options={withCurrent(options.sources, source).map((v) => ({ value: v, label: v }))} />
               {!ttDerived && (
                 <Select label="TT Category" required error={flag('TT Category')} value={ttCategory} onChange={(e) => { setTtCategory(e.target.value); stamp(); }} placeholder="Select a category" options={withCurrent(options.ttCategories, ttCategory).map((v) => ({ value: v, label: v }))} />
@@ -481,12 +557,13 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
                 onChange={(e) => {
                   setArea(e.target.value);
                   setSubArea(''); // the Sub Area list follows the Area
+                  setSeverityChoice(''); // and the severity follows the Area and Sub Area again (CRE-08)
                   stamp();
                 }}
                 placeholder="Select an area"
                 options={withCurrent(options.areas, area).map((v) => ({ value: v, label: v }))}
               />
-              <Select label="Sub Area" required error={flag('Sub Area')} value={subArea} onChange={(e) => { setSubArea(e.target.value); stamp(); }} placeholder="Select a sub area" options={withCurrent(options.subAreas, subArea).map((v) => ({ value: v, label: v }))} />
+              <Select label="Sub Area" required error={flag('Sub Area')} value={subArea} onChange={(e) => { setSubArea(e.target.value); setSeverityChoice(''); stamp(); }} placeholder="Select a sub area" options={withCurrent(options.subAreas, subArea).map((v) => ({ value: v, label: v }))} />
             </div>
             {/* The query's own details, kept out of the way until the agent wants them: a collapsed disclosure, opened to read them. */}
             <details className="ticket-disclosure">
@@ -541,23 +618,41 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
                 placeholder="Select the actual issue"
                 options={[...new Set([defaultActualIssue(ctx.issue), ...TT_ACTUAL_ISSUES])].filter(Boolean).map((i) => ({ value: i, label: i }))}
               />
-              <Input label="Severity" value={severity ? `${severity} · derived by system` : NO} disabled readOnly />
+              <Select
+                label="Severity"
+                value={severity ?? ''}
+                onChange={(e) => { setSeverityChoice(e.target.value); stamp(); }}
+                placeholder="Select a severity"
+                options={withCurrent(options.severities, severity ?? '').map((v) => ({ value: v, label: v }))}
+                helperText={severityChoice ? undefined : derivedSeverity ? 'Derived from the severity matrix; change it if needed.' : undefined}
+              />
             </div>
             {groups.length > 0 && (
               <div className="stack gap-3 divider-top mt-4 pt-6">
                 <div className="split-top gap-4">
                   <h3 className="title title-md font-semibold">{issue.name} &middot; issue-specific fields</h3>
                 </div>
-                {groups.map((g) => (
-                  <div key={g.title} className="stack gap-2">
-                    {g.title !== 'Actual Issue' && <h4 className="caption-heading pt-4">{g.title}</h4>}
-                    <div className="fields fields-2">
-                      {g.fields.map((f) => issueField(f))}
+                {groups.map((g) =>
+                  g.title === 'Location, Device & Network' ? (
+                    // Collapsed until the agent opens it; its fields are optional, and what is entered is kept either way.
+                    <details key={g.title} className="ticket-accordion">
+                      <summary>{g.title}</summary>
+                      <div className="fields fields-2 ticket-accordion-body">
+                        {g.fields.map((f) => issueField(f))}
+                      </div>
+                    </details>
+                  ) : (
+                    <div key={g.title} className="stack gap-2">
+                      {g.title !== 'Actual Issue' && <h4 className="caption-heading pt-4">{g.title}</h4>}
+                      <div className="fields fields-2">
+                        {g.fields.map((f) => issueField(f))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                )}
               </div>
             )}
+            <AllTicketAttributes values={attributeValues} />
           </Card>
 
           <Card className="ticket-section p-6">

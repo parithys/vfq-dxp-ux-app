@@ -20,6 +20,8 @@ export interface ListFilterConfig<T> {
   filters?: readonly ListFilter<T>[];
   /** The search box at the left of the row and the drop-downs pushed to the right (default: drop-downs first, then the search box). */
   searchLeft?: boolean;
+  /** One row: the search box takes the width the drop-downs leave, and the drop-downs sit beside it at the right, none wrapping below. */
+  fillSearch?: boolean;
 }
 
 export interface ListFilterResult<T> {
@@ -55,7 +57,7 @@ export function useListFilters<T>(all: readonly T[], config: ListFilterConfig<T>
   const filterBoxes = filters
     .filter((f) => options[f.key].length > 1)
     .map((f) => (
-      <div key={f.key} className="w-full min-w-0 max-w-[var(--size-orders-filter-max-w)]">
+      <div key={f.key} className={config.fillSearch ? 'w-52 shrink-0' : 'w-full min-w-0 max-w-[var(--size-orders-filter-max-w)]'}>
         <FilterSelect
           label={f.label}
           value={active(f)}
@@ -71,12 +73,17 @@ export function useListFilters<T>(all: readonly T[], config: ListFilterConfig<T>
       onClear={() => setQuery('')}
       placeholder={config.placeholder}
       aria-label={config.placeholder}
-      wrapperClassName="w-full min-w-0 max-w-[var(--size-orders-filter-max-w-wide)]"
+      wrapperClassName={config.fillSearch ? 'min-w-0 flex-1' : 'w-full min-w-0 max-w-[var(--size-orders-filter-max-w-wide)]'}
     />
   );
 
   const toolbar =
-    all.length === 0 ? null : config.searchLeft ? (
+    all.length === 0 ? null : config.fillSearch ? (
+      <div className="row mb-4 gap-3">
+        {search}
+        {filterBoxes}
+      </div>
+    ) : config.searchLeft ? (
       <div className="row mb-4 flex-wrap gap-3">
         {search}
         <div className="row ml-auto flex-wrap gap-3">{filterBoxes}</div>

@@ -432,7 +432,7 @@ test('Create Ticket layout: callback slots as cards, Actual Issue and Severity i
   const cb = Object.values(cfg.templates ?? cfg).flatMap((t) => t.fields ?? []).find((f) => f.key === 'preferredCallbackTime');
   assert.equal(cb.display, 'cards');
   assert.deepEqual(cb.options, ['Morning', 'Afternoon', 'Evening']);
-  assert.match(page, /<div className="fields fields-2">\s*<Select\s*label="Actual Issue"[\s\S]*?<Input label="Severity"[^\n]*\/>\s*<\/div>/);
+  assert.match(page, /<div className="fields fields-2">\s*<Select\s*label="Actual Issue"[\s\S]*?<Select\s*label="Severity"[\s\S]*?\/>\s*<\/div>/);
   assert.match(page, /<div className="stack gap-3 divider-top mt-4 pt-6">\s*<div className="split-top gap-4">\s*<h3[^>]*>\{issue\.name\} &middot; issue-specific fields/);
 });
 

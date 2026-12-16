@@ -158,8 +158,6 @@ function TicketDetailBody() {
               ]}
             />
           </Card>
-
-          <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
         </div>
 
         <div className="split-pane-side split-pane-half">
@@ -188,6 +186,9 @@ function TicketDetailBody() {
             complete={complete}
             closeTicket={closeTicket}
           />
+
+          {/* The right column runs Actions, Notes, Network Details, Interaction Details, Other Tickets. */}
+          <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
 
           {/* Network Details is a container of its own in this column, not a tab of the main card. */}
           <Card className="p-5" aria-label="Network details">

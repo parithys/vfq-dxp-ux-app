@@ -71,7 +71,7 @@ export function TicketsGlance({ headerAction, glance, active, onPick }: { glance
 
         <div className="glance-card">
           <div className="glance-card-head">
-            <span className="caption-heading">Workflow Distribution</span>
+            <span className="caption-heading">Workflow Distribution Stages</span>
             <span className="caption-secondary">{glance.stages.length} stages</span>
           </div>
           <div className="glance-dist" role="img" aria-label="Share of tickets in each workflow stage, with the overdue part marked">

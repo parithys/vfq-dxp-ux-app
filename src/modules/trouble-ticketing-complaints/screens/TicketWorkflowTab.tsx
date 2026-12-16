@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, EmptyState, OptionToggle } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
+import { useEntityRecords } from '../../../services/entityHooks';
 import { workflowLog, type IntegrationRecord, type RecordTicket, type StepStatus } from '../ticketRecordsModel';
 
 interface Props {
@@ -17,8 +18,12 @@ const ISSUE: ReadonlySet<StepStatus> = new Set(['Failed', 'Retrying', 'Pending']
 // The technical run of the ticket, step by step: the process events and user tasks, the routing rule it took, its SLA timers, and every OSS/BSS call made
 // for it (the integration log, osb-notifications). Each step opens to the values it ran with and, for a failed call, the error.
 export function TicketWorkflowTab({ ticket, messages }: Props) {
+  const agents = useEntityRecords<{ userId: string; firstName: string; lastName: string }>('users-agents');
   // oxlint-disable-next-line react/purity -- whether an SLA deadline has passed is a wall-clock question, re-asked on every render
-  const steps = useMemo(() => workflowLog(ticket, messages, Date.now()), [ticket, messages]);
+  const steps = useMemo(() => {
+    const byId = new Map((agents ?? []).map((a) => [a.userId.toLowerCase(), `${a.firstName} ${a.lastName}`]));
+    return workflowLog(ticket, messages, Date.now(), (id) => byId.get(id.toLowerCase()) ?? id);
+  }, [ticket, messages, agents]);
   const [filter, setFilter] = useState<Filter>('all');
   const counts = useMemo(() => {
     const c: Record<StepStatus, number> = { Completed: 0, Failed: 0, Retrying: 0, Pending: 0 };

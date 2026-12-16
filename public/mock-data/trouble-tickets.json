@@ -378,6 +378,15 @@
           "status": "Done"
         },
         "_seed": "work-records"
+      },
+      {
+        "type": "Manual",
+        "description": "Chase the network team for the result of the line check.",
+        "createdAt": "2026-12-14T03:07:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-14T03:07:00Z",
+        "_seed": "work-records"
       }
     ],
     "attachments": [],
@@ -1350,8 +1359,17 @@
         "open": false,
         "callback": {
           "at": "2026-12-14T15:53:00Z",
-          "status": "Attempted"
+          "status": "Missed"
         },
+        "_seed": "work-records"
+      },
+      {
+        "type": "Manual",
+        "description": "Confirm with the customer that the service is back after the fix.",
+        "createdAt": "2026-12-13T17:57:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-13T17:57:00Z",
         "_seed": "work-records"
       },
       {
@@ -1648,6 +1666,15 @@
         "createdAt": "2026-12-14T02:19:00+03:00",
         "createdBy": "Current Agent",
         "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Update the customer on the expected resolution time.",
+        "createdAt": "2026-12-14T00:06:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-14T00:06:00Z",
+        "_seed": "work-records"
       }
     ],
     "attachments": [],
@@ -2757,7 +2784,7 @@
         "open": false,
         "callback": {
           "at": "2026-12-14T10:31:00Z",
-          "status": "Attempted"
+          "status": "Missed"
         },
         "_seed": "work-records"
       },
@@ -3166,6 +3193,15 @@
           "status": "Done"
         },
         "_seed": "work-records"
+      },
+      {
+        "type": "Manual",
+        "description": "Chase the network team for the result of the line check.",
+        "createdAt": "2026-12-14T04:45:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-14T04:45:00Z",
+        "_seed": "work-records"
       }
     ],
     "attachments": [],
@@ -3569,6 +3605,15 @@
         "createdAt": "2026-12-14T03:35:00+03:00",
         "createdBy": "Current Agent",
         "open": false
+      },
+      {
+        "type": "Manual",
+        "description": "Confirm with the customer that the service is back after the fix.",
+        "createdAt": "2026-12-14T02:43:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-14T02:43:00Z",
+        "_seed": "work-records"
       }
     ],
     "attachments": [],
@@ -4051,6 +4096,15 @@
           "at": "2026-12-15T03:05:00Z",
           "status": "Done"
         },
+        "_seed": "work-records"
+      },
+      {
+        "type": "Manual",
+        "description": "Update the customer on the expected resolution time.",
+        "createdAt": "2026-12-14T05:21:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-14T05:21:00Z",
         "_seed": "work-records"
       }
     ],
@@ -205367,6 +205421,15 @@
           "at": "2026-12-13T11:53:00Z",
           "status": "Done"
         },
+        "_seed": "work-records"
+      },
+      {
+        "type": "Manual",
+        "description": "Chase the network team for the result of the line check.",
+        "createdAt": "2026-12-12T14:12:00Z",
+        "createdBy": "Current Agent",
+        "open": true,
+        "activityAt": "2026-12-12T14:12:00Z",
         "_seed": "work-records"
       },
       {

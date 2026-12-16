@@ -9,6 +9,8 @@ import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { FOLLOW_UP_VIEWS, followUpRows, newCallbackActivity, timeOptions } from '../ticketCallbackModel';
 import type { FollowUpRow, FollowUpView } from '../ticketCallbackModel';
 import type { Activity } from './ticketDetailModel';
+import { AllActivitiesTab } from './AllActivitiesTab';
+import type { ActivityTicket } from './AllActivitiesTab';
 
 const CURRENT_AGENT = 'Current Agent';
 const DETAIL = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';
@@ -20,6 +22,9 @@ interface Ticket {
   assignedTo?: string | null;
   activities?: Activity[];
 }
+
+type PageTab = 'follow-ups' | 'activities';
+const PAGE_TABS: { key: PageTab; label: string }[] = [{ key: 'follow-ups', label: 'Callbacks & Follow-Ups' }, { key: 'activities', label: 'All Activities' }];
 
 /** My Callback / Follow-Up: the agent's to-dos and callbacks (Done, Pending, Missed) across their tickets, each opening its ticket. */
 export function FollowUpsPage() {
@@ -34,6 +39,7 @@ export function FollowUpsPage() {
     const nameOf = new Map(((customerRecords ?? []) as unknown as { customerId: string; name?: string }[]).map((c) => [c.customerId, c.name]));
     return followUpRows(mine).map((r) => ({ ...r, customerName: nameOf.get(r.customerId) ?? r.customerId }));
   }, [mine, customerRecords]);
+  const tab: PageTab = params.get('tab') === 'activities' ? 'activities' : 'follow-ups';
   const raw = params.get('view');
   const view: FollowUpView | 'all' = FOLLOW_UP_VIEWS.some((v) => v.key === raw) ? (raw as FollowUpView) : 'all';
   const shown = view === 'all' ? rows : rows.filter((r) => r.view === view);
@@ -59,6 +65,9 @@ export function FollowUpsPage() {
   return (
     <div className="p-8">
       <PageHeader bleed level={1} title="My Callback / Follow-Up" description="Your to-dos and callbacks across the tickets assigned to you." />
+      <TabStrip items={PAGE_TABS} active={tab} onChange={(k) => setParams(k === 'follow-ups' ? {} : { tab: k })} label="Follow-Up Sections" />
+      {tab === 'activities' ? <AllActivitiesTab tickets={mine as unknown as ActivityTicket[]} currentAgent={CURRENT_AGENT} /> : (
+      <>
       <TabStrip
         variant="filter"
         label="Follow-Up Views"
@@ -84,6 +93,8 @@ export function FollowUpsPage() {
         emptyMessage={`No ${view === 'all' ? '' : `${FOLLOW_UP_VIEWS.find((v) => v.key === view)?.label.toLowerCase()} `}items.`}
       />
       </div>
+      </>
+      )}
       <Modal
         open={!!again}
         onClose={() => setAgain(null)}

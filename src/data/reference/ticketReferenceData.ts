@@ -71,7 +71,8 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number];
 // P-03 (Priority LOV, Confirmed) - 1-ASAP/2-High/3-Medium/4-Low, not a plain
 // Low/Medium/High scale.
 /** Queues a ticket can be routed to when no routing rule picks one. */
-export const TICKET_QUEUES = ['FL Agents', 'Complaints Team'] as const;
+// The queues after the first two are added from the Trouble Tickets journey prototype's queue list.
+export const TICKET_QUEUES = ['FL Agents', 'Complaints Team', 'Generic Queue', 'Billing Desk', 'Network Team (OWOI)', 'Field Engineering', 'Retention Desk', 'Fixed & 5G Desk'] as const;
 
 /** Where a ticket goes when no routing rule names a team: tickets are auto-assigned, never picked by the agent. */
 export const DEFAULT_QUEUE: (typeof TICKET_QUEUES)[number] = 'Complaints Team';
@@ -135,6 +136,30 @@ export const TT_HASHTAGS = [
   'CCT-VA-Benefits Added', 'CCT-VA-Disconnected', 'CCT-VA-Discount Added', 'CCT-VA-Human Error',
   'CCT-VA-Mig Corrected & Adj', 'eShop Order Delivered - SIM', 'eShop Order ID Shared',
   'eShop Order Refund - Device/SIM',
+  // Added from the Trouble Tickets journey prototype's Hashtag list (its leading '#' dropped, as the values above); a tag already above is not repeated.
+  'Can Receive calls -No Issue', 'Need to Latch_Preferred NT', 'AE Duplicate Payment',
+  'AE Recharged instd of Payment', 'AE Wrong Account', 'AE Wrong Amount Posted', 'AE Wrong Billing Profile',
+  'AE Wrong MSISDN', 'AE Wrong Payment Method', 'Accessibility', 'Add-on is visible', 'Add-on not visible by design',
+  'B-Party Issue', 'Back in Qatar', 'CE (OTP Not entered)', 'CE Duplicate Payment', 'CE Recharged ins of Payment',
+  'CE Wrong Amount Posted', 'CE Wrong Billing Profile', 'CE Wrong MSISDN', 'CLIR enabled', 'Call Forward active',
+  'Call Routing Changed', 'Can make calls-No Issue', 'Can receive SMS-No Issue', 'Carrier Issue',
+  'Charged Correctly', 'Correct Throttling', 'Credit Delay', 'Credit Issue -No Balance',
+  'Customer Error Wrong Account', 'Customer Changed of Mind', 'Customer End Issue', 'Data Usage seen-No Issue',
+  'Destination Issue', 'Destination not incl in pack', 'Device Issue', 'Drive Test Completed', 'Duplicate Ticket',
+  'Expected System Behaviour', 'Far from nearby sites', 'Getting Response ODS', 'Guide not followed',
+  'Hmfibertofiber', 'Hung event', 'Incident Related', 'Incorrect Investigation', 'Incorrect throttling applied',
+  'Industrial Throttling', 'Issue Resolved', 'Knowledge Gap', 'Limit reached_Phils Globe', 'Location Update',
+  'Location Update Required', 'MNP Issue', 'MSISDN not in Surepay', 'MSISDN not linked', 'Missing Information',
+  'Missing Reversal Reason', 'No Issue Observed', 'No Offer Available', 'No SMS request -No Issue', 'No logs',
+  'No logs available in OSB', 'No postpaid number active', 'ODS Sync Issue', 'Ongoing data events',
+  'Order Completion Delay', 'Outage Related Ticket', 'Payment Bank Failure', 'Payment Posted Manually',
+  'Payment Posted with Delay', 'Payment Reallocation', 'Product Configuration', 'Proof of Payment Required',
+  'Re-test Required', 'Recharge Bank Failure', 'Renewal Delay', 'Required New Order', 'Retest Required from User',
+  'Roaming - Unpreferred NT', 'Roaming Barring', 'Roaming Partner Issue', 'Routing/Steering Changed',
+  'SIP Settings Issue', 'SMS Sent- No Issue', 'Slow Data Issue in Roaming', 'Suspected coverage issue',
+  'TS Steps Not Followed', 'Temporary Outage', 'Unbarring Delay', 'Unlink Email Request', 'User Behaviour-B Party',
+  'User not latched in network', 'Voucher Reserved and Posted', 'Wrong Date & Time Settings', 'Wrong Dialing Format',
+  'Wrong SMSC',
 ];
 
 // Same source doc, VFQA_TT_ACTUAL_ISSUE sheet (355 rows, also flat, same
@@ -152,6 +177,8 @@ export const TT_ACTUAL_ISSUES = [
   // VFQA_TT_ACTUAL_ISSUE export (Business Documents/TT Hashtags and Actual Issue.xlsx).
   'Dropped Calls', 'Make Calls International', 'Make Calls Local All', 'Make Calls Local/Int', 'Make Calls Other Operator',
   'Receive Calls International', 'Receive Calls Local All', 'Receive Calls Local/Int', 'Receive Calls Other Operator', 'Roaming Calls',
+  // Added from the Trouble Tickets journey prototype's Actual Issue list.
+  'Customer Device Issue', 'Damaged Fiber Cable', 'No Issue Found', 'Network Congestion', 'Provisioning Error', 'Billing System Error', 'Customer Misunderstanding',
 ];
 
 export const RESOLUTION_CODES = [
@@ -160,6 +187,11 @@ export const RESOLUTION_CODES = [
   'Resolved - Billing Adjustment',
   'Resolved - Device Replacement',
   'No Fault Found',
+  // Added from the Trouble Tickets journey prototype's Resolution Code list (the outcomes the list above does not already name).
+  'Issue Fixed - Remote',
+  'Issue Fixed - Field Visit',
+  'Duplicate - Linked Ticket',
+  'Customer Not Reachable',
 ];
 
 // ESC-05: mandatory reason from a controlled list.
@@ -169,10 +201,16 @@ export const ESCALATION_REASONS = [
   'Repeat / Recurring Issue',
   'Requires L3 Specialist',
   'Regulatory Sensitivity',
+  // Added from the Trouble Tickets journey prototype's Escalation Reason list (its SLA at risk, VIP / protected customer and Repeat complaint are the first three above).
+  'Customer Chasing - No Update',
+  'Owning Team Unresponsive',
+  'Business Impact - Outage',
+  'Other',
 ];
 
 // RES-11: mandatory reason code.
-export const CANCELLATION_REASONS = ['Raised in Error', 'Customer Withdrew Complaint', 'Duplicate of Another Ticket'];
+// Issue Self-Resolved and Other added from the Trouble Tickets journey prototype's Cancellation Reason list.
+export const CANCELLATION_REASONS = ['Raised in Error', 'Customer Withdrew Complaint', 'Duplicate of Another Ticket', 'Issue Self-Resolved', 'Other'];
 
 // R2 (Retention Request Capture) - added 2026-09-30. BR-060/FLD-123 (real,
 // checked against reference/.knowledge/): a disconnection ticket "must be
@@ -181,7 +219,16 @@ export const CANCELLATION_REASONS = ['Raised in Error', 'Customer Withdrew Compl
 // ("Resolution Code (retention)"), but the source paraphrase only ever
 // names the two outcomes quoted here, not a fuller enumerated list. Kept
 // to exactly those two rather than padding it out with invented values.
-export const RETENTION_RESOLUTION_CODES = ['Retained', 'Not Retained'];
+// The prototype's five outcomes are added: the offer accepted, and the four reasons a customer is not retained.
+export const RETENTION_RESOLUTION_CODES = [
+  'Retained',
+  'Not Retained',
+  'Customer Retained - Offer Accepted',
+  'Customer Not Retained - Disconnect Processed',
+  'Customer Not Retained - Moving Abroad',
+  'Customer Not Retained - Competitor Offer',
+  'Customer Not Retained - Financial Reasons',
+];
 
 // Screen 16 (Approval Queue & Ticket Review) - added 2026-09-30. Zero source
 // evidence exists for a ticket approval matrix at all (checked against
@@ -265,3 +312,23 @@ export function buildNewTicketRecord(input: NewTicketRecordInput): Record<string
     retentionResolutionCode: null,
   };
 }
+
+/**
+ * Values the Trouble Tickets journey prototype lists for the Create Ticket classification pick-lists, added to the ones the categorization workbook
+ * gives (`classificationOptions` merges them; a value the workbook already has is not repeated). The prototype's Area / Sub Area tree is added the
+ * same way: an Area's Sub Areas are the workbook's plus these.
+ */
+export const CLASSIFICATION_LIST_EXTRAS = {
+  sources: ['Network', 'Outage Mgmt System', 'System'],
+  ttCategories: ['Auto', 'Member', 'Account Audit', 'DOI', 'General Enquiry', 'REQ', 'Request', 'Service Available', 'Requests', 'Channel Complaint', 'Others', 'IOT', 'Incident', 'Order Failure', 'Claim', 'Contact', 'Facility', 'Auto Debit Failure', 'Credit Card Failure', 'Group', 'Household', 'Individual Health', 'Investment', 'Medical Information Request', 'Life', 'PUL', 'Pension', 'Property', 'Provider', 'Bulk', 'Potential Complaint', 'Asset Finance', 'Loyalty', 'Bank'],
+  severities: ['1- Critical', '2-High', '3-Medium', '4-Low', '5-Question'],
+  areaTree: {
+    Network: ['No Signal', 'Call Drop', 'Data Speed', 'SMS Issue', 'Coverage'],
+    Billing: ['Bill Dispute', 'Missing Credit', 'Adjustment', 'Payment Not Posted'],
+    'Fixed & 5G': ['Fiber Fault', '5G CPE Issue', 'Router / ONT', 'Installation Delay'],
+    Roaming: ['Data Roaming', 'Voice Roaming', 'Roaming Bill'],
+    'Plans & Services': ['Add-on Not Visible', 'Plan Change', 'Service Activation', 'Disconnection'],
+    'Number Management': ['MNP', 'FNP', 'TON - Transfer of Number', 'SIM Swap'],
+    Account: ['Ownership', 'Account Audit', 'DOI', 'General Enquiry'],
+  } as Record<string, string[]>,
+};

@@ -28,7 +28,7 @@ type Mode = 'note' | 'activity';
 const MODES: { key: Mode; label: string }[] = [{ key: 'note', label: 'Add Note' }, { key: 'activity', label: 'Log Activity' }];
 
 // What each kind of entry is called on its badge, and its colour.
-const KIND_BADGE: Record<TimelineKind, BadgeVariant> = { Milestone: 'filled-neutral', Activity: 'tag-blue', Callback: 'tag-violet', Note: 'tag-amber', 'SMS': 'tag-green' };
+const KIND_BADGE: Record<TimelineKind, BadgeVariant> = { Milestone: 'filled-neutral', Activity: 'tag-blue', Callback: 'tag-violet', Note: 'tag-amber', 'SMS': 'tag-green', Interaction: 'filled-neutral' };
 const SMS_BADGE = { Completed: 'success', Failed: 'danger', Retrying: 'warning', Pending: 'filled-neutral' } as const;
 
 // BRSD TT-001-VEW-03/04/05: create an activity under the ticket, view every activity on it, and for a callback record its status and ask for another one.
@@ -177,7 +177,7 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
 // When it is for, when it is due, and what the agent can still do with it: close an open activity, or set a callback's status and ask for another.
 function TimelineActions({ item, closeActivity, setCallbackStatusOf, onAgain }: { item: TimelineItem; closeActivity: (index: number) => void; setCallbackStatusOf: (index: number, status: CallbackStatus) => void; onAgain: (r: Row) => void }) {
   const a = item.activity as Activity | undefined;
-  if (!a || item.index === undefined || item.kind === 'Milestone') return null;
+  if (!a || item.index === undefined || item.kind === 'Milestone' || item.kind === 'Interaction') return null;
   const index = item.index;
   // When it is for, unless that is simply when it was logged (the timeline already shows that time).
   const at = a.activityAt ?? a.callback?.at;

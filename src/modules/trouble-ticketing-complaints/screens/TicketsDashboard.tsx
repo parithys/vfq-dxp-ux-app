@@ -1,6 +1,6 @@
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { badgeVariantFor, isSlaStopped } from '../../../lib/statusTone';
-import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, IconButton, PageHeader, SearchField, Select, TabStrip, Tooltip, CLOSE, GRID, MENU } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DataTable, ErrorBanner, Icon, IconButton, PageHeader, SearchField, Select, TabStrip, Tooltip, CHEVRON_DOWN, CLOSE, GRID, MENU } from '@vfq-it-stack/dxp-ui';
 import { Pagination, usePagination } from '../../../capabilities';
 import { TicketsGlance } from './TicketsGlance';
 import { TicketDrafts } from './TicketDrafts';
@@ -649,7 +649,8 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const fieldOf = (key: string, r: Ticket) => fullColumns.find((c) => c.key === key)?.render?.(r, 0);
   const field = (label: string, content: ReactNode) => (
     <span className="wrap-field">
-      <span className="wrap-label">{label}</span>
+      {/* Hidden from view (the value stands alone, as in the table's other rows) but kept for screen readers. */}
+      <span className="wrap-label sr-only">{label}</span>
       <span className="wrap-value">{content}</span>
     </span>
   );
@@ -679,7 +680,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
       sortValue: (r: Ticket) => r.ticketId,
       render: (r: Ticket) => (
         <span className="wrap-cell">
-          {field('Ticket Number', <Link className="link-truncate" to={`/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`} title={r.ticketId}>{r.ticketId}</Link>)}
+          {field('Ticket Number', <Link className="link-truncate font-bold" to={`/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`} title={r.ticketId}>{r.ticketId}</Link>)}
           {field('Customer Name', r.customerId ? <Link className="link-truncate" to={`/customer/${r.customerId}`} title={r.customerName}>{r.customerName}</Link> : r.customerName)}
           {r.numbers?.[0] ? field('MSISDN', r.numbers[0]) : null}
         </span>
@@ -831,12 +832,13 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
             )}
             <ViewSwitch
               label="Table View"
+              iconOnly
               items={[{ key: 'wrapped', label: 'Wrapped View', icon: GRID }, { key: 'full', label: 'Full View', icon: MENU }]}
               active={viewMode}
               onChange={chooseView}
             />
           </div>
-            <div className="wrap-loose gap-2 items-end mb-4">
+            <div className="card wrap-loose gap-3 p-3 mb-4">
               <SearchField
                 aria-label="Search ticket #, customer, MSISDN, category, issue"
                 placeholder="Search ticket #, customer, MSISDN, issue…"
@@ -844,22 +846,23 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
                 onChange={(e) => setSearch(e.target.value)}
                 onClear={() => setSearch('')}
                 onKeyDown={(e) => { if (e.key === 'Enter') applyNow(); }}
-                wrapperClassName="w-52"
+                wrapperClassName="flex-1 min-w-52"
               />
-              <div className="w-36">
+              <div className="w-48">
                 <Select aria-label="Filter by category" {...filterProps(typeFilter, setTypeFilter, 'All Categories', [...KNOWN_CATEGORIES.map((c) => ({ value: c, label: c })), ...optionsOf(tickets, (t) => t.category).filter((o) => !KNOWN_CATEGORIES.some((k) => k === o.value))])} />
               </div>
-              <div className="w-36">
+              <div className="w-48">
                 <Select aria-label="Filter by status" {...filterProps(statusFilter, setStatusFilter, 'All Statuses', TICKET_STATUSES.map((st) => ({ value: st, label: st })))} />
               </div>
-              <div className="w-36">
+              <div className="w-48">
                 <Select aria-label="Filter by priority" {...filterProps(priorityFilter, setPriorityFilter, 'All Priorities', ['1-ASAP', '2-High', '3-Medium', '4-Low'].map((p) => ({ value: p, label: p })))} />
               </div>
-              <div className="w-36">
+              <div className="w-48">
                 <Select aria-label="Filter by SLA status" {...filterProps(slaFilter, setSlaFilter, 'All SLA Statuses', ['Red', 'Amber', 'Green'].map((c) => ({ value: c, label: c })))} />
               </div>
               <Button variant="secondary" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
                 More Filters{anyMore ? ` (${Object.values(more).filter(Boolean).length})` : ''}
+                <Icon path={CHEVRON_DOWN} className={`icon-xs transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </Button>
               <Button className="ml-auto" onClick={applyNow}>Apply Filters / Search</Button>
             </div>

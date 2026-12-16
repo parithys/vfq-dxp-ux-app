@@ -74,5 +74,11 @@ export const plainText = (parts: Part[]): string => parts.map((p) => p.text).joi
 /** The entries a template needs that have no value yet. */
 export const missingInputs = (body: string | null | undefined, values: Values): TemplateInput[] => templateInputs(body).filter((i) => !values[i.id]?.trim());
 
-/** One SMS holds 160 characters; a longer message is sent in segments of 153. */
-export const smsSegments = (length: number): number => (length === 0 ? 0 : length <= 160 ? 1 : Math.ceil(length / 153));
+/** A message with a character outside Latin-1 (Arabic, for one) is sent as Unicode, which holds fewer characters per SMS. */
+export const isUnicodeText = (text: string): boolean => /[^\u0000-\u00FF]/.test(text);
+
+/** One SMS holds 160 characters (70 when Unicode); a longer message is sent in segments of 153 (67 when Unicode). */
+export const smsSegments = (length: number, unicode = false): number => {
+  const [one, part] = unicode ? [70, 67] : [160, 153];
+  return length === 0 ? 0 : length <= one ? 1 : Math.ceil(length / part);
+};

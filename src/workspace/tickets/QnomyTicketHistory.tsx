@@ -42,6 +42,41 @@ interface DisplayRow extends QTicketHistoryRecord {
   customerLinkId?: string;
 }
 
+// One interaction (customer-activities record) in the agent's Interaction History. A field the record does not hold stays empty (shown as a dash), never guessed.
+interface InteractionRecord {
+  activityNumber: string;
+  agentId?: string | null;
+  transactionDate?: string | null;
+  type?: string | null;
+  interactionType?: string | null;
+  comments?: string | null;
+  status?: string | null;
+  resolutionCode?: string | null;
+  sentBy?: string | null;
+  lastUpdatedBy?: string | null;
+  deliveryStatus?: string | null;
+  commsType?: string | null;
+}
+
+interface InteractionRow {
+  activityNumber: string;
+  created: string;
+  type: string;
+  interactionType: string;
+  description: string;
+  status: string;
+  resolutionCode: string;
+  owner: string;
+  sentBy: string;
+  lastUpdatedBy: string;
+  deliveryStatus: string;
+  commsType: string;
+}
+
+const DASH = '—';
+type Section = 'tickets' | 'interactions';
+const SECTIONS: { key: Section; label: string }[] = [{ key: 'tickets', label: 'Ticket History' }, { key: 'interactions', label: 'Interaction History' }];
+
 // Local, matching eligibilityEngine.ts's own private formatDate - this
 // codebase's one existing precedent for a date formatter keeps it unexported
 // and per-file rather than centralised, so a second one for this page
@@ -89,6 +124,9 @@ export function QnomyTicketHistory() {
   const loadError = useEntityError('qtickets');
 
   const [view, setView] = useState<Period>('day');
+  const [section, setSection] = useState<Section>('tickets');
+  const activities = (useEntityRecords('customer-activities') ?? EMPTY) as unknown as InteractionRecord[];
+  const agents = (useEntityRecords('users-agents') ?? EMPTY) as unknown as { userId: string; firstName: string; lastName: string }[];
 
   // MY released tickets only - Waiting/Fed-to-Agent rows have no releasedAt
   // yet (they are the live queue, not history) and a ticket someone ELSE
@@ -133,11 +171,59 @@ export function QnomyTicketHistory() {
     searchText: (t) => [t.qTicketId, t.customerName, purposeOfVisit(t), t.status, t.queueName].filter(Boolean).join(' '),
     placeholder: 'Search by ticket number, customer or task type',
     searchLeft: true,
+    fillSearch: true,
     filters: [
       { key: 'task', label: 'Task Type', value: (t) => purposeOfVisit(t) },
       { key: 'status', label: 'Ticket Status', value: (t) => t.status },
     ],
   });
+
+  // MY interactions: the ones the signed-in agent handled, newest first. Owner is the agent's name from the staff directory (their id when it is not listed).
+  const interactions = useMemo<InteractionRow[]>(() => {
+    const owner = agents.find((a) => a.userId === staffUserId);
+    const ownerName = owner ? `${owner.firstName} ${owner.lastName}` : (staffUserId ?? DASH);
+    return activities
+      .filter((a) => staffUserId && a.agentId === staffUserId)
+      .sort((a, b) => String(b.transactionDate ?? '').localeCompare(String(a.transactionDate ?? '')))
+      .map((a) => ({
+        activityNumber: a.activityNumber,
+        created: a.transactionDate ?? '',
+        type: a.type ?? 'Interaction',
+        interactionType: a.interactionType ?? DASH,
+        description: a.comments ?? DASH,
+        status: a.status ?? DASH,
+        resolutionCode: a.resolutionCode ?? DASH,
+        owner: ownerName,
+        sentBy: a.sentBy ?? DASH,
+        lastUpdatedBy: a.lastUpdatedBy ?? DASH,
+        deliveryStatus: a.deliveryStatus ?? DASH,
+        commsType: a.commsType ?? DASH,
+      }));
+  }, [activities, agents, staffUserId]);
+  const interactionList = useListFilters(interactions, {
+    searchText: (r) => [r.activityNumber, r.type, r.interactionType, r.description, r.status, r.resolutionCode, r.owner].join(' '),
+    placeholder: 'Search by activity number, type or description',
+    searchLeft: true,
+    fillSearch: true,
+    filters: [
+      { key: 'interactionType', label: 'Interaction Type', value: (r) => (r.interactionType === DASH ? undefined : r.interactionType) },
+      { key: 'status', label: 'Status', value: (r) => (r.status === DASH ? undefined : r.status) },
+    ],
+  });
+  const interactionColumns: Column<InteractionRow>[] = [
+    { key: 'created', header: 'Created', render: (r) => (r.created ? `${formatDate(r.created)} ${formatTime(r.created)}` : DASH), sortValue: (r) => r.created },
+    { key: 'activityNumber', header: 'Activity #' },
+    { key: 'type', header: 'Type' },
+    { key: 'interactionType', header: 'Interaction Type' },
+    { key: 'description', header: 'Description' },
+    { key: 'status', header: 'Status', render: (r) => (r.status === DASH ? DASH : <Badge variant={badgeVariantFor(r.status)}>{r.status}</Badge>), sortValue: (r) => r.status },
+    { key: 'resolutionCode', header: 'Resolution Code' },
+    { key: 'owner', header: 'Owner' },
+    { key: 'sentBy', header: 'Sent By' },
+    { key: 'lastUpdatedBy', header: 'Last Updated by' },
+    { key: 'deliveryStatus', header: 'Delivery Status' },
+    { key: 'commsType', header: 'Type of Comms' },
+  ];
 
   const columns: Column<DisplayRow>[] = [
     { key: 'qTicketId', header: 'Ticket Number' },
@@ -183,11 +269,26 @@ export function QnomyTicketHistory() {
         fuller record.
       </>} />
       <ErrorBanner message={loadError} />
-      <TabStrip variant="filter" items={views} active={view} onChange={setView} label="Ticket Period" />
-      <div className="pt-4">
-        {list.toolbar}
-        {table(list.rows, emptyListMessage(list.narrowed, `No tickets handled ${PERIODS.find((p) => p.key === view)?.label.toLowerCase()} yet.`))}
-      </div>
+      <TabStrip items={SECTIONS} active={section} onChange={setSection} label="History" />
+      {section === 'tickets' ? (
+        <>
+          <TabStrip variant="filter" items={views} active={view} onChange={setView} label="Ticket Period" />
+          <div className="pt-4">
+            {list.toolbar}
+            {table(list.rows, emptyListMessage(list.narrowed, `No tickets handled ${PERIODS.find((p) => p.key === view)?.label.toLowerCase()} yet.`))}
+          </div>
+        </>
+      ) : (
+        <div className="pt-4">
+          {interactionList.toolbar}
+          <DataTable<InteractionRow>
+            columns={interactionColumns}
+            rows={interactionList.rows}
+            rowKey={(r) => r.activityNumber}
+            emptyMessage={emptyListMessage(interactionList.narrowed, 'No interactions handled yet.')}
+          />
+        </div>
+      )}
     </div>
   );
 }

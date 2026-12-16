@@ -1,4 +1,5 @@
 import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
+import { TICKET_QUEUES } from '../../../data/reference/ticketReferenceData';
 import { canChangeFollowUp, readFollowUp } from '../followUpModel';
 import { canEscalate } from './ticketDetailModel';
 import type { Activity, Ticket } from './ticketDetailModel';
@@ -72,8 +73,10 @@ export function TicketActionsCard({
           <Button size="sm" onClick={assignToMe}>Assign to Me</Button>
         )}
         {canReassignQueue && !terminal && !pendingApproval && (
-          <div className="stack gap-2 w-full">
-            <Select aria-label="Reassign queue" value={reassignQueue} onChange={(e) => setReassignQueue(e.target.value)} placeholder="Reassign queue…" options={['FL Agents', 'Complaints Team'].map((q) => ({ value: q, label: q }))} />
+          <div className="row w-full">
+            <div className="min-w-0 flex-1">
+              <Select aria-label="Reassign queue" value={reassignQueue} onChange={(e) => setReassignQueue(e.target.value)} placeholder="Reassign queue…" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} />
+            </div>
             <Button variant="secondary" size="sm" onClick={reassignQueueSubmit} disabled={!reassignQueue}>Reassign</Button>
           </div>
         )}

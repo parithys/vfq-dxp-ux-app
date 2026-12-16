@@ -16,6 +16,8 @@ export interface RecordActivity {
   dueAt?: string;
   activityAt?: string;
   callback?: { at: string; status: string };
+  /** The interaction the ticket was raised from, recorded as the first entry of its timeline. */
+  interaction?: boolean;
 }
 
 export interface RecordTicket {
@@ -44,6 +46,11 @@ export interface RecordTicket {
   escalations?: { reason: string; escalatedAt: string; escalatedBy: string; team?: string }[];
   activities?: RecordActivity[];
   publicNotes?: { author: string; text: string; createdAt: string }[];
+  /** Set when the ticket was raised from the Create Ticket form: the interaction it came from. */
+  interactionId?: string;
+  msisdns?: string[];
+  /** What the duplicate check found when the ticket was created, and the fields it matched on. */
+  duplicateCheck?: { result: string; matchedOn: string[] };
 }
 
 export interface AuditRecordLike {
@@ -90,7 +97,7 @@ export function initialsOf(actor: string): string {
 
 // ---- Activities -------------------------------------------------------------------------------------------------------------
 
-export type TimelineKind = 'Milestone' | 'Activity' | 'Callback' | 'Note' | 'SMS';
+export type TimelineKind = 'Milestone' | 'Activity' | 'Callback' | 'Note' | 'SMS' | 'Interaction';
 
 export interface TimelineItem {
   id: string;
@@ -108,12 +115,68 @@ export interface TimelineItem {
 export function activityTimeline(ticket: RecordTicket, messages: IntegrationRecord[] = []): TimelineItem[] {
   const items: TimelineItem[] = [];
   (ticket.activities ?? []).forEach((a, index) => {
-    items.push({ id: `act-${index}`, at: a.createdAt, kind: a.callback ? 'Callback' : a.type === 'Auto' ? 'Milestone' : 'Activity', actor: a.createdBy, text: a.description, index, activity: a });
+    items.push({ id: `act-${index}`, at: a.createdAt, kind: a.interaction ? 'Interaction' : a.callback ? 'Callback' : a.type === 'Auto' ? 'Milestone' : 'Activity', actor: a.createdBy, text: a.description, index, activity: a });
   });
   (ticket.publicNotes ?? []).forEach((n, i) => items.push({ id: `note-${i}`, at: n.createdAt, kind: 'Note', actor: n.author, text: n.text }));
   for (const m of messages) if (m.orderId === ticket.ticketId && m.smsText) items.push({ id: m.messageId, at: m.dbTimestamp, kind: 'SMS', actor: 'System (OSB)', text: m.smsText, state: m.state });
   return items.sort((a, b) => time(b.at) - time(a.at) || b.id.localeCompare(a.id));
 }
+
+// ---- All Activities -------------------------------------------------------------------------------------------------------
+
+export type ActivityTicket = RecordTicket & { customerId: string; interactionId?: string };
+
+export interface InteractionRecord {
+  activityNumber: string;
+  agentId?: string | null;
+  transactionDate?: string | null;
+  status?: string | null;
+  ticketId?: string | null;
+  linkedTicketId?: string | null;
+}
+
+const DASH = '—';
+export interface ActivityRow {
+  id: string;
+  activityNumber: string;
+  type: string;
+  at: string;
+  status: string;
+  owner: string;
+  ticketId: string;
+}
+
+const KIND_TYPE: Record<string, string> = { Activity: 'General', Callback: 'Callback', Note: 'Note', SMS: 'SMS', Milestone: 'Milestone', Interaction: 'Interaction' };
+
+/**
+ * Every activity on the tickets handed in, newest first: the ticket's activities (general work, callbacks, milestones), its notes, the SMS sent to the customer and the interaction it was raised from.
+ * An activity with no number of its own is numbered by its ticket and its place on it (TT-1-A2); an interaction and an SMS keep their own ids. An owner is a name where the staff directory has one.
+ */
+export function activityRows(tickets: ActivityTicket[], messages: IntegrationRecord[], interactions: InteractionRecord[], nameOf: (actor: string) => string): ActivityRow[] {
+  const rows: ActivityRow[] = [];
+  for (const t of tickets) {
+    // The interaction the ticket came from: its own record when the records hold it, else the entry the ticket carries for it.
+    const record = interactions.find((i) => i.activityNumber === t.interactionId || i.ticketId === t.ticketId || i.linkedTicketId === t.ticketId);
+    for (const it of activityTimeline(t, messages)) {
+      if (it.kind === 'Interaction' && record) continue;
+      const a = it.activity;
+      let activityNumber = it.id;
+      let status = DASH;
+      if (it.kind === 'SMS') status = stepStatusOf(it.state ?? '') === 'Completed' ? 'Closed' : stepStatusOf(it.state ?? '');
+      else if (it.kind === 'Note') { activityNumber = `${t.ticketId}-N${Number(it.id.replace('note-', '')) + 1}`; status = 'Closed'; }
+      else if (a) {
+        activityNumber = `${t.ticketId}-A${(it.index ?? 0) + 1}`;
+        status = a.callback ? (a.callback.status === 'Scheduled' ? 'Open' : 'Closed') : a.open ? 'Open' : 'Closed';
+      }
+      rows.push({ id: `${t.ticketId}:${it.id}`, activityNumber, type: KIND_TYPE[it.kind] ?? it.kind, at: it.at, status, owner: nameOf(it.actor), ticketId: t.ticketId });
+    }
+    if (record) {
+      rows.push({ id: `${t.ticketId}:${record.activityNumber}`, activityNumber: record.activityNumber, type: 'Interaction', at: record.transactionDate ?? t.createdAt ?? '', status: record.status ?? DASH, owner: record.agentId ? nameOf(record.agentId) : DASH, ticketId: t.ticketId });
+    }
+  }
+  return rows.sort((a, b) => b.at.localeCompare(a.at) || b.activityNumber.localeCompare(a.activityNumber));
+}
+
 
 // ---- Audit trail ------------------------------------------------------------------------------------------------------------
 
@@ -229,11 +292,20 @@ export function stepStatusOf(state: string): StepStatus {
 const flat = (o: Record<string, unknown> | undefined, prefix: string): Record<string, string | number | null> =>
   Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [`${prefix}${k}`, v === null || typeof v === 'number' ? v : typeof v === 'string' ? v : JSON.stringify(v)]));
 
+const DUPLICATE_FIELD_LABEL: Record<string, string> = { msisdn: 'MSISDN', serviceType: 'Service Type', area: 'Area' };
+
 /** The ticket's execution steps in the order they ran; a step still to come (no time yet) is last. */
-export function workflowLog(ticket: RecordTicket, messages: IntegrationRecord[], now: number): WorkflowStep[] {
+export function workflowLog(ticket: RecordTicket, messages: IntegrationRecord[], now: number, nameOf: (id: string) => string = (id) => id): WorkflowStep[] {
   const steps: WorkflowStep[] = [];
   const closed = isClosedTicket(ticket.status);
   const stopped = ticket.status === 'Closed' || ticket.status === 'Cancelled';
+  // What the Create Ticket form did, when the ticket came from it (the records say so: the interaction it was raised from, the duplicate check it ran).
+  if (ticket.createdAt && ticket.interactionId) {
+    steps.push({ id: 'created-form', at: ticket.createdAt, layer: 'Process', name: 'Ticket created from Create Ticket form', system: 'CRM', status: 'Completed', detail: { channel: 'Agent UI', createdBy: ticket.createdBy ? nameOf(ticket.createdBy) : null } });
+  }
+  if (ticket.createdAt && ticket.duplicateCheck) {
+    steps.push({ id: 'dup-check', at: ticket.createdAt, layer: 'Process', name: `Duplicate check (${ticket.duplicateCheck.matchedOn.map((f) => DUPLICATE_FIELD_LABEL[f] ?? f).join(' + ')})`, system: 'CRM', status: 'Completed', detail: { result: ticket.duplicateCheck.result, msisdns: ticket.msisdns?.length ? ticket.msisdns.join(', ') : null } });
+  }
   if (ticket.createdAt) {
     steps.push({ id: 'start', at: ticket.createdAt, layer: 'Process', name: 'Start event: ticket raised', system: 'BPMN engine', status: 'Completed', detail: { ticketId: ticket.ticketId, ticketType: ticket.ticketType ?? null, source: ticket.source ?? null, createdBy: ticket.createdBy ?? null } });
     steps.push({ id: 'route', at: ticket.createdAt, layer: 'Routing', name: `Routing rule: ${ticket.queryCategory ?? ticket.category ?? 'ticket'} to ${ticket.queue ?? 'queue'}`, system: 'Routing rules', status: 'Completed', detail: { queryCategory: ticket.queryCategory ?? null, queryIssue: ticket.queryIssue ?? ticket.actualIssue ?? null, category: ticket.category ?? null, ttCategory: ticket.ttCategory ?? null, subArea: ticket.subArea ?? null, queue: ticket.queue ?? null, priority: ticket.priority ?? null } });

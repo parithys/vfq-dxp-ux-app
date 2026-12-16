@@ -9,7 +9,7 @@ import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
 import { customerRecipientsFor, resolveLanguage } from '../notificationConfigModel';
 import type { NotificationConfig } from '../notificationConfigModel';
-import { missingInputs, plainText, renderTemplate, smsSegments, templateInputs } from './smsTemplateModel';
+import { isUnicodeText, missingInputs, plainText, renderTemplate, smsSegments, templateInputs } from './smsTemplateModel';
 import type { Values } from './smsTemplateModel';
 import { listEntities } from '../../../services/entityOps';
 import { useEntityRecords } from '../../../services/entityHooks';
@@ -71,7 +71,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SmsTemplate | null>(null);
   const [sending, setSending] = useState(false);
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  // What the agent has ticked; null until they tick or untick anything, when a lone recipient is chosen for them.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
   const [language, setLanguage] = useState<string | null>(null);
   const [edits, setEdits] = useState<Values>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -114,7 +115,9 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   };
   // The customer's preferred language, English when they have none (or one the templates do not exist in); the agent can still change it.
   const lang = language ?? (config ? resolveLanguage(owner?.preferredLanguage, config) : 'English');
-  const toggle = (id: string) => setChosen((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  // With only one number the SMS can go to there is nothing to choose: it is chosen until the agent says otherwise.
+  const chosen = picked ?? new Set(recipients.length === 1 ? [recipients[0].id] : []);
+  const toggle = (id: string) => setPicked((cur) => { const n = new Set(cur ?? chosen); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   useEffect(() => {
     listEntities<SmsTemplate>('sms-templates').then(setTemplates);
@@ -133,7 +136,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
   const text = plainText(parts);
   const missing = missingInputs(templateBody, values);
   const to = recipients.filter((c) => chosen.has(c.id));
-  const segments = smsSegments(text.length);
+  const unicode = isUnicodeText(text);
+  const segments = smsSegments(text.length, unicode);
 
   // The drawer hands back the numbers ticked among the customer's mobile connections: a ticked one is a recipient and chosen, an unticked one is no longer chosen (and, when it was added
   // from the drawer, no longer listed). The customer's own contacts stay listed whatever is ticked.
@@ -141,8 +145,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
     const inDrawer = new Set(mobileLines.map((l) => l.identifier));
     const fresh = checked.filter((n) => !recipients.some((c) => c.phone === n));
     setExtra((cur) => [...cur.filter((e) => checked.includes(e.phone) || !inDrawer.has(e.phone)), ...fresh.map((n) => ({ id: `added-${n}`, label: 'Mobile Connection', phone: n }))]);
-    setChosen((cur) => {
-      const next = new Set(cur);
+    setPicked((cur) => {
+      const next = new Set(cur ?? chosen);
       for (const c of recipients) if (inDrawer.has(c.phone)) (checked.includes(c.phone) ? next.add(c.id) : next.delete(c.id));
       for (const n of fresh) next.add(`added-${n}`);
       return next;
@@ -156,7 +160,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
       await onSend(`${text} (To: ${to.map((c) => c.phone).join(', ')})`, 'manual-sms');
       setSelected(null);
       setEdits({});
-      setChosen(new Set());
+      setPicked(null);
     } finally {
       setSending(false);
     }
@@ -171,80 +175,81 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
     );
 
   return (
-    <div className="stack gap-4">
-      <div className="comm-top">
-        <section className="stack gap-4" aria-label="Recipients">
-          <div className="row gap-3">
-            <span className="icon-tile-soft size-12 shrink-0"><Icon path={USERS} className="icon-md" /></span>
-            <div className="fill-start">
-              <h3 className="title title-md">Recipients</h3>
-              <p className="caption-secondary">Choose one or more recipients to send to.</p>
-            </div>
-            {chosen.size > 0 && <Badge variant="info">{chosen.size} selected</Badge>}
+    <div className="stack gap-4 comm-frame">
+      {/* Three columns: who gets it and in which language, the template to use, and the message as it will go. */}
+      {/* The three columns' headings share one row and one rule under them. */}
+      <div className="comm-grid comm-head">
+        <div className="row gap-3">
+          <span className="icon-tile-soft size-12 shrink-0"><Icon path={USERS} className="icon-md" /></span>
+          <div className="fill-start">
+            <h3 className="title title-md">Recipients</h3>
+            <p className="caption-secondary">Choose one or more recipients to send to.</p>
           </div>
-          {recipients.length === 0 && <p className="text-secondary">No contact numbers on file for this customer.</p>}
-          <div className="stack gap-2">
-            {recipients.map((c) => {
-              const on = chosen.has(c.id);
-              return (
-                <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)} className={`option-card recipient-row ${on ? CARD_SELECTED : CARD_IDLE}`}>
-                  {on && <SelectedTick />}
-                  <span className="stack gap-0">
-                    <span className="font-semibold text-fg">{c.phone}</span>
-                    <span className="caption-secondary">{captionOf(c)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="row gap-3">
-            <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
-              <Icon path={PLUS_ICON} className="icon-sm" />
-              Add Recipient
-            </Button>
-            <span className="caption-secondary">You can add multiple recipients.</span>
-          </div>
-        </section>
-
-        <section className="comm-side stack gap-4" aria-label="Language">
-          <div className="row gap-3">
-            <span className="icon-tile-soft size-12 shrink-0"><Icon path={GLOBE} className="icon-md" /></span>
-            <div className="fill-start">
-              <h3 className="title title-md">Language</h3>
-              <p className="caption-secondary">Select the message language.</p>
-            </div>
-          </div>
-          <Select aria-label="Message language" value={lang} onChange={(e) => setLanguage(e.target.value)} options={[{ value: 'English', label: 'English' }, { value: 'Arabic', label: 'Arabic' }]} />
-        </section>
-      </div>
-
-      <section className="stack" aria-label="SMS template search">
+          {chosen.size > 0 && <Badge variant="info">{chosen.size} selected</Badge>}
+        </div>
         <h3 className="title title-md">SMS Templates ({matches.length})</h3>
-        {/* One search across the full width of the tab: it matches the keyword, category, area and sub area. */}
-        <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
-      </section>
+        <div className="stack gap-1">
+          <h3 className="title title-md">Message Preview</h3>
+          <span className="caption-secondary">Sender: {SENDER_ID}</span>
+        </div>
+      </div>
+      <div className="comm-grid">
+        <div className="stack gap-6">
+          <section className="stack gap-4" aria-label="Recipients">
+            {recipients.length === 0 && <p className="text-secondary">No contact numbers on file for this customer.</p>}
+            <div className="stack gap-2">
+              {recipients.map((c) => {
+                const on = chosen.has(c.id);
+                return (
+                  <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)} className={`option-card recipient-row ${on ? CARD_SELECTED : CARD_IDLE}`}>
+                    {on && <SelectedTick />}
+                    <span className="stack gap-0">
+                      <span className="font-semibold text-fg">{c.phone}</span>
+                      <span className="caption-secondary">{captionOf(c)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* There is something to add only when the account holds more than one mobile number that can take an SMS. */}
+            {mobileLines.length > 1 && (
+              <div className="row gap-3">
+                <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
+                  <Icon path={PLUS_ICON} className="icon-sm" />
+                  Add Recipient
+                </Button>
+              </div>
+            )}
+          </section>
+          <section className="stack gap-4 divider-top pt-6" aria-label="Language">
+            <div className="row gap-3">
+              <span className="icon-tile-soft size-12 shrink-0"><Icon path={GLOBE} className="icon-md" /></span>
+              <div className="fill-start">
+                <h3 className="title title-md">Language</h3>
+                <p className="caption-secondary">Select the message language.</p>
+              </div>
+            </div>
+            <Select aria-label="Message language" value={lang} onChange={(e) => setLanguage(e.target.value)} options={[{ value: 'English', label: 'English' }, { value: 'Arabic', label: 'Arabic' }]} />
+          </section>
+        </div>
 
-      <div className="fields md:grid-cols-2 items-start">
-        <section className="stack" aria-label="SMS templates">
-          {/* No box around the list: a rule above the first template, one under every template (so under the last), and nothing at the sides. */}
+        <section className="stack gap-3" aria-label="SMS templates">
+          {/* The search matches the keyword, category, area and sub area. */}
+          <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
           <div className="template-list">
             {matches.length === 0 && <p className="text-secondary py-3">No matching templates.</p>}
             {matches.map((t) => {
               const on = selected?.templateId === t.templateId;
               return (
-                <button key={t.templateId} type="button" aria-pressed={on} onClick={() => setSelected(t)} className={on ? 'template-row template-row-chosen' : 'template-row'}>
-                  <span className="text-fg font-medium">{t.keyword}</span>
+                <button key={t.templateId} type="button" aria-pressed={on} onClick={() => setSelected(t)} className={on ? 'template-card template-card-chosen' : 'template-card'}>
+                  <span className="text-fg font-semibold">{t.keyword}</span>
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section className="card p-5" aria-label="Message preview">
-          <div className="stack gap-1 mb-3">
-            <h3 className="title title-md">Message Preview</h3>
-            <span className="caption-secondary">Sender: {SENDER_ID}</span>
-          </div>
+        <section className="stack gap-3" aria-label="Message preview">
           {!selected ? (
             <EmptyState compact message="Select a template to preview." />
           ) : (
@@ -276,7 +281,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
               )}
               {templateBody && (
                 <div className="cluster gap-3 caption-secondary">
-                  <span>{text.length} / 160 Characters · {segments} SMS {segments === 1 ? 'segment' : 'segments'}</span>
+                  <span>{text.length} / {unicode ? 70 : 160} Characters · {segments} SMS {segments === 1 ? 'segment' : 'segments'}</span>
                   <span>Estimated Delivery: Instant</span>
                 </div>
               )}
