@@ -43,7 +43,7 @@ export type NumberTab = 'Free' | 'Star' | 'Reserved' | 'Blocked';
  * Tabs hidden from the UI for the CEO demo. Nothing else changes (the tab model, labels, data and the Reserved / Blocked logic all stay):
  * to bring the tabs back after the demo, set this to `[]`.
  */
-export const DEMO_HIDDEN_TABS: readonly NumberTab[] = ['Reserved', 'Blocked'];
+export const DEMO_HIDDEN_TABS: readonly NumberTab[] = [];
 
 export const TAB_LABELS: Record<NumberTab, string> = {
   Free: 'Free Numbers',

@@ -29,7 +29,7 @@ export interface IdTypeDef {
  * ID types whose selector card is hidden for the CEO demo. Only the card goes: the type, its validation, scan and routing stay in ID_TYPES.
  * To bring the "Others (Demo)" card back after the demo, set this to `[]`.
  */
-export const DEMO_HIDDEN_ID_TYPES: readonly IdType[] = ['Other ID'];
+export const DEMO_HIDDEN_ID_TYPES: readonly IdType[] = [];
 
 export const ID_TYPES: IdTypeDef[] = [
   { type: 'QID', label: 'Qatar ID (QID)', numberLabel: 'Qatar ID (QID) Number', numericNumber: true, placeholder: 'e.g. 28456701234', icon: CARD_ICON, scannable: true, exceptionRouted: false, prepaidCapped: false, supported: true },
