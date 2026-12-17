@@ -526,10 +526,6 @@ export function Customer360Layout() {
     setActiveTab(key);
     setSelectedServiceRef(undefined);
   };
-  const startNewTicket = () => {
-    openTab('overview');
-    setQueryFocus((n) => n + 1);
-  };
   const editContact = canEdit ? () => requireVerification(() => setDemoDrawerOpen(true)) : undefined;
   // Account Details: the customer is verified first (the side drawer), then only Credit Limit, Account Status and Segment can be changed.
   const changePrimaryContact = canEdit ? () => requireVerification(() => setPrimaryContactOpen(true)) : undefined;
@@ -538,7 +534,7 @@ export function Customer360Layout() {
     topics.some((t) => isTopicVisible(activePersonaId, t))
       ? [{ key, label, icon: RAIL_ICONS[key], content: <FieldAccessProvider personaId={activePersonaId} page={key}>{content}</FieldAccessProvider> }]
       : [];
-  const tabProps = { data, services, goToTab: openTab, startNewTicket };
+  const tabProps = { data, services, goToTab: openTab };
   const tabs: TabItem[] = headerOnly
     ? [
         ...retailTab('overview', 'Overview', ['Account Information'], <C360Overview {...tabProps} onTicketCreated={addTicket} queryFocus={queryFocus} hasTab={(key) => tabs.some((t) => t.key === key)} />),
@@ -549,7 +545,7 @@ export function Customer360Layout() {
         ...retailTab('contact-identity', 'Contact & Identity', ['Contact Information'], <C360ContactIdentity {...tabProps} onEdit={editContact} />),
         ...retailTab('documents', 'Documents', ['Contact Information'], <C360Documents {...tabProps} />),
         ...retailTab('orders', 'Orders', ['Account Information'], <C360Orders {...tabProps} />),
-        ...retailTab('tickets-support', 'Tickets & Support', ['Account Information'], <C360TicketsSupport {...tabProps} onTicketCreated={addTicket} />),
+        ...retailTab('tickets-support', 'Tickets & Support', ['Account Information'], <C360TicketsSupport {...tabProps} />),
         ...retailTab('activities', 'Activities', ['Audit Trail'], <C360Activities {...tabProps} />),
         ...retailTab('alerts-risks', 'Alerts & Risks', ['Alerts & Risks'], <C360AlertsRisks {...tabProps} />),
         ...retailTab('address-service', 'Address & Service', ['Account Address'], <C360AddressService {...tabProps} canEdit={canEdit} requireVerification={requireVerification} onTicketCreated={addTicket} />),

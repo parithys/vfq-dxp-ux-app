@@ -1,0 +1,73 @@
+Record ID,Field ID,Label,Type,Explicitly mandatory
+TT-002,f1,MSISDN,text,False
+TT-002,f2,Account Number,text,False
+TT-002,f3,Plan,text,False
+TT-002,f4,Current Notification MSISDN,text,False
+TT-002,f5,Requested Notification MSISDN,text,False
+TT-002,f6,Correct Notification MSISDN updated in Siebel,yesno,False
+TT-002,f7,Attempted to add notification MSISDN and save,yesno,False
+TT-002,f8,Alternate Contact number,text,False
+TT-002,f9,Preferred Time for Callback,text,True
+TT-002,f10,Comments,textarea,True
+TT-004,f1,MSISDN,text,False
+TT-004,f2,Account Number,text,False
+TT-004,f3,Plan,text,False
+TT-004,f4,Billing Profile name currently linked,text,False
+TT-004,f5,Billing Profile name MSISDN should be linked to,text,False
+TT-004,f6,All line items linked to incorrect billing profile,yesno,False
+TT-004,f7,"If no, which line item",text,False
+TT-004,f8,Recent order triggered incorrect linking,yesno,False
+TT-004,f9,"If yes, details",text,False
+TT-004,f10,Error message,text,False
+TT-004,f11,Alternate Contact number,text,False
+TT-004,f12,Preferred Time for Callback,text,True
+TT-004,f13,Comments,textarea,True
+TT-007,f1,MSISDN,text,False
+TT-007,f2,Account Number,text,False
+TT-007,f3,Plan,text,False
+TT-007,f4,Old Plan,text,False
+TT-007,f5,New Plan,text,False
+TT-007,f6,Wrong Assets,text,False
+TT-007,f7,Correct Assets,text,False
+TT-007,f8,Migration Order number,text,False
+TT-007,f9,Order Status,text,False
+TT-007,f10,Order Date,date,False
+TT-007,f11,Alternate Contact number,text,False
+TT-007,f12,Preferred Time for Callback,text,True
+TT-007,f13,Comments,textarea,True
+TT-008,f1,MSISDN,text,False
+TT-008,f2,Account Number,text,False
+TT-008,f3,Plan,text,False
+TT-008,f4,Old Plan,text,False
+TT-008,f5,New Plan,text,False
+TT-008,f6,Wrong Balance,text,False
+TT-008,f7,Correct Balance,text,False
+TT-008,f8,Migration Order number,text,False
+TT-008,f9,Order Status,text,False
+TT-008,f10,Order Date,date,False
+TT-008,f11,Alternate Contact number,text,False
+TT-008,f12,Preferred Time for Callback,text,True
+TT-008,f13,Comments,textarea,True
+TT-388,f1,MSISDN,text,False
+TT-388,f2,Plan,text,False
+TT-388,f3,Current Balance,text,False
+TT-388,f4,Spend Limit (Postpaid),text,False
+TT-388,f5,Are voice calls working,yesno,False
+TT-388,f6,One app or all apps,text,False
+TT-388,f7,Apps customer is trying to access,text,False
+TT-388,f8,Website customer is trying to access,text,True
+TT-388,f9,Is there barring on account,yesno,False
+TT-388,f10,Presence/strength of signal,text,False
+TT-388,f11,Radio Access Type / network,text,False
+TT-388,f12,Date/Time service last worked,datetime-local,True
+TT-388,f13,Handset Model,text,True
+TT-388,f14,Tried a different handset,yesno,False
+TT-388,f15,Service worked in different handset,yesno,False
+TT-388,f16,Error message,text,False
+TT-388,f17,Preferred Time for Callback,text,True
+TT-388,f18,Location (street address and landmark),text,True
+TT-388,f19,Building Number,text,False
+TT-388,f20,Zone Number,text,False
+TT-388,f21,Street Number,text,False
+TT-388,f22,Summary of Steps/Troubleshooting done,textarea,False
+TT-388,f23,Comments,textarea,True

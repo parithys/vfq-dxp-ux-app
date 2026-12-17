@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { loadConfigFile } from '../../engines/configEngine';
+import { getCustomer360, type Customer360Data } from '../../engines/customer360Engine';
+import { isClosedTicket } from '../../lib/statusTone';
+import { useCustomerMobileNumbers } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
+import { HISTORY_LIMIT, draftKey, loadState, saveState, type StorageHealth, type TroubleshootingState } from './troubleshootingStore';
+import type { JourneyDraft, JourneyHistoryEntry, TroubleshootingCatalogue } from './troubleshootingTypes';
+
+let catalogueLoad: Promise<TroubleshootingCatalogue | undefined> | undefined;
+
+/** The generated guide catalogue (public/config/troubleshooting-catalogue.json), loaded once per session. */
+export function useTroubleshootingCatalogue(): { catalogue: TroubleshootingCatalogue | undefined; failed: boolean; retry: () => void } {
+  const [state, setState] = useState<{ catalogue?: TroubleshootingCatalogue; failed: boolean }>({ failed: false });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    catalogueLoad ??= loadConfigFile<TroubleshootingCatalogue>('troubleshooting-catalogue.json').catch(() => {
+      catalogueLoad = undefined;
+      return undefined;
+    });
+    let cancelled = false;
+    void catalogueLoad.then((catalogue) => !cancelled && setState({ catalogue, failed: !catalogue }));
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+  return { ...state, catalogue: state.catalogue, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** Drafts and finished guides, read from browser storage once and written back on every change. */
+export function useTroubleshootingState() {
+  const [{ state, health }, setStore] = useState<{ state: TroubleshootingState; health: StorageHealth }>(() => loadState());
+  const commit = useCallback((next: (s: TroubleshootingState) => TroubleshootingState) => {
+    setStore((prev) => {
+      const state = next(prev.state);
+      return { state, health: saveState(state) === 'unavailable' ? 'unavailable' : prev.health };
+    });
+  }, []);
+  const putDraft = useCallback((draft: JourneyDraft) => commit((s) => ({ ...s, drafts: { ...s.drafts, [draftKey(draft.customerId, draft.recordId)]: draft } })), [commit]);
+  const dropDraft = useCallback(
+    (customerId: string, recordId: string) =>
+      commit((s) => {
+        const drafts = { ...s.drafts };
+        delete drafts[draftKey(customerId, recordId)];
+        return { ...s, drafts };
+      }),
+    [commit],
+  );
+  const finish = useCallback(
+    (entry: JourneyHistoryEntry) =>
+      commit((s) => {
+        const drafts = { ...s.drafts };
+        delete drafts[draftKey(entry.customerId, entry.recordId)];
+        return { ...s, drafts, history: [entry, ...s.history].slice(0, HISTORY_LIMIT) };
+      }),
+    [commit],
+  );
+  return { state, health, putDraft, dropDraft, finish };
+}
+
+export interface CustomerContext {
+  data: Customer360Data | undefined;
+  loading: boolean;
+  msisdns: string[];
+  /** The account number to prefill: only when the customer has exactly one account (which line belongs to which is not assumed). */
+  accountNumber?: string;
+  openTickets: number;
+}
+
+/** The customer the journey is for, read the way Customer 360 reads it. */
+export function useCustomerContext(customerId: string | undefined): CustomerContext {
+  const [data, setData] = useState<{ id?: string; value?: Customer360Data }>({});
+  useEffect(() => {
+    if (!customerId) return;
+    let cancelled = false;
+    void getCustomer360(customerId).then((value) => !cancelled && setData({ id: customerId, value }));
+    return () => {
+      cancelled = true;
+    };
+  }, [customerId]);
+  const msisdns = useCustomerMobileNumbers(customerId ?? '');
+  const value = data.id === customerId ? data.value : undefined;
+  return useMemo(
+    () => ({
+      data: value,
+      loading: !!customerId && data.id !== customerId,
+      msisdns,
+      accountNumber: value?.accounts.length === 1 ? value.accounts[0].accountId : undefined,
+      openTickets: value ? value.tickets.filter((t) => !isClosedTicket(String(t.status ?? ''))).length : 0,
+    }),
+    [value, customerId, data.id, msisdns],
+  );
+}

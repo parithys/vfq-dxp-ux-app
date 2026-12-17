@@ -1,0 +1,25 @@
+{
+  "about": "Business decisions about which source records agents see in the guide list. A hidden record stays in the catalogue (all 404 source rows are kept, traceable to the source) and can still be opened by link or resumed; it is only left out of the list, in favour of the record named in supersededBy. Read by reference/scripts/build_troubleshooting_catalogue.py, which refuses a decision that names an unknown record, a superseding record that is itself hidden, or a pair whose Ticket Type, Issue, ticket template or guide text differ.",
+  "hidden": {
+    "TT-394": {
+      "supersededBy": "TT-388",
+      "decided": "2026-12-17",
+      "reason": "Rows 388 and 394 carry the same guide text and ticket template; they differ only in the Sub-Issue's capitalisation and copy-paste glitches. Row 388 is the hand-reviewed prototype sample, so agents see that one."
+    },
+    "TT-274": {
+      "supersededBy": "TT-273",
+      "decided": "2026-12-17",
+      "reason": "Rows 273 and 274 are exact copies: every source field (ticket type, issue, sub-issue, guide text, ticket template, category, area, sub-area) is identical. The first row is kept."
+    },
+    "TT-292": {
+      "supersededBy": "TT-291",
+      "decided": "2026-12-17",
+      "reason": "Rows 291 and 292 are exact copies: every source field (ticket type, issue, sub-issue, guide text, ticket template, category, area, sub-area) is identical. The first row is kept."
+    },
+    "TT-309": {
+      "supersededBy": "TT-308",
+      "decided": "2026-12-17",
+      "reason": "Rows 308 and 309 are exact copies: every source field (ticket type, issue, sub-issue, guide text, ticket template, category, area, sub-area) is identical. The first row is kept."
+    }
+  }
+}

@@ -1,0 +1,418 @@
+id,sourceRow,ticketType,issue,subIssue,source,ttCategory,area,subArea,prototypeCoverage,ruleReviewStatus
+TT-002,2,Account Management,Others,SMS Notification,System,Complaints,SMS,SMS - General,sample,source-transcribed; normalization and business validation pending
+TT-003,3,Account Management,Others,Missing Promotional Item,System,Complaints,Failed Requests,Promotional Line Items,catalogued-only,source-transcribed; normalization and business validation pending
+TT-004,4,Account Management,Others,Billing Profile Update,System,Complaints,Billing,Billing Profile,sample,source-transcribed; normalization and business validation pending
+TT-005,5,Account Management,Others,Contact Details Update,System,Requests,Account Management,Contact Details Update,catalogued-only,source-transcribed; normalization and business validation pending
+TT-006,6,Account Management,Others,Internet Settings,System,Requests,Account Management,Internet Settings,catalogued-only,source-transcribed; normalization and business validation pending
+TT-007,7,Account Management,Others,Mixed Asset,System,Complaints,Failed Requests,Mixed Assets,sample,source-transcribed; normalization and business validation pending
+TT-008,8,Account Management,Others,Mixed Asset,System,Complaints,Failed Requests,Mixed Assets,sample,source-transcribed; normalization and business validation pending
+TT-009,9,Account Management,Others,Pre-active Bar-Mobile Full,Customer,Requests,Account Management,Bar or Unbar,catalogued-only,source-transcribed; normalization and business validation pending
+TT-010,10,Account Management,Language Change,Balance SMS Language,System,Requests,Account Management,Language Change,catalogued-only,source-transcribed; normalization and business validation pending
+TT-011,11,Account Management,Language Change,Campaign SMS Language,System,Requests,Account Management,Language Change,catalogued-only,source-transcribed; normalization and business validation pending
+TT-012,12,Billing (Postpaid),Non-Renewal,N/A,Customer,Complaints,Billing,Non-Renewal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-013,13,Billing (Postpaid),Incorrect Charges,Incorrect order of consumption,Customer,Complaint,Billing,Order of Consumption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-014,14,Billing (Postpaid),Incorrect Charges,Incorrect Charges,Customer,Complaint,Billing,Incorrect Charges,catalogued-only,source-transcribed; normalization and business validation pending
+TT-015,15,Billing (Postpaid),Incorrect Charges,Incorrect Price of Plan on Bill,Customer,Complaint,Billing,Payment Dispute,catalogued-only,source-transcribed; normalization and business validation pending
+TT-016,16,Billing (Postpaid),Incorrect Charges,Incorrect Payment,Customer,Complaint,Billing,Payment Dispute,catalogued-only,source-transcribed; normalization and business validation pending
+TT-017,17,Billing (Postpaid),Incorrect Charges,Discount is not reflected on the Bill,Customer,Complaint,Billing,Discount & Promotion,catalogued-only,source-transcribed; normalization and business validation pending
+TT-018,18,Billing (Postpaid),Incorrect Charges,Discount is not reflected on the Bill,Customer,Complaint,Billing,Discount & Promotion,catalogued-only,source-transcribed; normalization and business validation pending
+TT-019,19,Billing (Postpaid),Incorrect Charges,Discount is not reflected on the Bill,Customer,Complaint,Billing,Discount & Promotion,catalogued-only,source-transcribed; normalization and business validation pending
+TT-020,20,Billing (Postpaid),Un-received Plan Benefits / Credit,Voucher/App/Web,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-021,21,Billing (Postpaid),Un-received Plan Benefits / Credit,Voucher/App/Web,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-022,22,Billing (Postpaid),Un-received Plan Benefits / Credit,Voucher/App/Web,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-023,23,Billing (Postpaid),Un-received Plan Benefits / Credit,Voucher/App/Web,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-024,24,Billing (Postpaid),Un-received Plan Benefits / Credit,Voucher/App/Web,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-025,25,Billing (Postpaid),Un-received Plan Benefits / Credit,After Migration,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-026,26,Billing (Postpaid),Missing Plan Benefits,Minutes,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-027,27,Billing (Postpaid),Missing Plan Benefits,Data,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-028,28,Billing (Postpaid),Missing Plan Benefits,QAR,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-029,29,Billing (Postpaid),Missing Plan Benefits,Flex,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-030,30,Billing (Postpaid),Billing Profile,Bill Not Received,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-031,31,Billing (Postpaid),Billing Profile,Billing Profile is not Opening,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-032,32,Billing (Postpaid),VAS Charges Disputes,Yes,Customer,complaint,Billing,Billing Related,catalogued-only,source-transcribed; normalization and business validation pending
+TT-033,33,Billing (Postpaid),VAS Charges Dispute,Yes,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-034,34,Billing (Postpaid),Others,Wrong Bucket Expiration,Customer,Complaint,Billing,Wrong credit expiry date,catalogued-only,source-transcribed; normalization and business validation pending
+TT-035,35,Billing (Postpaid),Others,Cannot Pay Bill Online,Customer,Complaint,Billing,Other,catalogued-only,source-transcribed; normalization and business validation pending
+TT-036,36,Billing (Postpaid),Others,Unable to Reload (Cards- e voucher- SSM),Customer,Complaint,Billing,Recharge Card,catalogued-only,source-transcribed; normalization and business validation pending
+TT-037,37,Billing (Postpaid),Unreceived Credit (Campaign Offer),N/A,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-038,38,Billing (Postpaid),Unreceived Credit (Cross Sales),Newly Activated Number,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-039,39,Billing (Postpaid),Unreceived Credit (Cross Sales),Secondary Number/Existing Number,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-040,40,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-041,41,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-042,42,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-043,43,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-044,44,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-045,45,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-046,46,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-047,47,Billing (Prepaid),Unreceived Credit/Campaign,Voucher/App/Web/SSM/USSD,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-048,48,Billing (Prepaid),Unreceived Credit/Campaign,Campaign Offer,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-049,49,Billing (Prepaid),Unreceived Credit/Campaign,iPay Unreceived credit on recharge,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-050,50,Billing (Prepaid),Missing credits (QR/Data/Minutes/VAS),Data,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-051,51,Billing (Prepaid),Missing credits (QR/Data/Minutes/VAS),QAR (Qatari Riyal),Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-052,52,Billing (Prepaid),Missing credits (QR/Data/Minutes/VAS),Minutes,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-053,53,Billing (Prepaid),Missing credits (QR/Data/Minutes/VAS),VAS,Customer,Complaint,Billing,Billing Related,catalogued-only,source-transcribed; normalization and business validation pending
+TT-054,54,Billing (Prepaid),Missing credits (QR/Data/Minutes/VAS),VAS,Customer,Complaint,Billing,Billing Related,catalogued-only,source-transcribed; normalization and business validation pending
+TT-055,55,Billing (Prepaid),Incorrect order of consumption for Prepaid,N/A,Customer,Complaint,Billing,Order of Consumption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-056,56,Billing (Prepaid),Cannot Transfer Credit-On Hold,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-057,57,Billing (Prepaid),Unable to reload voucher,N/A,Customer,Complaint,Billing,Recharge Card,catalogued-only,source-transcribed; normalization and business validation pending
+TT-058,58,Billing (Prepaid),Negative Balance,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-059,59,Billing (Prepaid),Wrong expiration,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-060,60,Billing (Prepaid),Unable to Recharge Online Troubleshooting,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-061,61,Billing (Prepaid),VAS Charges Dispute,Yes,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-062,62,Billing (Prepaid),VAS Charges Dispute,Yes,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-063,63,Channel Complaints,Care Agent,Care - Offshore,Customer,Channel Complaint,Call Center,Offshore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-064,64,Channel Complaints,Care Agent,Care - Doha-Onshore,Customer,Channel Complaint,Call Center,OnShore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-065,65,Channel Complaints,Tele-Sales/Retention,Telesales,Customer,Channel Complaint,Telesales,Onshore or Offshore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-066,66,Channel Complaints,Tele-Sales/Retention,Retention,Customer,Channel Complaint,Retention,Onshore or Offshore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-067,67,Channel Complaints,Fulfilment/MNP,N/A,Customer,Channel Complaint,Fulfilment,Mobile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-068,68,Channel Complaints,Collection Related,Rdue Collection Call,Customer,Channel Complaint,Collection,Collection,catalogued-only,source-transcribed; normalization and business validation pending
+TT-069,69,Channel Complaints,Collection Related,Collection SMS related Complaint,Customer,Channel Complaint,Collection,Collection SMS,catalogued-only,source-transcribed; normalization and business validation pending
+TT-070,70,Channel Complaints,Collection Related,365+ Settlement adjustment not passed,Customer,Channel Complaint,Collection,Collection,catalogued-only,source-transcribed; normalization and business validation pending
+TT-071,71,Channel Complaints,Retail/Kisok,Retail,Customer,Channel Complaint,Retail,Store Name,catalogued-only,source-transcribed; normalization and business validation pending
+TT-072,72,Channel Complaints,Retail/Kisok,Franchise/KIOSK,Customer,Channel Complaint,Franchise OR KIOSK,Name of Franchise or KIOSK,catalogued-only,source-transcribed; normalization and business validation pending
+TT-073,73,Channel Complaints,Direct Sales,Direst Sales - Voice,Customer,Channel Complaint,Direct Sales,Select the Direct Sales Team Name,catalogued-only,source-transcribed; normalization and business validation pending
+TT-074,74,Channel Complaints,Direct Sales,Direst Sales - Home Internet,Customer,Channel Complaint,Direct Sales,Select the Direct Sales Team Name,catalogued-only,source-transcribed; normalization and business validation pending
+TT-075,75,Channel Complaints,Mass Market,Mass Market,Customer,Channel Complaint,Mass Market,Onshore or Offshore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-076,76,Channel Complaints,Fraud Activation,Mandatory Guide Lines,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-077,77,Channel Complaints,Collections - Clearance Letter,Escalation Matrix,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-078,78,Channel Complaints,Winback - Outstanding amount 100% waiver,Raise TT,Customer,Channel Complaint,To be changed based on the channel (Care Agent- Telesales & retention – Fulfillment & MNP- Collection related – Retail & Kiosk – Direct Sales- Mass Market),"Team Names i.e. Onshore or Offshore, Landmark, DFC etc.",catalogued-only,source-transcribed; normalization and business validation pending
+TT-079,79,Channel Complaints,MNP Digital Complaint,Delayed SIM Delivery,Customer,Channel Complaint,Telesales,Onshore or Offshore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-080,80,Channel Complaints,MNP Digital Complaint,Incorrect SIM serial delivered,Customer,Channel Complaint,Telesales,Onshore or Offshore,catalogued-only,source-transcribed; normalization and business validation pending
+TT-081,81,Credit & Collection Request,Collections Related-Technical TT,Blacklist not auto removed,Customer,Requests,Account Management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-082,82,Credit & Collection Request,Collections Related-Technical TT,Credit limit reset,Customer,Requests,Account Management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-083,83,Credit & Collection Request,Collections Related-Technical TT,Credit Limit Increase,Customer,Requests,Account Management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-084,84,Credit & Collection Request,Collections Related-Technical TT,HRN Credit Limit Increase Request,Customer,Requests,Account Management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-085,85,Credit & Collection Request,Collections Related -Non Technical TT,Rude - Collection Call,Customer,Requests,Account Management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-086,86,Credit & Collection Request,Collections Related -Non Technical TT,Collections SMS related Complaints,Customer,Complaints,Channel Complaints,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-087,87,Credit & Collection Request,Collections Related -Non Technical TT,365+ settlement adjustment not passed,Customer,Complaints,Channel Complaints,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-088,88,Credit & Collection Request,Collections Related -Non Technical TT,Winback - outstanding amount 100 % waiver,Customer,Complaints,Channel Complaints,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-089,89,Credit & Collection Request,Collections Related -Non Technical TT,Clearance Certificate,Customer,Requests,Account management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-090,90,Credit & Collection Request,Collections Related -Non Technical TT,2nd PTP,Customer,Requests,Account management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-091,91,Credit & Collection Request,Collections Related -Non Technical TT,Call back from collections team,Customer,Requests,Account management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-092,92,Credit & Collection Request,Collections Related -Non Technical TT,Exceptional request - More than 2 postpaid (Consumer),Customer,Requests,Account management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-093,93,Credit & Collection Request,Collections Related -Non Technical TT,Cheque Payment Collection,Customer,Requests,Account management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-094,94,Credit & Collection Request,Collections Related -Non Technical TT,KID in Use,Customer,Requests,Account management,Collections,catalogued-only,source-transcribed; normalization and business validation pending
+TT-095,95,Digital Parking Service,Unable to Activate Digital Valet Pass,N/A,Customer,Complaints,iPass,Subscription,catalogued-only,source-transcribed; normalization and business validation pending
+TT-096,96,Digital Parking Service,Unable to Redeem Digital Valet Voucher,N/A,Customer,Complaints,iPass,Redemption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-097,97,Digital Parking Service,"Pass Offer is Redeemed in App, but Merchant is not able to Redeem the Offer",N/A,Customer,Complaints,iPass,Merchant,catalogued-only,source-transcribed; normalization and business validation pending
+TT-098,98,Digital Parking Service,Merchant did not Honor Pass Offer or any issues directly related to Merchant,N/A,Customer,Complaints,iPass,Merchant,catalogued-only,source-transcribed; normalization and business validation pending
+TT-099,99,eShop Order Complaints,Payment completed while no confirmation email / SMS received,N/A,Customer,Complaint,Billing,Bill Delivery,catalogued-only,source-transcribed; normalization and business validation pending
+TT-100,100,eShop Order Complaints,"Yes, It is present in OMS","Yes, There is delay in delivery",Customer,Complaint,General Complaint,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-101,101,eShop Order Complaints,"Yes, It is present in OMS","No, There is no delay",Enquiry,Account management,Online Order,Online Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-102,102,eShop Order Complaints,"No, It is not present in OMS",N/A,Customer,Requests,Refund,Cancelled Order/ Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-103,103,eShop Order Complaints,Change of mind (Device color - Model - Capacity),N/A,Customer,Requests,Refund,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-104,104,eSim,Transfer Fail_Still active in Old Phone,N/A,Customer,Complaint,General Complaint or Vodafone App,Products or Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-105,105,eSim,Transfer/SIM Swap Order Failed,N/A,Customer,Complaint,Failed Requests,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-106,106,eSim,eSIM Transfer Enterprise Customer Not Eligible Error,N/A,Customer,Complaints,General Complaint or Vodafone App,Products or Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-107,107,eSim,Unable to Transfer eSIM Phone Number (Transfer Failed),N/A,Customer,Complaints,General Complaint or Vodafone App,Products or Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-108,108,eSim,Unable to Transfer eSIM Phone Number (Transfer Blocked),N/A,Customer,Complaints,General Complaint or Vodafone App,Products or Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-109,109,InstantSIM eKYC,"Cannot complete Buy Journey  
+ [eKYC, MOI, SIM Failure etc]",N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-110,110,InstantSIM eKYC,Cannot Access Activation URL,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-111,111,InstantSIM eKYC,eSIM QR Code/Email Not received,N/A,Customer,Complaints,Billing,Bill Delivery,catalogued-only,source-transcribed; normalization and business validation pending
+TT-112,112,InstantSIM eKYC,Order failure,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-113,113,InstantSIM eKYC,Order failure,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-114,114,InstantSIM eKYC,Order failure,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-115,115,InstantSIM eKYC,Order failure,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-116,116,International incoming call Block,ICB On but block not working,N/A,Customer,Complaints,Voice Calls,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-117,117,International incoming call Block,Unable to Activate/Deactivate ICB via MVA - Failed,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-118,118,International incoming call Block,Unable to Activate/Deactivate ICB via USSD - failed,N/A,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-119,119,International incoming call Block,ICB is Off but blocking is still active,N/A,Customer,Complaints,Voice Calls,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-120,120,International incoming call Block,ICB Add on Order Failed,N/A,Customer,Complaints,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-121,121,IOT,App,Device location is not being updated,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-122,122,IOT,App,Device is not showing online,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-123,123,IOT,App,Device not moving on the App,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-124,124,IOT,App,Device is not being displayed in the App,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-125,125,IOT,Others,Live tracking feature is not working,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-126,126,IOT,Others,Map is not working properly or loading,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-127,127,IOT,Others,I'm unable to add a new asset,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-128,128,IOT,Others,"When adding a new Asset, the QR code is stuck on scanning",N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-129,129,IOT,Others,I'm unable to see Asset's history,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-130,130,IOT,Others,I'm unable to use the playback feature,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-131,131,IOT,Others,I'm unable to add a fence (Geozones),N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-132,132,IOT,Others,I'm unable to find assets in search when editing fence information,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-133,133,IOT,Others,I'm not receiving fence violation (Geoone violation),N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-134,134,IOT,Others,I'm unable to see asset's battery status,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-135,135,IOT,Others,I'm not receiving new notifications,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-136,136,IOT,Others,I'm not able to update contact details,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-137,137,IOT,Others,"After updating contact details, the changes are not reflected in profile settings",N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-138,138,IOT,Others,"When I press Assets tab, the screen keeps loading and doesn't show any result",N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-139,139,IOT,Others,I can't log into Smart traker application,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-140,140,IOT,Others,I'm not receiving email code or/and SMS code after resetting password,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-141,141,"iPoints ""Loyalty Program""",Registration failure,N/A,Customer,Complaints,Loyalty Points,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-142,142,"iPoints ""Loyalty Program""",Can't see correct no of points,N/A,Customer,Complaints,Loyalty Points,Points Visibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-143,143,"iPoints ""Loyalty Program""",Can't see specific transactions,N/A,Customer,Complaints,Loyalty Points,App Issue,catalogued-only,source-transcribed; normalization and business validation pending
+TT-144,144,"iPoints ""Loyalty Program""",Points didn’t reflect after 48H,N/A,Customer,Complaints,Loyalty Points,Points Visibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-145,145,"iPoints ""Loyalty Program""",Loyalty Point Tier not updated,N/A,Customer,Complaints,Loyalty Points,Tier,catalogued-only,source-transcribed; normalization and business validation pending
+TT-146,146,"iPoints ""Loyalty Program""",Not able to redeem specific offer,N/A,Customer,Complaints,Loyalty Points,Redemption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-147,147,"iPoints ""Loyalty Program""",Customer disputes on redemption or Spin&Win,N/A,Customer,Complaints,Loyalty Points,Voucher,catalogued-only,source-transcribed; normalization and business validation pending
+TT-148,148,"iPoints ""Loyalty Program""",Not able to do any redemption,N/A,Customer,Complaints,Loyalty Points,Redemption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-149,149,"iPoints ""Loyalty Program""",Can't see specific redemption option,N/A,Customer,Complaints,Loyalty Points,Redemption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-150,150,"iPoints ""Loyalty Program""",Can't view points section in MVA,N/A,Customer,Complaints,Loyalty Points,App Issue,catalogued-only,source-transcribed; normalization and business validation pending
+TT-151,151,"iPoints ""Loyalty Program""",Can't view transaction history section,N/A,Customer,Complaints,Loyalty Points,App Issue,catalogued-only,source-transcribed; normalization and business validation pending
+TT-152,152,"iPoints ""Loyalty Program""",Can't see any redemption option,N/A,Customer,Complaints,Loyalty Points,Redemption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-153,153,"iPoints ""Loyalty Program""",Can't access the iPoints section on the app,N/A,Customer,Complaints,Loyalty Points,App Issue,catalogued-only,source-transcribed; normalization and business validation pending
+TT-154,154,"iPoints ""Loyalty Program""",Voucher is Redeemed in App but Merchant is not able to Redeem the Offer,N/A,Customer,Complaints,Loyalty Points,Merchant,catalogued-only,source-transcribed; normalization and business validation pending
+TT-155,155,"iPoints ""Loyalty Program""",Merchant did not accept the voucher or any issues directly related to Merchant,N/A,Customer,Complaints,Loyalty Points,Merchant,catalogued-only,source-transcribed; normalization and business validation pending
+TT-156,156,"iPoints ""Loyalty Program""",Loyalty - Points Purchase Benefits Not Received,N/A,Customer,Complaints,Loyalty Points,Vouchers,catalogued-only,source-transcribed; normalization and business validation pending
+TT-157,157,MNP,Port IN,Enquiry/Request,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-158,158,MNP,Port IN,Complaint - MNP Request is Not Completed,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-159,159,MNP,Port IN,Complaint - MNP Request is Rejected,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-160,160,MNP,Port Out,Prepaid,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-161,161,MNP,Port Out,Postpaid - Enquiry/Request,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-162,162,MNP,Port Out,Postpaid - Complaint - MNP Request is Not Completed,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-163,163,MNP,Port Out,Postpaid - Complaint - MNP Request is Rejected,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-164,164,Multi SIM Service,Mobile Data Not Working for Multi SIM,N/A,Customer,Complaints,Data,Mobile Internet,catalogued-only,source-transcribed; normalization and business validation pending
+TT-165,165,Multi SIM Service,Changed Plan - Issued Price for Multi SIM is incorrect in bill,N/A,Customer,Complaints,Billing,Payment Dispute,catalogued-only,source-transcribed; normalization and business validation pending
+TT-166,166,Multi SIM Service,Secondary SIM Swap done - not reflected,N/A,Customer,Complaints,General Complaints,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-167,167,Multi SIM Service,Multi SIM Order Failed,N/A,Customer,Complaints,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-168,168,Mute Service,Mute On but is not working,N/A,Customer,Complaints,Voice Calls,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-169,169,Mute Service,Mute is Off but blocking is still active,N/A,Customer,Complaints,Voice Calls,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-170,170,Mute Service,Unable to Activate/Deactivate Mute via MVA - Failed,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-171,171,Mute Service,Unable to Activate/Deactivate Mute via USSD – Failed,N/A,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-172,172,Mute Service,Unable to toggle Mute On/Off - App and Widget Issue,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-173,173,Mute Service,Mute Order Failed,N/A,Customer,Complaints,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-174,174,MVA eKYC,Activation failure,N/A,Customer,Request,Refund,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-175,175,MVA eKYC,"Order Cancellation  
+  
+(Prepaid)",N/A,Customer,Request,Refund,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-176,176,MVA eKYC,Refund,N/A,Customer,Request,Refund,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-177,177,MVA eKYC,eKYC Email not Received ​,N/A,Customer,Request,Refund,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-178,178,My Vodafone Portal (EBU,Login Failure,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-179,179,My Vodafone Portal (EBU,Login Credentials Don’t Match,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-180,180,My Vodafone Portal (EBU,Email contact is Invalid,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-181,181,My Vodafone Portal (EBU,OTP Not Receiving,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-182,182,My Vodafone Portal (EBU,IOT Detail not showing up,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-183,183,My Vodafone Portal (EBU,"Request is Not Processed/Completed in Siebel But Completed in Portal (SIM Swap not working, Add-on, etc)",N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-184,184,Network Coverage,Consumer/Enterprise - Non Chooser/Reimbursement,No Network Coverage,Customer,Complaints,Network Coverage,No Network Coverage/Emergency Calls Only,catalogued-only,source-transcribed; normalization and business validation pending
+TT-185,185,Network Coverage,Consumer/Enterprise - Non Chooser/Reimbursement,Indoor Coverage,Customer,Complaints,Network Coverage,Indoor Coverage,catalogued-only,source-transcribed; normalization and business validation pending
+TT-186,186,Network Coverage,Consumer/Enterprise - Non Chooser/Reimbursement,Dropped Calls,Customer,Complaints,Network Coverage,Drop calls,catalogued-only,source-transcribed; normalization and business validation pending
+TT-187,187,Network Coverage,Consumer/Enterprise - Non Chooser/Reimbursement,Voice Quality,Customer,Complaints,Network Coverage,Voice Quality,catalogued-only,source-transcribed; normalization and business validation pending
+TT-188,188,Network Coverage,Consumer/Enterprise - Non Chooser/Reimbursement,Signal Fluctuation,Customer,Complaints,Network Coverage,Data Speed Fluctuation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-189,189,Network Coverage,Consumer/Enterprise - Non Chooser/Reimbursement,Data Speed Fluctuation,Customer,Complaints,Network Coverage,Slow Data Performance,catalogued-only,source-transcribed; normalization and business validation pending
+TT-190,190,Network Coverage,Enterprise - Company Paid - Choosers,Indoor Coverage,Customer,Complaints,Network Coverage,Indoor Coverage,catalogued-only,source-transcribed; normalization and business validation pending
+TT-191,191,Network Coverage,Enterprise - Company Paid - Choosers,Dropped Calls,Customer,Complaints,Network Coverage,Drop calls,catalogued-only,source-transcribed; normalization and business validation pending
+TT-192,192,Network Coverage,Enterprise - Company Paid - Choosers,Data Speed Fluctuation,Customer,Complaints,Network Coverage,Data Speed Fluctuation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-193,193,Network Coverage,Enterprise - Company Paid - Choosers,Signal Fluctuation,Customer,Complaints,Network Coverage,Signal Fluctuation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-194,194,Network Coverage,Enterprise - Company Paid - Choosers,No Network Coverage,Customer,Complaints,Network Coverage,No Network Coverage/Emergency Calls Only,catalogued-only,source-transcribed; normalization and business validation pending
+TT-195,195,Network Coverage,Enterprise - Company Paid - Choosers,Voice Quality,Customer,Complaints,Network Coverage,Voice Quality,catalogued-only,source-transcribed; normalization and business validation pending
+TT-196,196,Network Coverage,Enterprise - Company Paid - Choosers,Slow Data Perfromance,Customer,Complaints,Network Coverage,Slow Data Performance,catalogued-only,source-transcribed; normalization and business validation pending
+TT-197,197,Number Management,Number management,Multiple Resale of Number,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-198,198,Number Management,Number management,MOI disconnection issues – customer updated info but number was disconnected,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-199,199,Number Management,Number management,Active numbers are sold to other customers - two owners,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-200,200,Number Management,Number management,TON related issues,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-201,201,Number Management,Number management,Numbers already ported out but appeared available with Vodafone and was sold to a different customer,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-202,202,Number Management,Number not on Siebel,Number is not on Siebel,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-203,203,Number Recycling,Care,Available,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-204,204,Number Recycling,Care,Transitional,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-205,205,Number Recycling,Care,Not Available (Number not showing in Open UI),N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-206,206,Number Recycling,Care,Disconnected,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-207,207,Number Recycling,Retail,Available,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-208,208,Number Recycling,Retail,Transitional,Customer,Requests,Account Management,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-209,209,Number Recycling,Retail,Not Available (Number not showing in Open UI),N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-210,210,Number Recycling,Retail,Disconnected,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-211,211,Order related,Prepaid,Issue with E-Configurator,Customer,Complaint,Failed Request,Unable to Submit Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-212,212,Order related,Prepaid,Disconnection,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-213,213,Order related,Prepaid,Migration,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-214,214,Order related,Prepaid,Primary MSISDN,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-215,215,Order related,Prepaid,TON,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-216,216,Order related,Prepaid,Adjustments,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-217,217,Order related,Prepaid,Provisioning - Manual,Customer,Complaint,Failed Request,Order Not Processed,catalogued-only,source-transcribed; normalization and business validation pending
+TT-218,218,Order related,Prepaid,SIM Swap,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-219,219,Order related,Postpaid,Adjustments,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-220,220,Order related,Postpaid,Suspension,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-221,221,Order related,Postpaid,Bonus Change,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-222,222,Order related,Postpaid,Primary MSISDN,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-223,223,Order related,Postpaid,Add or Remove,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-224,224,Order related,Postpaid,Spend Limit,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-225,225,Order related,Postpaid,Migration,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-226,226,Order related,Postpaid,SIM Swap,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-227,227,Order related,Postpaid,TON,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-228,228,Order related,Postpaid,Failed Order,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-229,229,Order related,Postpaid,Issue with E-Configurator,Customer,Complaint,Failed Request,Unable to Submit Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-230,230,Order related,Postpaid,Disconnection,Customer,Complaint,Failed Request,Failed Order,catalogued-only,source-transcribed; normalization and business validation pending
+TT-231,231,Order related,Postpaid,Provisioning - Manual,Customer,Complaint,Failed Request,Order Not Processed,catalogued-only,source-transcribed; normalization and business validation pending
+TT-232,232,Outage,Wrong Notification,N/A,Outage Mgmt System,Complaints,SMS,SMS - General,catalogued-only,source-transcribed; normalization and business validation pending
+TT-233,233,Outage,Unreceived Credit,N/A,Outage Mgmt System,Complaints,Billing,Unreceived Credits,catalogued-only,source-transcribed; normalization and business validation pending
+TT-234,234,Outage,Multiple SMS,N/A,Outage Mgmt System,Complaints,SMS,SMS - General,catalogued-only,source-transcribed; normalization and business validation pending
+TT-235,235,Outage,USSD Issues,N/A,Outage Mgmt System,Complaints,USSD,Select Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-236,236,Outage,Missing Credit,N/A,Outage Mgmt System,Complaints,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-237,237,Outage,Order Related Issues,N/A,Outage Mgmt System,Complaints,Failed request,Select Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-238,238,Outage,Internet Issues,N/A,Outage Mgmt System,Complaints,Data,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-239,239,Outage,VF App Issues,N/A,Outage Mgmt System,Complaints,Vodafone App,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-240,240,Outage,Voice Call (Local and International),General Calling Issue,Outage Mgmt System,Complaints,Voice Calls,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-241,241,Outage,Voice Call (Local and International),N/AEgypt Calling Issue,Outage Mgmt System,Complaints,Voice Calls,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-242,242,Outage,Payment Not posted,N/A,Outage Mgmt System,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-243,243,Outage,Unable to make Payment/ Recharge through Recharge Card,N/A,Outage Mgmt System,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-244,244,Outage,Non Renewal-Postpaid,N/A,Outage Mgmt System,Complaints,Billing,Non Renewal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-245,245,Pass Trouble Ticket,Unable to Activate Pass,N/A,Customer,Complaints,iPass,Subscription,catalogued-only,source-transcribed; normalization and business validation pending
+TT-246,246,Pass Trouble Ticket,Unable to Redeem Offer,N/A,Customer,Complaints,iPass,Subscription,catalogued-only,source-transcribed; normalization and business validation pending
+TT-247,247,Pass Trouble Ticket,Unable to Change Pass/Unable to Reactivate Pass,N/A,Customer,Complaints,iPass,Subscription,catalogued-only,source-transcribed; normalization and business validation pending
+TT-248,248,Pass Trouble Ticket,Pass Eligibility did not change in app even after Plan Upgrade,N/A,Customer,Complaints,iPass,Subscription,catalogued-only,source-transcribed; normalization and business validation pending
+TT-249,249,Pass Trouble Ticket,Pass Offer is Redeemed in App but Merchant is not able to Redeem the Offer,N/A,Customer,Complaints,iPass,Merchant,catalogued-only,source-transcribed; normalization and business validation pending
+TT-250,250,Pass Trouble Ticket,Merchant did not Honor Pass Offer or any issues directly related to Merchant,N/A,Customer,Complaints,iPass,Merchant,catalogued-only,source-transcribed; normalization and business validation pending
+TT-251,251,Payments,Balance/Credit received instead of payment,E-Voucher,Customer,Complaints,Payment,Payment Reverse,catalogued-only,source-transcribed; normalization and business validation pending
+TT-252,252,Payments,Balance/Credit received instead of payment,Recharged instead of Payment,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-253,253,Payments,Balance/Credit received instead of payment,Recharged instead of Payment,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-254,254,Payments,Balance/Credit received instead of payment,Recharged instead of Payment,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-255,255,Payments,Balance/Credit received instead of payment,Recharged instead of Payment,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-256,256,Payments,Balance/Credit received instead of payment,Recharged instead of Payment,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-257,257,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-258,258,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-259,259,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-260,260,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-261,261,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-262,262,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-263,263,Payments,Unposted payment (all channels),Vodafone App unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-264,264,Payments,Unposted payment (all channels),Vodafone Website unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-265,265,Payments,Unposted payment (all channels),Vodafone Website unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-266,266,Payments,Unposted payment (all channels),Vodafone Website unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-267,267,Payments,Unposted payment (all channels),Vodafone Website unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-268,268,Payments,Unposted payment (all channels),Vodafone Website unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-269,269,Payments,Unposted payment (all channels),Vodafone Website unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-270,270,Payments,Unposted payment (all channels),Bank unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-271,271,Payments,Unposted payment (all channels),Bank unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-272,272,Payments,Unposted payment (all channels),Bank unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-273,273,Payments,Unposted payment (all channels),Bank unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-274,274,Payments,Unposted payment (all channels),Bank unposted payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-275,275,Payments,Unposted payment (all channels),Store Unposted Payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-276,276,Payments,Unposted payment (all channels),SSM Unposted Payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-277,277,Payments,Unposted payment (all channels),KeyBS/ Dealer Wallet Unposted Payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-278,278,Payments,Unposted payment (all channels),Voucher Unposted Payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-279,279,Payments,Unposted payment (all channels),IVR Unposted Payment,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-280,280,Payments,Suspended MSISDN – Unable to make Payment with Recharge Card,N/A,Customer,Complaints,Payment,Unposted Payment Other,catalogued-only,source-transcribed; normalization and business validation pending
+TT-281,281,Payments,Payment reversal/transfer,Wrong billing profile/Incorrect posting,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-282,282,Payments,Payment reversal/transfer,Wrong billing profile/Incorrect posting,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-283,283,Payments,Payment reversal/transfer,Wrong account/wrong MSISDN,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-284,284,Payments,Payment reversal/transfer,Wrong account/wrong MSISDN,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-285,285,Payments,Payment not allocated,N/A,Customer,Complaints,Payment,Unposted Payment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-286,286,Prepaid VAS and DOB,Unreceived Credit/Campaign,E-voucher,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-287,287,Prepaid VAS and DOB,Unreceived Credit/Campaign,Website,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-288,288,Prepaid VAS and DOB,Unreceived Credit/Campaign,Credit Card - MyVodafoneApp,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-289,289,Prepaid VAS and DOB,Unreceived Credit/Campaign,Debit Card - MyVodafoneApp,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-290,290,Prepaid VAS and DOB,Unreceived Credit/Campaign,Apple Pay - MyVodafoneApp,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-291,291,Prepaid VAS and DOB,Unreceived Credit/Campaign,Google Pay - MyVodafoneApp,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-292,292,Prepaid VAS and DOB,Unreceived Credit/Campaign,Google Pay - MyVodafoneApp,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-293,293,Prepaid VAS and DOB,Unreceived Credit/Campaign,Bank,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-294,294,Prepaid VAS and DOB,Unreceived Credit/Campaign,USSD Promotion Activation,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-295,295,Prepaid VAS and DOB,Unreceived Credit/Campaign,Campaign Offer,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-296,296,Prepaid VAS and DOB,Unreceived Credit/Campaign,iPay Unreceived credit on recharge,Customer,Complaint,Billing,Unreceived Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-297,297,Prepaid VAS and DOB,Missing credits (QR/Data/Minutes/VAS),Data,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-298,298,Prepaid VAS and DOB,Missing credits (QR/Data/Minutes/VAS),QAR (Qatari Riyal),Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-299,299,Prepaid VAS and DOB,Missing credits (QR/Data/Minutes/VAS),Minutes,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-300,300,Prepaid VAS and DOB,Missing credits (QR/Data/Minutes/VAS),VAS,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-301,301,Prepaid VAS and DOB,Missing credits (QR/Data/Minutes/VAS),VAS,Customer,Complaint,Billing,Missing Credit,catalogued-only,source-transcribed; normalization and business validation pending
+TT-302,302,Prepaid VAS and DOB,Incorrect order of consumption for Prepaid,N/A,Customer,Complaint,Billing,Order of Consumption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-303,303,Prepaid VAS and DOB,Cannot Transfer Credit-On Hold,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-304,304,Prepaid VAS and DOB,Unable to reload voucher,N/A,Customer,Complaint,Billing,Recharge Card,catalogued-only,source-transcribed; normalization and business validation pending
+TT-305,305,Prepaid VAS and DOB,Negative Balance,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-306,306,Prepaid VAS and DOB,Wrong expiration,N/A,Customer,Complaint,Billing,Wrong Credit Expiry Date,catalogued-only,source-transcribed; normalization and business validation pending
+TT-307,307,Prepaid VAS and DOB,Unable to Recharge Online Troubleshooting,N/A,Customer,Complaint,Billing,Billing Profile,catalogued-only,source-transcribed; normalization and business validation pending
+TT-308,308,Prepaid VAS and DOB,VAS Charges Dispute,Yes,Customer,Complaint,Billing,Billing Related,catalogued-only,source-transcribed; normalization and business validation pending
+TT-309,309,Prepaid VAS and DOB,VAS Charges Dispute,Yes,Customer,Complaint,Billing,Billing Related,catalogued-only,source-transcribed; normalization and business validation pending
+TT-310,310,RBT,VAS Complaint,Unable to Unsubscribe and Blacklist Customer,Customer,Request,VAS,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-311,311,RBT,VAS Complaint,Charges Dispute - Standard Charges,Customer,Request,VAS,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-312,312,RBT,VAS Complaint,Detailed Logs Required,Customer,Request,VAS,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-313,313,RBT,VAS Complaint,Subscription Denied Need Proof of Activation,Customer,Request,VAS,Choose Accordingly,catalogued-only,source-transcribed; normalization and business validation pending
+TT-314,314,Refund,"Online Bill payment (MVA, Website, Bank App) Refund to Bank account",N/A,Customer,Requests,Refunds,Payment Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-315,315,Refund,"Online Recharge via (MVA, Website, Bank App) Refund to Bank account",N/A,Customer,Requests,Refunds,Recharge Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-316,316,Refund,Bill payment in Retail POS Refund to Source,N/A,Customer,Complaints,Payment,Payment Reversal,catalogued-only,source-transcribed; normalization and business validation pending
+TT-317,317,Refund,Bill Payment In Retail POS Refund to Bank,N/A,Customer,Complaints,Payment,Duplicate Payments,catalogued-only,source-transcribed; normalization and business validation pending
+TT-318,318,Refund,Device return in Retail for devices purchased using Retail POS- Refund to bank,N/A,Customer,Requests,Refunds,Device Refund - Retail,catalogued-only,source-transcribed; normalization and business validation pending
+TT-319,319,Refund,"Online Order Refund  
+Refund only prior to pick up/ delivery",N/A,Customer,Requests,Refunds,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-320,320,Refund,"Online Order Refund  
+Refund only prior to pick up/ delivery",N/A,Customer,Requests,Refunds,Online Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-321,321,Refund,"Device Return in Retail Post Delivery  
+eShop Hub/Home Delivery",N/A,Customer,Requests,Refunds,Device Refund - Retail,catalogued-only,source-transcribed; normalization and business validation pending
+TT-322,322,Refund,"Online Bill payment (MVA, Website, Bank App) Refund to Bank account",N/A,Customer,Requests,Refunds,Payment Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-323,323,Refund,"Online Recharge via (MVA, Website, Bank App) Refund to Bank account",N/A,Customer,Requests,Refunds,Recharge Refund,catalogued-only,source-transcribed; normalization and business validation pending
+TT-324,324,Requests,Short Code deactivation request,N/A,System,Request,Account Manager,Other,catalogued-only,source-transcribed; normalization and business validation pending
+TT-325,325,Requests,Campaign SMS language Change,N/A,System,Request,Account Manager,Language Change,catalogued-only,source-transcribed; normalization and business validation pending
+TT-326,326,Requests,RMS Card Reservation,N/A,Customer,Request,Billing request,Billing request,catalogued-only,source-transcribed; normalization and business validation pending
+TT-327,327,Requests,Number reservation/ Recycling request,N/A,System,Requests,Account Manager,Number Recycling,catalogued-only,source-transcribed; normalization and business validation pending
+TT-328,328,Requests,Surepay adjustment request,N/A,System,Request,Billing Request,Surepay Adjustment,catalogued-only,source-transcribed; normalization and business validation pending
+TT-329,329,Requests,SMS Campaign Opt-Out,N/A,System,Request,Account Management,SMS Notification,catalogued-only,source-transcribed; normalization and business validation pending
+TT-330,330,Requests,Ticket escalations and follow up,N/A,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-331,331,Requests,Bill Payment receipt request,N/A,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-332,332,Retention Request,N/A,N/A,Customer,Requests,Account Management,Plan Downgrade or Migration to Prepay or Disconnection or Retention,catalogued-only,source-transcribed; normalization and business validation pending
+TT-333,333,Roaming,Roaming Failure,Roaming Service Interruption,Customer,Complaint,Roaming,Roaming Service Failure,catalogued-only,source-transcribed; normalization and business validation pending
+TT-334,334,Roaming,Roaming Failure,Roaming Registration Problem,Customer,Complaint,Roaming,Roaming Service Failure,catalogued-only,source-transcribed; normalization and business validation pending
+TT-335,335,Roaming,Calls,Cannot make calls while roaming.,Customer,Complaint,Roaming,Calls,catalogued-only,source-transcribed; normalization and business validation pending
+TT-336,336,Roaming,Calls,Cannot receive calls while roaming.,Customer,Complaint,Roaming,Calls,catalogued-only,source-transcribed; normalization and business validation pending
+TT-337,337,Roaming,Data,N/A,Customer,Complaint,Roaming,Data,catalogued-only,source-transcribed; normalization and business validation pending
+TT-338,338,Roaming,SMS,Cannot Receive SMS While Roaming,Customer,Complaint,Roaming,SMS,catalogued-only,source-transcribed; normalization and business validation pending
+TT-339,339,Roaming,SMS,Cannot Send SMS While Roaming,Customer,Complaint,Roaming,SMS,catalogued-only,source-transcribed; normalization and business validation pending
+TT-340,340,Roaming Call+,Call+ Option Not Displayed in MVA,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-341,341,Roaming Call+,Issue Subscribing to or Activating Call+ Service in MVA,"a) If Plan is eligible with existing Minutes, then customer will get the option to Directly Make Call+s",Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-342,342,Roaming Call+,Issue Subscribing to or Activating Call+ Service in MVA,"b) If Plan is eligible with no existing minutes, then customers must Purchase the Call+ Add-on which includes Call+ Minutes",Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-343,343,Roaming Call+,Contact Page Fails to Load within the My Vodafone App Journey,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-344,344,Roaming Call+,Call+ Failures (Unable to Make Call),N/A,Customer,Complaints,Roaming,Calls,catalogued-only,source-transcribed; normalization and business validation pending
+TT-345,345,Roaming Call+,Voice Quality/Dropped Calls Issue for Call+,N/A,Customer,Complaints,Network Coverage,Voice - General or Voice - Local or Voice - Internation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-346,346,Roaming Call+,Incorrect Caller ID Display (Wrong Number Appearing to the B Party (Receiving Customer)),N/A,Customer,Complaints,Roaming,Calls,catalogued-only,source-transcribed; normalization and business validation pending
+TT-347,347,Roaming Call+,Order of Consumption Issue,N/A,Customer,Complaints,Billing,Order of Consumption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-348,348,Slow Data performance,No Outage,N/A,Customer,Complaints,Network Coverage,Slow Data Performance / Indoor Coverage / Outdoor Coverage,catalogued-only,source-transcribed; normalization and business validation pending
+TT-349,349,USSD,Postpaid,"Activation Deactivation (Cannot deactivate Short Code (VAS)  
+)",Customer,Complaints,USSD,Activation Deactivation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-350,350,USSD,Postpaid,"Activation Deactivation (Cannot activate or deactivate Ring Back Tone (RBT)  
+)",Customer,Complaints,USSD,Activation Deactivation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-351,351,USSD,Postpaid,"Activation Deactivation (Cannot activate or deactivate Add-on  
+)",Customer,Complaints,USSD,Activation Deactivation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-352,352,USSD,Postpaid,SMS not received through *100#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-353,353,USSD,Postpaid,Balance SMS Not received through *130#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-354,354,USSD,Postpaid,Balance SMS Not received through *129#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-355,355,USSD,Prepaid,"Activation Deactivation (Cannot activate or deactivate Ring Back Tone  
+)",Customer,Complaints,USSD,Activation Deactivation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-356,356,USSD,Prepaid,"Activation Deactivation (Cannot activate or deactivate Add-on/Services  
+)",Customer,Complaints,USSD,Activation Deactivation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-357,357,USSD,Prepaid,"Activation Deactivation (Cannot take Advance Credit)  
+)",N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-358,358,USSD,Prepaid,"Activation Deactivation (Cannot deactivate Short Code (VAS)  
+)",Customer,Complaints,USSD,Activation Deactivation,catalogued-only,source-transcribed; normalization and business validation pending
+TT-359,359,USSD,Prepaid,Balance SMS Not received through *129#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-360,360,USSD,Prepaid,Balance SMS Not received through *130#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-361,361,USSD,Prepaid,Balance SMS not received through *100#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-362,362,USSD,Prepaid,Unable use *123#,Customer,Complaints,USSD,Accessibility,catalogued-only,source-transcribed; normalization and business validation pending
+TT-363,363,Vodafone App,Unable to login with MSISDN,N/A,Customer,Complaints,Vodafone App,Unable to Log-in,catalogued-only,source-transcribed; normalization and business validation pending
+TT-364,364,Vodafone App,Unable to login with Email ID,N/A,Customer,Complaints,Vodafone App,Unable to Log-in,catalogued-only,source-transcribed; normalization and business validation pending
+TT-365,365,Vodafone App,Auto Login Not Working (Biometric to be Enabled),N/A,Customer,Complaints,Vodafone App,Unable to Log-in,catalogued-only,source-transcribed; normalization and business validation pending
+TT-366,366,Vodafone App,Homepage not loading,N/A,Customer,Complaints,Vodafone App,Home Page not Loading,catalogued-only,source-transcribed; normalization and business validation pending
+TT-367,367,Vodafone App,Bill/Credit Display Issue,N/A,Customer,Complaints,Vodafone App,Bill/Credit Display Issue,catalogued-only,source-transcribed; normalization and business validation pending
+TT-368,368,Vodafone App,Unable to receive OTP/Invalid OTP,N/A,Customer,Complaints,Vodafone App,OTP Error,catalogued-only,source-transcribed; normalization and business validation pending
+TT-369,369,Vodafone App,Unable to Accept/See (Packages or Offers),N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-370,370,Vodafone App,Unable to View Usage Details,N/A,Customer,Complaints,Vodafone App,Bill/Credit Display Issue,catalogued-only,source-transcribed; normalization and business validation pending
+TT-371,371,Vodafone App,MSISDN under QID not Reflecting/Different MSISDN under QID reflecting,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-372,372,Vodafone App,VF App - Unable to Activate/Subscribe (Valet/iPass/Loyalty Points/Combo+ Pass),N/A,Customer,Complaints,iPass/Loyalty Points,Subscription/Other,catalogued-only,source-transcribed; normalization and business validation pending
+TT-373,373,Vodafone App,VF App - Unable to see (Valet/iPass/Loyalty Points/Combo+ Pass),N/A,Customer,Complaints,iPass/Loyalty Points,Redemption/Offer Redemption,catalogued-only,source-transcribed; normalization and business validation pending
+TT-374,374,Vodafone App,VF App - Other Features are Not Working,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-375,375,Vodafone App,VF App - Unable to Register Email ID,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-376,376,Vodafone App,VF App - Unlink Email ID,N/A,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-377,377,Vodafone App,Primary number is not getting the notification to approve in MVA,N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-378,378,Vodafone App,"Request is approved by Primary user, but the action was not done",N/A,Customer,Complaints,My Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-379,379,Vodafone World,"Apple, Google (YouTube & DOB) and Huawei Discount not applied on Bill",N/A,Customer,Complaints,Billing,Discount & Promotions,catalogued-only,source-transcribed; normalization and business validation pending
+TT-380,380,Vodafone World,DOB Discount incorrect in Bill,N/A,Customer,Complaints,Billing,Discount & Promotions,catalogued-only,source-transcribed; normalization and business validation pending
+TT-381,381,Vodafone World,"Snoonu/Uber/Karti (Xbox, PlayStation, Steam) Voucher is not working",N/A,N/A,N/A,N/A,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-382,382,Vodafone World,Unable to select VF World Benefit in App (facing error when subscribing to the benefit),N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-383,383,Vodafone World,Unable to View the VF World Section,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-384,384,Vodafone World,Opted in for another benefit but is not reflecting on App (Unsubscribed on current benefit and subscribed to new benefit),N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-385,385,Vodafone World,Opted in for another benefit but is not reflecting on App (Unsubscribed on current benefit and subscribed to new benefit),N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-386,386,Vodafone World,Benefit Selected on App but not reflected in Open UI (Order to add or change benefit not present),N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-387,387,Vodafone World,Unable to see Voucher or Error on Voucher View Screen,N/A,Customer,Complaints,Vodafone App,Others,catalogued-only,source-transcribed; normalization and business validation pending
+TT-388,388,Voice/SMS/Data,Data,Can't Use Mobile Data,Customer,Complaints,Data,Mobile Internet,sample,source-transcribed; normalization and business validation pending
+TT-389,389,Voice/SMS/Data,Data,Cannot Use out of bundle (Data),Customer,Complaints,Data,Mobile Internet,catalogued-only,source-transcribed; normalization and business validation pending
+TT-390,390,Voice/SMS/Data,Call,Cannot Make Local Calls to All Numbers,Customer,Complaints,Voice,Voice - Local,catalogued-only,source-transcribed; normalization and business validation pending
+TT-391,391,Voice/SMS/Data,Call,Cannot make International calls only,Customer,Complaints,Voice,Voice - International,catalogued-only,source-transcribed; normalization and business validation pending
+TT-392,392,Voice/SMS/Data,Call,International Calls- Voice Quality Issue,Customer,Complaints,Voice,Voice - Quality,catalogued-only,source-transcribed; normalization and business validation pending
+TT-393,393,Voice/SMS/Data,Call,Cannot make local and International calls to any number,Customer,Complaints,Voice,Voice - General,catalogued-only,source-transcribed; normalization and business validation pending
+TT-394,394,Voice/SMS/Data,Data,Can't use mobile data,Customer,Complaints,Data,Mobile Internet,catalogued-only,source-transcribed; normalization and business validation pending
+TT-395,395,Voice/SMS/Data,Call,Cannot use out of bundle (Data),Customer,Complaints,Data,Mobile Internet,catalogued-only,source-transcribed; normalization and business validation pending
+TT-396,396,Voice/SMS/Data,SMS,Can't receive local SMS,Customer,Complaints,SMS,SMS - Local,catalogued-only,source-transcribed; normalization and business validation pending
+TT-397,397,Voice/SMS/Data,SMS,Can't receive Local & International SMS,Customer,Complaints,SMS,SMS,catalogued-only,source-transcribed; normalization and business validation pending
+TT-398,398,Voice/SMS/Data,SMS,Can't receive International SMS,Customer,Complaints,SMS,SMS - International,catalogued-only,source-transcribed; normalization and business validation pending
+TT-399,399,Voice/SMS/Data,SMS,Can't send local SMS,Customer,Complaints,SMS,SMS - Local,catalogued-only,source-transcribed; normalization and business validation pending
+TT-400,400,Voice/SMS/Data,SMS,Can't send International SMS,Customer,Complaints,SMS,SMS - International,catalogued-only,source-transcribed; normalization and business validation pending
+TT-401,401,Voice/SMS/Data,SMS,Can't send Local and International SMS,Customer,Complaints,SMS,SMS,catalogued-only,source-transcribed; normalization and business validation pending
+TT-402,402,Voice/SMS/Data,SMS,Can't receive OTP SMS (Unrelated to Vodafone OTPs),Customer,Complaints,SMS,SMS - Local/SMS International,catalogued-only,source-transcribed; normalization and business validation pending
+TT-403,403,WIFI/MIFI/MBB/GigaHome 4G,No internet,N/A,Customer,Complaints,Home Internet 4G,Broadband - Internet Not Working.,catalogued-only,source-transcribed; normalization and business validation pending
+TT-404,404,WIFI/MIFI/MBB/GigaHome 4G,Calls,N/A,Customer,Complaints,Voice Calling issue,N/A,catalogued-only,source-transcribed; normalization and business validation pending
+TT-405,405,WIFI/MIFI/MBB/GigaHome 4G,Slow Data Perfromance,N/A,Customer,Complaints,Home Internet 4G,Broadband - Speed Issues,catalogued-only,source-transcribed; normalization and business validation pending

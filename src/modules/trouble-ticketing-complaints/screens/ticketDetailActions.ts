@@ -2,7 +2,7 @@ import { forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vf
 import { loadConfigFile } from '../../../engines/configEngine';
 import { notificationFor } from '../notificationConfigModel';
 import type { NotificationConfig } from '../notificationConfigModel';
-import { canEscalate } from './ticketDetailModel';
+import { checkTransition, type LifecycleAction, type LifecycleInput, type PendingKind, type TicketLink } from '../ticketLifecycle';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
 import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
 import { releaseOwner } from '../ticketDashboardModel';
@@ -44,11 +44,11 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     reassignQueue, setReassignQueue,
   } = s;
 
-  const audit = async (fieldModified: string, newValue: string, previousValue?: string) => {
+  const audit = async (fieldModified: string, newValue: string, previousValue?: string, recordId = ticket.ticketId) => {
     await createRecord('audit-trail', {
-      auditId: `AUD-TT-${Date.now().toString().slice(-6)}`,
+      auditId: `AUD-TT-${Date.now().toString().slice(-6)}${recordId === ticket.ticketId ? '' : '-L'}`,
       recordType: 'Ticket',
-      recordId: ticket.ticketId,
+      recordId,
       employeeUser: CURRENT_AGENT,
       // The signed-in user's role, so the Audit Trail shows who (by role) made the change.
       ...(s.jobTitle ? { role: s.jobTitle } : {}),
@@ -57,6 +57,14 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       ...(previousValue !== undefined ? { previousValue } : {}),
       timestamp: new Date().toISOString(),
     });
+  };
+
+  // Every status change asks the lifecycle rules first (ticketLifecycle.ts); a refusal changes nothing and says why.
+  const gate = (action: LifecycleAction, input: LifecycleInput = {}): string | undefined => {
+    const check = checkTransition(ticket, action, input);
+    if (check.ok) return check.to;
+    pushToast('error', check.reason);
+    return undefined;
   };
 
   const addActivity = (description: string, type: Activity['type'] = 'Auto', open = false) => [
@@ -159,14 +167,100 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // MPRA_001_ASG-06/07: self-assignment sets Status AND Sub-Status to
   // "Assigned" per the source's own single-status-field model.
   const assignToMe = async () => {
+    const to = gate('assign');
+    if (!to) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       assignedTo: CURRENT_AGENT,
       assignedAt: new Date().toISOString(),
-      status: ticket.status === 'Not Solved' ? 'Assigned' : ticket.status,
+      status: to,
       activities: addActivity(`Ticket assigned to ${CURRENT_AGENT}.`),
     });
     await audit('Assignment', CURRENT_AGENT);
+    if (to !== ticket.status) await audit('Status', to, ticket.status);
     pushToast('success', `Ticket ${ticket.ticketId} assigned to you.`);
+  };
+
+  // WF-04: the owner starts work on an Assigned ticket. The status stays Assigned (the app has no In Progress); the start is recorded.
+  const startInvestigation = async () => {
+    if (!gate('start-investigation')) return;
+    const at = new Date().toISOString();
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { investigationStartedAt: at, activities: addActivity(`Investigation started by ${CURRENT_AGENT}.`) });
+    await audit('Investigation', 'Started');
+    pushToast('success', 'Investigation started.');
+  };
+
+  // WF-06 / WF-07: work pauses on a pending sub-status; the status stays Assigned. No SLA pause is applied (none is approved).
+  const setPending = async (input: { kind: PendingKind; reason: string; dependency?: string }) => {
+    const action: LifecycleAction = input.kind === 'On Hold' ? 'put-on-hold' : 'request-information';
+    if (!gate(action, { pendingKind: input.kind, reason: input.reason, dependency: input.dependency })) return;
+    const pending = { kind: input.kind, reason: input.reason.trim(), ...(input.dependency?.trim() ? { dependency: input.dependency.trim() } : {}), since: new Date().toISOString(), by: CURRENT_AGENT };
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      pending,
+      activities: addActivity(`${input.kind}: ${pending.reason}${pending.dependency ? `; waiting on ${pending.dependency}` : ''}.`),
+    });
+    await audit('Sub-Status', input.kind, '—');
+    pushToast('warning', `Ticket ${ticket.ticketId} is ${input.kind}.`);
+  };
+
+  // WF-08: the dependency is addressed; the sub-status clears and work carries on.
+  const resume = async (evidence: string) => {
+    if (!ticket.pending || !gate('resume', { reason: evidence })) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { pending: null, activities: addActivity(`Resumed from ${ticket.pending.kind}: ${evidence.trim()}.`) });
+    await audit('Sub-Status', '—', ticket.pending.kind);
+    pushToast('success', `Ticket ${ticket.ticketId} resumed.`);
+  };
+
+  // WF-10: a supervisor sets the priority with a rationale. The status is kept and the SLA is not recomputed (no approved rule for it).
+  const changePriority = async ({ priority, reason }: { priority: string; reason: string }) => {
+    if (!gate('change-priority', { priority, reason })) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { priority, activities: addActivity(`Priority changed from ${ticket.priority} to ${priority}: ${reason.trim()}.`) });
+    await audit('Priority', priority, ticket.priority);
+    pushToast('success', `Ticket ${ticket.ticketId} is now ${priority}.`);
+  };
+
+  // WF-16: two distinct tickets are linked as duplicates, the link written on both so each shows the other. Neither is closed: no approved
+  // closure rule exists for a duplicate.
+  const linkDuplicate = async ({ targetId, reason }: { targetId: string; reason: string }) => {
+    const target = s.tickets.find((t) => t.ticketId === targetId.trim());
+    if (!gate('link-duplicate', { targetId, targetExists: !!target, reason }) || !target) return;
+    const at = new Date().toISOString();
+    const link = (ticketId: string): TicketLink => ({ ticketId, reason: reason.trim(), at, by: CURRENT_AGENT });
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      linkedTickets: [...(ticket.linkedTickets ?? []), link(target.ticketId)],
+      activities: addActivity(`Linked as a duplicate of ${target.ticketId}: ${reason.trim()}.`),
+    });
+    await updateRecord('trouble-tickets', 'ticketId', target.ticketId, {
+      linkedTickets: [...(target.linkedTickets ?? []).filter((l) => l.ticketId !== ticket.ticketId), link(ticket.ticketId)],
+      activities: [...(target.activities ?? []), { type: 'Auto', description: `Linked as a duplicate of ${ticket.ticketId}: ${reason.trim()}.`, createdAt: at, createdBy: CURRENT_AGENT, open: false }],
+    });
+    await audit('Linked Ticket', target.ticketId, '—');
+    await audit('Linked Ticket', ticket.ticketId, '—', target.ticketId);
+    pushToast('success', `Ticket ${ticket.ticketId} linked to ${target.ticketId}.`);
+  };
+
+  // WF-09: after an escalation the ticket is explicitly returned to work, with what the escalation produced.
+  const returnToWork = async (note: string) => {
+    const to = gate('return-to-work', { reason: note });
+    if (!to) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { status: to, activities: addActivity(`Returned to work after escalation: ${note.trim()}.`) });
+    await audit('Status', to, ticket.status);
+    pushToast('success', `Ticket ${ticket.ticketId} returned to work.`);
+  };
+
+  // WF-12: the resolution is verified (customer or system) before the ticket is Completed. One that is not confirmed stays Solved, recorded.
+  const validateResolution = async (v: { method: string; notes: string; confirmed: boolean }) => {
+    const to = gate('validate-resolution', { verification: v, openActivities: openActivities.length });
+    if (!to) return false;
+    const at = new Date().toISOString();
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
+      status: to,
+      resolutionValidation: { ...v, at, by: CURRENT_AGENT },
+      activities: addActivity(`Resolution ${v.confirmed ? 'confirmed' : 'NOT confirmed'} (${v.method}): ${v.notes.trim()}.${v.confirmed ? ' Marked Completed.' : ' Left Solved for the owner to review.'}`),
+    });
+    await audit('Resolution Validation', `${v.confirmed ? 'Confirmed' : 'Not confirmed'} - ${v.method}`);
+    if (to !== ticket.status) await audit('Status', to, ticket.status);
+    pushToast(v.confirmed ? 'success' : 'warning', v.confirmed ? `Ticket ${ticket.ticketId} marked Completed.` : 'Resolution not confirmed; the ticket stays Solved.');
+    return true;
   };
 
   // MPRA_001_ASG-05: supervisor cross-queue reassignment.
@@ -189,15 +283,17 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   const escalate = async () => {
     // BRSD ESC-01 (manual): the reason is picked from the list; ASC-01.4: an optional free-text sub-reason. Not offered once the ticket is Resolved or Closed.
     const reason = escalateReason;
-    if (!reason || !canEscalate(ticket.status)) return;
+    if (!gate('escalate', { reason })) return;
     const subReason = escalateSubReason.trim() || undefined;
     const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT, team: ticket.queue };
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Escalate',
+      // An escalation takes over from a pending wait.
+      ...(ticket.pending ? { pending: null } : {}),
       escalations: [...(ticket.escalations ?? []), entry],
       activities: addActivity(`Escalated - reason: ${reason}${subReason ? ` (${subReason})` : ''}.`),
     });
-    await audit('Status', 'Escalate');
+    await audit('Status', 'Escalate', ticket.status);
     await notify(`Ticket ${ticket.ticketId} escalated (${reason}) - distribution list and next-hierarchy-position notified (ESC-06/07).`, 'ticket-escalated');
     pushToast('warning', `Ticket ${ticket.ticketId} escalated.`);
     setEscalateOpen(false);
@@ -207,24 +303,16 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
 
   // MPRA_001_RES-01: gated on Resolution Code + Hashtag + Actual Issue.
   const resolve = async () => {
-    if (!resolutionCode || resolutionHashtags.length === 0) return;
+    if (!gate('resolve', { resolutionCode, hashtags: resolutionHashtags })) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Solved',
       resolutionCode,
       hashtags: resolutionHashtags,
       activities: addActivity(`Marked Solved - ${resolutionCode}.`),
     });
-    await audit('Status', 'Solved');
+    await audit('Status', 'Solved', ticket.status);
     pushToast('success', `Ticket ${ticket.ticketId} marked Solved.`);
     setResolveOpen(false);
-  };
-
-  // MPRA_001_RES-08: gated on no outstanding activities.
-  const complete = async () => {
-    if (openActivities.length > 0) return;
-    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { status: 'Completed', activities: addActivity('Marked Completed.') });
-    await audit('Status', 'Completed');
-    pushToast('success', `Ticket ${ticket.ticketId} marked Completed.`);
   };
 
   // MPRA_001_RES-09: closes all activities on ticket closure. MPRA_001_CSA-01/02:
@@ -245,6 +333,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // it can close at all - the general (non-Disconnection) close path below
   // is unchanged.
   const closeTicket = async (retentionCode?: string) => {
+    if (!gate('close')) return;
     const closedAt = new Date().toISOString();
     const closedActivities: Activity[] = [
       ...activities.map((a) => ({ ...a, open: false })),
@@ -256,7 +345,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       activities: closedActivities,
       ...(retentionCode ? { retentionResolutionCode: retentionCode } : {}),
     });
-    await audit('Status', 'Closed');
+    await audit('Status', 'Closed', ticket.status);
     if (retentionCode) await audit('Resolution Code (retention)', retentionCode);
     await notify(`Ticket ${ticket.ticketId} closed. A customer satisfaction survey has been triggered (CSA-01/02, Medallia).`, 'ticket-closed');
     pushToast('success', `Ticket ${ticket.ticketId} closed.`);
@@ -266,14 +355,15 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
 
   // MPRA_001_RES-11: mandatory reason code, excluded from performance reporting.
   const cancel = async () => {
-    if (!cancelReason) return;
+    if (!gate('cancel', { reason: cancelReason })) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Cancelled',
+      ...(ticket.pending ? { pending: null } : {}),
       cancelReason,
       excludedFromReporting: true,
       activities: addActivity(`Cancelled - reason: ${cancelReason}.`),
     });
-    await audit('Status', 'Cancelled');
+    await audit('Status', 'Cancelled', ticket.status);
     pushToast('warning', `Ticket ${ticket.ticketId} cancelled.`);
     setCancelOpen(false);
     setCancelReason('');
@@ -286,6 +376,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // a small, always-visible text-link standing in for a real trigger this
   // mock app has no mechanism to produce.
   const sendToApproval = async () => {
+    if (!gate('send-to-approval')) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Pending Approval',
       approvalDecision: null,
@@ -293,7 +384,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       approvalNotes: null,
       activities: addActivity('Sent to approval (test).'),
     });
-    await audit('Status', 'Pending Approval');
+    await audit('Status', 'Pending Approval', ticket.status);
     pushToast('warning', `Ticket ${ticket.ticketId} sent to approval.`);
   };
 
@@ -302,13 +393,13 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // status to "Not Solved" (not a separate "Reopened" state) and incrementing
   // reopenCount.
   const reopen = async () => {
-    if (!reopenReason.trim() || !withinReopenWindow) return;
+    if (!gate('reopen', { reason: reopenReason, withinReopenWindow })) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Not Solved',
       reopenCount: (ticket.reopenCount ?? 0) + 1,
       activities: addActivity(`Reopened - reason: ${reopenReason}.`),
     });
-    await audit('Status', 'Not Solved (Reopened)');
+    await audit('Status', 'Not Solved (Reopened)', ticket.status);
     pushToast('warning', `Ticket ${ticket.ticketId} reopened.`);
     setReopenOpen(false);
     setReopenReason('');
@@ -402,8 +493,14 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     assignToMe: guarded(assignToMe),
     reassignQueueSubmit: guarded(reassignQueueSubmit),
     escalate: guarded(escalate),
+    changePriority: guarded(changePriority),
+    linkDuplicate: guarded(linkDuplicate),
     resolve: guarded(resolve),
-    complete: guarded(complete),
+    startInvestigation: guarded(startInvestigation),
+    returnToWork: guarded(returnToWork),
+    setPending: guarded(setPending),
+    resume: guarded(resume),
+    validateResolution: guarded(validateResolution),
     closeTicket: guarded(closeTicket),
     cancel: guarded(cancel),
     sendToApproval: guarded(sendToApproval),

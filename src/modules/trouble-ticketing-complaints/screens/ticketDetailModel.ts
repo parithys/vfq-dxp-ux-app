@@ -1,4 +1,5 @@
 import type { FollowUp } from '../followUpModel';
+import { isOffered, type PendingState, type TicketLink } from '../ticketLifecycle';
 import type { Appointment } from '../appointmentModel';
 import type { NetworkCapture } from '../networkDetailsModel';
 
@@ -73,6 +74,14 @@ export interface Ticket {
   activities?: Activity[];
   attachments?: Attachment[];
   reopenCount?: number;
+  /** WF-04: when the owner started work (the status stays Assigned). */
+  investigationStartedAt?: string | null;
+  /** WF-06/07: the pending sub-status over an Assigned ticket (Pending Customer, Pending Internal Team, On Hold); null once resumed. */
+  pending?: PendingState | null;
+  /** WF-12: how the resolution was verified, and whether it was confirmed. */
+  resolutionValidation?: { method: string; notes: string; confirmed: boolean; at: string; by: string } | null;
+  /** WF-16: the tickets marked as duplicates of this one; each link is written on both tickets. */
+  linkedTickets?: TicketLink[] | null;
   closedAt?: string | null;
   /** The customer's TNPS survey score (0-10); null or absent until the customer answers. */
   tnps?: number | null;
@@ -168,8 +177,7 @@ export interface AuditRecord {
  * Escalation (ESC): a ticket can be escalated until it is Resolved ("Solved") or Closed. A ticket already Escalated, Cancelled or waiting on an approval
  * decision is not offered it either, and a Completed ticket is past Solved.
  */
-const NOT_ESCALATABLE = new Set(['Solved', 'Completed', 'Closed', 'Cancelled', 'Escalate', 'Pending Approval']);
-export const canEscalate = (status: string): boolean => !NOT_ESCALATABLE.has(status);
+export const canEscalate = (status: string): boolean => isOffered({ status }, 'escalate');
 
 export interface OsbNotification {
   orderId: string;

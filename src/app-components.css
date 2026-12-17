@@ -1347,6 +1347,39 @@
   .option-card-inline {
     @apply flex-row gap-2;
   }
+  /* Compact choice cards (dxp-ui ChoiceCards, which has no compact size yet - see LIBRARY_GAPS.md): the icon on the left of the label, one row tall.
+     Used across the troubleshooting journey: probing answers, guided-action outcomes, the resolution outcome and Yes/No ticket fields. */
+  .choice-compact .choice-option {
+    @apply flex-row justify-start gap-3 px-3 py-2.5 text-left;
+  }
+  .choice-compact .option-glyph {
+    @apply shrink-0 p-1.5;
+  }
+  /* Wider columns than the library's 9.5rem so a label stays on one line beside its icon, and the label reads from the left. The library sets
+     both with utilities, which only an important declaration overrides. */
+  .choice-compact :has(> .choice-option) {
+    @apply grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))]!;
+  }
+  .choice-compact .choice-option > span:last-child {
+    @apply text-left!;
+  }
+  /* Text-only choice cards (the probing answers, the guided-action outcomes): no icon tile, the label in the middle of its card. dxp-ui requires an
+     icon on every card (LIBRARY_GAPS.md). */
+  .choice-text .option-glyph,
+  .choice-no-legend p:has(+ [role='radiogroup']) {
+    @apply hidden!;
+  }
+  .choice-text .choice-option {
+    @apply justify-center! px-5!;
+  }
+  .choice-text .choice-option > span:last-child {
+    @apply text-center!;
+  }
+  /* Each text-only card is as wide as its label, not a grid column: the row wraps when the labels do not fit. */
+  .choice-text :has(> .choice-option) {
+    @apply flex! flex-wrap!;
+  }
+  /* .choice-no-legend: no visible legend - the step's title above names the choice; the group keeps its accessible name from ChoiceCards' name. */
   .option-card-center {
     @apply items-center justify-center text-center;
   }
@@ -2019,6 +2052,17 @@
   }
   .on-dark-label {
     @apply text-on-dark font-semibold text-[length:var(--fs-caption)];
+  }
+  /* A band's heading and its counts on the dark hero gradient (Find a Troubleshooting Guide). */
+  .hero-heading {
+    @apply text-on-dark font-bold text-[length:var(--fs-h4)];
+  }
+  .caption-on-dark {
+    @apply text-on-dark-2 text-[length:var(--fs-caption)];
+  }
+  /* Field labels inside a dark hero band: the fields keep their light surface, their labels turn white. */
+  .on-dark-fields label {
+    @apply text-on-dark!;
   }
   .hero-footer {
     @apply flex flex-wrap justify-between items-end gap-x-8 gap-y-6;

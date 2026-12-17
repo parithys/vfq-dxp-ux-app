@@ -1,0 +1,6 @@
+Source row,Record ID,Ticket type,Issue,Sub-issue,Ticket category,Area,Sub-area,Template,Rules status,Simulation,UI component
+2,TT-002,Account Management,Others,SMS Notification,Complaints,SMS,SMS - General,Cannot Receive Notification SMS,Illustrative structuring; SME validation required,Manual simulated check outcomes,Guide runner + dynamic form
+4,TT-004,Account Management,Others,Billing Profile Update,Complaints,Billing,Billing Profile,Cannot update Billing Profile,Illustrative structuring; SME validation required,Manual simulated check outcomes,Guide runner + dynamic form
+7,TT-007,Account Management,Others,Mixed Asset,Complaints,Failed Requests,Mixed Assets,Mixed Assets (Correct RTB - Wrong Assets),Illustrative structuring; SME validation required,Manual simulated check outcomes,Guide runner + dynamic form
+8,TT-008,Account Management,Others,Mixed Asset,Complaints,Failed Requests,Mixed Assets,Mixed Assets (Wrong RTB - Correct Assets),Illustrative structuring; SME validation required,Manual simulated check outcomes,Guide runner + dynamic form
+388,TT-388,Voice/SMS/Data,Data,Can't Use Mobile Data,Complaints,Data,Mobile Internet,Cannot use Mobile Data (Handset),Illustrative structuring; SME validation required,Manual simulated check outcomes,Guide runner + dynamic form

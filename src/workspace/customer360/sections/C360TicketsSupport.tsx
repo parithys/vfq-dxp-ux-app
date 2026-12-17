@@ -4,15 +4,12 @@ import { canRaiseTickets } from '../../../engines/agentPrivilegeEngine';
 import { Button, Icon, str } from '@vfq-it-stack/dxp-ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from '../../../lib/router';
-import { TicketCreationModal, type NewTicketValue } from '../../../components/patterns/TicketCreationModal';
-import { buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { ActionButton, FilterSelect, GridTable, IconTile, KpiGrid, KpiTile, LinkAction, Pill, Panel, DetailRows, SearchBox, StatusPill, TabPage } from './C360Kit';
 import { IC, fmtDate, fmtDateTime, type Tone } from './c360KitModel';
 import { Dv } from '../demoValues';
-import { currentAgentId } from '../../../stores/currentAgent';
-import { useEntityOps } from '../../../services/entityHooks';
+import { troubleTicketWorkflowPath } from '../../../modules/trouble-tickets/troubleTicketRoutes';
 
 const TICKET_DETAIL_ROUTE = '/trouble-ticketing-complaints/ticket-homepage';
 const RESOLVED = new Set(['Solved', 'Completed', 'Closed']);
@@ -105,22 +102,14 @@ function activityFor(t: Ticket): ActivityRow[] {
 export function C360TicketsSupport({
   data,
   goToTab,
-  startNewTicket,
-  onTicketCreated,
 }: {
   data: Customer360Data;
   services: CustomerService[];
   goToTab?: (key: string) => void;
-  /** Starts the Overview's "How can we help today?" search; absent where that search is not shown. */
-  /** Starts the Overview's "How can we help today?" search; absent where that search is not shown. */
-  startNewTicket?: () => void;
-  onTicketCreated?: (ticket: Record<string, unknown>) => void;
 }) {
   const navigate = useNavigate();
   // Raising a ticket is for a role with the Tickets dashboard at Create; any other reads the customer's tickets only.
   const canCreate = canRaiseTickets(useAppSelector((s) => s.persona.activePersonaId));
-  const createRecord = useEntityOps().createRecord;
-  const [modalOpen, setModalOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
@@ -183,14 +172,6 @@ export function C360TicketsSupport({
   const selected = tickets.find((t) => t.id === pickedId) ?? rows[0];
   const activity = selected ? activityFor(selected) : [];
 
-  const createTicket = async (value: NewTicketValue) => {
-    const ticketId = `TT-${Date.now().toString().slice(-6)}`;
-    const record = buildNewTicketRecord({ ticketId, ...value, createdBy: currentAgentId() });
-    await createRecord('trouble-tickets', record);
-    onTicketCreated?.(record);
-    setModalOpen(false);
-  };
-
   const openFull = (id: string) => navigate(`${TICKET_DETAIL_ROUTE}?id=${id}`);
 
   const complaints = tickets.filter((t) => /complaint/i.test(t.type)).length;
@@ -225,7 +206,7 @@ export function C360TicketsSupport({
       subtitle="View and manage all customer support tickets, service requests and related cases"
       actions={
         canCreate ? (
-          <ActionButton primary icon={IC.plus} onClick={startNewTicket ?? (() => setModalOpen(true))}>
+          <ActionButton primary icon={IC.plus} onClick={() => navigate(troubleTicketWorkflowPath(data.customer.customerId))}>
             Create Ticket
           </ActionButton>
         ) : undefined
@@ -362,7 +343,6 @@ export function C360TicketsSupport({
         </aside>
       </div>
 
-      <TicketCreationModal open={modalOpen} onClose={() => setModalOpen(false)} onSubmit={createTicket} initialCustomerId={data.customer.customerId} />
     </TabPage>
   );
 }

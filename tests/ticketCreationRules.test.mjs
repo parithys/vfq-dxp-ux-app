@@ -483,7 +483,7 @@ test('the ticket actions lead with the most important one, as the primary button
   assert.match(card, /variant=\{primary \? 'default' : 'secondary'\}/);
   // What moves the ticket on outranks the side actions, and a side action never leads.
   const rank = (key) => Number(new RegExp(`add\\('${key}', (\\d+),`).exec(card)?.[1]);
-  for (const key of ['assign', 'complete', 'close', 'return', 'resolve']) assert.ok(rank(key) < rank('reassign'), `${key} outranks reassign`);
+  for (const key of ['assign', 'investigate', 'return-to-work', 'validate', 'close', 'return', 'resolve']) assert.ok(rank(key) < rank('reassign'), `${key} outranks reassign`);
   assert.match(card, /add\('reopen', withinReopenWindow \? 4 : 20, withinReopenWindow,/, 'a reopen leads only while it is allowed');
   assert.ok(rank('sms') > rank('resolve'));
   for (const key of ['reassign', 'escalate', 'follow-up', 'cancel']) assert.match(card, new RegExp(`add\\('${key}', \\d+, false,`), `${key} never leads`);

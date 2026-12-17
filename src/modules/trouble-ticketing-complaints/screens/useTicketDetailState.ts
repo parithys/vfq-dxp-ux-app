@@ -64,6 +64,7 @@ export function useTicketDetailState() {
   const ticket = tickets.find((t) => t.ticketId === ticketId);
   return {
     ticket,
+    tickets,
     ticketMessages,
     jobTitle,
     updateRecord,

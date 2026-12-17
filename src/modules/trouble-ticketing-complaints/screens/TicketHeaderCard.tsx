@@ -40,6 +40,11 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, foo
         <Badge variant={badgeVariantFor(ticket.status)}>
           <Icon path={CLOCK} className="icon-xs" /> {ticket.status}
         </Badge>
+        {ticket.pending && (
+          <Badge variant="warning" title={`${ticket.pending.reason}${ticket.pending.dependency ? ` - waiting on ${ticket.pending.dependency}` : ''}`}>
+            {ticket.pending.kind}
+          </Badge>
+        )}
         <Badge variant={ragVariant}>
           <Icon path={CHECK_CIRCLE} className="icon-xs" /> SLA: {ragLabel}
         </Badge>

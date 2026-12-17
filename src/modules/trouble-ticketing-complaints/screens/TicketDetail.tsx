@@ -31,6 +31,8 @@ import { TicketOverviewCard } from './TicketOverviewCard';
 import { TicketCustomerHistoryCard } from './TicketCustomerHistoryCard';
 import { TicketInteractionCard } from './TicketInteractionCard';
 import { TicketDrawers } from './TicketDrawers';
+import { ChangePriorityDrawer, LinkDuplicateDrawer, NoteDrawer, PendingDrawer, ValidateResolutionDrawer } from './LifecycleDrawers';
+import { TicketLinksCard } from './TicketLinksCard';
 import { TICKET_APPROVAL_ELIGIBLE_JOB_TITLES } from '../../../data/reference/ticketReferenceData';
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { DraftTicketDetail } from './DraftTicketDetail';
@@ -71,6 +73,12 @@ function TicketDetailBody() {
   // The tabbed card holds Activities, Attachments, Communication, Audit Trail and Workflow Log; Details is a card of its own above it.
   const [activeTab, setActiveTab] = useState('activities');
   const [followUpOpen, setFollowUpOpen] = useState(false);
+  const [validateOpen, setValidateOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [pendingMode, setPendingMode] = useState<'request' | 'hold'>();
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const jobTitle = useAppSelector((st) => st.auth.profile?.jobTitle);
   // The reopen window is the one configured for the Create Ticket rules (ticket-rules.json), the same window the duplicate check uses.
   const reopenWindowDays = (useTicketRules() ?? DEFAULT_TICKET_RULES).duplicateCheck.reopenWindowDays;
@@ -129,7 +137,7 @@ function TicketDetailBody() {
 
   const {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
-    escalate, resolve, complete, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
+    escalate, resolve, startInvestigation, returnToWork, validateResolution, setPending, resume, changePriority, linkDuplicate, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
     bookAppointment, rescheduleAppointment, cancelAppointment, refreshAppointment, associateActivity, sendToApproval,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
@@ -167,7 +175,13 @@ function TicketDetailBody() {
                 setReopenOpen={s.setReopenOpen}
                 assignToMe={assignToMe}
                 reassignQueueSubmit={reassignQueueSubmit}
-                complete={complete}
+                startInvestigation={startInvestigation}
+                openValidate={() => setValidateOpen(true)}
+                openReturnToWork={() => setReturnOpen(true)}
+                openPending={setPendingMode}
+                openResume={() => setResumeOpen(true)}
+                openPriority={() => setPriorityOpen(true)}
+                openLink={() => setLinkOpen(true)}
                 closeTicket={closeTicket}
               />
             }
@@ -229,11 +243,26 @@ function TicketDetailBody() {
 
           <TicketInteractionCard ticket={ticket} />
 
+          <TicketLinksCard ticket={ticket} />
+
           <TicketCustomerHistoryCard ticket={ticket} />
         </div>
       </div>
 
       {s.appointmentOpen && <TicketAppointmentDrawer ticketId={ticket.ticketId} cfg={wfmCfg} current={isActiveAppointment(ticket.appointment) ? ticket.appointment : null} contacts={appointmentContacts} open onClose={() => s.setAppointmentOpen(false)} onBook={bookAppointment} onReschedule={rescheduleAppointment} />}
+      <ValidateResolutionDrawer open={validateOpen} openActivities={openActivities.length} onClose={() => setValidateOpen(false)} onSubmit={validateResolution} />
+      <NoteDrawer open={returnOpen} title="Return to Work" label="Escalation Outcome" placeholder="What did the escalation produce?" submitLabel="Return to Work" onClose={() => setReturnOpen(false)} onSubmit={returnToWork} />
+      <NoteDrawer open={resumeOpen} title="Resume Ticket" label="What Was Received or Resolved" placeholder="The information or fix the ticket was waiting on" submitLabel="Resume" onClose={() => setResumeOpen(false)} onSubmit={resume} />
+      <ChangePriorityDrawer open={priorityOpen} current={ticket.priority} onClose={() => setPriorityOpen(false)} onSubmit={changePriority} />
+      <LinkDuplicateDrawer
+        open={linkOpen}
+        candidates={s.tickets
+          .filter((t) => t.customerId === ticket.customerId && t.ticketId !== ticket.ticketId && !ticket.linkedTickets?.some((l) => l.ticketId === t.ticketId))
+          .map((t) => ({ ticketId: t.ticketId, status: t.status, issue: t.actualIssue ?? t.category }))}
+        onClose={() => setLinkOpen(false)}
+        onSubmit={linkDuplicate}
+      />
+      <PendingDrawer mode={pendingMode} onClose={() => setPendingMode(undefined)} onSubmit={setPending} />
       <TicketDrawers s={s} escalate={escalate} resolve={resolve} cancel={cancel} reopen={reopen} closeTicket={closeTicket} />
       {/* Mounted only while open, so it starts from the ticket's follow-up each time. */}
       {followUpOpen && <FollowUpDrawer ticket={ticket} open onClose={() => setFollowUpOpen(false)} onSave={scheduleFollowUp} />}

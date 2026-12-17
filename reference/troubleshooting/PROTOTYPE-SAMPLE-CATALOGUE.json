@@ -1,0 +1,598 @@
+[
+  {
+    "id": "TT-002",
+    "sourceRow": 2,
+    "ticketType": "Account Management",
+    "issue": "Others",
+    "subIssue": "SMS Notification",
+    "source": "System",
+    "ttCategory": "Complaints",
+    "area": "SMS",
+    "subArea": "SMS - General",
+    "title": "Cannot Receive Notification SMS",
+    "checks": [
+      "Check current notification number",
+      "Check network view for barring"
+    ],
+    "questions": [
+      "Which MSISDN should receive notification SMS?"
+    ],
+    "steps": [
+      "Compare current and requested notification MSISDN",
+      "If incorrect, update and save notification MSISDN (mock only)",
+      "Check whether notification issue persists"
+    ],
+    "escalation": "Raise a ticket if the issue persists after update.",
+    "fields": [
+      {
+        "id": "f1",
+        "label": "MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f2",
+        "label": "Account Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f3",
+        "label": "Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f4",
+        "label": "Current Notification MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f5",
+        "label": "Requested Notification MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f6",
+        "label": "Correct Notification MSISDN updated in Siebel",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f7",
+        "label": "Attempted to add notification MSISDN and save",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f8",
+        "label": "Alternate Contact number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f9",
+        "label": "Preferred Time for Callback",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f10",
+        "label": "Comments",
+        "type": "textarea",
+        "required": true
+      }
+    ],
+    "reviewStatus": "Illustrative structuring; SME validation required"
+  },
+  {
+    "id": "TT-004",
+    "sourceRow": 4,
+    "ticketType": "Account Management",
+    "issue": "Others",
+    "subIssue": "Billing Profile Update",
+    "source": "System",
+    "ttCategory": "Complaints",
+    "area": "Billing",
+    "subArea": "Billing Profile",
+    "title": "Cannot update Billing Profile",
+    "checks": [
+      "Check billing profile type",
+      "Check current attached billing profile"
+    ],
+    "questions": [
+      "Which billing profile should the MSISDN be attached to?",
+      "What error occurred during update?"
+    ],
+    "steps": [
+      "Query MSISDN and identify promotional line item",
+      "Check billing profile on order page",
+      "Align billing profiles for all line items (mock only)",
+      "Validate update outcome"
+    ],
+    "escalation": "Raise a ticket if the update does not work.",
+    "fields": [
+      {
+        "id": "f1",
+        "label": "MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f2",
+        "label": "Account Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f3",
+        "label": "Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f4",
+        "label": "Billing Profile name currently linked",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f5",
+        "label": "Billing Profile name MSISDN should be linked to",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f6",
+        "label": "All line items linked to incorrect billing profile",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f7",
+        "label": "If no, which line item",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f8",
+        "label": "Recent order triggered incorrect linking",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f9",
+        "label": "If yes, details",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f10",
+        "label": "Error message",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f11",
+        "label": "Alternate Contact number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f12",
+        "label": "Preferred Time for Callback",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f13",
+        "label": "Comments",
+        "type": "textarea",
+        "required": true
+      }
+    ],
+    "reviewStatus": "Illustrative structuring; SME validation required"
+  },
+  {
+    "id": "TT-007",
+    "sourceRow": 7,
+    "ticketType": "Account Management",
+    "issue": "Others",
+    "subIssue": "Mixed Asset",
+    "source": "System",
+    "ttCategory": "Complaints",
+    "area": "Failed Requests",
+    "subArea": "Mixed Assets",
+    "title": "Mixed Assets (Correct RTB - Wrong Assets)",
+    "checks": [
+      "Check recent plan change order and date",
+      "Check order fulfillment status",
+      "Check installed assets",
+      "Compare Real Time Balance (RTB) and installed assets"
+    ],
+    "questions": [
+      "Which plan did the customer migrate to?",
+      "When was the plan change requested?"
+    ],
+    "steps": [
+      "If fulfillment failed, refer to failed-order troubleshooting",
+      "If fulfillment completed, compare installed assets and RTB",
+      "Determine correct discrepancy variant before ticket creation"
+    ],
+    "escalation": "Raise a ticket if old and new plans coexist in assets or RTB does not match installed assets.",
+    "fields": [
+      {
+        "id": "f1",
+        "label": "MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f2",
+        "label": "Account Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f3",
+        "label": "Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f4",
+        "label": "Old Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f5",
+        "label": "New Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f6",
+        "label": "Wrong Assets",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f7",
+        "label": "Correct Assets",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f8",
+        "label": "Migration Order number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f9",
+        "label": "Order Status",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f10",
+        "label": "Order Date",
+        "type": "date",
+        "required": false
+      },
+      {
+        "id": "f11",
+        "label": "Alternate Contact number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f12",
+        "label": "Preferred Time for Callback",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f13",
+        "label": "Comments",
+        "type": "textarea",
+        "required": true
+      }
+    ],
+    "reviewStatus": "Illustrative structuring; SME validation required"
+  },
+  {
+    "id": "TT-008",
+    "sourceRow": 8,
+    "ticketType": "Account Management",
+    "issue": "Others",
+    "subIssue": "Mixed Asset",
+    "source": "System",
+    "ttCategory": "Complaints",
+    "area": "Failed Requests",
+    "subArea": "Mixed Assets",
+    "title": "Mixed Assets (Wrong RTB - Correct Assets)",
+    "checks": [
+      "Check recent plan change order and date",
+      "Check order fulfillment status",
+      "Check installed assets",
+      "Compare Real Time Balance (RTB) and installed assets"
+    ],
+    "questions": [
+      "Which plan did the customer migrate to?",
+      "When was the plan change requested?"
+    ],
+    "steps": [
+      "If fulfillment failed, refer to failed-order troubleshooting",
+      "If fulfillment completed, compare installed assets and RTB",
+      "Determine correct discrepancy variant before ticket creation"
+    ],
+    "escalation": "Raise a ticket if old and new plans coexist in assets or RTB does not match installed assets.",
+    "fields": [
+      {
+        "id": "f1",
+        "label": "MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f2",
+        "label": "Account Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f3",
+        "label": "Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f4",
+        "label": "Old Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f5",
+        "label": "New Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f6",
+        "label": "Wrong Balance",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f7",
+        "label": "Correct Balance",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f8",
+        "label": "Migration Order number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f9",
+        "label": "Order Status",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f10",
+        "label": "Order Date",
+        "type": "date",
+        "required": false
+      },
+      {
+        "id": "f11",
+        "label": "Alternate Contact number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f12",
+        "label": "Preferred Time for Callback",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f13",
+        "label": "Comments",
+        "type": "textarea",
+        "required": true
+      }
+    ],
+    "reviewStatus": "Illustrative structuring; SME validation required"
+  },
+  {
+    "id": "TT-388",
+    "sourceRow": 388,
+    "ticketType": "Voice/SMS/Data",
+    "issue": "Data",
+    "subIssue": "Can't Use Mobile Data",
+    "source": "Customer",
+    "ttCategory": "Complaints",
+    "area": "Data",
+    "subArea": "Mobile Internet",
+    "title": "Cannot use Mobile Data (Handset)",
+    "checks": [
+      "Check planned/unplanned outage",
+      "Check account activation",
+      "Check asset barring/suspension",
+      "Check network view barring",
+      "Check SIM state in Surepay",
+      "Check sufficient data balance"
+    ],
+    "questions": [
+      "Handset or home internet device?",
+      "Slow data or no data at all?",
+      "One app or all apps?",
+      "Signal presence/strength?",
+      "Are voice calls working?",
+      "One location or all; indoors or outdoors?",
+      "Has the handset been restarted?"
+    ],
+    "steps": [
+      "If home internet device, use the home internet guide; if slow data, use the relevant slow data guide",
+      "If app-specific, verify cellular access and refer to app support as applicable",
+      "If weak/no signal, use Network Coverage guide",
+      "If no voice calls, check open/failed activation orders; raise failed-order ticket when applicable",
+      "Obtain alternate contact before disruptive steps",
+      "Toggle airplane mode and restart the handset",
+      "Check network settings; warn about saved connectivity settings before reset",
+      "Check APN settings (Android: web.vodafone.com.qa)",
+      "Test SIM in another handset if available; if it works, refer to device manufacturer"
+    ],
+    "escalation": "Raise a ticket if data still fails after SIM test in another handset. Unavailable alternate handset requires agent review.",
+    "fields": [
+      {
+        "id": "f1",
+        "label": "MSISDN",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f2",
+        "label": "Plan",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f3",
+        "label": "Current Balance",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f4",
+        "label": "Spend Limit (Postpaid)",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f5",
+        "label": "Are voice calls working",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f6",
+        "label": "One app or all apps",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f7",
+        "label": "Apps customer is trying to access",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f8",
+        "label": "Website customer is trying to access",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f9",
+        "label": "Is there barring on account",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f10",
+        "label": "Presence/strength of signal",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f11",
+        "label": "Radio Access Type / network",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f12",
+        "label": "Date/Time service last worked",
+        "type": "datetime-local",
+        "required": true
+      },
+      {
+        "id": "f13",
+        "label": "Handset Model",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f14",
+        "label": "Tried a different handset",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f15",
+        "label": "Service worked in different handset",
+        "type": "yesno",
+        "required": false
+      },
+      {
+        "id": "f16",
+        "label": "Error message",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f17",
+        "label": "Preferred Time for Callback",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f18",
+        "label": "Location (street address and landmark)",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "f19",
+        "label": "Building Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f20",
+        "label": "Zone Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f21",
+        "label": "Street Number",
+        "type": "text",
+        "required": false
+      },
+      {
+        "id": "f22",
+        "label": "Summary of Steps/Troubleshooting done",
+        "type": "textarea",
+        "required": false
+      },
+      {
+        "id": "f23",
+        "label": "Comments",
+        "type": "textarea",
+        "required": true
+      }
+    ],
+    "reviewStatus": "Illustrative structuring; SME validation required"
+  }
+]

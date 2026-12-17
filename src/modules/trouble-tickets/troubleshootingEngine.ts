@@ -1,0 +1,237 @@
+// The Troubleshooting journey's rules, as pure functions over a catalogue record and a draft (no React, no storage), so every
+// one is tested on its own (tests/troubleshooting.test.mjs). Nothing here invents a business rule: a check without a local fixture
+// is Unavailable, a question without reviewed options is free text, and only reviewed (proposed) decision rules branch.
+import type {
+  ActionRecord,
+  DecisionOutcome,
+  DecisionRule,
+  DiagnosticRun,
+  JourneyDraft,
+  JourneyOutcome,
+  ProbingQuestion,
+  TicketActivity,
+  TicketField,
+  TroubleshootingEvidence,
+  TroubleshootingRecord,
+  TroubleshootingWorkflow,
+  WorkflowNode,
+} from './troubleshootingTypes';
+
+/** The records the guide list offers: every record but those a business decision hides in favour of another. Hidden ones still open by link and resume. */
+export const listedGuides = (records: TroubleshootingRecord[]): TroubleshootingRecord[] => records.filter((r) => !r.hiddenFromList);
+
+export const JOURNEY_OUTCOMES: JourneyOutcome[] = ['Resolved', 'Not Resolved', 'Unable to Complete Troubleshooting', 'Escalation Required'];
+
+/** The outcomes that lead to a ticket; Resolved ends the journey without one. */
+export const needsTicket = (outcome: JourneyOutcome | undefined): boolean => outcome !== undefined && outcome !== 'Resolved';
+
+export const UNAVAILABLE_FALLBACK = 'No local result for this check: verify it manually and record what you found below.';
+
+/** A guide as the workspace runs it: its nodes in source order, each traced to the source text it came from. */
+export function toWorkflow(record: TroubleshootingRecord): TroubleshootingWorkflow {
+  const s = record.structured;
+  const node = (kind: WorkflowNode['kind'], prefix: string) => (item: { text: string; details: string[] }, index: number): WorkflowNode => ({
+    key: `${prefix}${index}`,
+    kind,
+    index,
+    text: item.text,
+    sourceExcerpt: [item.text, ...item.details].join(' '),
+  });
+  const nodes: WorkflowNode[] = [
+    ...s.checks.map(node('system-check', 'c')),
+    ...s.questions.map(node('probe', 'q')),
+    ...s.decisionRules.map((r, i) => ({ key: `d${i}`, kind: 'decision' as const, index: i, text: r.then.text, sourceExcerpt: s.steps[r.sourceStep]?.text ?? '' })),
+    ...s.steps.map(node('action', 'a')),
+    { key: 'resolution', kind: 'resolution', index: 0, text: 'Confirm whether the issue is resolved.', sourceExcerpt: s.escalation ?? '' },
+    { key: 'ticket', kind: 'ticket', index: 0, text: s.title, sourceExcerpt: record.ttTemplate },
+  ];
+  return {
+    id: `WF-${record.id}`,
+    sourceRecordId: record.id,
+    sourceRow: record.sourceRow,
+    version: 1,
+    structuring: s.structuring,
+    entryNode: nodes[0].key,
+    nodes,
+    template: { title: s.title, fields: s.fields, notes: s.templateNotes },
+    decisionRules: s.decisionRules,
+    routing: { ttCategory: record.ttCategory, area: record.area, subArea: record.subArea, source: record.source },
+  };
+}
+
+/** Runs the record's checks against its deterministic local fixture. A check the fixture does not cover is Unavailable, never a guess. */
+export function runDiagnostics(record: TroubleshootingRecord, now: Date, previousRun = 0): DiagnosticRun {
+  const fixture = record.structured.diagnosticFixture ?? [];
+  return {
+    results: record.structured.checks.map((c, i) => {
+      const row = fixture[i];
+      return row ? { check: c.text, result: row.result, status: row.status } : { check: c.text, result: 'No local result', status: 'Unavailable', fallback: UNAVAILABLE_FALLBACK };
+    }),
+    ranAt: now.toISOString(),
+    fixtureBacked: fixture.length > 0,
+    run: previousRun + 1,
+  };
+}
+
+/** A compound answer is stored as "Location: x; Environment: y" - the prototype's format, so old drafts still read. */
+export function joinParts(question: ProbingQuestion, values: string[]): string {
+  return (question.parts ?? []).map((p, i) => `${p.label}: ${values[i] ?? ''}`).join('; ');
+}
+
+export function splitParts(question: ProbingQuestion, answer: string | undefined): string[] {
+  const parts = question.parts ?? [];
+  return parts.map((p) => {
+    const m = (answer ?? '').match(new RegExp(`${p.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: ([^;]*)`));
+    return m ? m[1].trim() : '';
+  });
+}
+
+export function isAnswered(question: ProbingQuestion, answer: string | undefined): boolean {
+  if (!answer?.trim()) return false;
+  return question.parts ? splitParts(question, answer).every(Boolean) : true;
+}
+
+/** An answer recorded before the question had options (or with a value no option has) stays visible as "previously recorded". */
+export function isLegacyAnswer(question: ProbingQuestion, answer: string | undefined): boolean {
+  if (!answer) return false;
+  if (question.parts) return !answer.startsWith(`${question.parts[0].label}: `);
+  return question.options ? !question.options.includes(answer) : false;
+}
+
+function ruleMatches(rule: DecisionRule, answer: string | undefined): boolean {
+  if (!answer) return false;
+  if (rule.when.equals !== undefined) return answer === rule.when.equals;
+  return rule.when.in?.includes(answer) ?? false;
+}
+
+/** The reviewed rules the current answers trigger. Any other answer, or none, is the rule's fallback: the guide continues unchanged. */
+export function applyDecisionRules(rules: DecisionRule[], answers: Record<string, string>): { rule: DecisionRule; outcome: DecisionOutcome }[] {
+  return rules.filter((r) => ruleMatches(r, answers[String(r.when.question)])).map((rule) => ({ rule, outcome: rule.then }));
+}
+
+export function progressOf(record: TroubleshootingRecord, draft: JourneyDraft): { done: number; total: number } {
+  const s = record.structured;
+  const checksDone = draft.diagnostics.results.filter((r) => r.status !== 'Checking').length;
+  const probesDone = s.questions.filter((q, i) => isAnswered(q, draft.answers[String(i)])).length;
+  const actionsDone = s.steps.filter((_, i) => isActionDone(draft.actions[String(i)])).length;
+  const outcomeDone = draft.outcome ? 1 : 0;
+  return { done: checksDone + probesDone + actionsDone + outcomeDone, total: s.checks.length + s.questions.length + s.steps.length + 1 };
+}
+
+/** Unable to Complete needs its reason before it counts. */
+export const isActionDone = (a: ActionRecord | undefined): boolean => !!a && (a.status !== 'Unable to Complete' || !!a.reason?.trim());
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+export interface TicketContext {
+  customerName?: string;
+  msisdn?: string;
+  accountNumber?: string;
+}
+
+/** Fills only the fields whose label names exactly a value the agent already has; every other field stays empty. */
+export function prefillFields(fields: TicketField[], ctx: TicketContext, summary: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    const label = norm(f.label);
+    const value =
+      label === 'msisdn' ? ctx.msisdn
+      : label === 'account number' ? ctx.accountNumber
+      : label === 'customer name' || label === 'name' ? ctx.customerName
+      : /^summary of steps/.test(label) ? summary
+      : undefined;
+    if (value) out[f.id] = value;
+  }
+  return out;
+}
+
+/** The guided actions as one line each, for a template's "Summary of steps" field. */
+export function actionSummary(record: TroubleshootingRecord, draft: JourneyDraft): string {
+  return record.structured.steps
+    .map((s, i) => ({ s, a: draft.actions[String(i)] }))
+    .filter(({ a }) => a)
+    .map(({ s, a }) => `${s.text} - ${a!.status}${a!.reason ? ` (${a!.reason})` : ''}`)
+    .join('\n');
+}
+
+export interface FieldError {
+  fieldId: string;
+  message: string;
+}
+
+/** Only the source's own mandatory markers make a field required; a date field must hold a date. */
+export function validateTicketFields(fields: TicketField[], values: Record<string, string>): FieldError[] {
+  const errors: FieldError[] = [];
+  for (const f of fields) {
+    const v = (values[f.id] ?? '').trim();
+    if (f.required && !v) errors.push({ fieldId: f.id, message: `${f.label} is required.` });
+    else if (v && (f.type === 'date' || f.type === 'datetime-local') && Number.isNaN(Date.parse(v))) errors.push({ fieldId: f.id, message: `${f.label} must be a valid date.` });
+  }
+  return errors;
+}
+
+/** The ticket's template text: the source template's title and each field as "Label: value". */
+export function renderTemplate(title: string, fields: TicketField[], values: Record<string, string>): string {
+  return [`Issue: ${title}`, ...fields.map((f) => `${f.label}: ${values[f.id]?.trim() || '-'}`)].join('\n');
+}
+
+export function buildEvidence(record: TroubleshootingRecord, draft: JourneyDraft): TroubleshootingEvidence {
+  const s = record.structured;
+  return {
+    sourceRecordId: record.id,
+    sourceRow: record.sourceRow,
+    guideTicketType: record.ticketType,
+    issue: record.issue,
+    subIssue: record.subIssue,
+    templateTitle: s.title,
+    structuring: s.structuring,
+    diagnostics: draft.diagnostics,
+    manualVerification: draft.manualVerification,
+    probes: s.questions.map((q, i) => ({ question: q.text, answer: draft.answers[String(i)] ?? '' })).filter((p) => p.answer),
+    actions: s.steps.flatMap((st, i) => {
+      const a = draft.actions[String(i)];
+      return a ? [{ action: st.text, status: a.status, ...(a.reason ? { reason: a.reason } : {}) }] : [];
+    }),
+    decisionRulesApplied: applyDecisionRules(s.decisionRules, draft.answers).map((r) => r.rule.id),
+    outcome: draft.outcome ?? 'Not Resolved',
+    templateValues: s.fields.map((f) => ({ label: f.label, value: draft.fields[f.id] ?? '' })),
+    activity: draft.activity,
+  };
+}
+
+export function newDraft(record: TroubleshootingRecord, customerId: string, msisdn: string | undefined, actor: string, now: Date): JourneyDraft {
+  const at = now.toISOString();
+  const diagnostics = runDiagnostics(record, now);
+  return {
+    recordId: record.id,
+    customerId,
+    msisdn,
+    startedAt: at,
+    updatedAt: at,
+    diagnostics,
+    manualVerification: {},
+    answers: {},
+    actions: {},
+    fields: {},
+    activity: [
+      { at, actor, event: 'Troubleshooting started', value: record.id },
+      { at, actor: 'System', event: 'Diagnostics completed', value: diagnosticSummary(diagnostics) },
+    ],
+  };
+}
+
+export function diagnosticSummary(run: DiagnosticRun): string {
+  const count = (st: string) => run.results.filter((r) => r.status === st).length;
+  return `${run.results.length} checks: ${count('Pass')} pass, ${count('Fail')} fail, ${count('Unavailable')} unavailable`;
+}
+
+export const logEvent = (draft: JourneyDraft, entry: TicketActivity): JourneyDraft => ({ ...draft, updatedAt: entry.at, activity: [...draft.activity, entry] });
+
+/** Free-text search over the fields an agent names an issue by, including the guide's own notes. */
+export function matchesSearch(record: TroubleshootingRecord, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [record.id, record.structured.title, record.ticketType, record.issue, record.subIssue, record.area, record.subArea, record.notes, String(record.sourceRow)].join(' ').toLowerCase();
+  return q.split(/\s+/).every((word) => hay.includes(word));
+}
+
