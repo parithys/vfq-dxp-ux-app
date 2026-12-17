@@ -7,6 +7,12 @@
       "runtimeArgs": ["run", "dev"],
       "port": 5181,
       "autoPort": true
+    },
+    {
+      "name": "apk-export-check",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5190", "-d", "/Users/pari/git-projects/vfq-github-1412/vfq-dxp-ux-app-apk/out"],
+      "port": 5190
     }
   ]
 }
