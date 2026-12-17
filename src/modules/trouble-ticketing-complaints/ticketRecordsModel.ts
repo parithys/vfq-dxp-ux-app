@@ -18,6 +18,8 @@ export interface RecordActivity {
   callback?: { at: string; status: string };
   /** The interaction the ticket was raised from, recorded as the first entry of its timeline. */
   interaction?: boolean;
+  /** The id of an existing interaction an agent associated with the ticket afterwards (BRSD TT-001-VEW-03.1). */
+  associatedId?: string;
 }
 
 export interface RecordTicket {
@@ -128,6 +130,12 @@ export type ActivityTicket = RecordTicket & { customerId: string; interactionId?
 
 export interface InteractionRecord {
   activityNumber: string;
+  customerId?: string | null;
+  accountId?: string | null;
+  msisdn?: string | null;
+  interactionType?: string | null;
+  type?: string | null;
+  comments?: string | null;
   agentId?: string | null;
   transactionDate?: string | null;
   status?: string | null;
@@ -158,19 +166,20 @@ export function activityRows(tickets: ActivityTicket[], messages: IntegrationRec
     // The interaction the ticket came from: its own record when the records hold it, else the entry the ticket carries for it.
     const record = interactions.find((i) => i.activityNumber === t.interactionId || i.ticketId === t.ticketId || i.linkedTicketId === t.ticketId);
     for (const it of activityTimeline(t, messages)) {
-      if (it.kind === 'Interaction' && record) continue;
+      if (it.kind === 'Interaction' && record && !it.activity?.associatedId) continue;
       const a = it.activity;
       let activityNumber = it.id;
       let status = DASH;
       if (it.kind === 'SMS') status = stepStatusOf(it.state ?? '') === 'Completed' ? 'Closed' : stepStatusOf(it.state ?? '');
       else if (it.kind === 'Note') { activityNumber = `${t.ticketId}-N${Number(it.id.replace('note-', '')) + 1}`; status = 'Closed'; }
       else if (a) {
-        activityNumber = `${t.ticketId}-A${(it.index ?? 0) + 1}`;
+        activityNumber = a.associatedId ?? `${t.ticketId}-A${(it.index ?? 0) + 1}`;
         status = a.callback ? (a.callback.status === 'Scheduled' ? 'Open' : 'Closed') : a.open ? 'Open' : 'Closed';
       }
       rows.push({ id: `${t.ticketId}:${it.id}`, activityNumber, type: KIND_TYPE[it.kind] ?? it.kind, at: it.at, status, owner: nameOf(it.actor), ticketId: t.ticketId });
     }
-    if (record) {
+    // An interaction associated afterwards is already listed from the ticket's own activity, under its own number.
+    if (record && !(t.activities ?? []).some((x) => x.associatedId === record.activityNumber)) {
       rows.push({ id: `${t.ticketId}:${record.activityNumber}`, activityNumber: record.activityNumber, type: 'Interaction', at: record.transactionDate ?? t.createdAt ?? '', status: record.status ?? DASH, owner: record.agentId ? nameOf(record.agentId) : DASH, ticketId: t.ticketId });
     }
   }

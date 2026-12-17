@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, DateInput, Select, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Button, CARD_IDLE, CARD_SELECTED, DateInput, Select, SelectedTick, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { FOLLOW_UP_NOTE_MAX, FOLLOW_UP_TYPES, followUpAt, followUpProblem, readFollowUp } from '../followUpModel';
 import type { FollowUpType } from '../followUpModel';
@@ -54,8 +54,20 @@ export function FollowUpDrawer({ ticket, open, onClose, onSave }: Props) {
       }
     >
       <form className="stack" aria-label="Follow-up" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <p className="caption-secondary">Complaint reason: {ticket.actualIssue ?? '-'} · Field vendor: {ticket.fieldVendor ?? '-'}</p>
-        <Select label="Action Type" value={type} onChange={(e) => setType(e.target.value as FollowUpType)} options={FOLLOW_UP_TYPES.map((t) => ({ value: t, label: t }))} />
+        <div className="stack gap-2" role="radiogroup" aria-label="Action Type">
+          <span className="text-[length:var(--fs-label)] text-fg">Action Type</span>
+          <div className="wrap-loose gap-2">
+            {FOLLOW_UP_TYPES.map((t) => {
+              const on = t === type;
+              return (
+                <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setType(t)} className={`option-card px-5 py-3 text-left ${on ? CARD_SELECTED : CARD_IDLE}`}>
+                  {on && <SelectedTick />}
+                  <span className={on ? 'font-semibold text-fg' : 'text-fg'}>{t}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="fields fields-2">
           <DateInput label="Date" format="iso" required value={date} onChange={(e) => setDate(e.target.value)} />
           <Select label="Time (24-Hour)" required tintedPanel value={time} onChange={(e) => setTime(e.target.value)} options={timeOptions(kept ? start.time : undefined)} />

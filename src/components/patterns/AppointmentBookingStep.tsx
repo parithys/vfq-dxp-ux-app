@@ -34,6 +34,10 @@ export type { AppointmentBookingValue } from './appointmentModel';
 interface AppointmentBookingStepProps {
   value: AppointmentBookingValue;
   onChange: (value: AppointmentBookingValue) => void;
+  /** The appointment notes box (default shown); a caller that asks for the notes itself hides it. */
+  showNotes?: boolean;
+  /** The documents the technician collects (default shown): an installation's, not every visit's. */
+  showDocuments?: boolean;
 }
 
 // Pattern 9: Appointment Booking - the SLA cluster, then the date strip (the working days from the earliest date the SLA allows, paged with arrows), the selected day's time slots (a full one disabled), the customer's own request for a specific date and time
@@ -54,7 +58,7 @@ export function AppointmentEarliestChip({ value, onChange }: { value: Appointmen
   );
 }
 
-export function AppointmentBookingStep({ value, onChange }: AppointmentBookingStepProps) {
+export function AppointmentBookingStep({ value, onChange, showNotes = true, showDocuments = true }: AppointmentBookingStepProps) {
   const [existing, setExisting] = useState<BookedAppointment[]>([]);
   const personaId = useAppSelector((s) => s.persona.activePersonaId);
   const today = todayIso();
@@ -214,13 +218,16 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
       </section>
 
 
-      <Textarea
-        label="Appointment Notes"
-        placeholder="Customer available after 10:00. Gate code 4471. Call before arrival."
-        value={value.comments ?? ''}
-        onChange={(e) => onChange({ ...value, comments: e.target.value })}
-      />
+      {showNotes && (
+        <Textarea
+          label="Appointment Notes"
+          placeholder="Customer available after 10:00. Gate code 4471. Call before arrival."
+          value={value.comments ?? ''}
+          onChange={(e) => onChange({ ...value, comments: e.target.value })}
+        />
+      )}
 
+      {showDocuments && (
       <section aria-label="Documents the technician collects" className="space-y-2">
         <div className="wrap-loose gap-2 items-baseline justify-between">
           <h3 className="title title-lg">Documents the Technician Collects</h3>
@@ -240,6 +247,7 @@ export function AppointmentBookingStep({ value, onChange }: AppointmentBookingSt
           })}
         </ul>
       </section>
+      )}
     </div>
   );
 }

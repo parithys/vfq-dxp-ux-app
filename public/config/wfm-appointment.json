@@ -1,0 +1,10 @@
+{
+  "_note": "Technician (WFM) appointments on a Trouble Ticket (BRSD TT-001-WFM-01). The date strip, the time slots and their availability are the installation Appointment Booking's (components/patterns/AppointmentBookingStep). serviceCategories: the ticket categories (the service type) an agent may book a technician visit for. bookableStatuses: the ticket statuses it may be booked in. rescheduleReasons / cancelReasons: the reasons offered when an appointment is rescheduled or cancelled (placeholder values - the BRSD asks for a reason and a comment but lists none). handoff: where WFM sends a ticket when the technician needs another team, by the reason WFM gives (the ticket goes to that back-office queue). No real WFM or network API is called: the prototype keeps the appointment on the ticket and its 'Simulate WFM' controls (demo only) stand in for what WFM and AMS would send.",
+  "serviceCategories": ["Fixed/5G Complaints", "Fixed/5G Request"],
+  "bookableStatuses": ["Not Solved", "Assigned", "Escalate"],
+  "rescheduleReasons": ["Customer not available", "Customer requested another time", "Technician unavailable", "Site access not possible", "Other"],
+  "cancelReasons": ["Customer no longer needs a visit", "Issue resolved remotely", "Booked in error", "Technician unavailable", "Other"],
+  "networkTrigger": { "system": "AMS", "alarm": "ONT level alarm" },
+  "handoff": { "Roll out support required": "Field Engineering" },
+  "resolutionCode": "Issue Fixed - Field Visit"
+}

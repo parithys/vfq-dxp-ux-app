@@ -50,10 +50,11 @@ test('the drawer is opened from a button at the right of the hero band and is an
   assert.match(d, /aria-controls=\{panel\}/);
 });
 
-test('the Preview Details drawer runs Query Summary, Recent Tickets and the detail groups; has no External Systems and no Resolution section (Mark as Resolved and Create Ticket end it); the detail groups are always shown (no expand / collapse)', () => {
+test('the Preview Details drawer runs Recent Tickets and the detail groups (no Query Summary section; its values still make the ticket description); has no External Systems and no Resolution section (Mark as Resolved and Create Ticket end it); the detail groups are always shown (no expand / collapse)', () => {
   const src = fs.readFileSync('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx', 'utf8');
   const titles = [...src.matchAll(/<SectionCard (?:wide )?(?:flush )?icon=\{IC\.\w+\} title=("[^"]+"|\{`[^`]+`\})/g)].map((m) => m[1]);
-  assert.deepEqual(titles.map((t) => t.replace(/\(\$\{(?:openTickets|lineTickets)\.length\}\)/, '').replace(/[`{}"]/g, '').trim()), ['Query Summary', 'Recent Tickets']);
+  assert.deepEqual(titles.map((t) => t.replace(/\(\$\{(?:openTickets|lineTickets)\.length\}\)/, '').replace(/[`{}"]/g, '').trim()), ['Recent Tickets']);
+  assert.doesNotMatch(src, /title="Query Summary"/, 'the Query Summary section is gone');
   assert.doesNotMatch(src, /title="Additional Details"/, 'the groups (Account & Plan, Other Details ...) are the headings; there is no Additional Details heading');
   assert.doesNotMatch(src, /title="Resolution"/);
   assert.match(src, /Mark as Resolved/);

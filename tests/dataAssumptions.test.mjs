@@ -108,7 +108,9 @@ test('ticket statuses: a ticket is open unless Solved, Completed, Closed or Canc
   const open = all.filter((t) => !tone.isClosedTicket(t.status));
   const closed = all.filter((t) => tone.isClosedTicket(t.status));
   assert.ok(all.length >= 31, 'at least 30 tickets in the table, plus the protected demo ticket');
-  assert.deepEqual([...new Set(open.map((t) => t.status))].sort(), ['Assigned', 'Escalate', 'Not Solved']);
+  // Pending Approval: the two demo tickets for the Approval Review (they are the only ones, and are sent to approval in the data the way the 'Send to Approval (Test)' action does).
+  assert.deepEqual([...new Set(open.map((t) => t.status))].sort(), ['Assigned', 'Escalate', 'Not Solved', 'Pending Approval']);
+  assert.deepEqual(all.filter((t) => t.status === 'Pending Approval').map((t) => t.ticketId).sort(), ['1-SR-4471790', '1-SR-4471803']);
   assert.deepEqual([...new Set(closed.map((t) => t.status))].sort(), ['Cancelled', 'Closed']);
   assert.equal(all.length, open.length + closed.length, 'conservation: every ticket is open or closed');
 });
@@ -255,7 +257,7 @@ test('the Tickets Dashboard sample tickets map to the app\'s statuses, reach the
   assert.deepEqual(sample.slice(0, 9).map((t) => t.ticketId), ['1-SR-4471902', '1-SR-4471888', '1-SR-4471875', '1-SR-4471861', '1-SR-4471840', '1-SR-4471822', '1-SR-4471803', '1-SR-4471790', '1-SR-4471771'], 'the attached nine come first');
   assert.equal(new Set(sample.map((t) => t.ticketId)).size, sample.length, 'no duplicate ticket numbers');
   // Cancelled: the year-volume tickets (seed_2026_ticket_volume.mjs) include cancelled ones.
-  for (const t of sample) assert.ok(['Assigned', 'Not Solved', 'Escalate', 'Closed', 'Cancelled'].includes(t.status), `${t.ticketId} uses an existing status`);
+  for (const t of sample) assert.ok(['Assigned', 'Not Solved', 'Escalate', 'Pending Approval', 'Closed', 'Cancelled'].includes(t.status), `${t.ticketId} uses an existing status`);
   assert.ok(sample.some((t) => t.status === 'Escalate' && t.escalations.length), 'the Escalated tab has records');
   // The tabs' own conditions (TicketsDashboard): mine = owned by Current Agent, created = createdBy the signed-in user (USR-1101).
   assert.ok(sample.some((t) => t.assignedTo === 'Current Agent'), 'My Tickets');

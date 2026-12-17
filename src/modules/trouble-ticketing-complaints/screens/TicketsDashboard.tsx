@@ -245,7 +245,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   const setMore = (key: string, value: string) => setMoreState((m) => { const n = { ...m }; if (value) n[key] = value; else delete n[key]; return n; });
   const [moreOpen, setMoreOpen] = useState(Object.keys(saved.more).length > 0);
   const anyMore = Object.values(more).some(Boolean);
-  // What the list is built from. The controls above only edit a draft; nothing is retrieved until the agent applies it (Apply Filters / Search, or Enter in the search box).
+  // What the list is built from. The controls above only edit a draft; nothing is retrieved until the agent applies it (Search, or Enter in the search box).
   const [applied, setApplied] = useState({ search: saved.search, status: saved.status, priority: saved.priority, category: saved.category, sla: saved.sla, from: saved.from, to: saved.to, more: saved.more });
   const draft = { search, status: statusFilter, priority: priorityFilter, category: typeFilter, sla: slaFilter, from: dateFrom, to: dateTo, more };
   const applyNow = () => setApplied(draft);
@@ -864,7 +864,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
                 More Filters{anyMore ? ` (${Object.values(more).filter(Boolean).length})` : ''}
                 <Icon path={CHEVRON_DOWN} className={`icon-xs transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </Button>
-              <Button className="ml-auto" onClick={applyNow}>Apply Filters / Search</Button>
+              <Button className="ml-auto" onClick={applyNow}>Search</Button>
             </div>
 
           {canBulkChange && selectedIds.size > 0 && (
@@ -898,7 +898,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
               </li>
             </ul>
           )}
-          {dirty && <p className="caption-secondary mb-3" role="status">Filters changed. Select Apply Filters / Search to update the results.</p>}
+          {dirty && <p className="caption-secondary mb-3" role="status">Filters changed. Select Search to update the results.</p>}
           {search.trim() && search.trim().length < MIN_TICKET_SEARCH && tab === 'every' && <p className="caption-secondary mb-3" role="status">Type at least {MIN_TICKET_SEARCH} characters to search.</p>}
           {moreOpen && (
             <Card className="p-4 mb-4" aria-label="More filters">

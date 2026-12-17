@@ -3,7 +3,10 @@ import { Badge, Button, DateInput, EmptyState, Input, Label, Modal, OptionToggle
 import type { BadgeVariant } from '@vfq-it-stack/dxp-ui';
 import { formatDate, formatDateTime, formatTime } from '../../../lib/format';
 import { CALLBACK_STATUSES, timeOptions } from '../ticketCallbackModel';
-import { activityTimeline, initialsOf, isSystemActor, stepStatusOf, type IntegrationRecord, type RecordTicket, type TimelineItem, type TimelineKind } from '../ticketRecordsModel';
+import { associableInteractions, canAssociateActivity, interactionTitle } from '../associateActivityModel';
+import { useEntityRecords } from '../../../services/entityHooks';
+import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../../components/primitives/offerCardParts';
+import { activityTimeline, initialsOf, type InteractionRecord, isSystemActor, stepStatusOf, type IntegrationRecord, type RecordTicket, type TimelineItem, type TimelineKind } from '../ticketRecordsModel';
 import type { Activity, CallbackStatus } from './ticketDetailModel';
 
 interface Props {
@@ -15,6 +18,8 @@ interface Props {
   addManualActivity: (text: string, dueAt?: string, activityAt?: string) => Promise<unknown> | void;
   addCallback: (at: string, title?: string, status?: CallbackStatus, dueAt?: string) => Promise<unknown> | void;
   setCallbackStatusOf: (index: number, status: CallbackStatus) => void;
+  /** Associate existing interactions of the customer with the ticket. */
+  associateActivity: (chosen: InteractionRecord[]) => Promise<unknown> | void;
 }
 
 interface Row {
@@ -24,8 +29,8 @@ interface Row {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TYPES = ['General', 'Callback'] as const;
-type Mode = 'note' | 'activity';
-const MODES: { key: Mode; label: string }[] = [{ key: 'note', label: 'Add Note' }, { key: 'activity', label: 'Log Activity' }];
+type Mode = 'note' | 'activity' | 'associate';
+const MODES: { key: Mode; label: string }[] = [{ key: 'note', label: 'Add Note' }, { key: 'activity', label: 'Log Activity' }, { key: 'associate', label: 'Associate Activity' }];
 
 // What each kind of entry is called on its badge, and its colour.
 const KIND_BADGE: Record<TimelineKind, BadgeVariant> = { Milestone: 'filled-neutral', Activity: 'tag-blue', Callback: 'tag-violet', Note: 'tag-amber', 'SMS': 'tag-green', Interaction: 'filled-neutral' };
@@ -33,8 +38,24 @@ const SMS_BADGE = { Completed: 'success', Failed: 'danger', Retrying: 'warning',
 
 // BRSD TT-001-VEW-03/04/05: create an activity under the ticket, view every activity on it, and for a callback record its status and ask for another one.
 // The work on the ticket reads as one timeline, newest first and grouped by day: its milestones, the work agents logged, callbacks, notes and the SMS sent to the customer.
-export function TicketActivitiesTab({ ticket, messages, activities, addNote, closeActivity, addManualActivity, addCallback, setCallbackStatusOf }: Props) {
+export function TicketActivitiesTab({ ticket, messages, activities, addNote, closeActivity, addManualActivity, addCallback, setCallbackStatusOf, associateActivity }: Props) {
   const [mode, setMode] = useState<Mode>('note');
+  // The customer's interactions that could be associated: their own, not yet on any ticket.
+  const interactions = (useEntityRecords('customer-activities') ?? []) as unknown as (InteractionRecord & { ticketId?: string | null; linkedTicketId?: string | null; transactionDate?: string | null; draftCancelledAt?: string | null })[];
+  const accounts = (useEntityRecords('accounts') ?? []) as unknown as { accountId: string; customerId?: string }[];
+  const accountIds = useMemo(() => accounts.filter((a) => a.customerId === (ticket as { customerId?: string }).customerId).map((a) => a.accountId), [accounts, ticket]);
+  const associable = useMemo(
+    () => associableInteractions({ ...(ticket as unknown as Parameters<typeof associableInteractions>[0]), activities }, interactions, accountIds),
+    [ticket, activities, interactions, accountIds],
+  );
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const togglePick = (id: string) => setPicked((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const associate = async () => {
+    const chosen = associable.filter((i) => picked.has(i.activityNumber));
+    if (chosen.length === 0) return;
+    await associateActivity(chosen);
+    setPicked(new Set());
+  };
   const [note, setNote] = useState('');
   const [type, setType] = useState<(typeof TYPES)[number]>('General');
   const [title, setTitle] = useState('');
@@ -91,7 +112,7 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
       {/* The composer: a note, or a logged activity (a general piece of work or a callback). */}
       <div className="activity-form">
         <div className="row-between gap-3">
-          <h3 className="caption-heading">{mode === 'note' ? 'Add Note' : 'Create Activity'}</h3>
+          <h3 className="caption-heading">{mode === 'note' ? 'Add Note' : mode === 'associate' ? 'Associate Activity' : 'Create Activity'}</h3>
           <OptionToggle label="What To Add" items={MODES} active={mode} onChange={setMode} />
         </div>
         {mode === 'note' ? (
@@ -101,6 +122,36 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
               <Button type="submit" disabled={!note.trim()}>Add Note</Button>
             </div>
           </form>
+        ) : mode === 'associate' ? (
+          <div className="stack" aria-label="Associate Activity">
+            {!canAssociateActivity(ticket) ? (
+              <p className="caption-secondary">This ticket is {ticket.status.toLowerCase()}, so no activity can be associated with it.</p>
+            ) : associable.length === 0 ? (
+              <p className="caption-secondary">This customer has no interaction waiting to be associated with a ticket.</p>
+            ) : (
+              <>
+                <p className="caption-secondary">Choose the customer's interactions to attach to this ticket.</p>
+                <div className="stack gap-2" role="group" aria-label="Interactions to associate">
+                  {associable.map((i) => {
+                    const on = picked.has(i.activityNumber);
+                    return (
+                      <button key={i.activityNumber} type="button" role="checkbox" aria-checked={on} onClick={() => togglePick(i.activityNumber)} className={`option-card p-3 text-left ${on ? CARD_SELECTED : CARD_IDLE}`}>
+                        {on && <SelectedTick />}
+                        <span className="row-between gap-3">
+                          <span className="font-semibold text-fg">{i.activityNumber} · {interactionTitle(i)}</span>
+                          <span className="caption-secondary">{i.transactionDate ? formatDateTime(i.transactionDate) : ''}</span>
+                        </span>
+                        {i.comments && <span className="caption-secondary block">{i.comments}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="actions-end">
+                  <Button type="button" onClick={() => void associate()} disabled={picked.size === 0}>{picked.size > 1 ? `Associate ${picked.size} Activities` : 'Associate Activity'}</Button>
+                </div>
+              </>
+            )}
+          </div>
         ) : (
           <form className="stack" aria-label="Create Activity" onSubmit={(e) => { e.preventDefault(); if (canCreate) void create(); }}>
             <div className="activity-form-main">

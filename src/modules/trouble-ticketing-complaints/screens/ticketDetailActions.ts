@@ -8,6 +8,11 @@ import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
 import { releaseOwner } from '../ticketDashboardModel';
 import { newCallbackActivity, withCallbackStatus } from '../ticketCallbackModel';
 import { cancelFollowUp as cancelFollowUpChange, canChangeFollowUp, readFollowUp, scheduleFollowUp as scheduleFollowUpChange, type FollowUpChange, type FollowUpType } from '../followUpModel';
+import { associateActivities } from '../associateActivityModel';
+import type { InteractionRecord } from '../ticketRecordsModel';
+import { cancelAppointment as cancelAppointmentChange, slotStart, bookAppointment as bookAppointmentChange, rescheduleAppointment as rescheduleAppointmentChange, syncAppointment, wfmUpdate, DEFAULT_WFM_CONFIG, isActiveAppointment } from '../appointmentModel';
+import { CLUSTERS, TIME_SLOTS, earliestDate, isSlotFull } from '../../../components/patterns/appointmentModel';
+import type { AppointmentChangeSet, WfmAppointmentConfig, WfmOutcome } from '../appointmentModel';
 import type { TicketDetailState } from './useTicketDetailState';
 
 export const CURRENT_AGENT = 'Current Agent';
@@ -330,6 +335,58 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     await audit('Attachment removed', gone.name);
   };
 
+  // BRSD TT-001-WFM-01: a technician visit booked, rescheduled or updated by WFM. Each change is written with the activity it creates, and its entries go on the audit trail.
+  const applyAppointment = async (change: AppointmentChangeSet) => {
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, change.patch);
+    for (const a of change.audit) await audit(a.field, a.next, a.previous);
+  };
+  const bookAppointment = async (input: { at: string; slot: string; contactNumber: string; notes?: string }) => {
+    await applyAppointment(bookAppointmentChange(ticket, { ...input, by: CURRENT_AGENT, source: 'Agent' }, Date.now()));
+    pushToast('success', 'Technician appointment booked.');
+  };
+  const rescheduleAppointment = async (input: { at: string; slot: string; contactNumber: string; notes?: string; reason: string }) => {
+    const change = rescheduleAppointmentChange(ticket, { ...input, by: CURRENT_AGENT }, Date.now());
+    if (!change) return;
+    await applyAppointment(change);
+    pushToast('success', 'Technician appointment rescheduled.');
+  };
+  // BRSD VEW-03.1: existing interactions of the customer are associated with the ticket; the link is written on the ticket and on each interaction, and audited.
+  const associateActivity = async (chosen: InteractionRecord[]) => {
+    const change = associateActivities(ticket, chosen, CURRENT_AGENT, Date.now());
+    if (!change) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, change.patch);
+    for (const [id, patch] of Object.entries(change.interactionPatch)) await updateRecord('customer-activities', 'activityNumber', id, patch);
+    for (const a of change.audit) await audit(a.field, a.next);
+    pushToast('success', change.audit.length === 1 ? 'Activity associated with the ticket.' : `${change.audit.length} activities associated with the ticket.`);
+  };
+  const cancelAppointment = async (input: { reason: string; comment?: string }) => {
+    const change = cancelAppointmentChange(ticket, { ...input, by: CURRENT_AGENT }, Date.now());
+    if (!change) return;
+    await applyAppointment(change);
+    pushToast('warning', 'Technician appointment cancelled.');
+  };
+  const refreshAppointment = async () => {
+    if (!ticket.appointment) return;
+    await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, { appointment: syncAppointment(ticket.appointment, Date.now()) });
+    pushToast('info', 'Appointment details refreshed from WFM.');
+  };
+  // Demo only: stand in for what the network (AMS) and WFM would send, so the system-created booking and WFM's updates can be seen without the real integrations.
+  const simulateNetworkAlarm = async (cfg: WfmAppointmentConfig = DEFAULT_WFM_CONFIG) => {
+    if (isActiveAppointment(ticket.appointment)) return;
+    // The first free slot on the earliest date the installation booking offers, with the technician to call the ticket's first service number.
+    const date = earliestDate();
+    const slot = TIME_SLOTS.find((s) => !isSlotFull([], CLUSTERS[0], date, s)) ?? TIME_SLOTS[0];
+    const at = new Date(`${date}T${slotStart(slot)}`).toISOString();
+    await applyAppointment(bookAppointmentChange(ticket, { at, slot, contactNumber: ticket.msisdns?.[0] ?? '', by: 'System', source: 'System', trigger: `${cfg.networkTrigger.alarm} from ${cfg.networkTrigger.system}` }, Date.now()));
+    pushToast('info', 'Appointment created from the network alarm.');
+  };
+  const simulateWfm = async (outcome: WfmOutcome, cfg: WfmAppointmentConfig = DEFAULT_WFM_CONFIG) => {
+    const change = wfmUpdate(ticket, outcome, cfg, Date.now());
+    if (!change) return;
+    await applyAppointment(change);
+    pushToast('info', outcome.kind === 'resolved' ? 'WFM completed the visit.' : 'WFM asked for another team.');
+  };
+
   const guarded = <A extends unknown[]>(fn: (...args: A) => Promise<unknown>) => (...args: A) => guard(() => fn(...args));
 
   return {
@@ -353,5 +410,12 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     reopen: guarded(reopen),
     attach: guarded(attach),
     removeAttachment: guarded(removeAttachment),
+    bookAppointment: guarded(bookAppointment),
+    rescheduleAppointment: guarded(rescheduleAppointment),
+    cancelAppointment: guarded(cancelAppointment),
+    associateActivity: guarded(associateActivity),
+    refreshAppointment: guarded(refreshAppointment),
+    simulateNetworkAlarm: guarded(simulateNetworkAlarm),
+    simulateWfm: guarded(simulateWfm),
   };
 }

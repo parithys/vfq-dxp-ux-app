@@ -1358,10 +1358,6 @@
   .flat-section-head {
     @apply pb-2 border-b border-border-soft;
   }
-  /* The Query Summary rows in two columns, filled down the first and then the second (8 rows: 4 and 4). */
-  .summary-columns {
-    @apply grid @4xl:grid-cols-2 @4xl:grid-flow-col @4xl:grid-rows-4 gap-x-10;
-  }
   .card-frame {
     @apply rounded-[var(--radius-card)] border;
   }
@@ -2460,10 +2456,7 @@
   .bullet-list {
     @apply list-disc list-inside text-fg text-[length:var(--fs-caption)];
   }
-  /* The ticket header's facts: four columns on a wide card (two, then one, as it narrows), each an icon and caption over its value. */
-  .fact-grid {
-    @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
-  }
+  /* A label over its value (the Technician Appointment card's facts). */
   .fact-row {
     @apply flex flex-col gap-2;
   }
@@ -3011,6 +3004,17 @@
   }
   .ticket-accordion-body {
     @apply mt-4;
+  }
+  /* The Technician Appointment card: a summary band (when the visit is, and its status) over the labelled facts, one below the other. */
+  .appt-summary {
+    @apply flex items-start justify-between gap-3 rounded-[var(--radius-button)] border border-[var(--info-banner-border)] bg-[var(--info-banner-bg)] px-4 py-3;
+  }
+  .appt-facts {
+    @apply grid grid-cols-1 gap-y-3;
+  }
+  /* The foot of a card that has p-5: a rule across its full width, edge to edge, with the actions under it. */
+  .card-foot {
+    @apply -mx-5 mt-4 border-t border-border-soft px-5 pt-4;
   }
   .ticket-strip {
     @apply grid grid-cols-1 gap-x-8 gap-y-3 rounded-[var(--radius-button)] bg-surface px-4 py-3 text-[length:var(--fs-caption)] sm:grid-cols-3;

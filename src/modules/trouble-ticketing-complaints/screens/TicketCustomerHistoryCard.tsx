@@ -15,6 +15,9 @@ interface Props {
 // A ticket belongs to the services it names (its MSISDNs, else its service details, else the customer's own number - the rule the Preview's Recent Tickets use), so another
 // number of the same customer is not listed. The status is each ticket's own (a Badge in the status's tone); nothing is grouped or reclassified here.
 
+// The prototype lists only the most recent few: the card is a pointer to the history, not the history.
+const MAX_SHOWN = 5;
+
 export function TicketCustomerHistoryCard({ ticket }: Props) {
   const navigate = useNavigate();
   const all = useEntityRecords('trouble-tickets');
@@ -25,12 +28,12 @@ export function TicketCustomerHistoryCard({ ticket }: Props) {
   return (
     <Card className="p-5" aria-label="Other tickets for this number">
       <h2 className="title title-md">Other Tickets ({others.length})</h2>
-      {numbers.length > 0 && <p className="caption-secondary mb-3">For {numbers[0]}</p>}
+      {numbers.length > 0 && <p className="caption-secondary mb-3">For {numbers[0]}{others.length > MAX_SHOWN ? ` · The ${MAX_SHOWN} most recent` : ''}</p>}
       {others.length === 0 ? (
         <p className="muted-body">No other tickets for this number.</p>
       ) : (
         <ul>
-          {others.map((t) => (
+          {others.slice(0, MAX_SHOWN).map((t) => (
             <li key={t.ticketId} className="row-rule">
               <button
                 type="button"

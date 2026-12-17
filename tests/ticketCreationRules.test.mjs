@@ -386,8 +386,8 @@ test('Create Ticket shows the troubleshooting preview and a Ticket Type chooser 
 
 test('the ticket actions add Send SMS (opens the Communication tab) and Return / Reject for approvers on a ticket Pending Approval', () => {
   const card = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketActionsCard.tsx', 'utf8');
-  assert.match(card, /\{pendingApproval && canDecide && \(\s*<>\s*<Button[^>]*onClick=\{openApproval\}>Return<\/Button>\s*<Button[^>]*onClick=\{openApproval\}>Reject<\/Button>/);
-  assert.match(card, /\{!terminal && <Button[^>]*onClick=\{openSms\}>Send SMS<\/Button>\}/);
+  assert.match(card, /if \(pendingApproval && canDecide\) \{\s*add\('return', \d+, true, \(p\) => btn\('Return', openApproval, p\)\);\s*add\('reject', \d+, false, \(p\) => btn\('Reject', openApproval, p\)\);/);
+  assert.match(card, /if \(!terminal\) add\('sms', \d+, true, \(p\) => btn\('Send SMS', openSms, p\)\);/);
   const detail = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketDetail.tsx', 'utf8');
   assert.match(detail, /openSms=\{\(\) => setActiveTab\('communication'\)\}/);
   assert.match(detail, /canDecide=\{canPerformFeature\(activePersonaId, 'tickets\.approval-detail', 'Approve'\) && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES\.includes\(jobTitle \?\? ''\)\}/);
@@ -472,4 +472,19 @@ test('network details as snapshots: the first fetch of a service is the baseline
   // The BNG records carry the session-state fields of the design.
   const data = JSON.parse(fs.readFileSync('public/mock-data/external-system-data.json', 'utf8'));
   for (const r of data.filter((x) => x.system === 'BNG')) assert.deepEqual(Object.keys(r.retrievedFields), ['session-state', 'last-up', 'LOS alarms (7d)', 'rx-optical', 'ont-uptime'], r.id);
+});
+
+test('the ticket actions lead with the most important one, as the primary button; the rest follow as secondary buttons', () => {
+  const card = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketActionsCard.tsx', 'utf8');
+  // The lead is the first action that may lead, moved to the front; only it is drawn primary.
+  assert.match(card, /const lead = ordered\.find\(\(a\) => a\.lead\);/);
+  assert.match(card, /const shown = lead \? \[lead, \.\.\.ordered\.filter\(\(a\) => a !== lead\)\] : ordered;/);
+  assert.match(card, /shown\.map\(\(a\) => a\.render\(a === lead\)\)/);
+  assert.match(card, /variant=\{primary \? 'default' : 'secondary'\}/);
+  // What moves the ticket on outranks the side actions, and a side action never leads.
+  const rank = (key) => Number(new RegExp(`add\\('${key}', (\\d+),`).exec(card)?.[1]);
+  for (const key of ['assign', 'complete', 'close', 'return', 'resolve']) assert.ok(rank(key) < rank('reassign'), `${key} outranks reassign`);
+  assert.match(card, /add\('reopen', withinReopenWindow \? 4 : 20, withinReopenWindow,/, 'a reopen leads only while it is allowed');
+  assert.ok(rank('sms') > rank('resolve'));
+  for (const key of ['reassign', 'escalate', 'follow-up', 'cancel']) assert.match(card, new RegExp(`add\\('${key}', \\d+, false,`), `${key} never leads`);
 });

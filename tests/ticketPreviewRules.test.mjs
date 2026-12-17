@@ -445,7 +445,7 @@ test('the Tickets dashboard filters and searches on demand: the controls edit a 
   assert.match(src, /<div className="tabs-row">[\s\S]*?<TabStrip[\s\S]*?\/>\s*<div className="tabs-row-action">\s*<TicketExportMenu[^\n]*\/>\s*<\/div>\s*<\/div>/, 'Export sits at the right of the tabs row; the date filter moved to the At a Glance heading row');
   assert.match(src, /if \(e\.key === 'Enter'\) applyNow\(\)/, 'Enter in the search box applies');
   assert.doesNotMatch(src, /<Button onClick=\{applyNow\}>Search<\/Button>/, 'one apply button, beside Export');
-  assert.match(src, /Filters changed\. Select Apply Filters \/ Search to update the results\./);
+  assert.match(src, /Filters changed\. Select Search to update the results\./);
   // Reset All Filters starts the page over: search, every filter, the chosen At a Glance figure, the ticked tickets and the bulk queue are cleared, and the date goes back to today (the Day view).
   const resetAt = src.indexOf('const resetFilters = () => {');
   assert.ok(resetAt > 0, 'the page has a Reset All Filters handler');
@@ -661,7 +661,7 @@ test('Schedule Follow-up: held on the ticket, a future date and 24-hour time wit
   const dir = 'src/modules/trouble-ticketing-complaints/screens/';
   const card = fs.readFileSync(`${dir}TicketActionsCard.tsx`, 'utf8');
   const page = fs.readFileSync(`${dir}TicketDetail.tsx`, 'utf8');
-  assert.match(card, /'Reschedule Follow-up' : 'Schedule Follow-up'/, 'the action is on the ticket');
+  assert.match(card, /canChangeFollowUp\(ticket\.status\) && !readFollowUp\(ticket\)\) add\('follow-up', \d+, false, \(p\) => btn\('Schedule Follow-up'/, 'scheduling is offered on the ticket until one is held; its own card reschedules it');
   assert.match(page, /<FollowUpDrawer ticket=\{ticket\} open onClose=\{\(\) => setFollowUpOpen\(false\)\} onSave=\{scheduleFollowUp\} \/>/);
   assert.match(page, /<TicketFollowUpCard ticket=\{ticket\} onReschedule=\{\(\) => setFollowUpOpen\(true\)\} onCancel=\{cancelFollowUp\} \/>/);
   assert.doesNotMatch(fs.readFileSync('src/modules/trouble-ticketing-complaints/followUpModel.ts', 'utf8'), /localStorage|getItem/, 'not a browser-only reminder any more');
@@ -722,4 +722,18 @@ test('every time a ticket screen asks for is a 24-hour dropdown of the whole day
   for (const src of [tab, page]) assert.match(src, /<Select label="Callback Time \(24-Hour\)" required tintedPanel value=\{time\} onChange=\{\(e\) => setTime\(e\.target\.value\)\} options=\{timeOptions\(\)\} \/>/);
   assert.match(drawer, /<Select label="Time \(24-Hour\)" required tintedPanel value=\{time\} onChange=\{\(e\) => setTime\(e\.target\.value\)\} options=\{timeOptions\(kept \? start\.time : undefined\)\} \/>/);
   for (const src of [tab, page, drawer]) assert.doesNotMatch(src, /HH:MM\)"|watermark="HH:MM"|placeholder="14:30"/, 'no typed time field');
+});
+
+test('Recent Tickets: the Actual Issue the agent wrote shows under the subject, cut to 200 characters; none when there is none', async () => {
+  const rm = await load('/src/workspace/customer360/queryFlow/recentTicketsModel.ts');
+  const t = (fields) => ({ ticketId: 'T-1', status: 'Assigned', actualIssue: 'Slow Data', issueFields: fields });
+  assert.equal(rm.recentTicketRow(t([{ group: 'Actual Issue', label: 'Actual Issue', value: '  Drops   every evening.  ' }])).actualIssueDetails, 'Drops every evening.', 'trimmed and spaces collapsed');
+  const long = 'x'.repeat(250);
+  const cut = rm.recentTicketRow(t([{ group: 'Actual Issue', label: 'Actual Issue', value: long }])).actualIssueDetails;
+  assert.equal(cut.length, 200);
+  assert.ok(cut.endsWith('…'));
+  assert.equal(rm.recentTicketRow(t([{ group: 'Actual Issue', label: 'Actual Issue', value: 'y'.repeat(200) }])).actualIssueDetails.length, 200, 'exactly 200 is kept whole');
+  assert.equal(rm.recentTicketRow(t([{ group: 'Location, Device & Network', label: 'Address / Landmark', value: 'Lusail' }])).actualIssueDetails, undefined, 'another field is not the Actual Issue');
+  assert.equal(rm.recentTicketRow(t([{ group: 'Actual Issue', label: 'Actual Issue', value: '  ' }])).actualIssueDetails, undefined, 'blank is none');
+  assert.equal(rm.recentTicketRow({ ticketId: 'T-2', status: 'Closed' }).actualIssueDetails, undefined);
 });

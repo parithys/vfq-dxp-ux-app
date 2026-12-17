@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, Card, Modal, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Drawer } from '../../../capabilities';
 import { formatDateTime } from '../../../lib/format';
 import { FOLLOW_UP_NOTE_MAX, canChangeFollowUp, followUpState, readFollowUp } from '../followUpModel';
 import type { Ticket } from './ticketDetailModel';
@@ -30,17 +31,9 @@ export function TicketFollowUpCard({ ticket, onReschedule, onCancel }: Props) {
 
   return (
     <Card className="p-5" aria-label="Scheduled Follow-Up">
-      <div className="row-between gap-3 mb-3">
-        <h2 className="title title-md">Scheduled Follow-Up</h2>
-        {changeable && (
-          <div className="row gap-2">
-            <Button variant="secondary" size="sm" onClick={onReschedule}>Reschedule</Button>
-            <Button variant="secondary" size="sm" onClick={() => setCancelling(true)}>Cancel Follow-Up</Button>
-          </div>
-        )}
-      </div>
+      <h2 className="title title-md mb-3">Scheduled Follow-Up</h2>
       {/* The same rows as Overview: the name at the left, its value at the right, a rule between them. */}
-      <div className="detail-grid text-[length:var(--fs-body)]">
+      <div className="detail-grid text-[length:var(--fs-body)] md:grid-cols-1">
         <div className="split-nowrap row-rule gap-2 py-2.5">
           <span className="text-muted">Due</span>
           <span className="row gap-2">
@@ -61,12 +54,20 @@ export function TicketFollowUpCard({ ticket, onReschedule, onCancel }: Props) {
           {f.note ? <span className="text-fg text-right">{f.note}</span> : <span className="text-muted italic">No note.</span>}
         </div>
       </div>
+      {/* The actions sit at the foot of the card. */}
+      {changeable && (
+        <div className="card-foot wrap-loose gap-2">
+          <Button variant="secondary" size="sm" onClick={onReschedule}>Reschedule</Button>
+          <Button variant="secondary" size="sm" onClick={() => setCancelling(true)}>Cancel Follow-Up</Button>
+        </div>
+      )}
       {!canChangeFollowUp(ticket.status) && <p className="caption-secondary mt-3">The ticket is {ticket.status.toLowerCase()}, so this follow-up can no longer be changed.</p>}
-      <Modal
+      {/* Cancelling is asked for in the side drawer, like every other change to the ticket. */}
+      <Drawer
         open={cancelling}
         onClose={() => setCancelling(false)}
         title="Cancel Follow-Up"
-        subtitle={`${f.type} on ${formatDateTime(f.at)}`}
+        subtitle={`Ticket ${ticket.ticketId}`}
         footer={
           <div className="actions-end">
             <Button variant="secondary" onClick={() => setCancelling(false)}>Keep Follow-Up</Button>
@@ -74,8 +75,13 @@ export function TicketFollowUpCard({ ticket, onReschedule, onCancel }: Props) {
           </div>
         }
       >
-        <Textarea label="Reason (Optional)" maxLength={FOLLOW_UP_NOTE_MAX} value={reason} onChange={(e) => setReason(e.target.value)} />
-      </Modal>
+        <div className="stack gap-4">
+          <p className="notice-info p-3">
+            Follow-up: <strong>{f.type} on {formatDateTime(f.at)}</strong>
+          </p>
+          <Textarea label="Reason (Optional)" maxLength={FOLLOW_UP_NOTE_MAX} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </Drawer>
     </Card>
   );
 }

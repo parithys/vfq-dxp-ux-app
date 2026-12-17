@@ -303,14 +303,6 @@ export function QueryPreviewModal({
       </div>
       <div className="px-6 py-6">
       <div className="fields detail-groups @4xl:grid-cols-2 items-start">
-        <SectionCard wide icon={IC.info} title="Query Summary">
-          <dl className="summary-columns">
-            {summary.map((r) => (
-              <FieldRow key={r.label} label={r.label} value={r.value} muted={r.muted} strong={!r.muted} />
-            ))}
-          </dl>
-        </SectionCard>
-
         <SectionCard wide flush icon={IC.headset} title={`Recent Tickets (${lineTickets.length})`} description="Review existing tickets before creating a new one.">
           {recentTickets.length === 0 ? (
             <p className="muted-body py-2">{service ? 'No Recent Tickets' : 'Select an MSISDN to see its recent tickets.'}</p>
@@ -333,7 +325,17 @@ export function QueryPreviewModal({
                     </Link>
                   ),
                 },
-                { key: 'subject', header: 'Subject', sortable: false, render: (r) => r.subject ?? '' },
+                {
+                  key: 'subject',
+                  header: 'Subject',
+                  sortable: false,
+                  render: (r) => (
+                    <span className="stack gap-0.5">
+                      <span>{r.subject ?? ''}</span>
+                      {r.actualIssueDetails && <span className="caption-secondary">{r.actualIssueDetails}</span>}
+                    </span>
+                  ),
+                },
                 { key: 'queue', header: 'Queue', sortable: false, render: (r) => r.queue ?? '' },
                 { key: 'priority', header: 'Priority', sortable: false, render: (r) => (r.priority ? <Badge variant="filled-neutral">{r.priority}</Badge> : null) },
                 { key: 'createdAt', header: 'Created', sortable: false, cellClassName: 'whitespace-nowrap', render: (r) => dateTime(r.createdAt) },

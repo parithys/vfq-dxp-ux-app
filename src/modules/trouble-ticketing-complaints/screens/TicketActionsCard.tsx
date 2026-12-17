@@ -1,3 +1,5 @@
+import { SHOW_DEMO_CONTENT } from '../../../data/synthetic/syntheticMarker';
+import type { ReactNode } from 'react';
 import { Button, Select, Card } from '@vfq-it-stack/dxp-ui';
 import { TICKET_QUEUES } from '../../../data/reference/ticketReferenceData';
 import { canChangeFollowUp, readFollowUp } from '../followUpModel';
@@ -33,92 +35,91 @@ interface Props {
   canDecide: boolean;
   /** Opens the Schedule Follow-Up drawer (held by the page, which also shows the follow-up). */
   openFollowUp: () => void;
+  /** Demo only: stands in for whatever sends a ticket to approval, which the prototype has no rule for. */
+  sendToApproval?: () => void;
+  /** Just the buttons, in one row, for a card that holds them (no card of its own, no heading). */
+  bare?: boolean;
 }
 
 export function TicketActionsCard({
   ticket, terminal, pendingApproval, canResolve, canReassignQueue, openActivities, withinReopenWindow, reopenWindowDays,
   reassignQueue, setReassignQueue, setEscalateOpen, setResolveOpen, setRetentionCloseOpen, setCancelOpen, setReopenOpen,
-  assignToMe, reassignQueueSubmit, complete, closeTicket, openSms, openApproval, canDecide, openFollowUp,
+  assignToMe, reassignQueueSubmit, complete, closeTicket, openSms, openApproval, canDecide, openFollowUp, sendToApproval, bare = false,
 }: Props) {
   const canAct = useCanChangeTicket();
   if (!canAct) {
-    return (
+    return bare ? (
+      <p className="caption-muted">Your role can view this ticket but not change it.</p>
+    ) : (
       <Card className="p-4">
         <h2 className="title title-md mb-2">Actions</h2>
         <p className="caption-muted">Your role can view this ticket but not change it.</p>
       </Card>
     );
   }
-  return (
+  // Each action the ticket offers, with how much it matters now. The most important one that moves the ticket on comes first and is the primary button; the rest follow in order.
+  // rank: lower is more important; lead: whether it may be the primary one (a reassignment, an escalation, a follow-up or a cancellation never leads).
+  const actions: { key: string; rank: number; lead: boolean; render: (primary: boolean) => ReactNode }[] = [];
+  const add = (key: string, rank: number, lead: boolean, render: (primary: boolean) => ReactNode) => actions.push({ key, rank, lead, render });
+  const btn = (label: ReactNode, onClick: () => void, primary: boolean, disabled = false) => (
+    <Button key={String(label)} variant={primary ? 'default' : 'secondary'} size="sm" onClick={onClick} disabled={disabled}>{label}</Button>
+  );
+  const open = !terminal && !pendingApproval;
+  if (!ticket.assignedTo && open) add('assign', 1, true, (p) => btn('Assign to Me', assignToMe, p));
+  if (ticket.status === 'Solved') add('complete', 2, true, (p) => btn(openActivities.length > 0 ? `Complete (${openActivities.length} open)` : 'Complete', complete, p, openActivities.length > 0));
+  if (ticket.status === 'Completed') add('close', 3, true, (p) => btn('Close Ticket', () => (ticket.category === 'Disconnection' ? setRetentionCloseOpen(true) : closeTicket()), p));
+  if (ticket.status === 'Closed') add('reopen', withinReopenWindow ? 4 : 20, withinReopenWindow, (p) => btn(withinReopenWindow ? 'Reopen' : 'Reopen (outside window)', () => (withinReopenWindow ? setReopenOpen(true) : undefined), p, !withinReopenWindow));
+  if (pendingApproval && canDecide) {
+    add('return', 5, true, (p) => btn('Return', openApproval, p));
+    add('reject', 6, false, (p) => btn('Reject', openApproval, p));
+  }
+  if (canResolve && open && ticket.status !== 'Solved' && ticket.status !== 'Completed') add('resolve', 7, true, (p) => btn('Resolve', () => setResolveOpen(true), p));
+  if (canReassignQueue && open) {
+    add('reassign', 10, false, () => (
+      <div key="reassign" className={bare ? 'row' : 'row w-full'}>
+        <div className={bare ? 'w-48' : 'min-w-0 flex-1'}>
+          <Select aria-label="Reassign queue" value={reassignQueue} onChange={(e) => setReassignQueue(e.target.value)} placeholder="Reassign queue…" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} />
+        </div>
+        <Button variant="secondary" size="sm" onClick={reassignQueueSubmit} disabled={!reassignQueue}>Reassign</Button>
+      </div>
+    ));
+  }
+  if (canEscalate(ticket.status)) add('escalate', 11, false, (p) => btn('Escalate', () => setEscalateOpen(true), p));
+  if (!terminal) add('sms', 12, true, (p) => btn('Send SMS', openSms, p));
+  // A follow-up already scheduled is rescheduled or cancelled from its own card; only scheduling one is offered here.
+  if (canChangeFollowUp(ticket.status) && !readFollowUp(ticket)) add('follow-up', 13, false, (p) => btn('Schedule Follow-up', openFollowUp, p));
+  if (open && sendToApproval && SHOW_DEMO_CONTENT) add('approval-test', 15, false, (p) => btn('Send to Approval (Test)', sendToApproval, p));
+  if (open) add('cancel', 14, false, (p) => btn('Completed', () => setCancelOpen(true), p));
+  const ordered = [...actions].sort((a, b) => a.rank - b.rank);
+  const lead = ordered.find((a) => a.lead);
+  const shown = lead ? [lead, ...ordered.filter((a) => a !== lead)] : ordered;
+  const buttons = (
+    <div className="wrap-loose gap-2">
+      {pendingApproval && (
+        <Card className="card-surface w-full p-3 text-secondary">
+          Pending approval decision - see the Approval Queue.
+          {ticket.approvalDecision && (
+            <p className="mt-1 text-[length:var(--fs-caption)]">
+              Last decision: {ticket.approvalDecision}{ticket.approvalNotes ? ` - ${ticket.approvalNotes}` : ''}
+            </p>
+          )}
+        </Card>
+      )}
+      {shown.map((a) => a.render(a === lead))}
+      {ticket.status === 'Closed' && !withinReopenWindow && (
+        <p className="w-full text-[length:var(--fs-caption)] text-danger">
+          Outside the {reopenWindowDays}-day reopen window (RES-10) - raise a linked ticket instead.
+        </p>
+      )}
+      {ticket.cancelReason && <p className="w-full text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}
+    </div>
+  );
+  return bare ? (
+    buttons
+  ) : (
     <Card className="p-4">
       <h2 className="title title-md mb-2">Actions</h2>
-      <div className="wrap-loose gap-2">
-        {pendingApproval && (
-          <Card className="card-surface w-full p-3 text-secondary">
-            Pending approval decision - see the Approval Queue.
-            {ticket.approvalDecision && (
-              <p className="mt-1 text-[length:var(--fs-caption)]">
-                Last decision: {ticket.approvalDecision}{ticket.approvalNotes ? ` - ${ticket.approvalNotes}` : ''}
-              </p>
-            )}
-          </Card>
-        )}
-        {pendingApproval && canDecide && (
-          <>
-            <Button variant="secondary" size="sm" onClick={openApproval}>Return</Button>
-            <Button variant="secondary" size="sm" onClick={openApproval}>Reject</Button>
-          </>
-        )}
-        {!ticket.assignedTo && !terminal && !pendingApproval && (
-          <Button size="sm" onClick={assignToMe}>Assign to Me</Button>
-        )}
-        {canReassignQueue && !terminal && !pendingApproval && (
-          <div className="row w-full">
-            <div className="min-w-0 flex-1">
-              <Select aria-label="Reassign queue" value={reassignQueue} onChange={(e) => setReassignQueue(e.target.value)} placeholder="Reassign queue…" options={TICKET_QUEUES.map((q) => ({ value: q, label: q }))} />
-            </div>
-            <Button variant="secondary" size="sm" onClick={reassignQueueSubmit} disabled={!reassignQueue}>Reassign</Button>
-          </div>
-        )}
-        {canEscalate(ticket.status) && (
-          <Button variant="secondary" size="sm" onClick={() => setEscalateOpen(true)}>Escalate</Button>
-        )}
-        {canResolve && !terminal && !pendingApproval && ticket.status !== 'Solved' && ticket.status !== 'Completed' && (
-          <Button variant="secondary" size="sm" onClick={() => setResolveOpen(true)}>Resolve</Button>
-        )}
-        {ticket.status === 'Solved' && (
-          <Button variant="secondary" size="sm" onClick={complete} disabled={openActivities.length > 0}>
-            {openActivities.length > 0 ? `Complete (${openActivities.length} open)` : 'Complete'}
-          </Button>
-        )}
-        {ticket.status === 'Completed' && ticket.category === 'Disconnection' && (
-          <Button size="sm" onClick={() => setRetentionCloseOpen(true)}>Close Ticket</Button>
-        )}
-        {ticket.status === 'Completed' && ticket.category !== 'Disconnection' && (
-          <Button size="sm" onClick={() => closeTicket()}>Close Ticket</Button>
-        )}
-        {ticket.status === 'Closed' && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => (withinReopenWindow ? setReopenOpen(true) : undefined)}
-            disabled={!withinReopenWindow}
-          >
-            {withinReopenWindow ? 'Reopen' : 'Reopen (outside window)'}
-          </Button>
-        )}
-        {ticket.status === 'Closed' && !withinReopenWindow && (
-          <p className="w-full text-[length:var(--fs-caption)] text-danger">
-            Outside the {reopenWindowDays}-day reopen window (RES-10) - raise a linked ticket instead.
-          </p>
-        )}
-        {!terminal && <Button variant="secondary" size="sm" onClick={openSms}>Send SMS</Button>}
-        {canChangeFollowUp(ticket.status) && <Button variant="secondary" size="sm" onClick={openFollowUp}>{readFollowUp(ticket) ? 'Reschedule Follow-up' : 'Schedule Follow-up'}</Button>}
-        {!terminal && !pendingApproval && (
-          <Button variant="secondary" size="sm" onClick={() => setCancelOpen(true)}>Completed</Button>
-        )}
-        {ticket.cancelReason && <p className="w-full text-[length:var(--fs-caption)] text-danger">Cancelled: {ticket.cancelReason}</p>}
-      </div>
+      {buttons}
     </Card>
   );
 }

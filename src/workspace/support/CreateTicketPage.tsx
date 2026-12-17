@@ -634,13 +634,10 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
                 </div>
                 {groups.map((g) =>
                   g.title === 'Location, Device & Network' ? (
-                    // Collapsed until the agent opens it; its fields are optional, and what is entered is kept either way.
-                    <details key={g.title} className="ticket-accordion">
-                      <summary>{g.title}</summary>
-                      <div className="fields fields-2 ticket-accordion-body">
-                        {g.fields.map((f) => issueField(f))}
-                      </div>
-                    </details>
+                    // The group's fields are shown directly, without a heading of their own.
+                    <div key={g.title} className="fields fields-2">
+                      {g.fields.map((f) => issueField(f))}
+                    </div>
                   ) : (
                     <div key={g.title} className="stack gap-2">
                       {g.title !== 'Actual Issue' && <h4 className="caption-heading pt-4">{g.title}</h4>}

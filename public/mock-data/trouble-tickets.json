@@ -387,6 +387,20 @@
         "open": true,
         "activityAt": "2026-12-14T03:07:00Z",
         "_seed": "work-records"
+      },
+      {
+        "type": "Auto",
+        "description": "WFM appointment WFM-APT-4471840 booked by the agent for 05/01/2027, 10:00 - 12:00.",
+        "createdAt": "2026-12-14T08:15:00Z",
+        "createdBy": "Current Agent",
+        "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Follow-up scheduled: Follow-up on 04/01/2027, 09:00.",
+        "createdAt": "2026-12-14T08:20:00Z",
+        "createdBy": "Current Agent",
+        "open": false
       }
     ],
     "attachments": [],
@@ -406,7 +420,33 @@
     "tnps": 9,
     "pendingWith": "TSSI",
     "fieldVendor": null,
-    "activationDays": 43
+    "activationDays": 43,
+    "appointment": {
+      "appointmentId": "WFM-APT-4471840",
+      "at": "2027-01-05T07:00:00Z",
+      "slot": "10:00-12:00",
+      "contactNumber": "+97455513114",
+      "notes": "Customer is home from 10:00. Access via the building reception.",
+      "status": "Booked",
+      "source": "Agent",
+      "bookedBy": "Current Agent",
+      "bookedAt": "2026-12-14T08:15:00Z",
+      "history": []
+    },
+    "followUp": {
+      "type": "Follow-up",
+      "at": "2027-01-04T06:00:00Z",
+      "note": "Check the line is stable after the technician visit.",
+      "scheduledBy": "Current Agent",
+      "scheduledAt": "2026-12-14T08:20:00Z"
+    },
+    "issueFields": [
+      {
+        "group": "Actual Issue",
+        "label": "Actual Issue",
+        "value": "Customer says the internet drops every evening between 7 and 10 pm. The ONT light turns red and comes back after a restart. Speed test during the fault shows no download at all. Two technician checks so far found no line fault; a third check on the neighbourhood node was requested."
+      }
+    ]
   },
   {
     "ticketId": "1-SR-4471822",
@@ -516,7 +556,7 @@
     "msisdns": [
       "+97455513116"
     ],
-    "status": "Assigned",
+    "status": "Pending Approval",
     "category": "Fixed/5G Complaints",
     "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
     "ticketType": "Complaint",
@@ -582,6 +622,13 @@
         "createdAt": "2026-12-13T20:35:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Sent to approval (test).",
+        "createdAt": "2026-12-15T09:00:00Z",
+        "createdBy": "Current Agent",
+        "open": false
       }
     ],
     "attachments": [],
@@ -601,7 +648,10 @@
     "tnps": 7,
     "pendingWith": "Field",
     "fieldVendor": "Bin Omran",
-    "activationDays": 65
+    "activationDays": 65,
+    "approvalDecision": null,
+    "approvalReasonCode": null,
+    "approvalNotes": null
   },
   {
     "ticketId": "1-SR-4471790",
@@ -609,7 +659,7 @@
     "msisdns": [
       "+97455513117"
     ],
-    "status": "Assigned",
+    "status": "Pending Approval",
     "category": "Fixed/5G Complaints",
     "area": "EBU-5G Modificaton\nEBU-Fixed Modification\nCBU-5G Modificaton\nCBU-Fixed Modification",
     "ticketType": "Complaint",
@@ -675,6 +725,13 @@
         "createdAt": "2026-12-14T02:09:00+03:00",
         "createdBy": "Omar Al-Mansoori",
         "open": false
+      },
+      {
+        "type": "Auto",
+        "description": "Sent to approval (test).",
+        "createdAt": "2026-12-15T09:00:00Z",
+        "createdBy": "Current Agent",
+        "open": false
       }
     ],
     "attachments": [],
@@ -694,7 +751,10 @@
     "tnps": 10,
     "pendingWith": "OSN",
     "fieldVendor": "SIRTI",
-    "activationDays": 9
+    "activationDays": 9,
+    "approvalDecision": null,
+    "approvalReasonCode": null,
+    "approvalNotes": null
   },
   {
     "ticketId": "1-SR-4471771",
@@ -204679,7 +204739,14 @@
     "tnps": null,
     "pendingWith": "OSN",
     "fieldVendor": "Bin Omran",
-    "activationDays": 169
+    "activationDays": 169,
+    "issueFields": [
+      {
+        "group": "Actual Issue",
+        "label": "Actual Issue",
+        "value": "Recharge of QAR 50 was taken from the card but not credited to the balance. Receipt reference supplied by the customer; refund requested."
+      }
+    ]
   },
   {
     "ticketId": "1-SR-5002756",

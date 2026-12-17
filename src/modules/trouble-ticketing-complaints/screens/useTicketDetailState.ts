@@ -35,6 +35,7 @@ export function useTicketDetailState() {
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
   const [reassignQueue, setReassignQueue] = useState('');
+  const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [surveyNotifications, setSurveyNotifications] = useState<OsbNotification[]>([]);
   useTicketSlaEscalationSweep();
 
@@ -98,6 +99,8 @@ export function useTicketDetailState() {
     setReopenReason,
     reassignQueue,
     setReassignQueue,
+    appointmentOpen,
+    setAppointmentOpen,
     surveyNotifications,
   };
 }

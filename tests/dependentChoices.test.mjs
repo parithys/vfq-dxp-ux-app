@@ -81,8 +81,9 @@ test('the card applies them: service types, MSISDN list, derived type and Topic 
 
 test('MSISDNs are optional and may be several: the card is a checkbox group, "none" is a choice that sticks, and the ticket carries every selected number', () => {
   const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /role="group" aria-label="Selected MSISDNs"/);
-  assert.match(card, /role="checkbox" aria-checked=\{selected\} onClick=\{\(\) => toggleLine\(l\.ref\)\}/);
+  assert.match(card, /role="radiogroup" aria-label="Selected MSISDN"/, 'one number belongs to the interaction: a single choice');
+  assert.match(card, /role="radio" aria-checked=\{selected\} onClick=\{\(\) => toggleLine\(l\.ref\)\}/);
+  assert.match(card, /const next = effectiveRefs\.includes\(ref\) \? \[\] : \[ref\];/, 'choosing another number replaces the choice');
   assert.match(card, /setMsisdnNone\(next\.length === 0\)/, 'unticking the last number is a choice: a lone line is not then selected again');
   assert.match(card, /const effectiveRefs = msisdnNone \? \[\] : msisdnRefs\.length > 0 \? msisdnRefs : lineOptions\.length === 1/);
   assert.match(card, /lineRefs: ticketRefs/, 'every selected number goes to the Create Ticket page');

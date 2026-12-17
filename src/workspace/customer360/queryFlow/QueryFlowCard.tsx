@@ -227,8 +227,9 @@ export function QueryFlowCard({
   const effectiveRef = effectiveRefs[0] ?? '';
   const service = lines.find((s) => s.ref === effectiveRef);
   const selectedLines = effectiveRefs.map((r) => lines.find((l) => l.ref === r)).filter((l): l is NonNullable<typeof l> => !!l);
+  // One number belongs to the interaction: choosing another replaces the choice, and choosing the chosen one again clears it.
   const toggleLine = (ref: string) => {
-    const next = effectiveRefs.includes(ref) ? effectiveRefs.filter((r) => r !== ref) : [...effectiveRefs, ref];
+    const next = effectiveRefs.includes(ref) ? [] : [ref];
     setMsisdnRefs(next);
     setMsisdnNone(next.length === 0);
   };
@@ -524,8 +525,8 @@ export function QueryFlowCard({
             {/* Service Information: which customer service is affected. (The classification - Interaction Type, Topic, Sub-Topic, Area - is shown in the Preview's Query Summary.) */}
             <div>
               {/* The line first: it decides the type where it can (a selected line implies it). */}
-              <div className="stack" role="group" aria-label="Selected MSISDNs">
-                <h4 className="body-text font-semibold text-fg-2">Selected MSISDNs</h4>
+              <div className="stack" role="radiogroup" aria-label="Selected MSISDN">
+                <h4 className="body-text font-semibold text-fg-2">Selected MSISDN</h4>
                 {lineOptions.length === 0 ? (
                   <p className="muted-body">No active line matches {manualType ? serviceTypeLabel(manualType) : 'this issue'}.</p>
                 ) : (
@@ -533,7 +534,7 @@ export function QueryFlowCard({
                     {lineOptions.map((l) => {
                       const selected = effectiveRefs.includes(l.ref);
                       return (
-                        <button key={l.ref} type="button" role="checkbox" aria-checked={selected} onClick={() => toggleLine(l.ref)} className={`option-card option-card-center option-card-inline px-5 py-2.5 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
+                        <button key={l.ref} type="button" role="radio" aria-checked={selected} onClick={() => toggleLine(l.ref)} className={`option-card option-card-center option-card-inline px-5 py-2.5 ${selected ? CARD_SELECTED : CARD_IDLE}`}>
                           {selected && <SelectedTick />}
                           <span className="body-text font-semibold">{toLocalMsisdn(l.identifier)}</span>
                           {l === presentLine && present ? (

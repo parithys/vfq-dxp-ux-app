@@ -19,6 +19,12 @@ import { TicketNetworkDetailsTab } from './TicketNetworkDetailsTab';
 import { TicketAuditTab } from './TicketAuditTab';
 import { TicketWorkflowTab } from './TicketWorkflowTab';
 import { TicketFollowUpCard } from './TicketFollowUpCard';
+import { TicketAppointmentCard } from './TicketAppointmentCard';
+import { TicketAppointmentDrawer } from './TicketAppointmentDrawer';
+import { useWfmConfig } from './useWfmConfig';
+import { useCustomerMobileNumbers } from './useCustomerMobileNumbers';
+import { useCanChangeTicket } from './ticketPermissions';
+import { isActiveAppointment } from '../appointmentModel';
 import { FollowUpDrawer } from './FollowUpDrawer';
 import { TicketActionsCard } from './TicketActionsCard';
 import { TicketOverviewCard } from './TicketOverviewCard';
@@ -68,6 +74,10 @@ function TicketDetailBody() {
   const jobTitle = useAppSelector((st) => st.auth.profile?.jobTitle);
   // The reopen window is the one configured for the Create Ticket rules (ticket-rules.json), the same window the duplicate check uses.
   const reopenWindowDays = (useTicketRules() ?? DEFAULT_TICKET_RULES).duplicateCheck.reopenWindowDays;
+  const wfmCfg = useWfmConfig();
+  const canChange = useCanChangeTicket();
+  const customerRecords = useEntityRecords('customers');
+  const accountNumbers = useCustomerMobileNumbers(ticket?.customerId ?? '');
   if (!ticket) {
     return <EntityMissing what="ticket" loading={ticketsPending} backTo="/trouble-ticketing-complaints/tickets-dashboard" backLabel="Back to tickets" />;
   }
@@ -97,6 +107,9 @@ function TicketDetailBody() {
   const canResolve = canResolveTicket(activePersonaId);
   const canReassignQueue = canReassignTicketQueue(activePersonaId);
 
+  // The numbers a technician can call: the customer's own, then the numbers the ticket is on.
+  const customerPhone = ((customerRecords ?? []) as unknown as { customerId: string; phone?: string }[]).find((c) => c.customerId === ticket.customerId)?.phone;
+  const appointmentContacts = [...new Set([customerPhone, ...(ticket.msisdns ?? []), ...accountNumbers].filter((n): n is string => !!n))];
   const notes = ticket.publicNotes ?? [];
   const activities = ticket.activities ?? [];
   const attachments = ticket.attachments ?? [];
@@ -117,16 +130,48 @@ function TicketDetailBody() {
   const {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
     escalate, resolve, complete, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
+    bookAppointment, rescheduleAppointment, cancelAppointment, refreshAppointment, associateActivity, sendToApproval,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
 
   return (
     <div className="p-8 w-full">
       <div className="split-pane">
         <div className="split-pane-main">
-          <TicketHeaderCard ticket={ticket} ragVariant={ragVariant} ragLabel={ragLabel} slaMessage={slaRule.message} />
-
-          {/* The scheduled follow-up, when there is one; rescheduled or cancelled from here or from Actions. */}
-          <TicketFollowUpCard ticket={ticket} onReschedule={() => setFollowUpOpen(true)} onCancel={cancelFollowUp} />
+          <TicketHeaderCard
+            ticket={ticket}
+            ragVariant={ragVariant}
+            ragLabel={ragLabel}
+            slaMessage={slaRule.message}
+            footer={
+              <TicketActionsCard
+                bare
+                sendToApproval={sendToApproval}
+                ticket={ticket}
+                terminal={terminal}
+                pendingApproval={pendingApproval}
+                canResolve={canResolve}
+                canReassignQueue={canReassignQueue}
+                openActivities={openActivities}
+                withinReopenWindow={withinReopenWindow}
+                openSms={() => setActiveTab('communication')}
+                openFollowUp={() => setFollowUpOpen(true)}
+                canDecide={canPerformFeature(activePersonaId, 'tickets.approval-detail', 'Approve') && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES.includes(jobTitle ?? '')}
+                openApproval={() => navigate(`/trouble-ticketing-complaints/approval-review?id=${encodeURIComponent(ticket.ticketId)}`)}
+                reopenWindowDays={reopenWindowDays}
+                reassignQueue={s.reassignQueue}
+                setReassignQueue={s.setReassignQueue}
+                setEscalateOpen={s.setEscalateOpen}
+                setResolveOpen={s.setResolveOpen}
+                setRetentionCloseOpen={s.setRetentionCloseOpen}
+                setCancelOpen={s.setCancelOpen}
+                setReopenOpen={s.setReopenOpen}
+                assignToMe={assignToMe}
+                reassignQueueSubmit={reassignQueueSubmit}
+                complete={complete}
+                closeTicket={closeTicket}
+              />
+            }
+          />
 
           <TicketOverviewCard ticket={ticket} />
 
@@ -145,7 +190,7 @@ function TicketDetailBody() {
                 {
                   key: 'activities',
                   label: 'Activities',
-                  content: <TicketActivitiesTab ticket={ticket} messages={ticketMessages} activities={activities} addNote={addNote} closeActivity={closeActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
+                  content: <TicketActivitiesTab ticket={ticket} messages={ticketMessages} activities={activities} addNote={addNote} closeActivity={closeActivity} associateActivity={associateActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
                 { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} remove={removeAttachment} /> },
                 {
@@ -161,33 +206,19 @@ function TicketDetailBody() {
         </div>
 
         <div className="split-pane-side split-pane-half">
-          <TicketActionsCard
+          {/* The scheduled follow-up, when there is one, at the top of this column; rescheduled or cancelled from here or from the action buttons. */}
+          <TicketFollowUpCard ticket={ticket} onReschedule={() => setFollowUpOpen(true)} onCancel={cancelFollowUp} />
+
+          <TicketAppointmentCard
             ticket={ticket}
-            terminal={terminal}
-            pendingApproval={pendingApproval}
-            canResolve={canResolve}
-            canReassignQueue={canReassignQueue}
-            openActivities={openActivities}
-            withinReopenWindow={withinReopenWindow}
-            openSms={() => setActiveTab('communication')}
-            openFollowUp={() => setFollowUpOpen(true)}
-            canDecide={canPerformFeature(activePersonaId, 'tickets.approval-detail', 'Approve') && TICKET_APPROVAL_ELIGIBLE_JOB_TITLES.includes(jobTitle ?? '')}
-            openApproval={() => navigate(`/trouble-ticketing-complaints/approval-review?id=${encodeURIComponent(ticket.ticketId)}`)}
-            reopenWindowDays={reopenWindowDays}
-            reassignQueue={s.reassignQueue}
-            setReassignQueue={s.setReassignQueue}
-            setEscalateOpen={s.setEscalateOpen}
-            setResolveOpen={s.setResolveOpen}
-            setRetentionCloseOpen={s.setRetentionCloseOpen}
-            setCancelOpen={s.setCancelOpen}
-            setReopenOpen={s.setReopenOpen}
-            assignToMe={assignToMe}
-            reassignQueueSubmit={reassignQueueSubmit}
-            complete={complete}
-            closeTicket={closeTicket}
+            cfg={wfmCfg}
+            canAct={canChange && !terminal && !pendingApproval}
+            openAppointment={() => s.setAppointmentOpen(true)}
+            cancelAppointment={cancelAppointment}
+            refresh={refreshAppointment}
           />
 
-          {/* The right column runs Actions, Notes, Network Details, Interaction Details, Other Tickets. */}
+          {/* The right column runs the Scheduled Follow-Up, Technician Appointment, Notes, Network Details, Interaction Details, Other Tickets. */}
           <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
 
           {/* Network Details is a container of its own in this column, not a tab of the main card. */}
@@ -202,6 +233,7 @@ function TicketDetailBody() {
         </div>
       </div>
 
+      {s.appointmentOpen && <TicketAppointmentDrawer ticketId={ticket.ticketId} cfg={wfmCfg} current={isActiveAppointment(ticket.appointment) ? ticket.appointment : null} contacts={appointmentContacts} open onClose={() => s.setAppointmentOpen(false)} onBook={bookAppointment} onReschedule={rescheduleAppointment} />}
       <TicketDrawers s={s} escalate={escalate} resolve={resolve} cancel={cancel} reopen={reopen} closeTicket={closeTicket} />
       {/* Mounted only while open, so it starts from the ticket's follow-up each time. */}
       {followUpOpen && <FollowUpDrawer ticket={ticket} open onClose={() => setFollowUpOpen(false)} onSave={scheduleFollowUp} />}

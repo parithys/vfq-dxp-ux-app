@@ -11,19 +11,21 @@ interface Props {
   ragVariant: 'filled-neutral' | 'danger' | 'warning' | 'success';
   ragLabel: string;
   slaMessage: string | undefined;
+  /** What sits under the facts, on a rule of its own (the ticket's action buttons). */
+  footer?: ReactNode;
 }
 
-// One labelled fact: its caption over its value.
+// One row of the ticket's facts, laid out as the Overview card's: the name at the left, its value at the right, a rule between rows.
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="fact-row">
-      <span className="eyebrow">{label}</span>
-      <span className="body-text font-semibold">{children}</span>
+    <div className="split-nowrap row-rule gap-2 py-2.5">
+      <span className="text-muted">{label}</span>
+      <span className="text-fg text-right font-medium">{children}</span>
     </div>
   );
 }
 
-export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage }: Props) {
+export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, footer }: Props) {
   // Read from the ticket on every render, so a rating that arrives later shows without reloading.
   const survey = surveyOf(ticket);
   return (
@@ -45,12 +47,13 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage }: P
           <Icon path={USERS} className="icon-xs" /> {ticket.queue}
         </Badge>
       </div>
-      <div className="fact-grid">
+      <div className="detail-grid text-[length:var(--fs-body)]">
       <Fact label="Customer"><Link to={`/customer/${ticket.customerId}`} className="link focus-ring" aria-label={`Open customer ${ticket.customerId}`}>{ticket.customerId}</Link></Fact>
       <Fact label="Queue">{ticket.category}{ticket.area ? ` - ${ticket.area}` : ''}</Fact>
       <Fact label="Assigned To">{ticket.assignedTo ?? 'Unassigned'}</Fact>
       <Fact label="SLA / RAG">{slaMessage}</Fact>
       </div>
+      {footer && <div className="card-foot">{footer}</div>}
       {/* The survey is triggered by the closure: nothing is shown for a ticket that is not Closed. */}
       {survey.state !== 'none' && (
         <div className="row-between fact-note">

@@ -1,4 +1,5 @@
 import type { FollowUp } from '../followUpModel';
+import type { Appointment } from '../appointmentModel';
 import type { NetworkCapture } from '../networkDetailsModel';
 
 interface PublicNote {
@@ -28,6 +29,8 @@ export interface Activity {
   callback?: Callback;
   /** The interaction the ticket was raised from (the first entry of its timeline). */
   interaction?: boolean;
+  /** The id of an existing interaction associated with the ticket (associateActivityModel.ts). */
+  associatedId?: string;
 }
 
 export interface Escalation {
@@ -99,6 +102,8 @@ export interface Ticket {
   networkDetails?: NetworkCapture[];
   /** The follow-up scheduled on the ticket (followUpModel.ts); null once cancelled. */
   followUp?: FollowUp | null;
+  /** The technician (WFM) appointment on the ticket (appointmentModel.ts). */
+  appointment?: Appointment | null;
   createdBy?: string;
   description?: string;
   /** The issue-specific fields Create Ticket captured (location, device and network, the issue's template, comments), in order. */

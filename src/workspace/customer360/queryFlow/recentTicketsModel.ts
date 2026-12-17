@@ -5,6 +5,8 @@ export interface RecentTicketRow {
   ticketId: string;
   /** The ticket's issue (Actual Issue), else its category. */
   subject?: string;
+  /** What the agent wrote under Actual Issue when raising the ticket, cut to ACTUAL_ISSUE_MAX characters; absent when none was written. */
+  actualIssueDetails?: string;
   assignedTo?: string;
   queue?: string;
   priority?: string;
@@ -18,6 +20,14 @@ export interface RecentTicketRow {
 
 type Rec = Record<string, unknown>;
 const text = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
+/** The most characters of the Actual Issue text a list shows. */
+export const ACTUAL_ISSUE_MAX = 200;
+/** The Actual Issue the agent wrote on the ticket (its issue-specific field of that name), cut to the limit with an ellipsis; none when there is none. */
+export function actualIssueDetailsOf(t: Rec): string | undefined {
+  const fields = (t.issueFields as { label?: string; value?: string }[] | undefined) ?? [];
+  const v = fields.find((f) => f.label === 'Actual Issue' && f.value?.trim())?.value?.trim().replace(/\s+/g, ' ');
+  return v ? (v.length > ACTUAL_ISSUE_MAX ? `${v.slice(0, ACTUAL_ISSUE_MAX - 1).trimEnd()}…` : v) : undefined;
+}
 const SLA_LABEL = { Red: 'Breached', Amber: 'At risk', Green: 'On track' } as const;
 
 export function recentTicketRow(t: Rec): RecentTicketRow {
@@ -27,6 +37,7 @@ export function recentTicketRow(t: Rec): RecentTicketRow {
   return {
     ticketId: String(t.ticketId),
     subject: text(t.actualIssue) ?? text(t.category),
+    actualIssueDetails: actualIssueDetailsOf(t),
     assignedTo: text(t.assignedTo),
     queue: text(t.queue),
     priority: text(t.priority),
