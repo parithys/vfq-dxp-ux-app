@@ -60,20 +60,26 @@
       - text: Disabled
       - textbox "Disabled" [disabled]: Not editable
       - text: Input - Filled, error, read-only, disabled
-    - figure "Input - Types - email, number, password, date, time and date-time fields":
+    - figure "Input - Types - email, phone, number, password, date and time fields":
       - text: Email
       - textbox "Email": name@example.qa
+      - text: Phone
+      - textbox "Phone": +974 5551 2001
       - text: Amount
       - spinbutton "Amount": "250"
       - text: Password
       - textbox "Password": secret
       - text: Date
-      - textbox "Date": 2026-11-09
+      - textbox "Date":
+        - /placeholder: DD/MM/YYYY
+        - text: 09/11/2026
+      - button "Clear date":
+        - img
+      - button "Choose date":
+        - img
       - text: Time
       - textbox "Time": 10:30
-      - text: Date and Time
-      - textbox "Date and Time": 2026-11-09T10:30
-      - text: Input - Types - email, number, password, date, time and date-time fields
+      - text: Input - Types - email, phone, number, password, date and time fields
     - figure "Input - With leading addon - the phone number field uses it":
       - text: Mobile Number
       - combobox "Country calling code, currently Qatar +974":
@@ -124,6 +130,13 @@
       - text: Checked
       - checkbox "Disabled" [disabled]
       - text: Disabled Checkbox - unchecked, checked, disabled
+    - figure "Switch - off, on, disabled - the switch on the left, its label just after it":
+      - switch "Off"
+      - text: "Off"
+      - switch "On" [checked]
+      - text: "On"
+      - switch "Disabled" [disabled]
+      - text: Disabled Switch - off, on, disabled - the switch on the left, its label just after it
     - figure "Radio - unselected, selected, disabled":
       - radio "Unselected"
       - text: Unselected

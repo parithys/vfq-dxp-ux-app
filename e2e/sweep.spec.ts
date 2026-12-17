@@ -27,7 +27,9 @@ const ROUTES: Array<[string, string]> = [
   ['ui-showcase', '/dev/ui-showcase'],
 ];
 
-async function signIn(page: Page, project: string, theme: 'light' | 'dark', staffId = 'VFQ12343') {
+// Retail Sales reaches 18 of the 20 routes; Administration (System Administrator only, swept group by group below) and the ticket
+// Approval Queue (approvers only) show its No Access page. VFQ12343 became Direct Sales in the staff-ID cut-over and reaches only 15.
+async function signIn(page: Page, project: string, theme: 'light' | 'dark', staffId = 'VFQ12341') {
   // The dashboard greets by time of day and shows today's date, so the baselines are taken at a fixed afternoon (timers keep running).
   await page.clock.setFixedTime(new Date(2026, 10, 7, 14, 30));
   await page.addInitScript(([device, th]) => {

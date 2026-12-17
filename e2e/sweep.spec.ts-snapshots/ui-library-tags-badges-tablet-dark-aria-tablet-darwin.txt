@@ -43,8 +43,9 @@
   - region "Tags & Badges":
     - heading "Tags & Badges" [level=3]
     - paragraph: Status pills, category tags and the service-type tags.
-    - figure "Badge - Status - outlined-red, neutral, success, warning, danger": Outlined Red Neutral Success Warning Danger Badge - Status - outlined-red, neutral, success, warning, danger
+    - 'figure "Badge - Status - outlined-red, neutral, success, warning, danger, info (violet: new, needs approval, in review)"': "Outlined Red Neutral Success Warning Danger Info Badge - Status - outlined-red, neutral, success, warning, danger, info (violet: new, needs approval, in review)"
     - figure "Badge - Solid - a single state that must not be missed": Validated Blocked Accent Badge - Solid - a single state that must not be missed
-    - figure "Badge - Category tags - soft-filled": Blue Amber Green Red Primary Badge - Category tags - soft-filled
-    - figure "Service Type Tag - wording and colour from one definition": New Postpaid New Prepaid MNP Postpaid New Fixed Line Prepaid to Postpaid Service Type Tag - wording and colour from one definition
-    - figure "Connection Type Tag - maps a record's category to its tag": Postpaid Prepaid Connection Type Tag - maps a record's category to its tag
+    - figure "Badge - Category tags - soft-filled": Blue Amber Green Red Violet Primary Badge - Category tags - soft-filled
+    - 'figure "Badge - By Status Meaning - a status word -> its badge (lib/statusTone): done green, waiting amber, stopped red, new / informational violet, anything else neutral"': "Completed Pending Rejected New Not Applicable Badge - By Status Meaning - a status word -> its badge (lib/statusTone): done green, waiting amber, stopped red, new / informational violet, anything else neutral"
+    - 'figure "Service Type Tag - every tag of the one table (lib/serviceTypeTag): wording and colour from one definition"': "New Postpaid New Prepaid MNP Postpaid MNP Prepaid New Fixed Line New FWA Prepaid to Postpaid Postpaid to Postpaid Upgrade Postpaid Voice Plan Broadband Plan Family Plan Supplementary Plan Secondary Plan Kids Plan Data-Only Plan Prepaid Fixed Line Service Type Tag - every tag of the one table (lib/serviceTypeTag): wording and colour from one definition"
+    - figure "Connection Type Tag - maps a record's category to its tag; an unknown category is shown neutral under its own name": Postpaid Prepaid Home Internet Home Internet (5G) TV Fixed Line Smart Device Other Service A Category Nobody Defined Connection Type Tag - maps a record's category to its tag; an unknown category is shown neutral under its own name

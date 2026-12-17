@@ -43,7 +43,7 @@
   - region "Component Catalogue":
     - heading "Component Catalogue" [level=3]
     - paragraph: "Every component in the application with where it is shown: live above, inside a capability, or listed here with its source."
-    - paragraph: 524 components - 42 live specimen, 106 capability library, 376 catalogue only. Showing 524.
+    - paragraph: 556 components - 48 live specimen, 118 capability library, 390 catalogue only. Showing 556.
     - text: Search Components
     - textbox "Search Components"
     - text: Layer
@@ -89,17 +89,17 @@
           - cell "Catalogue Only"
           - cell "workspace/customer360/sections/AlertsRisksSection.tsx":
             - link "workspace/customer360/sections/AlertsRisksSection.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/workspace/customer360/sections/AlertsRisksSection.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/workspace/customer360/sections/AlertsRisksSection.tsx
           - cell "2"
-        - row "Badge Primitive Alerts, notifications, badges and tags Live Specimen components/primitives/Badge.tsx 73":
+        - row "Badge Primitive Alerts, notifications, badges and tags Live Specimen components/primitives/Badge.tsx 72":
           - cell "Badge"
           - cell "Primitive"
           - cell "Alerts, notifications, badges and tags"
           - cell "Live Specimen"
           - cell "components/primitives/Badge.tsx":
             - link "components/primitives/Badge.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/components/primitives/Badge.tsx
-          - cell "73"
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/components/primitives/Badge.tsx
+          - cell "72"
         - row "Banner Workspace Alerts, notifications, badges and tags Catalogue Only workspace/customer360/queryFlow/QueryFlowCard.tsx 0":
           - cell "Banner"
           - cell "Workspace"
@@ -107,7 +107,7 @@
           - cell "Catalogue Only"
           - cell "workspace/customer360/queryFlow/QueryFlowCard.tsx":
             - link "workspace/customer360/queryFlow/QueryFlowCard.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/workspace/customer360/queryFlow/QueryFlowCard.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/workspace/customer360/queryFlow/QueryFlowCard.tsx
           - cell "0"
         - row "BellNotificationBanner Workspace Alerts, notifications, badges and tags Catalogue Only workspace/customer360/BellNotificationBanner.tsx 1":
           - cell "BellNotificationBanner"
@@ -116,7 +116,7 @@
           - cell "Catalogue Only"
           - cell "workspace/customer360/BellNotificationBanner.tsx":
             - link "workspace/customer360/BellNotificationBanner.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/workspace/customer360/BellNotificationBanner.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/workspace/customer360/BellNotificationBanner.tsx
           - cell "1"
         - row "BellNotificationsSection Workspace Alerts, notifications, badges and tags Catalogue Only workspace/administration/BellNotificationsSection.tsx 1":
           - cell "BellNotificationsSection"
@@ -125,7 +125,7 @@
           - cell "Catalogue Only"
           - cell "workspace/administration/BellNotificationsSection.tsx":
             - link "workspace/administration/BellNotificationsSection.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/workspace/administration/BellNotificationsSection.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/workspace/administration/BellNotificationsSection.tsx
           - cell "1"
         - row "C360AlertsRisks Workspace Alerts, notifications, badges and tags Catalogue Only workspace/customer360/sections/C360AlertsRisks.tsx 1":
           - cell "C360AlertsRisks"
@@ -134,7 +134,7 @@
           - cell "Catalogue Only"
           - cell "workspace/customer360/sections/C360AlertsRisks.tsx":
             - link "workspace/customer360/sections/C360AlertsRisks.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/workspace/customer360/sections/C360AlertsRisks.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/workspace/customer360/sections/C360AlertsRisks.tsx
           - cell "1"
         - row "ConnectionTypeTag Primitive Alerts, notifications, badges and tags Live Specimen components/primitives/ConnectionTypeTag.tsx 6":
           - cell "ConnectionTypeTag"
@@ -143,7 +143,7 @@
           - cell "Live Specimen"
           - cell "components/primitives/ConnectionTypeTag.tsx":
             - link "components/primitives/ConnectionTypeTag.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/components/primitives/ConnectionTypeTag.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/components/primitives/ConnectionTypeTag.tsx
           - cell "6"
         - row "CountryMarker Primitive Alerts, notifications, badges and tags Live Specimen components/primitives/CountryMarker.tsx 2":
           - cell "CountryMarker"
@@ -152,17 +152,17 @@
           - cell "Live Specimen"
           - cell "components/primitives/CountryMarker.tsx":
             - link "components/primitives/CountryMarker.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/components/primitives/CountryMarker.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/components/primitives/CountryMarker.tsx
           - cell "2"
-        - 'row "CustomerStatusBanner Capability Alerts, notifications, badges and tags Capability Library: Customer Qualification capabilities/CustomerQualification/JourneyBanners.tsx 1"':
+        - 'row "CustomerStatusBanner Capability Alerts, notifications, badges and tags Capability Library: Customer Qualification capabilities/CustomerQualification/JourneyBanners.tsx 2"':
           - cell "CustomerStatusBanner"
           - cell "Capability"
           - cell "Alerts, notifications, badges and tags"
           - 'cell "Capability Library: Customer Qualification"'
           - cell "capabilities/CustomerQualification/JourneyBanners.tsx":
             - link "capabilities/CustomerQualification/JourneyBanners.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/capabilities/CustomerQualification/JourneyBanners.tsx
-          - cell "1"
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/capabilities/CustomerQualification/JourneyBanners.tsx
+          - cell "2"
         - row "FamilyPackageNotice Pattern Alerts, notifications, badges and tags Catalogue Only components/patterns/FamilyPackageNotice.tsx 1":
           - cell "FamilyPackageNotice"
           - cell "Pattern"
@@ -170,7 +170,7 @@
           - cell "Catalogue Only"
           - cell "components/patterns/FamilyPackageNotice.tsx":
             - link "components/patterns/FamilyPackageNotice.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/components/patterns/FamilyPackageNotice.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/components/patterns/FamilyPackageNotice.tsx
           - cell "1"
         - row "HeaderContextChips App shell Alerts, notifications, badges and tags Catalogue Only navigation/HeaderContextChips.tsx 1":
           - cell "HeaderContextChips"
@@ -179,7 +179,7 @@
           - cell "Catalogue Only"
           - cell "navigation/HeaderContextChips.tsx":
             - link "navigation/HeaderContextChips.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/navigation/HeaderContextChips.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/navigation/HeaderContextChips.tsx
           - cell "1"
         - 'row "IdLookupStatus Pattern Alerts, notifications, badges and tags Capability Library: Customer Verification components/patterns/IdLookupStatus.tsx 1"':
           - cell "IdLookupStatus"
@@ -188,7 +188,7 @@
           - 'cell "Capability Library: Customer Verification"'
           - cell "components/patterns/IdLookupStatus.tsx":
             - link "components/patterns/IdLookupStatus.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/components/patterns/IdLookupStatus.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/components/patterns/IdLookupStatus.tsx
           - cell "1"
         - row "IdTypeApprovalNotice Journey / module Alerts, notifications, badges and tags Catalogue Only modules/new-connection/steps/IdTypeApprovalNotice.tsx 1":
           - cell "IdTypeApprovalNotice"
@@ -197,7 +197,7 @@
           - cell "Catalogue Only"
           - cell "modules/new-connection/steps/IdTypeApprovalNotice.tsx":
             - link "modules/new-connection/steps/IdTypeApprovalNotice.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/modules/new-connection/steps/IdTypeApprovalNotice.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/modules/new-connection/steps/IdTypeApprovalNotice.tsx
           - cell "1"
         - row "JourneyCustomerBadge Capability Alerts, notifications, badges and tags Catalogue Only capabilities/JourneyCustomerLock/JourneyCustomerBadge.tsx 2":
           - cell "JourneyCustomerBadge"
@@ -206,7 +206,7 @@
           - cell "Catalogue Only"
           - cell "capabilities/JourneyCustomerLock/JourneyCustomerBadge.tsx":
             - link "capabilities/JourneyCustomerLock/JourneyCustomerBadge.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/capabilities/JourneyCustomerLock/JourneyCustomerBadge.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/capabilities/JourneyCustomerLock/JourneyCustomerBadge.tsx
           - cell "2"
         - row "LevelBadge Workspace Alerts, notifications, badges and tags Catalogue Only workspace/customer360/sections/AccountHierarchySection.tsx 0":
           - cell "LevelBadge"
@@ -215,9 +215,9 @@
           - cell "Catalogue Only"
           - cell "workspace/customer360/sections/AccountHierarchySection.tsx":
             - link "workspace/customer360/sections/AccountHierarchySection.tsx":
-              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/vodafone-dxp-shadcn/src/workspace/customer360/sections/AccountHierarchySection.tsx
+              - /url: vscode://file//Users/parithimalsaravanan/claude-projects/dxp-split/prototype/src/workspace/customer360/sections/AccountHierarchySection.tsx
           - cell "0"
-    - text: Page 1 of 35
+    - text: Page 1 of 38
     - navigation "Pagination":
       - button "Previous page" [disabled]:
         - img
@@ -225,9 +225,9 @@
       - button "Page 1": "1"
       - button "Page 2": "2"
       - button "Page 3": "3"
-      - button "Page 33": "33"
-      - button "Page 34": "34"
-      - button "Page 35": "35"
+      - button "Page 36": "36"
+      - button "Page 37": "37"
+      - button "Page 38": "38"
       - button "Next page":
         - text: Next
         - img

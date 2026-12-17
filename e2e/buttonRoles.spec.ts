@@ -88,6 +88,8 @@ test.describe('icon-only controls (Button ghost + icon): named, in the tab order
     await push(page, '/customer/CUST-1001');
     await page.getByRole('main').waitFor();
     await page.waitForTimeout(1800);
+    // The control sits in the Account Information section, not on the Overview Customer 360 opens on.
+    await page.getByRole('button', { name: 'Account Information', exact: true }).first().click();
     const copy = page.getByRole('button', { name: 'Copy account number' }).first();
     await expect(copy).toBeVisible();
     await expect(copy).toHaveAccessibleName('Copy account number');

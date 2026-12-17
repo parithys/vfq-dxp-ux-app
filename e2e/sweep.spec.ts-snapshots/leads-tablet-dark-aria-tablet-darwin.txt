@@ -1,6 +1,17 @@
 - main:
   - heading "All Leads Across Org" [level=1]
   - text: 15 lead(s).
+  - 'combobox "Status: All"':
+    - text: "Status: All"
+    - img
+  - 'combobox "Service: All"':
+    - text: "Service: All"
+    - img
+  - 'combobox "Owner: All"':
+    - text: "Owner: All"
+    - img
+  - img
+  - 'textbox "Search by lead #, service, status or owner"'
   - table:
     - rowgroup:
       - 'row "Lead # Service Needed Status Owner Callback Date"':

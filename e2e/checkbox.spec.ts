@@ -12,7 +12,8 @@ async function signIn(page: Page, project: string, staffId = 'VFQ12343') {
 const go = (page: Page, to: string) => page.evaluate((p) => (window as unknown as { next: { router: { push(p: string): void } } }).next.router.push(p), to);
 
 test('ticket table: a row checkbox selects without opening the row, Space toggles, the bulk bar follows', async ({ page }, info) => {
-  await signIn(page, info.project.name);
+  // Supervisor: reaches Tickets & Support (workspace.support-launcher) and may change tickets in bulk (tickets.dashboard Full >= Edit).
+  await signIn(page, info.project.name, 'VFQ12362');
   await go(page, '/support');
   const box = page.getByRole('checkbox', { name: /^Select ticket / }).first();
   await box.waitFor();

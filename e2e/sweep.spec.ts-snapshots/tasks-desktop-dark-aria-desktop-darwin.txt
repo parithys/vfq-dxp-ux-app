@@ -1,9 +1,11 @@
 - main:
   - heading "Open Tasks" [level=1]
-  - text: 4 task(s).
-  - status:
+  - text: 7 task(s).
+  - 'combobox "Task Type: All"':
+    - text: "Task Type: All"
     - img
-    - text: "1 entry is hidden: access restricted for your role."
+  - img
+  - 'textbox "Search by Task #, task name or customer name"'
   - table:
     - rowgroup:
       - row "Task ID Task Name Customer Name Last Updated Status Comments":
@@ -32,6 +34,33 @@
             - text: Comments
             - img
     - rowgroup:
+      - row "TASK-70031 Postpaid Activation Maryem Rashid Hamad Jassim Al-Kuwari 05/11/2026, 09:20 Open Waiting on the customer's choice of number.":
+        - cell "TASK-70031":
+          - link "TASK-70031":
+            - /url: /start-connection
+        - cell "Postpaid Activation"
+        - cell "Maryem Rashid Hamad Jassim Al-Kuwari"
+        - cell "05/11/2026, 09:20"
+        - cell "Open"
+        - cell "Waiting on the customer's choice of number."
+      - row "TASK-70030 Postpaid Activation Maryem Rashid Hamad Jassim Al-Kuwari 02/11/2026, 10:40 Open Customer comparing two plans; will come back.":
+        - cell "TASK-70030":
+          - link "TASK-70030":
+            - /url: /start-connection
+        - cell "Postpaid Activation"
+        - cell "Maryem Rashid Hamad Jassim Al-Kuwari"
+        - cell "02/11/2026, 10:40"
+        - cell "Open"
+        - cell "Customer comparing two plans; will come back."
+      - row "TASK-70033 Postpaid Activation Jassim Rashid Nasser Al-Marri 01/11/2026, 16:50 Open Asked for a family plan quote.":
+        - cell "TASK-70033":
+          - link "TASK-70033":
+            - /url: /start-connection
+        - cell "Postpaid Activation"
+        - cell "Jassim Rashid Nasser Al-Marri"
+        - cell "01/11/2026, 16:50"
+        - cell "Open"
+        - cell "Asked for a family plan quote."
       - row "TASK-70009 Payment retry needed - 09/09/2026, 17:40 Open -":
         - cell "TASK-70009":
           - link "TASK-70009":

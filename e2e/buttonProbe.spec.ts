@@ -9,6 +9,9 @@ const PROPS = ['display', 'color', 'backgroundColor', 'borderTopLeftRadius', 'bo
   'textDecorationLine', 'gap', 'opacity', 'cursor', 'justifyContent'] as const;
 
 async function probe(page: Page): Promise<string> {
+  // Park the pointer in a corner first: a button left under it from an earlier click would be read in its hover colour.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(200);
   return page.evaluate((props) => {
     const lines: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>('button, a[href], [role=button]'))) {

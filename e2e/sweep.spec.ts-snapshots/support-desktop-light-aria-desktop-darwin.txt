@@ -1,171 +1,608 @@
 - main:
-  - heading "Support" [level=#]
-  - tablist "Support Views":
-    - tab "Tickets" [selected]
-    - tab "Approval Queue"
-  - heading "Tickets Dashboard" [level=#]
-  - text: Trouble tickets and complaints across all queues.
-  - button "New Ticket"
-  - text: Not Solved # Assigned # Escalate # Pending Approval # Solved # Completed # Closed # Cancelled #
+  - heading "Tickets & Support" [level=#]
+  - button "My Callback / Follow-Up"
+  - button "Assign Next Ticket to Me"
+  - button "Create New Ticket"
+  - region "Ticket summary":
+    - heading "At a Glance" [level=#]
+    - group "Date Range":
+      - button "Day":
+        - text: Day
+        - img
+      - button "Week":
+        - text: Week
+        - img
+      - button "Month":
+        - text: Month
+        - img
+      - button "Year":
+        - text: Year
+        - img
+      - button "Custom":
+        - text: Custom
+        - img
+    - button "Reset All Filters"
+    - button "List Total Tickets, # tickets": Total Tickets # Created by or Assigned to You
+    - list:
+      - listitem:
+        - button "List Open, # tickets": Open #
+      - listitem:
+        - button "List Reopened, # tickets": Reopened #
+    - text: Workflow Distribution Stages # stages
+    - img "Share of tickets in each workflow stage, with the overdue part marked": # # # # # # #
+    - button "List Submitted, # tickets":
+      - img
+      - text: Submitted # # unassigned
+    - button "List In Progress, # tickets":
+      - img
+      - text: In Progress # # callbacks due
+    - button "List Callback, # tickets":
+      - img
+      - text: Callback # Next #:# Pending
+    - button "List Network Assigned, # tickets":
+      - img
+      - text: Network Assigned # # with OWOI ref. Active
+    - button "List Field Assigned, # tickets":
+      - img
+      - text: Field Assigned # # visit booked Active
+    - button "List Handover, # tickets":
+      - img
+      - text: Handover # # with a vendor In queue
+    - button "List Reopened, # tickets":
+      - img
+      - text: Reopened # # of # tickets #.#%
+    - button "List Closed Tickets, # tickets":
+      - text: Closed Tickets #
+      - img
+      - text: #.#% # of # resolved on the first call
+    - button "List Field Resolution, # tickets": Field Resolution # / #.#% Of all tickets · field assigned
+    - button "List Technology Assigned, # tickets": Technology Assigned # / #.#% Of all tickets · technical team
+    - button "List Closed Within # Hours, # tickets": Closed Within # Hours # #.#% From creation to resolution
+    - img
+    - text: Field KPI
+    - img
+    - button "List Field KPI, # tickets":
+      - text: Within Target
+      - img
+      - text: Looking Good
+      - img "#.#% against a target of #%"
+      - text: #.#% vs. #% benchmark
   - tablist "Ticket Views":
-    - tab "All Tickets" [selected]
-    - tab "My Tickets"
-    - tab "Escalated to Me"
+    - tab "My Tickets (#)" [selected]
+    - tab "My Queues (#)"
+    - tab "All Tickets"
+    - tab "Draft Tickets (#)"
+  - button "Export":
+    - text: Export
+    - img
+    - img
+  - tablist "Show My Tickets":
+    - tab "All (#)" [selected]
+    - tab "Created by Me (#)"
+    - tab "Assigned to Me (#)"
+    - tab "Rejected (#)"
+    - tab "Escalated (#)"
+  - radiogroup "Table View":
+    - radio "Wrapped View" [checked]:
+      - img
+      - text: Wrapped View
+    - radio "Full View":
+      - img
+      - text: Full View
   - img
-  - 'textbox "Search ticket #, customer, category, issue"':
-    - /placeholder: "Search ticket #, customer, category, issue…"
-  - combobox "Filter by status"
+  - 'textbox "Search ticket #, customer, MSISDN, category, issue"':
+    - /placeholder: "Search ticket #, customer, MSISDN, issue…"
+  - combobox "Filter by category": All Categories
   - button "Open list":
     - img
-  - combobox "Filter by priority"
+  - combobox "Filter by status": All Statuses
   - button "Open list":
     - img
-  - combobox "Filter by queue"
+  - combobox "Filter by priority": All Priorities
   - button "Open list":
     - img
-  - button "Export (CSV)"
-  - status:
+  - combobox "Filter by SLA status": All SLA Statuses
+  - button "Open list":
     - img
-    - text: "# entry is hidden: access restricted for your role."
+  - button "More Filters":
+    - text: More Filters
+    - img
+  - button "Search"
   - table:
     - rowgroup:
-      - 'row "Actions Ticket # Customer Category Queue Priority Assigned To Status SLA"':
-        - columnheader "Actions"
-        - 'columnheader "Ticket #"':
-          - 'button "Ticket #"':
-            - text: "Ticket #"
+      - row "Select all tickets on this page Ticket Complaint Status & SLA Pending & Last Action Follow-up & Activation":
+        - columnheader "Select all tickets on this page":
+          - checkbox "Select all tickets on this page"
+        - columnheader "Ticket":
+          - button "Ticket":
+            - text: Ticket
             - img
-        - columnheader "Customer":
-          - button "Customer":
-            - text: Customer
+        - columnheader "Complaint":
+          - button "Complaint":
+            - text: Complaint
             - img
-        - columnheader "Category":
-          - button "Category":
-            - text: Category
+        - columnheader "Status & SLA":
+          - button "Status & SLA":
+            - text: Status & SLA
             - img
-        - columnheader "Queue":
-          - button "Queue":
-            - text: Queue
+        - columnheader "Pending & Last Action":
+          - button "Pending & Last Action":
+            - text: Pending & Last Action
             - img
-        - columnheader "Priority":
-          - button "Priority":
-            - text: Priority
-            - img
-        - columnheader "Assigned To":
-          - button "Assigned To":
-            - text: Assigned To
-            - img
-        - columnheader "Status":
-          - button "Status":
-            - text: Status
-            - img
-        - columnheader "SLA":
-          - button "SLA":
-            - text: SLA
-            - img
+        - columnheader "Follow-up & Activation"
     - rowgroup:
-      - row "Select ticket TT-# TT-# CUST-# Mobile Complaints FL Agents #-Medium - Escalate Red":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Al Mansoori Trading MSISDN +# Complaint Reason Internet Not Working Customer Segment EBU - Large TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Onshore Last Action #:# Line test run Follow-up / Callback Not scheduled Days Since Activation NEW Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Al Mansoori Trading MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Al Mansoori Trading":
             - /url: /customer/CUST-#
-        - cell "Mobile Complaints"
-        - cell "FL Agents"
-        - cell "#-Medium"
-        - cell "-"
-        - cell "Escalate"
-        - cell "Red"
-      - row "Select ticket TT-# TT-# CUST-# Fixed/#G Complaints Complaints Team #-Low Current Agent Closed -":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Not Working Customer Segment EBU - Large TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Onshore Last Action #:# Line test run"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation NEW Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Doha Medical Centre MSISDN +# Complaint Reason Internet Fluctuation Customer Segment EBU - Public TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With GNOC Last Action #:# OWOI ref NW-# Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Doha Medical Centre MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Doha Medical Centre":
             - /url: /customer/CUST-#
-        - cell "Fixed/#G Complaints"
-        - cell "Complaints Team"
-        - cell "#-Low"
-        - cell "Current Agent"
-        - cell "Closed"
-        - cell "-"
-      - row "Select ticket TT-# TT-# CUST-# Mobile Complaints Complaints Team #-High Current Agent Escalate Red":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Fluctuation Customer Segment EBU - Public TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With GNOC Last Action #:# OWOI ref NW-#"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - 'row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Qatar Foundation MSISDN +# Complaint Reason Landline Issue Customer Segment EBU - Public TNPS Rating # · Promoter Ticket Status Assigned SLA #d Ticket Age - Left #d Reopen Count # Pending With TSSI Last Action #:# Follow-up scheduled: Follow-up on #/#/#, #:#. Follow-up / Callback Not scheduled Days Since Activation Day #"':
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Qatar Foundation MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Qatar Foundation":
             - /url: /customer/CUST-#
-        - cell "Mobile Complaints"
-        - cell "Complaints Team"
-        - cell "#-High"
-        - cell "Current Agent"
-        - cell "Escalate"
-        - cell "Red"
-      - row "Select ticket TT-# TT-# CUST-# Human Error Complaints Complaints Team #-Medium Current Agent Closed -":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+          - text: MSISDN +#
+        - cell "Complaint Reason Landline Issue Customer Segment EBU - Public TNPS Rating # · Promoter"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d
+          - text: Reopen Count #
+        - 'cell "Pending With TSSI Last Action #:# Follow-up scheduled: Follow-up on #/#/#, #:#."'
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Noora Al-Thani MSISDN +# Complaint Reason Customer Request Customer Segment CBU - VIP TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With Customer Last Action #:# Called · no answer Follow-up / Callback Not scheduled Days Since Activation NEW Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Noora Al-Thani MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Noora Al-Thani":
             - /url: /customer/CUST-#
-        - cell "Human Error Complaints"
-        - cell "Complaints Team"
-        - cell "#-Medium"
-        - cell "Current Agent"
-        - cell "Closed"
-        - cell "-"
-      - row "Select ticket TT-# TT-# CUST-# SOC Complaints Team #-ASAP Current Agent Escalate Red":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+          - text: MSISDN +#
+        - cell "Complaint Reason Customer Request Customer Segment CBU - VIP TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With Customer Last Action #:# Called · no answer"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation NEW Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Sunrise Cafeteria MSISDN +# Complaint Reason Slow Internet Customer Segment EBU - SoHo TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Offshore Last Action #:# Awaiting CPE swap Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Sunrise Cafeteria MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Sunrise Cafeteria":
             - /url: /customer/CUST-#
-        - cell "SOC"
-        - cell "Complaints Team"
-        - cell "#-ASAP"
-        - cell "Current Agent"
-        - cell "Escalate"
-        - cell "Red"
-      - row "Select ticket TT-# TT-# CUST-# Mobile Complaints FL Agents #-High - Escalate Red":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+          - text: MSISDN +#
+        - cell "Complaint Reason Slow Internet Customer Segment EBU - SoHo TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Offshore Last Action #:# Awaiting CPE swap"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Abdulla Nasser Rashid Al-Sada MSISDN +# Complaint Reason Internet Fluctuation Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Offshore Last Action #:# Assigned Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Abdulla Nasser Rashid Al-Sada MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Abdulla Nasser Rashid Al-Sada":
             - /url: /customer/CUST-#
-        - cell "Mobile Complaints"
-        - cell "FL Agents"
-        - cell "#-High"
-        - cell "-"
-        - cell "Escalate"
-        - cell "Red"
-      - row "Select ticket TT-# TT-# CUST-# Billing Complaints Team #-Medium - Escalate Red":
-        - cell "Select ticket TT-#":
-          - checkbox "Select ticket TT-#"
-        - cell "TT-#":
-          - link "TT-#":
-            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=TT-#
-        - cell "CUST-#":
-          - link "CUST-#":
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Fluctuation Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Offshore Last Action #:# Assigned"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Noora Jassim Ali Al-Mannai MSISDN +# Complaint Reason Customer Request Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With Field Field Vendor Bin Omran Last Action #:# Awaiting CPE swap Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Noora Jassim Ali Al-Mannai MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Noora Jassim Ali Al-Mannai":
             - /url: /customer/CUST-#
-        - cell "Billing"
-        - cell "Complaints Team"
-        - cell "#-Medium"
-        - cell "-"
-        - cell "Escalate"
-        - cell "Red"
+          - text: MSISDN +#
+        - cell "Complaint Reason Customer Request Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With Field Field Vendor Bin Omran Last Action #:# Awaiting CPE swap"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Zahid Mehmood Butt MSISDN +# Complaint Reason Landline Issue Customer Segment CBU - Pakistani TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Offshore Last Action #:# OWOI ref NW-# Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Zahid Mehmood Butt MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Zahid Mehmood Butt":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Landline Issue Customer Segment CBU - Pakistani TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Offshore Last Action #:# OWOI ref NW-#"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Shaikha Jassim Rashid Al-Mohannadi MSISDN +# Complaint Reason Landline Issue Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With Field Field Vendor Bin Omran Last Action #:# ONT power confirmed Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Shaikha Jassim Rashid Al-Mohannadi MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Shaikha Jassim Rashid Al-Mohannadi":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Landline Issue Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With Field Field Vendor Bin Omran Last Action #:# ONT power confirmed"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Hamad Khalid Saeed Al-Bakri MSISDN +# Complaint Reason Internet Not Working Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Not Solved SLA #d Ticket Age - Left #d #h Reopen Count # Pending With TSSI Last Action #:# ONT power confirmed Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Hamad Khalid Saeed Al-Bakri MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Hamad Khalid Saeed Al-Bakri":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Not Working Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Not Solved SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Not Solved
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With TSSI Last Action #:# ONT power confirmed"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Aisha Mohammed Khalid Al-Kuwari MSISDN +# Complaint Reason Customer Request Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With Callback Last Action #:# OWOI ref NW-# Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Aisha Mohammed Khalid Al-Kuwari MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Aisha Mohammed Khalid Al-Kuwari":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Customer Request Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With Callback Last Action #:# OWOI ref NW-#"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Maha Rashid Saeed Al-Ghanim MSISDN +# Complaint Reason Customer Request Customer Segment CBU - Sawfa Plus TNPS Rating # · Promoter Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With TSSI Last Action #:# ONT power confirmed Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Maha Rashid Saeed Al-Ghanim MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Maha Rashid Saeed Al-Ghanim":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Customer Request Customer Segment CBU - Sawfa Plus TNPS Rating # · Promoter"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With TSSI Last Action #:# ONT power confirmed"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Abdulrahman Salem Hamad Al-Ali MSISDN +# Complaint Reason Internet Fluctuation Customer Segment CBU - Qatari TNPS Rating # · Promoter Ticket Status Closed SLA #d Ticket Age #h #m Left - Reopen Count # Pending With - Last Action #:# Assigned Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Abdulrahman Salem Hamad Al-Ali MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Abdulrahman Salem Hamad Al-Ali":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Fluctuation Customer Segment CBU - Qatari TNPS Rating # · Promoter"
+        - cell "Ticket Status Closed SLA #d Ticket Age #h #m Left - Reopen Count #":
+          - text: Ticket Status Closed
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: #h #m
+          - term: Left
+          - definition: "-"
+          - text: Reopen Count #
+        - cell "Pending With - Last Action #:# Assigned"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Bimal Bahadur Thapa MSISDN +# Complaint Reason Internet Not Working Customer Segment CBU - Nepalese TNPS Rating # · Detractor Ticket Status Not Solved SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Offshore Last Action #:# Awaiting assignment Follow-up / Callback Not scheduled Days Since Activation NEW Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Bimal Bahadur Thapa MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Bimal Bahadur Thapa":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Not Working Customer Segment CBU - Nepalese TNPS Rating # · Detractor"
+        - cell "Ticket Status Not Solved SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Not Solved
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Offshore Last Action #:# Awaiting assignment"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation NEW Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Hamad Jassim Hamad Al-Thani MSISDN +# Complaint Reason Slow Internet Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Not Solved SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Onshore Last Action #:# Submitted from the counter Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Hamad Jassim Hamad Al-Thani MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Hamad Jassim Hamad Al-Thani":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Slow Internet Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Not Solved SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Not Solved
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Onshore Last Action #:# Submitted from the counter"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Maryem Rashid Hamad Jassim Al-Kuwari MSISDN +# Complaint Reason Internet Fluctuation Customer Segment CBU - Qatari TNPS Rating # · Promoter Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Onshore Last Action #:# Chase the network team for the result of the line check. Follow-up / Callback # Dec #, #:# Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Maryem Rashid Hamad Jassim Al-Kuwari MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Maryem Rashid Hamad Jassim Al-Kuwari":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Internet Fluctuation Customer Segment CBU - Qatari TNPS Rating # · Promoter"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Onshore Last Action #:# Chase the network team for the result of the line check."
+        - cell "Follow-up / Callback # Dec #, #:# Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Faisal Mansoor Khalid Abdullah Al-Marri MSISDN +# Complaint Reason IPTV Issue Customer Segment CBU - Qatari TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With FST Onshore Last Action #:# Customer asked #:# Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Faisal Mansoor Khalid Abdullah Al-Marri MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Faisal Mansoor Khalid Abdullah Al-Marri":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason IPTV Issue Customer Segment CBU - Qatari TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With FST Onshore Last Action #:# Customer asked #:#"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Ahmed Fathy Ibrahim El-Sayed MSISDN +# Complaint Reason Landline Issue Customer Segment CBU - Egyptian TNPS Rating # · Passive Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With Callback Last Action #:# Customer asked #:# Follow-up / Callback # Dec #, #:# Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Ahmed Fathy Ibrahim El-Sayed MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Ahmed Fathy Ibrahim El-Sayed":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Landline Issue Customer Segment CBU - Egyptian TNPS Rating # · Passive"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With Callback Last Action #:# Customer asked #:#"
+        - cell "Follow-up / Callback # Dec #, #:# Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Sunil Chandana Kumara Perera MSISDN +# Complaint Reason Customer Request Customer Segment CBU - Sri Lankan TNPS Rating # · Promoter Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count # Pending With Callback Last Action #:# Called · no answer Follow-up / Callback # Dec #, #:# Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Sunil Chandana Kumara Perera MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Sunil Chandana Kumara Perera":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Customer Request Customer Segment CBU - Sri Lankan TNPS Rating # · Promoter"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d #h Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d #h
+          - text: Reopen Count #
+        - cell "Pending With Callback Last Action #:# Called · no answer"
+        - cell "Follow-up / Callback # Dec #, #:# Days Since Activation Day #"
+      - row "Select ticket #-SR-# Ticket Number #-SR-# Customer Name Hasan Mahmoud Ali Al-Khatib MSISDN +# Complaint Reason Proactive Activity Customer Segment CBU - Jordanian TNPS Rating # · Detractor Ticket Status Assigned SLA #d Ticket Age - Left #d Reopen Count # Pending With GNOC Last Action #:# OWOI ref NW-# Follow-up / Callback Not scheduled Days Since Activation Day #":
+        - cell "Select ticket #-SR-#":
+          - checkbox "Select ticket #-SR-#"
+        - cell "Ticket Number #-SR-# Customer Name Hasan Mahmoud Ali Al-Khatib MSISDN +#":
+          - text: Ticket Number
+          - link "#-SR-#":
+            - /url: /trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=#-SR-#
+          - text: Customer Name
+          - link "Hasan Mahmoud Ali Al-Khatib":
+            - /url: /customer/CUST-#
+          - text: MSISDN +#
+        - cell "Complaint Reason Proactive Activity Customer Segment CBU - Jordanian TNPS Rating # · Detractor"
+        - cell "Ticket Status Assigned SLA #d Ticket Age - Left #d Reopen Count #":
+          - text: Ticket Status Assigned
+          - term: SLA
+          - definition: #d
+          - term: Ticket Age
+          - definition: "-"
+          - term: Left
+          - definition: #d
+          - text: Reopen Count #
+        - cell "Pending With GNOC Last Action #:# OWOI ref NW-#"
+        - cell "Follow-up / Callback Not scheduled Days Since Activation Day #"
+  - text: Page # of #
+  - navigation "Pagination":
+    - button "Previous page" [disabled]:
+      - img
+      - text: Previous
+    - button "Page #": "#"
+    - button "Page #": "#"
+    - button "Page #": "#"
+    - button "Page #": "#"
+    - button "Page #": "#"
+    - button "Page #": "#"
+    - button "Next page":
+      - text: Next
+      - img
+  - status: # tickets

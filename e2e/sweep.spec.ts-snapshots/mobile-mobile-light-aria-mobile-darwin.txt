@@ -1,12 +1,65 @@
 - main:
   - heading "Mobile Services" [level=1]
-  - text: Journeys available to Direct Sales across Mobile Services.
+  - text: Journeys available to Retail Sales across Mobile Services.
   - link "All":
     - /url: /mobile
+  - link "Plans & Numbers":
+    - /url: /mobile/plans-numbers
   - link "Service Management":
     - /url: /mobile/service-management
   - link "Customer & Account":
     - /url: /mobile/customer-account
+  - link "Support & Requests":
+    - /url: /mobile/support-requests
+  - img
+  - heading "Plans & Numbers" [level=2]
+  - paragraph: Change plans and packs, add add-ons, and select, port, reserve, or change mobile numbers.
+  - link "Available 01 Change Postpaid Plan Move a customer to a different postpaid plan Start now":
+    - /url: /mobile/change-postpaid-plan
+    - text: Available 01 Change Postpaid Plan
+    - paragraph: Move a customer to a different postpaid plan
+    - text: Start now
+    - img
+  - link "Available 02 Change Prepaid Pack Change a prepaid bundle or top-up Start now":
+    - /url: /mobile/change-prepaid-pack
+    - text: Available 02 Change Prepaid Pack
+    - paragraph: Change a prepaid bundle or top-up
+    - text: Start now
+    - img
+  - link "Available 03 Add Add-On Add a roaming, data, or IDD add-on Start now":
+    - /url: /mobile/add-addon
+    - text: Available 03 Add Add-On
+    - paragraph: Add a roaming, data, or IDD add-on
+    - text: Start now
+    - img
+  - link "Partly Available 04 New Number Selection Reserve and assign a preferred number Check compatibility":
+    - /url: /sim-number-management/number-management-portal
+    - text: Partly Available 04 New Number Selection
+    - paragraph: Reserve and assign a preferred number
+    - text: Check compatibility
+  - link "Available 05 MNP Port-In Port a number from another Qatari operator Start now":
+    - /url: /mnp-fnp-porting/mnp-guided-process-choose-process
+    - text: Available 05 MNP Port-In
+    - paragraph: Port a number from another Qatari operator
+    - text: Start now
+    - img
+  - link "Partly Available 06 Number Reservation Reserve a standard or preferred number Check compatibility":
+    - /url: /sim-number-management/number-management-portal
+    - text: Partly Available 06 Number Reservation
+    - paragraph: Reserve a standard or preferred number
+    - text: Check compatibility
+  - link "Partly Available 07 Special / Gold Number Select and assign a premium or gold number Check compatibility":
+    - /url: /sim-number-management/number-management-portal
+    - text: Partly Available 07 Special / Gold Number
+    - paragraph: Select and assign a premium or gold number
+    - text: Check compatibility
+  - 'link "Available 08 Port-In Status Track a port-in request: NPAS status, confirmed date, rejection Start now"':
+    - /url: /mnp-fnp-porting/order-entry-header-detail-view-mnp
+    - text: Available 08 Port-In Status
+    - paragraph: "Track a port-in request: NPAS status, confirmed date, rejection"
+    - text: Start now
+    - img
+  - text: 5 of 8 available
   - img
   - heading "Service Management" [level=2]
   - paragraph: "View and manage active mobile services: SIM replacements and swaps, eSIM activation and conversions, device upgrades, suspension and termination."
@@ -16,21 +69,26 @@
     - paragraph: View account, usage, and service details
     - text: Start now
     - img
-  - text: Planned 02 eSIM Activation
+  - link "Partly Available 02 SIM Replacement / Swap Replace a lost, damaged, or expired SIM, or move the number to a new SIM card Check compatibility":
+    - /url: /sim-number-management/sim-swap-queue-order-tasks-tab
+    - text: Partly Available 02 SIM Replacement / Swap
+    - paragraph: Replace a lost, damaged, or expired SIM, or move the number to a new SIM card
+    - text: Check compatibility
+  - text: Planned 03 eSIM Activation
   - paragraph: Provision an eSIM for a compatible device
-  - text: Planned 03 Physical SIM to eSIM
+  - text: Planned 04 Physical SIM to eSIM
   - paragraph: Convert a physical SIM to an eSIM profile
-  - text: Planned 04 eSIM to Physical SIM
+  - text: Planned 05 eSIM to Physical SIM
   - paragraph: Revert an eSIM to a physical SIM card
-  - text: Planned 05 Device Upgrade
+  - text: Planned 06 Device Upgrade
   - paragraph: Upgrade a bundled handset on an active contract
-  - text: Planned 06 Suspend Service
+  - text: Planned 07 Suspend Service
   - paragraph: Temporarily suspend a mobile line
-  - text: Planned 07 Resume Service
+  - text: Planned 08 Resume Service
   - paragraph: Reactivate a suspended mobile line
-  - text: Planned 08 Terminate Service
+  - text: Planned 09 Terminate Service
   - paragraph: Close and terminate a mobile contract
-  - text: 1 of 8 available
+  - text: 1 of 9 available
   - img
   - heading "Customer & Account" [level=2]
   - paragraph: Validate identity, update customer details, and manage service ownership.
@@ -45,6 +103,38 @@
     - text: Partly Available 02 Contact Information Update
     - paragraph: Update email, address, or phone details
     - text: Check compatibility
-  - text: Planned 03 Authorised Representative
+  - text: Planned 03 Ownership Change
+  - paragraph: Transfer service ownership to another person
+  - text: Planned 04 Authorised Representative
   - paragraph: Add or manage an authorised representative
-  - text: 1 of 3 available
+  - text: 1 of 4 available
+  - img
+  - heading "Support & Requests" [level=2]
+  - paragraph: Create and track tickets, fault reports, complaints, and escalations.
+  - link "Available 01 Create Ticket Raise a new support or fault ticket Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 01 Create Ticket
+    - paragraph: Raise a new support or fault ticket
+    - text: Start now
+    - img
+  - link "Available 02 Track Ticket Find and review an existing ticket Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 02 Track Ticket
+    - paragraph: Find and review an existing ticket
+    - text: Start now
+    - img
+  - link "Available 03 Report Connectivity Issue Log a mobile network or voice connectivity fault Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 03 Report Connectivity Issue
+    - paragraph: Log a mobile network or voice connectivity fault
+    - text: Start now
+    - img
+  - link "Available 04 Complaint Log a formal customer complaint Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 04 Complaint
+    - paragraph: Log a formal customer complaint
+    - text: Start now
+    - img
+  - text: Planned 05 Escalation
+  - paragraph: Escalate an unresolved ticket to a senior team
+  - text: 4 of 5 available

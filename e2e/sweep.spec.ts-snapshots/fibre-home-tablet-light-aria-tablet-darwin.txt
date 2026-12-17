@@ -1,6 +1,6 @@
 - main:
   - heading "Fibre & Home Services" [level=1]
-  - text: Journeys available to Direct Sales across Fibre & Home Services.
+  - text: Journeys available to Retail Sales across Fibre & Home Services.
   - link "All":
     - /url: /fibre-home
   - link "Plans & Installation":
@@ -9,23 +9,42 @@
     - /url: /fibre-home/service-management
   - link "Customer & Account":
     - /url: /fibre-home/customer-account
+  - link "Support & Requests":
+    - /url: /fibre-home/support-requests
   - img
   - heading "Plans & Installation" [level=2]
   - paragraph: Manage FWA / 5G services and plans, check coverage, relocate or move a service, and book installations.
-  - text: Planned 01 Change Plan
+  - link "Available 01 FWA / 5G Service Manage FWA and 5G home services Start now":
+    - /url: /fwa-5g-home/serial-number-check-screen-dual-play
+    - text: Available 01 FWA / 5G Service
+    - paragraph: Manage FWA and 5G home services
+    - text: Start now
+    - img
+  - link "Available 02 FNP Number Change Change to a number within Vodafone Qatar (fibre-to-fibre number portability) Start now":
+    - /url: /mnp-fnp-porting/mnp-wizard-step-contact
+    - text: Available 02 FNP Number Change
+    - paragraph: Change to a number within Vodafone Qatar (fibre-to-fibre number portability)
+    - text: Start now
+    - img
+  - text: Planned 03 Change Plan
   - paragraph: Move a customer to a different plan tier
-  - text: Planned 02 Upgrade Service
+  - text: Planned 04 Upgrade Service
   - paragraph: Upgrade speed tier or service type
-  - link "Partly Available 03 Coverage Check Check fibre or FWA availability at an address Check compatibility":
-    - /url: /fixed-line-fibre/new-fixed-line-wizard-contact-step
-    - text: Partly Available 03 Coverage Check
+  - link "Available 05 Check RFS Check fibre or FWA availability at an address Start now":
+    - /url: /fibre-home/check-rfs
+    - text: Available 05 Check RFS
     - paragraph: Check fibre or FWA availability at an address
-    - text: Check compatibility
-  - text: Planned 04 Relocate Fibre Service
+    - text: Start now
+    - img
+  - text: Planned 06 Relocate Fibre Service
   - paragraph: Move an active fibre service to a new address
-  - text: Planned 05 Change Installation Address
+  - text: Planned 07 Home Move
+  - paragraph: Coordinate a full home move with service transfer
+  - text: Planned 08 Change Installation Address
   - paragraph: Update the registered installation address
-  - text: 0 of 5 available
+  - text: Planned 09 Installation Appointment
+  - paragraph: Schedule or reschedule a field installation
+  - text: 3 of 9 available
   - img
   - heading "Service Management" [level=2]
   - paragraph: View and manage active fibre and home services, routers and equipment, and suspend, resume, or terminate a service.
@@ -64,6 +83,40 @@
     - text: Partly Available 02 Contact Information Update
     - paragraph: Update email, address, or phone details
     - text: Check compatibility
-  - text: Planned 03 Authorised Representative
+  - text: Planned 03 Ownership Change
+  - paragraph: Transfer service ownership to another person
+  - text: Planned 04 Authorised Representative
   - paragraph: Add or manage an authorised representative
-  - text: 1 of 3 available
+  - text: 1 of 4 available
+  - img
+  - heading "Support & Requests" [level=2]
+  - paragraph: Create and track tickets, fault reports, installation issues, complaints, and escalations.
+  - link "Available 01 Create Ticket Raise a new support or fault ticket Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 01 Create Ticket
+    - paragraph: Raise a new support or fault ticket
+    - text: Start now
+    - img
+  - link "Available 02 Track Ticket Find and review an existing ticket Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 02 Track Ticket
+    - paragraph: Find and review an existing ticket
+    - text: Start now
+    - img
+  - link "Available 03 Report Connectivity Issue Log a broadband or voice connectivity fault Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 03 Report Connectivity Issue
+    - paragraph: Log a broadband or voice connectivity fault
+    - text: Start now
+    - img
+  - text: Planned 04 Report Installation Issue
+  - paragraph: Escalate a problem with a field installation
+  - link "Available 05 Complaint Log a formal customer complaint Start now":
+    - /url: /trouble-ticketing-complaints/tickets-dashboard
+    - text: Available 05 Complaint
+    - paragraph: Log a formal customer complaint
+    - text: Start now
+    - img
+  - text: Planned 06 Escalation
+  - paragraph: Escalate an unresolved ticket to a senior team
+  - text: 4 of 6 available

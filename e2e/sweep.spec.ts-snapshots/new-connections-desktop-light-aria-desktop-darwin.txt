@@ -1,17 +1,23 @@
 - main:
   - heading "New Connections" [level=1]
-  - text: Journeys available to Direct Sales across New Connections.
+  - text: Journeys available to Retail Sales across New Connections.
   - img
   - heading "New Connections" [level=2]
   - paragraph: Start a new mobile or home connection, add a line to an account, or activate an IPTV service.
-  - 'link "Available Fibre & Home 01 New Home Connection Activate a new home connection: fibre, fixed line, FWA or 5G Home Start now"':
+  - 'link "Available Mobile 01 New Connection Start a new mobile connection: Postpaid, Prepaid or MNP Start now"':
+    - /url: /start-connection
+    - text: Available Mobile 01 New Connection
+    - paragraph: "Start a new mobile connection: Postpaid, Prepaid or MNP"
+    - text: Start now
+    - img
+  - 'link "Available Fibre & Home 02 New Home Connection Activate a new home connection: fibre, fixed line, FWA or 5G Home Start now"':
     - /url: /fixed-line-fibre/new-fixed-line-wizard-contact-step
-    - text: Available Fibre & Home 01 New Home Connection
+    - text: Available Fibre & Home 02 New Home Connection
     - paragraph: "Activate a new home connection: fibre, fixed line, FWA or 5G Home"
     - text: Start now
     - img
-  - text: Planned All products 02 Add a New Line
+  - text: Planned All products 03 Add a New Line
   - paragraph: "Add a line to an existing account: Postpaid, Prepaid or Fibre"
-  - text: Planned Fibre & Home 03 New IPTV Service
+  - text: Planned Fibre & Home 04 New IPTV Service
   - paragraph: Add an IPTV subscription to a fibre account
-  - text: 1 of 3 available
+  - text: 2 of 4 available

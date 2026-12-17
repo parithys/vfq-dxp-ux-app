@@ -1,7 +1,31 @@
 - main:
-  - alert:
-    - heading "No Access" [level=1]
-    - paragraph: Your role does not have access to this page.
-    - link "Back to Dashboard":
-      - /url: /
-      - button "Back to Dashboard"
+  - heading "New Connection" [level=1]
+  - button "Abandon Order"
+  - status
+  - text: "Step 1 of 3: Contact"
+  - checkbox "Customer Representative"
+  - text: Customer Representative
+  - heading "Contact" [level=2]
+  - paragraph: ID Type
+  - paragraph
+  - button "Qatar ID (QID)":
+    - img
+    - text: Qatar ID (QID)
+  - button "Passport":
+    - img
+    - text: Passport
+  - button "GCC ID":
+    - img
+    - text: GCC ID
+  - button "Diplomatic ID":
+    - img
+    - text: Diplomatic ID
+  - button "Others (Demo)":
+    - img
+    - text: Others (Demo)
+  - button "Continue" [disabled]:
+    - text: Continue
+    - img
+  - complementary "Summary of completed steps":
+    - button "Journey Summary 0 of 3 steps completed"
+    - status: "No steps completed yet. Current step: Contact."

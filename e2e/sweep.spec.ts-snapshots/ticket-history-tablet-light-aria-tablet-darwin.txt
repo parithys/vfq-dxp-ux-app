@@ -1,9 +1,15 @@
 - main:
   - heading "My Ticket History" [level=1]
-  - text: Qnomy queue tickets you have completed or abandoned. Defaults to today; switch to Last 30 Days for the fuller record.
+  - text: Qnomy queue tickets you have completed or abandoned. Defaults to today; switch to a longer period for the fuller record.
+  - tablist "History":
+    - tab "Ticket History" [selected]
+    - tab "Interaction History"
   - tablist "Ticket Period":
-    - tab "Today's Tickets (0)" [selected]
-    - tab "Last 30 Days (0)"
+    - tab "Today (0)" [selected]
+    - tab "This Week (1)"
+    - tab "This Month (1)"
+    - tab "This Quarter (1)"
+    - tab "This Year (8)"
   - table:
     - rowgroup:
       - row "Ticket Number Customer Name Interaction / Task Type Date Time Ticket Status":

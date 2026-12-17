@@ -46,6 +46,58 @@
     - figure "Error Banner - inline, role=alert":
       - alert: This ID type is not supported.
       - text: Error Banner - inline, role=alert
+    - 'figure "Eligibility Result Cards - one card per outcome - hue and icon: hard stop red cross, soft stop amber triangle, approval violet clock, advisory blue info, pass green tick"':
+      - list "Eligibility results":
+        - listitem:
+          - alert:
+            - paragraph: Underage Customer
+            - paragraph: "Blocked, no way on: the customer is under 18 years old. Abandon the order or Apply for an Exception using a Court Order."
+        - listitem:
+          - alert:
+            - paragraph: Postpaid Not Permitted With GCC ID
+            - paragraph: "Blocked, with an alternative: the customer is eligible for Prepaid activation only."
+        - listitem:
+          - alert:
+            - paragraph: Sales Manager Approval Required
+            - paragraph: "Can continue: a Passport requires Sales Manager approval. The order is routed to the Sales Manager queue on submission."
+        - listitem:
+          - alert:
+            - paragraph: Upfront Payment Required (HRN)
+            - paragraph: "Information: an advance payment is required at checkout."
+        - listitem:
+          - alert:
+            - paragraph: ID Validity
+            - paragraph: "All clear: valid through 31/05/2031."
+      - text: "Eligibility Result Cards - one card per outcome - hue and icon: hard stop red cross, soft stop amber triangle, approval violet clock, advisory blue info, pass green tick"
+    - 'figure "Validation Status - the five states of a check: success, business failure (red), technical (amber), pending, retry"':
+      - status:
+        - paragraph: Validated
+        - paragraph: Identity Validated
+        - text: MOI confirmed the document.
+      - alert:
+        - paragraph: Not validated
+        - paragraph: ID Not Found in MOI
+        - text: No MOI record found for this ID - try again.
+      - alert:
+        - paragraph: System issue - unresolved
+        - paragraph: MOI Is Unavailable
+        - text: Nothing is decided; retry or save as a draft.
+      - status:
+        - status "Validating the Identity Document"
+        - paragraph: Validation pending
+        - paragraph: Validating the Identity Document
+        - text: Checking MOI and the customer records.
+      - status:
+        - status "Trying Again"
+        - paragraph: Retrying
+        - paragraph: Trying Again
+        - text: Attempt 2 of 3.
+      - text: "Validation Status - the five states of a check: success, business failure (red), technical (amber), pending, retry"
+    - 'figure "StatusSlotProvider / StatusSlot / StatusPortal - a step''s one status area under its title: a StatusPortal raised at the bottom of the step renders in the StatusSlot at the top"':
+      - paragraph: Customer Verification
+      - alert: Raised below the fields, shown under the title.
+      - paragraph: Step content - the fields and the scan that raise the message sit here.
+      - text: "StatusSlotProvider / StatusSlot / StatusPortal - a step's one status area under its title: a StatusPortal raised at the bottom of the step renders in the StatusSlot at the top"
     - figure "Notification - Success / Error / Warning / Info - raises a real notification":
       - button "Success"
       - button "Error"

@@ -2,7 +2,7 @@
   - heading "Orders" [level=1]
   - tablist "Order Views":
     - tab "My Orders" [selected]
-    - tab "Pending Approval"
+    - tab "Pending Approval (19)"
   - 'combobox "Order Type: All"':
     - text: "Order Type: All"
     - img
@@ -12,9 +12,6 @@
   - img
   - textbox "Search orders":
     - /placeholder: "Search by order #, customer, order type, status or scenario"
-  - status:
-    - img
-    - text: "1 entry is hidden: access restricted for your role."
   - table:
     - rowgroup:
       - 'row "Order # Demo Content Customer Name Order Type Last Updated On Approval Status"':
@@ -43,50 +40,6 @@
             - text: Approval Status
             - img
     - rowgroup:
-      - row "ORD-90035 Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed. - New Postpaid Activation 06/11/2026, 13:10 Draft":
-        - cell "ORD-90035":
-          - link "ORD-90035":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-90035
-        - cell "Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed."
-        - cell "-":
-          - link "-":
-            - /url: /customer/CUST-3003
-        - cell "New Postpaid Activation"
-        - cell "06/11/2026, 13:10"
-        - cell "Draft"
-      - row "ORD-90034 Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed. - New Postpaid Activation 05/11/2026, 09:00 Draft":
-        - cell "ORD-90034":
-          - link "ORD-90034":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-90034
-        - cell "Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed."
-        - cell "-":
-          - link "-":
-            - /url: /customer/CUST-3003
-        - cell "New Postpaid Activation"
-        - cell "05/11/2026, 09:00"
-        - cell "Draft"
-      - row "ORD-90031 Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed. - New Postpaid Activation 04/11/2026, 14:05 Draft":
-        - cell "ORD-90031":
-          - link "ORD-90031":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-90031
-        - cell "Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed."
-        - cell "-":
-          - link "-":
-            - /url: /customer/CUST-3002
-        - cell "New Postpaid Activation"
-        - cell "04/11/2026, 14:05"
-        - cell "Draft"
-      - row "ORD-90032 Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed. - New Postpaid Activation 03/11/2026, 11:00 Draft":
-        - cell "ORD-90032":
-          - link "ORD-90032":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-90032
-        - cell "Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed."
-        - cell "-":
-          - link "-":
-            - /url: /customer/CUST-3401
-        - cell "New Postpaid Activation"
-        - cell "03/11/2026, 11:00"
-        - cell "Draft"
       - row "ORD-FAM-3207-3 Standard customer The order can proceed with direct activation without approval. Shaikha Jassim Rashid Al-Mohannadi New Postpaid Activation 03/11/2026, 10:00 Complete":
         - cell "ORD-FAM-3207-3":
           - link "ORD-FAM-3207-3":
@@ -120,17 +73,6 @@
         - cell "New Postpaid Activation"
         - cell "03/11/2026, 10:00"
         - cell "Complete"
-      - row "ORD-FAM-3210-3 Awaiting Approval New Postpaid Activation was submitted and requires approval. Ghanim Ali Mubarak Al-Sulaiti New Postpaid Activation 03/11/2026, 10:00 Submitted for Approval":
-        - cell "ORD-FAM-3210-3":
-          - link "ORD-FAM-3210-3":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-FAM-3210-3
-        - cell "Awaiting Approval New Postpaid Activation was submitted and requires approval."
-        - cell "Ghanim Ali Mubarak Al-Sulaiti":
-          - link "Ghanim Ali Mubarak Al-Sulaiti":
-            - /url: /customer/CUST-3210
-        - cell "New Postpaid Activation"
-        - cell "03/11/2026, 10:00"
-        - cell "Submitted for Approval"
       - row "ORD-FAM-3204-3 Standard customer The order can proceed with direct activation without approval. Yousef Mansoor Saeed Al-Ghanim New Postpaid Activation 03/11/2026, 10:00 Complete":
         - cell "ORD-FAM-3204-3":
           - link "ORD-FAM-3204-3":
@@ -153,17 +95,6 @@
         - cell "New Postpaid Activation"
         - cell "03/11/2026, 10:00"
         - cell "Complete"
-      - row "ORD-90030 Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed. - New Postpaid Activation 02/11/2026, 10:15 Draft":
-        - cell "ORD-90030":
-          - link "ORD-90030":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-90030
-        - cell "Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed."
-        - cell "-":
-          - link "-":
-            - /url: /customer/CUST-3002
-        - cell "New Postpaid Activation"
-        - cell "02/11/2026, 10:15"
-        - cell "Draft"
       - row "ORD-FAM-1001 Standard customer The order can proceed with direct activation without approval. Ahmed Abdulla Hassan Al-Sulaiti New Postpaid Activation 02/11/2026, 10:00 Complete":
         - cell "ORD-FAM-1001":
           - link "ORD-FAM-1001":
@@ -175,17 +106,6 @@
         - cell "New Postpaid Activation"
         - cell "02/11/2026, 10:00"
         - cell "Complete"
-      - row "ORD-FAM-3084 Awaiting Approval New Postpaid Activation was submitted and requires approval. Aisha Mohammed Khalid Al-Kuwari New Postpaid Activation 02/11/2026, 10:00 Submitted for Approval":
-        - cell "ORD-FAM-3084":
-          - link "ORD-FAM-3084":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-FAM-3084
-        - cell "Awaiting Approval New Postpaid Activation was submitted and requires approval."
-        - cell "Aisha Mohammed Khalid Al-Kuwari":
-          - link "Aisha Mohammed Khalid Al-Kuwari":
-            - /url: /customer/CUST-3084
-        - cell "New Postpaid Activation"
-        - cell "02/11/2026, 10:00"
-        - cell "Submitted for Approval"
       - row "ORD-FAM-3202-2 Standard customer The order can proceed with direct activation without approval. Nasser Hamad Jassim Al-Attiyah New Postpaid Activation 02/11/2026, 10:00 Complete":
         - cell "ORD-FAM-3202-2":
           - link "ORD-FAM-3202-2":
@@ -241,17 +161,6 @@
         - cell "New Postpaid Activation"
         - cell "02/11/2026, 10:00"
         - cell "Complete"
-      - row "ORD-FAM-3203-2 Awaiting Approval New Postpaid Activation was submitted and requires approval. Moza Rashid Ali Al-Kaabi New Postpaid Activation 02/11/2026, 10:00 Submitted for Approval":
-        - cell "ORD-FAM-3203-2":
-          - link "ORD-FAM-3203-2":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-FAM-3203-2
-        - cell "Awaiting Approval New Postpaid Activation was submitted and requires approval."
-        - cell "Moza Rashid Ali Al-Kaabi":
-          - link "Moza Rashid Ali Al-Kaabi":
-            - /url: /customer/CUST-3203
-        - cell "New Postpaid Activation"
-        - cell "02/11/2026, 10:00"
-        - cell "Submitted for Approval"
       - row "ORD-FAM-3206-2 Standard customer The order can proceed with direct activation without approval. Abdulrahman Salem Hamad Al-Ali New Postpaid Activation 02/11/2026, 10:00 Complete":
         - cell "ORD-FAM-3206-2":
           - link "ORD-FAM-3206-2":
@@ -296,17 +205,6 @@
         - cell "New Postpaid Activation"
         - cell "02/11/2026, 10:00"
         - cell "Complete"
-      - row "ORD-90033 Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed. - New Postpaid Activation 01/11/2026, 16:30 Draft":
-        - cell "ORD-90033":
-          - link "ORD-90033":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-90033
-        - cell "Saved draft Order was saved part-way through the journey. Eligibility checks will run again when the order is resumed."
-        - cell "-":
-          - link "-":
-            - /url: /customer/CUST-3003
-        - cell "New Postpaid Activation"
-        - cell "01/11/2026, 16:30"
-        - cell "Draft"
       - row "ORD-FAM-3201-1 Standard customer The order can proceed with direct activation without approval. Hamda Saeed Khalid Al-Dosari New Postpaid Activation 01/11/2026, 10:00 Complete":
         - cell "ORD-FAM-3201-1":
           - link "ORD-FAM-3201-1":
@@ -362,17 +260,6 @@
         - cell "New Postpaid Activation"
         - cell "01/11/2026, 10:00"
         - cell "Complete"
-      - row "ORD-FAM-3209-1 Awaiting Approval New Postpaid Activation was submitted and requires approval. Reem Abdulla Nasser Al-Jaber New Postpaid Activation 01/11/2026, 10:00 Submitted for Approval":
-        - cell "ORD-FAM-3209-1":
-          - link "ORD-FAM-3209-1":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-FAM-3209-1
-        - cell "Awaiting Approval New Postpaid Activation was submitted and requires approval."
-        - cell "Reem Abdulla Nasser Al-Jaber":
-          - link "Reem Abdulla Nasser Al-Jaber":
-            - /url: /customer/CUST-3209
-        - cell "New Postpaid Activation"
-        - cell "01/11/2026, 10:00"
-        - cell "Submitted for Approval"
       - row "ORD-FAM-3211-1 Standard customer The order can proceed with direct activation without approval. Vikram Anand Rao Iyengar New Postpaid Activation 01/11/2026, 10:00 Complete":
         - cell "ORD-FAM-3211-1":
           - link "ORD-FAM-3211-1":
@@ -494,17 +381,6 @@
         - cell "New Postpaid Activation"
         - cell "08/10/2026, 11:47"
         - cell "Complete"
-      - row "ORD-92021 Returned to the queue Passport order was returned to the Sales Agent to complete the missing information. Lakshmi Venkat Iyer New Postpaid Activation 07/10/2026, 14:40 Submitted for Approval":
-        - cell "ORD-92021":
-          - link "ORD-92021":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92021
-        - cell "Returned to the queue Passport order was returned to the Sales Agent to complete the missing information."
-        - cell "Lakshmi Venkat Iyer":
-          - link "Lakshmi Venkat Iyer":
-            - /url: /customer/CUST-3032
-        - cell "New Postpaid Activation"
-        - cell "07/10/2026, 14:40"
-        - cell "Submitted for Approval"
       - row "ORD-92020 Dropped by approver Order was cancelled after the credit check failed. Mohamed Nabil Ibrahim Soliman New Postpaid Activation 07/10/2026, 14:33 Cancelled":
         - cell "ORD-92020":
           - link "ORD-92020":
@@ -538,68 +414,58 @@
         - cell "New Postpaid Activation"
         - cell "06/10/2026, 14:19"
         - cell "Complete"
-      - row "ORD-92017 MADA (also Retired) Customer is eligible for both MADA and Retired benefits. MADA was selected for this order. Fahad Saeed Ali Al-Ansari New Postpaid Activation 05/10/2026, 11:12 Submitted for Approval":
-        - cell "ORD-92017":
-          - link "ORD-92017":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92017
-        - cell "MADA (also Retired) Customer is eligible for both MADA and Retired benefits. MADA was selected for this order."
-        - cell "Fahad Saeed Ali Al-Ansari":
-          - link "Fahad Saeed Ali Al-Ansari":
-            - /url: /customer/CUST-3027
+      - row "ORD-92011 Age 18 (boundary) Customer aged 18 can proceed. Customers under 18 cannot continue with the order. Saeed Abdullah Nasser Al-Mohannadi New Postpaid Activation 01/10/2026, 11:20 Complete":
+        - cell "ORD-92011":
+          - link "ORD-92011":
+            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92011
+        - cell "Age 18 (boundary) Customer aged 18 can proceed. Customers under 18 cannot continue with the order."
+        - cell "Saeed Abdullah Nasser Al-Mohannadi":
+          - link "Saeed Abdullah Nasser Al-Mohannadi":
+            - /url: /customer/CUST-3044
         - cell "New Postpaid Activation"
-        - cell "05/10/2026, 11:12"
-        - cell "Submitted for Approval"
-      - row "ORD-92015 HRN + B2B2C Customer requires an HRN advance payment and B2B2C employer verification. The B2B2C discount also applies. Imran Ahmed Khan Qureshi New Postpaid Activation 04/10/2026, 11:48 Submitted for Approval":
-        - cell "ORD-92015":
-          - link "ORD-92015":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92015
-        - cell "HRN + B2B2C Customer requires an HRN advance payment and B2B2C employer verification. The B2B2C discount also applies."
-        - cell "Imran Ahmed Khan Qureshi":
-          - link "Imran Ahmed Khan Qureshi":
-            - /url: /customer/CUST-3026
+        - cell "01/10/2026, 11:20"
+        - cell "Complete"
+      - row "ORD-92010 Retired claim not validated Retired status could not be verified in the government registry. Continue the order as a Standard customer. Hussain Ali Mubarak Al-Dosari New Postpaid Activation 01/10/2026, 11:13 Complete":
+        - cell "ORD-92010":
+          - link "ORD-92010":
+            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92010
+        - cell "Retired claim not validated Retired status could not be verified in the government registry. Continue the order as a Standard customer."
+        - cell "Hussain Ali Mubarak Al-Dosari":
+          - link "Hussain Ali Mubarak Al-Dosari":
+            - /url: /customer/CUST-3023
         - cell "New Postpaid Activation"
-        - cell "04/10/2026, 11:48"
-        - cell "Submitted for Approval"
-      - row "ORD-92016 MADA + B2B2C employer Customer is eligible for MADA and has a B2B2C employer. MADA was selected and the order is also flagged as B2B2C. Nasser Mohammed Saad Al-Hajri New Postpaid Activation 04/10/2026, 11:05 Submitted for Approval":
-        - cell "ORD-92016":
-          - link "ORD-92016":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92016
-        - cell "MADA + B2B2C employer Customer is eligible for MADA and has a B2B2C employer. MADA was selected and the order is also flagged as B2B2C."
-        - cell "Nasser Mohammed Saad Al-Hajri":
-          - link "Nasser Mohammed Saad Al-Hajri":
-            - /url: /customer/CUST-3024
+        - cell "01/10/2026, 11:13"
+        - cell "Complete"
+      - row "ORD-92009 Retired customer, validated Retired status was successfully verified. The Retired discount applies without additional approval. Abdullah Khalid Mansoor Al-Kuwari New Postpaid Activation 30/09/2026, 11:06 Complete":
+        - cell "ORD-92009":
+          - link "ORD-92009":
+            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92009
+        - cell "Retired customer, validated Retired status was successfully verified. The Retired discount applies without additional approval."
+        - cell "Abdullah Khalid Mansoor Al-Kuwari":
+          - link "Abdullah Khalid Mansoor Al-Kuwari":
+            - /url: /customer/CUST-3022
         - cell "New Postpaid Activation"
-        - cell "04/10/2026, 11:05"
-        - cell "Submitted for Approval"
-      - row "ORD-92014 GCC ID + line cap GCC ID customer has reached the 2-line limit. The order requires approval based on ID type and line limit. Khalid Saeed Rashid Al-Mazrouei New Postpaid Activation 03/10/2026, 11:41 Submitted for Approval":
-        - cell "ORD-92014":
-          - link "ORD-92014":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92014
-        - cell "GCC ID + line cap GCC ID customer has reached the 2-line limit. The order requires approval based on ID type and line limit."
-        - cell "Khalid Saeed Rashid Al-Mazrouei":
-          - link "Khalid Saeed Rashid Al-Mazrouei":
-            - /url: /customer/CUST-1005
+        - cell "30/09/2026, 11:06"
+        - cell "Complete"
+      - row "ORD-91002 Expat 3rd line, approved The customer’s additional postpaid line exceeded the Expat line limit and was approved. Ahmed Fathy Ibrahim El-Sayed New Postpaid Activation 25/09/2026, 10:56 Complete":
+        - cell "ORD-91002":
+          - link "ORD-91002":
+            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-91002
+        - cell "Expat 3rd line, approved The customer’s additional postpaid line exceeded the Expat line limit and was approved."
+        - cell "Ahmed Fathy Ibrahim El-Sayed":
+          - link "Ahmed Fathy Ibrahim El-Sayed":
+            - /url: /customer/CUST-3013
         - cell "New Postpaid Activation"
-        - cell "03/10/2026, 11:41"
-        - cell "Submitted for Approval"
-      - row "ORD-92013 HRN + line cap Expat customer has reached the 2-line limit and also requires an HRN advance payment. Kyaw Zin Htet New Postpaid Activation 03/10/2026, 11:34 Submitted for Approval":
-        - cell "ORD-92013":
-          - link "ORD-92013":
-            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-92013
-        - cell "HRN + line cap Expat customer has reached the 2-line limit and also requires an HRN advance payment."
-        - cell "Kyaw Zin Htet":
-          - link "Kyaw Zin Htet":
-            - /url: /customer/CUST-3064
+        - cell "25/09/2026, 10:56"
+        - cell "Complete"
+      - row "ORD-91001 Qatari at the line cap, approved The customer reached the Qatari postpaid line limit and the additional line was approved. Faisal Mansoor Khalid Abdullah Al-Marri New Postpaid Activation 22/09/2026, 10:49 Complete":
+        - cell "ORD-91001":
+          - link "ORD-91001":
+            - /url: /order-management/order-approval-detail-attachments-order-details-activities-a?id=ORD-91001
+        - cell "Qatari at the line cap, approved The customer reached the Qatari postpaid line limit and the additional line was approved."
+        - cell "Faisal Mansoor Khalid Abdullah Al-Marri":
+          - link "Faisal Mansoor Khalid Abdullah Al-Marri":
+            - /url: /customer/CUST-3004
         - cell "New Postpaid Activation"
-        - cell "03/10/2026, 11:34"
-        - cell "Submitted for Approval"
-  - text: Page 1 of 2
-  - navigation "Pagination":
-    - button "Previous page" [disabled]:
-      - img
-      - text: Previous
-    - button "Page 1": "1"
-    - button "Page 2": "2"
-    - button "Next page":
-      - text: Next
-      - img
+        - cell "22/09/2026, 10:49"
+        - cell "Complete"
