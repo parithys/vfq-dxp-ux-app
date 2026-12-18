@@ -1,7 +1,7 @@
-import { Button, DateInput, ErrorBanner, Icon, IconButton, Input, Select, TRASH, UPLOAD_ICON, useConfirmedRemoval } from '@vfq-it-stack/dxp-ui';
+import { Button, DateInput, ErrorBanner, Input, Select } from '@vfq-it-stack/dxp-ui';
 import { useEffect, useRef, useState } from 'react';
+import { AttachmentsSection } from '../../capabilities/AttachmentsSection/AttachmentsSection';
 import { ID_UPLOAD_ACCEPT, idFileProblem } from '../domain/idUploadModel';
-import { UPLOAD_RULES } from '../domain/documentUploadRules';
 import { NATIONALITIES } from '../../data/nationalities';
 import { idTypeDef, type IdType } from '../../data/idTypes';
 import { buildNewCustomerIdentity, formatDmyOnBlur, type NewCustomerErrors, type NewCustomerInput, type NewCustomerMoi } from './idLookupModel';
@@ -50,7 +50,6 @@ export function NewCustomerDetailsForm({
   initial?: Partial<NewCustomerInput>;
 }) {
   const blank: NewCustomerInput = { nationality: '', firstName: '', middleName: '', lastName: '', dob: '', gender: '', expiry: '' };
-  const { confirmRemoval, dialog: removeDialog } = useConfirmedRemoval();
   const [input, setInput] = useState<NewCustomerInput>({ ...blank, ...initial });
   // The validation was undone (another ID type, a new number): what was typed belongs to the person before, so the form starts again.
   const wasLocked = useRef(locked);
@@ -63,13 +62,10 @@ export function NewCustomerDetailsForm({
   const [idNumberError, setIdNumberError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const idDef = idTypeDef(idType);
-  const picker = useRef<HTMLInputElement>(null);
   const [uploadProblems, setUploadProblems] = useState<string[]>([]);
 
   // Several files at once: each is checked by the identity-upload rules (type, size); the good ones are added and the rest reported by name.
-  const takeFiles = (list: FileList | null) => {
-    const picked = list ? [...list] : [];
-    if (picker.current) picker.current.value = '';
+  const takeFiles = (picked: File[]) => {
     if (!picked.length) return;
     const problems: string[] = [];
     const added: { name: string }[] = [];
@@ -117,7 +113,6 @@ export function NewCustomerDetailsForm({
 
   return (
     <section aria-label="Customer details" className="space-y-4">
-      {removeDialog}
       <div>
         <h3 className="title title-md font-semibold">{locked ? 'Customer Details' : 'Enter Customer Details'}</h3>
         <p className="caption-muted">{locked ? 'The details entered for this customer; the details MOI validated follow below.' : 'Type the details exactly as they appear on the document. An identity entered by hand is sent for manager approval.'}</p>
@@ -163,30 +158,22 @@ export function NewCustomerDetailsForm({
       {showUploads && !locked && (
       <div className="space-y-2">
         <h4 className="title title-md font-semibold">Upload Documents</h4>
-        <div className="centered-stack gap-3 dropzone px-6 py-6">
-          <p className="caption-secondary text-center">Upload the documents from files instead of scanning them. Select as many as you need at once.</p>
-          <input ref={picker} type="file" multiple accept={ID_UPLOAD_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => takeFiles(e.target.files)} />
-          <Button type="button" variant="secondary" size="sm" onClick={() => picker.current?.click()}>
-            <Icon path={UPLOAD_ICON} className="icon-sm " />
-            Upload Documents
-          </Button>
-          <span className="caption-muted">{UPLOAD_RULES.identity.formatsLabel}, up to {UPLOAD_RULES.identity.maxLabel} per file</span>
-          {documents.length > 0 && (
-            <ul aria-label="Uploaded documents" className="stack gap-1 w-full max-w-md data-rows-ruled">
-              {documents.map((d) => (
-                <li key={d.name} className="split-nowrap data-row">
-                  <span className="value-text truncate">{d.name}</span>
-                  <IconButton icon={TRASH} tone="danger" label={`Remove ${d.name}`} onClick={() => confirmRemoval(d.name, () => onDocumentsChange(documents.filter((x) => x.name !== d.name)))} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {uploadProblems.map((m) => (
-            <p key={m} role="alert" className="text-danger text-[length:var(--fs-caption)] text-center">
-              {m}
-            </p>
-          ))}
-        </div>
+        <p className="caption-secondary">Upload the documents from files instead of scanning them. Select as many as you need at once.</p>
+        {/* The Attachments (Section) capability for the uploaded identity documents. Each file is still checked by the identity-upload rules and only its name is kept; nothing is stored. */}
+        <AttachmentsSection
+          bare
+          documents={documents.map((d) => ({ id: d.name, label: 'Identity Document', fileName: d.name }))}
+          documentType="Identity Document"
+          accept={ID_UPLOAD_ACCEPT}
+          onFiles={takeFiles}
+          onRemove={(d) => onDocumentsChange(documents.filter((x) => x.name !== d.fileName))}
+          empty={<></>}
+        />
+        {uploadProblems.map((m) => (
+          <p key={m} role="alert" className="text-danger text-[length:var(--fs-caption)]">
+            {m}
+          </p>
+        ))}
       </div>
       )}
       {!locked && problem && <ErrorBanner message={problem} />}

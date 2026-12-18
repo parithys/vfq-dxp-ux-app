@@ -17,7 +17,8 @@
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
         "workspace/administration",
-        "workspace/customer360"
+        "workspace/customer360",
+        "workspace/support"
       ],
       "bypass": [
         "modules/check-rfs/ServiceAvailability.tsx  ->  components/patterns/guidedContactModel.ts",
@@ -423,11 +424,10 @@
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
         "workspace/administration",
-        "workspace/customer360"
+        "workspace/customer360",
+        "workspace/support"
       ],
-      "bypass": [
-        "modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx  ->  components/domain/AdditionalDocumentsUpload.tsx"
-      ]
+      "bypass": []
     },
     "additional-documents": {
       "areas": [
@@ -437,7 +437,20 @@
     },
     "attachments-section": {
       "areas": [
-        "workspace/administration"
+        "modules/fixed-line-fibre",
+        "modules/fwa-5g-home",
+        "modules/identity-customer-management",
+        "modules/mnp-fnp-porting",
+        "modules/mobile-postpaid",
+        "modules/mobile-prepaid",
+        "modules/mobile-service-changes",
+        "modules/new-connection",
+        "modules/pre-to-post-migration",
+        "modules/sim-number-management",
+        "modules/trouble-ticketing-complaints",
+        "workspace/administration",
+        "workspace/customer360",
+        "workspace/support"
       ],
       "bypass": []
     },

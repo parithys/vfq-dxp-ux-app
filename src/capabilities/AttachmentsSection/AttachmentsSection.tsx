@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Card, DocumentCaptureActions } from '@vfq-it-stack/dxp-ui';
 import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
 import { DocumentList } from '../../components/domain/DocumentList';
+import type { ListedDocument } from '../../components/domain/DocumentList';
 import { holdDocument, releaseDocument } from '../../components/domain/heldDocuments';
 import { ScanReview } from '../../components/domain/ScanReview';
 import { UploadDropZone } from '../../components/domain/UploadDropZone';
@@ -16,7 +17,7 @@ import { useScanReview } from '../../components/domain/useScanReview';
  * audit trail, its own checks, its own record - passes `onFiles` (it receives every file, uploaded or scanned) and `onRemove`, and the section stores and
  * validates nothing. `readOnly` shows the list only (no upload, no delete). `bare` leaves out the card and its title, for a screen that has its own.
  */
-export function AttachmentsSection({
+export function AttachmentsSection<T extends ListedDocument = AdditionalDocument>({
   documents,
   onChange,
   title = 'Attachments',
@@ -27,9 +28,10 @@ export function AttachmentsSection({
   onFiles,
   onRemove,
   empty,
+  multiple = true,
 }: {
-  documents: AdditionalDocument[];
-  onChange?: (documents: AdditionalDocument[]) => void;
+  documents: T[];
+  onChange?: (documents: T[]) => void;
   title?: string;
   /** What each document is, for the scan's file name and the controls' accessible names. */
   documentType?: string;
@@ -40,9 +42,11 @@ export function AttachmentsSection({
   /** The caller takes every file (an upload or an accepted scan) in place of the section. */
   onFiles?: (files: File[], capture: 'upload' | 'scan') => void;
   /** The caller removes a document, in place of the section. */
-  onRemove?: (document: AdditionalDocument) => void;
+  onRemove?: (document: T) => void;
   /** What to show when there are no documents (default: "No documents uploaded yet."). */
   empty?: ReactNode;
+  /** One file at a time (a journey that records each file as it comes in cannot take several at once). Default: several. */
+  multiple?: boolean;
 }) {
   const [error, setError] = useState('');
   const review = useScanReview(documentType);
@@ -59,9 +63,9 @@ export function AttachmentsSection({
       if (problem) problems.push(`${file.name}: ${problem}`);
     }
     setError(problems.join(' '));
-    if (added.length > 0) onChange?.([...documents, ...added]);
+    if (added.length > 0) onChange?.([...documents, ...(added as unknown as T[])]);
   };
-  const remove = onRemove ?? ((d: AdditionalDocument) => { releaseDocument(d); onChange?.(documents.filter((x) => x.id !== d.id)); });
+  const remove = onRemove ?? ((d: T) => { releaseDocument(d); onChange?.(documents.filter((x) => x.id !== d.id)); });
   const body = (
     <>
       {!readOnly && (
@@ -72,7 +76,7 @@ export function AttachmentsSection({
               what={documentType.toLowerCase()}
               documentType={documentType}
               uploadOnWeb
-              multiple
+              multiple={multiple}
               accept={accept}
               onFile={review.stage}
               onUpload={(f) => void take([f], 'upload')}

@@ -3,7 +3,8 @@ import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { compactStepDetail } from '../../modules/trouble-ticketing-complaints/screens/troubleshootingStepModel';
 import { formatTime } from '../../lib/format';
 import { Badge, Button, Card, Input, Select, Textarea, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
-import { DocumentCaptureActions } from '../../capabilities';
+import { AttachmentsSection } from '../../capabilities';
+import type { ListedDocument } from '../../components/domain/DocumentList';
 import { Link, useLocation, useNavigate } from '../../lib/router';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCustomerNotice';
@@ -125,6 +126,9 @@ function SectionTitle({ children, required }: { children: string; required?: boo
  */
 /** The Actual Issue a ticket starts with: the workbook's own value for the query issue, else the query issue's name (the agent can choose another). */
 const defaultActualIssue = (issue: { name: string; ticketActualIssue?: string }): string => meaningful(issue.ticketActualIssue) ?? issue.name;
+
+// A ticket attachment as a document of the shared list: the name and size are all the ticket keeps (no content), so each row is plain text; name and size are what keep a file once.
+const attachmentDocument = (a: AttachmentMeta): ListedDocument => ({ id: `${a.name}|${a.size}`, label: 'Ticket Attachment', fileName: a.name, sizeBytes: a.size, capture: 'upload' });
 
 export function CreateTicketPage() {
   const rules = useTicketRules();
@@ -655,23 +659,17 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
           <Card className="ticket-section p-6">
             <SectionTitle required>Attachments</SectionTitle>
             <p className="caption-secondary">Required. Scan or upload at least one file, of any type.</p>
-            {attachments.length > 0 && (
-              <ul aria-label="Attached files" className="data-rows-ruled">
-                {attachments.map((a) => (
-                  <li key={`${a.name}-${a.size}`} className="data-row">
-                    <span>{a.name} <span className="caption-muted">({Math.max(1, Math.round(a.size / 1024))} KB)</span></span>
-                    <span className="row gap-2">
-                      {a.scan && <Badge variant="success">Scan {a.scan.toLowerCase()}</Badge>}
-                      <Button variant="ghost" size="icon-sm" aria-label={`Remove ${a.name}`} onClick={() => { setAttachments(attachments.filter((x) => x !== a)); stamp(); }}>×</Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {/* The Attachments (Section) capability, in this card's own frame and title. The ticket still records the files (name, size, time; any type, kept once per name and size) and removes them itself. */}
+            <AttachmentsSection
+              bare
+              documents={attachments.map(attachmentDocument)}
+              documentType="Ticket Attachment"
+              accept="*/*"
+              onFiles={attach}
+              onRemove={(d) => { setAttachments(attachments.filter((x) => attachmentDocument(x).id !== d.id)); stamp(); }}
+              empty={<></>}
+            />
             {flag('Attachments') && <p role="alert" className="text-danger text-[length:var(--fs-caption)]">At least one attachment is required.</p>}
-            <div className="cluster">
-              <DocumentCaptureActions what="ticket attachment" documentType="Ticket Attachment" accept="*/*" uploadOnWeb multiple onFile={(f) => attach([f])} onUploadMany={attach} />
-            </div>
           </Card>
         </div>
 

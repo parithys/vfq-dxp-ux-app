@@ -4,10 +4,20 @@ import { fileSizeLabel } from '../../lib/format';
 import type { AdditionalDocument } from './AdditionalDocumentsUpload';
 
 /** A document in a list: an uploaded one, or one the journey holds without its size (a scan of an ID, a signed CAF). */
-export type ListedDocument = Omit<AdditionalDocument, 'sizeBytes'> & { sizeBytes?: number };
+export type ListedDocument = Omit<AdditionalDocument, 'sizeBytes'> & {
+  sizeBytes?: number;
+  /** A line the owner adds after the size (when it was added, for instance). */
+  note?: string;
+};
 import { DocumentPreviewDrawer } from './DocumentPreviewDrawer';
 import { ScanStatusBadge } from './ScanStatusBadge';
 import { useDocumentScans } from './useDocumentScans';
+
+/** The size line of a row: the size, then the owner's note; in brackets in the compact list. */
+const sizeText = (d: ListedDocument, rich: boolean): string => {
+  const text = [d.sizeBytes === undefined ? '' : fileSizeLabel(d.sizeBytes, d.pageCount), d.note ?? ''].filter(Boolean).join(' · ');
+  return rich || !text ? text : `(${text})`;
+};
 
 /**
  * The one list of uploaded documents: file name, file size and a delete option on each row (asked to confirm first; none when `onRemove` is not given). With `previewable` the file
@@ -53,7 +63,7 @@ export function DocumentList<T extends ListedDocument>({
                 ) : (
                   <span className="text-fg-2">{d.fileName}</span>
                 )}{' '}
-                <span className={rich ? 'block caption-muted' : 'caption-muted'}>{d.sizeBytes === undefined ? '' : rich ? fileSizeLabel(d.sizeBytes, d.pageCount) : `(${fileSizeLabel(d.sizeBytes, d.pageCount)})`}</span>
+                <span className={rich ? 'block caption-muted' : 'caption-muted'}>{sizeText(d, rich)}</span>
               </span>
             </span>
             <span className="row gap-2">

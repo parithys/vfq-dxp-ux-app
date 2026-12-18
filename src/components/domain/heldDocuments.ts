@@ -17,7 +17,7 @@ export async function holdDocument(file: File, label: string, requirementId?: st
 }
 
 /** Lets go of the copy kept for a document that has been removed or replaced. */
-export const releaseDocument = (document: AdditionalDocument): void => {
+export const releaseDocument = (document: { id: string }): void => {
   forgetDocumentFile(document.id);
   forgetScan(document.id);
 };

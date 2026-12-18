@@ -20,7 +20,7 @@ export function UploadDropZone({
   const [over, setOver] = useState(false);
   return (
     <div
-      className={over ? 'document-slot dropzone dropzone-over' : 'document-slot dropzone'}
+      className={over ? 'document-slot upload-dropzone upload-dropzone-over' : 'document-slot upload-dropzone'}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onDropFiles(Array.from(e.dataTransfer.files)); }}

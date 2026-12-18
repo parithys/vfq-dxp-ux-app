@@ -396,10 +396,10 @@
     @apply flex w-full flex-wrap items-center gap-3 rounded-[var(--field-radius)] border border-dashed border-[var(--field-border)] bg-[var(--upload-section-bg)] px-3 py-3;
   }
   /* The Attachments section's drop zone: the document slot with an intro on the left (picture, title, hint), a rule, and the capture buttons on the right, Upload Document leading. A file dragged over it is highlighted. */
-  .dropzone {
+  .upload-dropzone {
     @apply justify-between gap-4 px-4;
   }
-  .dropzone-over {
+  .upload-dropzone-over {
     @apply border-solid border-[var(--field-focus-border)];
   }
   .dropzone-intro {
