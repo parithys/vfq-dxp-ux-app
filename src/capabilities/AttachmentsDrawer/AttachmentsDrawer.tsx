@@ -64,6 +64,7 @@ export function AttachmentsWidget({ documents, onChange, maxDocuments = 1, requi
       <UploadDropZone
         title={single ? 'Upload or Scan a Document' : 'Upload or Scan Documents'}
         hint={single ? 'Drag and drop a file here, or use the buttons to add it.' : 'Drag and drop files here, or use the buttons to add files.'}
+        note={`${UPLOAD_RULES.supporting.formatsLabel}, up to ${UPLOAD_RULES.supporting.maxLabel}${single ? '' : ' each'}.`}
         onDropFiles={(files) => void take(files, 'upload')}
       >
         <DocumentCaptureActions
@@ -81,13 +82,7 @@ export function AttachmentsWidget({ documents, onChange, maxDocuments = 1, requi
       </UploadDropZone>
       {/* A scan is reviewed here (Accept / Retake) before it is added; an uploaded file is added at once. */}
       <ScanReview review={review} onAccept={(f) => void take([f], 'scan')} />
-      {!bare && (
-        <p className="caption-muted">
-          {single ? '' : `${documents.length} of ${maxDocuments} documents. `}
-          {UPLOAD_RULES.supporting.formatsLabel}, up to {UPLOAD_RULES.supporting.maxLabel}
-          {single ? '' : ' each'}.
-        </p>
-      )}
+      {!bare && !single && <p className="caption-muted">{documents.length} of {maxDocuments} documents.</p>}
       {error && (
         <p role="alert" className="text-danger text-[length:var(--fs-caption)]">
           {error}

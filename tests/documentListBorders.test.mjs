@@ -29,5 +29,5 @@ test('every list of uploaded files that has a Remove action uses it (or the card
 test('Create Ticket attachments and the ticket\'s Attachments tab list through the Attachments (Section) capability, whose shared list carries the rule', () => {
   assert.match(fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8'), /<AttachmentsSection[\s\S]*?bare[\s\S]*?accept="\*\/\*"/);
   assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8'), /<AttachmentsSection[\s\S]*?bare/);
-  assert.match(fs.readFileSync('src/components/domain/DocumentList.tsx', 'utf8'), /<ul className="data-rows-ruled" aria-label=\{ariaLabel\}>/);
+  assert.match(fs.readFileSync('src/components/domain/DocumentList.tsx', 'utf8'), /<ul className=\{rich \? 'data-rows-ruled file-list' : 'data-rows-ruled'\} aria-label=\{ariaLabel\}>/);
 });

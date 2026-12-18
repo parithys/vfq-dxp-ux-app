@@ -195,7 +195,7 @@ test('the document viewer opens every image of the document clicked, one under a
   assert.match(src, /viewing\.pages\.map\(\(page, i\)/);
   // A journey document opens with all of its group's images (each side), whichever side was clicked.
   assert.match(src, /const pages = g\.items\.map\(\(d\) => \(\{ label: [^]*?\.\.\.imageOf\(d\) \}\)\)\.filter/);
-  assert.match(src, /open: pages\.length > 0 \? \(\) => setViewing\(\{ title: docTitle, pages \}\) : undefined/);
+  assert.match(src, /open: \(\) => setViewing\(\{ title: docTitle, pages \}\)/, 'every entry opens in the drawer; one with no copy held says so');
   // Nothing opens just one side any more.
   assert.doesNotMatch(src, /setViewing\(\{ title, dataUrl/);
   // One viewer, a drawer, on every device: no device branch around it.

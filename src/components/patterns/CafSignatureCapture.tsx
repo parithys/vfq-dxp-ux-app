@@ -264,6 +264,11 @@ export function CafSignatureCapture({
   // A required document is not uploaded yet: Continue waits for it too.
   const [missingRequired, setMissingRequired] = useState(0);
   const setDocumentPending = setDocumentPendingState;
+  // Only what this order asks for is offered on the CAF page: the mandatory documents, the ones the journey requires (a discount's approval, a court order ...), anything already attached here, and Other Documents.
+  const requestedDocumentLabels = (() => {
+    const wanted = new Set([...(documentMandatoryLabels ?? mandatoryDocumentLabels()), ...(documentRequirements ?? []).map((r) => r.label), ...(value.additionalDocuments ?? []).map((d) => d.label), 'Other Documents']);
+    return documentLabelOptions?.filter((o) => wanted.has(o));
+  })();
   const documentsBlock = documentPending || missingRequired > 0;
   // The wizard's footer owns Continue (page-level navigation floats at the bottom); it learns of a blocking document through the value.
   useEffect(() => {
@@ -709,7 +714,7 @@ export function CafSignatureCapture({
             <AdditionalDocumentsUpload
               documents={value.additionalDocuments ?? []}
               onChange={(documents) => onChange({ ...valueRef.current, additionalDocuments: documents })}
-              labelOptions={documentLabelOptions}
+              labelOptions={requestedDocumentLabels}
               // The same pattern as the Customer Representative page's Authorization / Supporting Documents: each type is its own container, uploaded one at a time.
               separateUploads
               // The mandatory ones (configured in document-types.json) carry * and hold Continue; the others are marked (Optional).

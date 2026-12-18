@@ -396,17 +396,18 @@
     @apply flex w-full flex-wrap items-center gap-3 rounded-[var(--field-radius)] border border-dashed border-[var(--field-border)] bg-[var(--upload-section-bg)] px-3 py-3;
   }
   /* The Attachments section's drop zone: the document slot with an intro on the left (picture, title, hint), a rule, and the capture buttons on the right, Upload Document leading. A file dragged over it is highlighted. */
+  /* In a narrow container (the side drawer) the intro takes the full row and the buttons sit under it, instead of squeezing the title and hint into a tall column. */
   .upload-dropzone {
-    @apply justify-between gap-4 px-4;
+    @apply justify-between gap-4 bg-[var(--bg)] px-4 @container;
   }
   .upload-dropzone-over {
     @apply border-solid border-[var(--field-focus-border)];
   }
   .dropzone-intro {
-    @apply flex min-w-0 flex-1 items-center gap-3;
+    @apply flex min-w-0 flex-1 items-center gap-3 @max-[34rem]:basis-full;
   }
   .dropzone-rule {
-    @apply w-px self-stretch bg-border-soft;
+    @apply w-px self-stretch bg-border-soft @max-[34rem]:hidden;
   }
   /* The capture buttons sit in a .cluster beside the rule; the first (Upload Document) leads as the primary action. */
   .dropzone-actions > .btn:first-of-type:enabled {
@@ -421,9 +422,16 @@
   .file-tile {
     @apply flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-button)];
   }
+  /* The rich document list: every row on a white ground (whatever tinted card it sits in), the delete and scan result wrapping under the name when the card is narrow. */
+  .file-list {
+    @apply rounded-[var(--radius-card)] border border-border-soft bg-[var(--bg)] px-3;
+  }
+  .file-row {
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2;
+  }
   /* A file's name in a rich document row: bold, underlined, wrapping instead of being cut off in a narrow card. */
   .file-link {
-    @apply underline text-left font-semibold whitespace-normal break-all;
+    @apply underline text-left font-semibold whitespace-normal break-words;
   }
   .file-tile-image {
     @apply bg-[var(--tint-blue-bg)] text-[var(--tint-blue-fg)];

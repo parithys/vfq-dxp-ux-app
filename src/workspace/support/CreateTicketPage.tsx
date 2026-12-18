@@ -658,7 +658,6 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
 
           <Card className="ticket-section p-6">
             <SectionTitle required>Attachments</SectionTitle>
-            <p className="caption-secondary">Required. Scan or upload at least one file, of any type.</p>
             {/* The Attachments (Section) capability, in this card's own frame and title. The ticket still records the files (name, size, time; any type, kept once per name and size) and removes them itself. */}
             <AttachmentsSection
               bare

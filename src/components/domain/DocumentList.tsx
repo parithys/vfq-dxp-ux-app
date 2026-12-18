@@ -52,9 +52,9 @@ export function DocumentList<T extends ListedDocument>({
   const scanOf = useDocumentScans(documents);
   return (
     <>
-      <ul className="data-rows-ruled" aria-label={ariaLabel}>
+      <ul className={rich ? 'data-rows-ruled file-list' : 'data-rows-ruled'} aria-label={ariaLabel}>
         {documents.map((d) => (
-          <li key={d.id} className="split-nowrap data-row value-text">
+          <li key={d.id} className={rich ? 'file-row data-row value-text' : 'split-nowrap data-row value-text'}>
             <span className={rich ? 'row gap-3 min-w-0' : 'truncate'}>
               {rich && (
                 <span className={/\.pdf$/i.test(d.fileName) ? 'file-tile file-tile-pdf' : 'file-tile file-tile-image'} aria-hidden="true">
@@ -62,7 +62,7 @@ export function DocumentList<T extends ListedDocument>({
                 </span>
               )}
               <span className={rich ? 'min-w-0 break-words' : 'min-w-0 truncate'}>
-                {previewable && (linkable ? linkable(d) : Boolean(documentFileOf(d.id))) ? (
+                {previewable && (linkable ? linkable(d) : onOpen ? true : Boolean(documentFileOf(d.id))) ? (
                   <Button variant="link" type="button" className={rich ? 'file-link' : 'underline text-left'} onClick={() => (onOpen ? onOpen(d) : setViewing(d))}>
                     {d.fileName}
                   </Button>

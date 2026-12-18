@@ -1,7 +1,7 @@
+import { DocumentList } from '../domain/DocumentList';
 import { useState } from 'react';
-import { Button, CameraCaptureButton, detectDeviceType, DOC, DocumentCaptureActions, FilePagesPreview, forgetDocumentFile, Icon, IconButton, pdfFromImageFiles, pdfPageCountOfFile, PRINT_ICON, readFileAsDataUrl, rememberDocumentFile, scannedFileName, TRASH, uploadFileProblem, useConfirmedRemoval, useDocumentScan } from '@vfq-it-stack/dxp-ui';
+import { Button, CameraCaptureButton, detectDeviceType, DOC, DocumentCaptureActions, FilePagesPreview, forgetDocumentFile, Icon, pdfFromImageFiles, pdfPageCountOfFile, PRINT_ICON, readFileAsDataUrl, rememberDocumentFile, scannedFileName, uploadFileProblem, useDocumentScan } from '@vfq-it-stack/dxp-ui';
 import { UPLOAD_RULES } from '../domain/documentUploadRules';
-import { formatBytes } from '../../lib/format';
 
 /** A signed paper copy that was uploaded: the metadata is kept with the journey, the content in the session's file store (by id). */
 export interface PaperCafCopy {
@@ -72,7 +72,6 @@ function ReviewActions({ documentType, pending, onAccept, onAddPage, onRescan, o
 }
 
 export function CafPaperPanel({ forms, onPrintFullTerms }: { forms: PaperCafForm[]; onPrintFullTerms?: () => void }) {
-  const { confirmRemoval, dialog } = useConfirmedRemoval();
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const setError = (key: string, message: string | undefined) => setErrors((e) => ({ ...e, [key]: message }));
   // A scan (or camera photo) waits here, shown with Accept and Rescan; only Accept adds it. An uploaded file needs no review and is added at once.
@@ -131,7 +130,6 @@ export function CafPaperPanel({ forms, onPrintFullTerms }: { forms: PaperCafForm
 
   return (
     <div className="stack gap-3">
-      {dialog}
       {/* First: the complete Terms & Conditions, one consolidated document (both contacts, the terms, a signature line for each), to hand to the customer. */}
       {onPrintFullTerms && (
         <div>
@@ -158,7 +156,7 @@ export function CafPaperPanel({ forms, onPrintFullTerms }: { forms: PaperCafForm
               </span>
               <span className="block caption-muted">{UPLOAD_RULES.supporting.formatsLabel}, up to {UPLOAD_RULES.supporting.maxLabel}</span>
             </span>
-            <span className="cluster">
+            <span className="cluster dropzone-actions">
               <DocumentCaptureActions
                 what={`signed ${f.title}`}
                 documentType={f.documentType}
@@ -219,28 +217,15 @@ export function CafPaperPanel({ forms, onPrintFullTerms }: { forms: PaperCafForm
             )}
             {/* After Accept only the document is added: its name and size, with Remove. */}
             {pagesOf(f.key).length === 0 && f.copies.length > 0 && (
-              <ul className="stack gap-1 data-rows-ruled" aria-label={`Signed ${f.title}`}>
-                {f.copies.map((c) => (
-                <li key={c.id} className="split-nowrap data-row">
-                  <Icon path={DOC} className="icon-sm text-muted" />
-                  <span className="min-w-0 flex-1">
-                    <span className="line-body">{c.fileName}</span>
-                    <span className="block caption-muted">{formatBytes(c.sizeBytes)}{c.pageCount ? ` · ${c.pageCount} ${c.pageCount === 1 ? 'page' : 'pages'}` : ''}</span>
-                  </span>
-                  <IconButton
-                    tone="danger"
-                    icon={TRASH}
-                    label={`Remove ${c.fileName}`}
-                    onClick={() =>
-                      confirmRemoval(c.fileName, () => {
-                        forgetDocumentFile(c.id);
-                        f.onCopies(f.copies.filter((x) => x.id !== c.id));
-                      })
-                    }
-                  />
-                </li>
-                ))}
-              </ul>
+              <DocumentList
+                documents={f.copies.map((c) => ({ id: c.id, label: f.title, fileName: c.fileName, sizeBytes: c.sizeBytes, pageCount: c.pageCount }))}
+                ariaLabel={`Signed ${f.title}`}
+                rich
+                onRemove={(d) => {
+                  forgetDocumentFile(d.id);
+                  f.onCopies(f.copies.filter((x) => x.id !== d.id));
+                }}
+              />
             )}
             {errors[f.key] && (
               <p role="alert" className="text-danger text-[length:var(--fs-caption)]">

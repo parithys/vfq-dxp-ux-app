@@ -340,12 +340,12 @@ export function AdditionalDocumentsUpload({
       // A single capture keeps its own title (the document, then its side when it is not the whole document).
       const sides = g.items.map((d) => sideOf(d.label));
       const title = g.items.length > 1 ? `${docTitle} - ${sides.join(' and ')}` : g.kind !== g.items[0].label ? `${docTitle} - ${sides[0]}` : docTitle;
-      return { key: g.key, title, open: pages.length > 0 ? () => setViewing({ title: docTitle, pages }) : undefined };
+      return { key: g.key, title, open: () => setViewing({ title: docTitle, pages }) };
     }),
     // Whatever was uploaded here (the Under-18 Exception's Court Order included) belongs to the task and is opened from here too.
     ...documents.filter((d) => !pendingHere.includes(d)).map((d) => {
       const dataUrl = documentFileOf(d.id)?.dataUrl;
-      return { key: `all-${d.id}`, title: `Additional Documents: ${d.label}`, open: dataUrl ? () => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] }) : undefined };
+      return { key: `all-${d.id}`, title: `Additional Documents: ${d.label}`, open: () => setViewing({ title: `${d.label} - ${d.fileName}`, pages: dataUrl ? [{ dataUrl }] : [] }) };
     }),
   ];
 
@@ -614,8 +614,7 @@ export function AdditionalDocumentsUpload({
                 documents={journeyListed.map((j) => ({ id: j.key, label: j.title, fileName: j.title }))}
                 ariaLabel="All journey documents"
                 rich
-                linkable={(d) => Boolean(journeyListed.find((j) => j.key === d.id)?.open)}
-                onOpen={(d) => journeyListed.find((j) => j.key === d.id)?.open?.()}
+                                onOpen={(d) => journeyListed.find((j) => j.key === d.id)?.open?.()}
               />
             </div>
           </section>
@@ -625,7 +624,8 @@ export function AdditionalDocumentsUpload({
 
       {/* The whole document on one page: every image (front, back, each page) one under another, each captioned by its side when there are several. */}
       <Drawer open={Boolean(viewing)} onClose={() => setViewing(undefined)} title={viewing?.title ?? 'Document'}>
-        {viewing && (
+        {viewing && viewing.pages.length === 0 && <p className="body-text">No copy of this document is held in this session, so it cannot be shown.</p>}
+        {viewing && viewing.pages.length > 0 && (
           <div className="stack gap-6">
             {viewing.pages.map((page, i) => {
               const name = page.label ? `${viewing.title} - ${page.label}` : viewing.title;

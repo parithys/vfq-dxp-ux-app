@@ -139,7 +139,8 @@ export function AdditionalDocuments({
         <h3 className="title title-sm">{otherLabel}</h3>
         <UploadDropZone
           title="Upload or Scan Documents"
-          hint={`Drag and drop files here, or use the buttons to add files. ${UPLOAD_RULES.supporting.formatsLabel}, up to ${UPLOAD_RULES.supporting.maxLabel} each.`}
+          hint="Drag and drop files here, or use the buttons to add files."
+          note={`${UPLOAD_RULES.supporting.formatsLabel}, up to ${UPLOAD_RULES.supporting.maxLabel} each.`}
           onDropFiles={(files) => void takeOthers(files, 'upload')}
         >
           <DocumentCaptureActions what="other document" documentType={otherLabel} uploadOnWeb multiple onFile={otherReview.stage} onUpload={(f) => void takeOthers([f], 'upload')} onUploadMany={(files) => void takeOthers(files, 'upload')} />

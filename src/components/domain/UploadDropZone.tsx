@@ -9,11 +9,14 @@ import { Icon, UPLOAD_ICON } from '@vfq-it-stack/dxp-ui';
 export function UploadDropZone({
   title,
   hint,
+  note,
   onDropFiles,
   children,
 }: {
   title: string;
   hint: string;
+  /** A line of its own under the hint (the accepted formats and size). */
+  note?: string;
   onDropFiles: (files: File[]) => void;
   children: ReactNode;
 }) {
@@ -30,6 +33,7 @@ export function UploadDropZone({
         <span className="min-w-0">
           <span className="block title title-sm">{title}</span>
           <span className="block caption-muted">{hint}</span>
+          {note && <span className="block caption-muted">{note}</span>}
         </span>
       </span>
       <span className="dropzone-rule" aria-hidden="true" />

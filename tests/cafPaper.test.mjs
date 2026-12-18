@@ -147,18 +147,18 @@ test('a PDF document shows its page count beside its size; the count is read fro
   assert.equal(lib.pdfPageCountOf(pdf('2 0 obj << /Type /Page /Parent 1 0 R >> endobj')), 1, 'page objects counted when no tree count is stated');
   assert.equal(lib.pdfPageCountOf(pdf('1 0 obj << /Type /Catalog >> endobj')), undefined);
   assert.equal(await lib.pdfPageCountOfFile(new File(['x'], 'p.jpg', { type: 'image/jpeg' })), undefined, 'not a PDF');
-  assert.match(fs.readFileSync('src/components/patterns/CafPaperPanel.tsx', 'utf8'), /pageCount === 1 \? 'page' : 'pages'/);
+  assert.match(fs.readFileSync('src/components/patterns/CafPaperPanel.tsx', 'utf8'), /pageCount: c\.pageCount/, 'the paper copy lists through the shared list, which shows the size and page count (fileSizeLabel)');
 });
 
 test('every uploaded-document list is framed: a rule above the first row and below the last (data-rows-ruled)', () => {
   // The Additional Documents uploader lists its documents (its cards, the uploaded list and the journey list) with the shared DocumentList, which carries the rule.
   assert.equal((fs.readFileSync('src/components/domain/AdditionalDocumentsUpload.tsx', 'utf8').match(/<DocumentList/g) ?? []).length >= 3, true);
+  assert.match(fs.readFileSync('src/components/patterns/CafPaperPanel.tsx', 'utf8'), /<DocumentList/, 'the signed paper copies list through the shared list');
   // The typed-details document picker lists through the Attachments (Section) capability, whose shared list carries the rule.
   assert.match(fs.readFileSync('src/components/patterns/NewCustomerDetailsForm.tsx', 'utf8'), /<AttachmentsSection/);
-  assert.match(fs.readFileSync('src/components/domain/DocumentList.tsx', 'utf8'), /className="data-rows-ruled"/);
+  assert.match(fs.readFileSync('src/components/domain/DocumentList.tsx', 'utf8'), /data-rows-ruled/);
   const files = {
     'src/capabilities/CustomerQualification/RepresentativeSections.tsx': 1,
-    'src/components/patterns/CafPaperPanel.tsx': 1,
     'src/components/domain/QidImageUpload.tsx': 1,
   };
   for (const [f, n] of Object.entries(files)) {
