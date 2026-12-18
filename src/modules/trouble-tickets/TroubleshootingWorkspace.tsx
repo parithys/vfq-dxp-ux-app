@@ -228,7 +228,7 @@ export function TroubleshootingWorkspace({
             <p className="caption-secondary mt-1">
               {record.ticketType} / {record.issue} / {record.subIssue}
             </p>
-            <p className="caption-muted mt-1">Draft saved on this device</p>
+            <p className="caption-muted mt-1">Draft Saved</p>
           </div>
           <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
             {done} / {total} Done
