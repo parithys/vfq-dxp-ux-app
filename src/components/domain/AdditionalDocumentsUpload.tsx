@@ -333,7 +333,12 @@ export function AdditionalDocumentsUpload({
   };
 
   // What "View All Journey Documents" lists, one entry per document: those the journey collected (an ID's sides are ONE entry that opens every side) and what was uploaded here.
-  const journeyListed: { key: string; title: string; open?: () => void }[] = [
+  // The size of a held copy, read from its data URL (base64 is 4 characters for 3 bytes); nothing when no copy is held.
+  const bytesOf = (dataUrl: string | undefined): number | undefined => {
+    const m = dataUrl ? /^data:[^,]*?(;base64)?,(.*)$/s.exec(dataUrl) : null;
+    return m ? (m[1] ? Math.floor((m[2].length * 3) / 4) : m[2].length) : undefined;
+  };
+  const journeyListed: { key: string; title: string; sizeBytes?: number; open?: () => void }[] = [
     ...sections.map((g) => {
       // Only the document, not the journey step it came from ("QID Document", not "Customer Verification: QID Document").
       const docTitle = g.title.includes(': ') ? g.title.slice(g.title.indexOf(': ') + 2) : g.title;
@@ -343,12 +348,13 @@ export function AdditionalDocumentsUpload({
       // A single capture keeps its own title (the document, then its side when it is not the whole document).
       const sides = g.items.map((d) => sideOf(d.label));
       const title = g.items.length > 1 ? `${docTitle} - ${sides.join(' and ')}` : g.kind !== g.items[0].label ? `${docTitle} - ${sides[0]}` : docTitle;
-      return { key: g.key, title, open: () => setViewing({ title: docTitle, pages }) };
+      const sizes = g.items.map((d) => bytesOf(d.dataUrl ?? (d.fileId ? documentFileOf(d.fileId)?.dataUrl : undefined))).filter((n): n is number => n !== undefined);
+      return { key: g.key, title, sizeBytes: sizes.length > 0 ? sizes.reduce((a, b) => a + b, 0) : undefined, open: () => setViewing({ title: docTitle, pages }) };
     }),
     // Whatever was uploaded here (the Under-18 Exception's Court Order included) belongs to the task and is opened from here too.
     ...documents.filter((d) => !pendingHere.includes(d)).map((d) => {
       const dataUrl = documentFileOf(d.id)?.dataUrl;
-      return { key: `all-${d.id}`, title: `Additional Documents: ${d.label}`, open: () => setViewing({ title: `${d.label} - ${d.fileName}`, pages: dataUrl ? [{ dataUrl }] : [] }) };
+      return { key: `all-${d.id}`, title: `Additional Documents: ${d.label}`, sizeBytes: d.sizeBytes, open: () => setViewing({ title: `${d.label} - ${d.fileName}`, pages: dataUrl ? [{ dataUrl }] : [] }) };
     }),
   ];
 
@@ -656,7 +662,7 @@ export function AdditionalDocumentsUpload({
             {/* Read-only: everything the journey scanned, signed or uploaded, to open. Nothing is deleted from here - a document is removed where it was uploaded. */}
             <div id="journey-documents-list" hidden={!journeyOpen || bare}>
               <DocumentList
-                documents={journeyListed.map((j) => ({ id: j.key, label: j.title, fileName: j.title }))}
+                documents={journeyListed.map((j) => ({ id: j.key, label: j.title, fileName: j.title, sizeBytes: j.sizeBytes }))}
                 ariaLabel="All journey documents"
                 rich
                                 onOpen={(d) => journeyListed.find((j) => j.key === d.id)?.open?.()}
