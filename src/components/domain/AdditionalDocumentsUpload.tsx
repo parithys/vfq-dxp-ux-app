@@ -39,6 +39,8 @@ export interface AdditionalDocument {
    * Approval, the VAT certificate, an exception's evidence) carries no origin, is listed to be opened, and belongs to the step that collected it.
    */
   origin?: 'additional-documents';
+  /** How the file came in: chosen from the device (`upload`) or taken by Initiate Scan / the camera (`scan`). Only an upload is scanned for threats; a scan was made when the document was taken. */
+  capture?: 'upload' | 'scan';
 }
 
 interface AdditionalDocumentsUploadProps {

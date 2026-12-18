@@ -1,0 +1,1 @@
+/trouble-tickets/new?customerId=CUST-1001&guide=TT-095&step=ticket (Raise Trouble Ticket, Trouble Ticket form, Error Screenshot field). Single file field; keeps the file name only, nothing is uploaded. Not the shared Document Upload module.

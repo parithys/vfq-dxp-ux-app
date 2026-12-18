@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import { Button, DOC, Icon, IconButton, IMAGE, TRASH, useConfirmedRemoval } from '@vfq-it-stack/dxp-ui';
+import { fileSizeLabel } from '../../lib/format';
+import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
+import { DocumentPreviewDrawer } from './DocumentPreviewDrawer';
+import { ScanStatusBadge } from './ScanStatusBadge';
+import { useDocumentScans } from './useDocumentScans';
+
+/**
+ * The one list of uploaded documents: file name, file size and a delete option on each row (asked to confirm first; none when `onRemove` is not given). With `previewable` the file
+ * name is a link that opens the document in a side drawer. Each row also shows the result of the document's simulated scan, as a badge. Every capability that shows uploaded documents lists them with this.
+ */
+export function DocumentList({
+  documents,
+  onRemove,
+  ariaLabel,
+  previewable = true,
+  rich = false,
+}: {
+  documents: AdditionalDocument[];
+  /** Called once the delete is confirmed. Without it the rows have no delete. */
+  onRemove?: (document: AdditionalDocument) => void;
+  ariaLabel: string;
+  previewable?: boolean;
+  /** A row with the file's type tile (picture or PDF) beside the name, and the size on a line of its own. */
+  rich?: boolean;
+}) {
+  const [viewing, setViewing] = useState<AdditionalDocument | undefined>();
+  const { confirmRemoval, dialog } = useConfirmedRemoval();
+  const scanOf = useDocumentScans(documents);
+  return (
+    <>
+      <ul className="data-rows-ruled" aria-label={ariaLabel}>
+        {documents.map((d) => (
+          <li key={d.id} className="split-nowrap data-row value-text">
+            <span className={rich ? 'row gap-3 min-w-0' : 'truncate'}>
+              {rich && (
+                <span className={/\.pdf$/i.test(d.fileName) ? 'file-tile file-tile-pdf' : 'file-tile file-tile-image'} aria-hidden="true">
+                  <Icon path={/\.pdf$/i.test(d.fileName) ? DOC : IMAGE} className="icon-md" />
+                </span>
+              )}
+              <span className={rich ? 'min-w-0 break-words' : 'min-w-0 truncate'}>
+                {previewable ? (
+                  <Button variant="link" type="button" className={rich ? 'file-link' : 'underline text-left'} onClick={() => setViewing(d)}>
+                    {d.fileName}
+                  </Button>
+                ) : (
+                  <span className="text-fg-2">{d.fileName}</span>
+                )}{' '}
+                <span className={rich ? 'block caption-muted' : 'caption-muted'}>{rich ? fileSizeLabel(d.sizeBytes, d.pageCount) : `(${fileSizeLabel(d.sizeBytes, d.pageCount)})`}</span>
+              </span>
+            </span>
+            <span className="row gap-2">
+              <ScanStatusBadge scan={scanOf(d.id)} />
+              {onRemove && <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => confirmRemoval(d.fileName, () => onRemove(d))} />}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {dialog}
+      {previewable && <DocumentPreviewDrawer document={viewing} onClose={() => setViewing(undefined)} />}
+    </>
+  );
+}

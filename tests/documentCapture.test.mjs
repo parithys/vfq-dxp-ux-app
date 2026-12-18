@@ -63,6 +63,9 @@ test('every supporting-document surface uses the capture actions: no upload-only
     'src/components/domain/AdditionalDocumentsUpload.tsx',
     'src/components/domain/CafDocumentUpload.tsx',
     'src/modules/order-management/MissingInformationPanel.tsx',
+    'src/capabilities/AdditionalDocuments/AdditionalDocuments.tsx',
+    'src/capabilities/AttachmentsSection/AttachmentsSection.tsx',
+    'src/capabilities/AttachmentsDrawer/AttachmentsDrawer.tsx',
   ];
   for (const f of surfaces) {
     const src = fs.readFileSync(f, 'utf8');
@@ -93,6 +96,9 @@ test('every surface tells the capture actions what the document is, so the scann
     'src/components/domain/AdditionalDocumentsUpload.tsx',
     'src/components/domain/CafDocumentUpload.tsx',
     'src/modules/order-management/MissingInformationPanel.tsx',
+    'src/capabilities/AdditionalDocuments/AdditionalDocuments.tsx',
+    'src/capabilities/AttachmentsSection/AttachmentsSection.tsx',
+    'src/capabilities/AttachmentsDrawer/AttachmentsDrawer.tsx',
   ];
   for (const f of surfaces) {
     const src = fs.readFileSync(f, 'utf8');

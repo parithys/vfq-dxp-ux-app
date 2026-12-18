@@ -9,6 +9,10 @@ import { EligibilityGateStep, OutcomeActions } from './EligibilityGate';
 import { CARD_HIGHLIGHT, CARD_IDLE, CARD_SELECTED, SelectedTick } from './SelectableCard';
 import { Drawer } from './SideDrawer';
 import { AdditionalDocumentsUpload } from './DocumentUpload';
+import { AdditionalDocuments } from './AdditionalDocuments';
+import { AttachmentsSection } from './AttachmentsSection';
+import { AttachmentsWidget } from './AttachmentsDrawer';
+import { JourneyDocuments } from './JourneyDocuments';
 import { EmptyState } from './EmptyState';
 import type { AdditionalDocument } from './DocumentUpload';
 import { starEntitlementQar } from '../engines/postpaidPricing';
@@ -17,7 +21,7 @@ import { notificationActions } from '../stores/notificationSlice';
 import { workflowActions } from '../stores/workflowSlice';
 import { GuidedActivationWizard } from './GuidedActivationWizard';
 import { contactIdentificationProps, customerQualificationStep } from './CustomerQualification';
-import { Button, Input, TabStrip, type WizardStep } from '@vfq-it-stack/dxp-ui';
+import { Button, Input, TabStrip, rememberDocumentFile, type WizardStep } from '@vfq-it-stack/dxp-ui';
 import type { GuidedContactValue } from '../components/patterns/guidedContactModel';
 import { EligibilityChecksList } from '../components/domain/EligibilityRows';
 import { ELIGIBILITY_SAMPLE_ROWS } from './eligibilitySampleRows';
@@ -553,6 +557,73 @@ export function Complete() {
       order={{ orderId: 'ORD-SAMPLE', activityId: 'ACT-SAMPLE', pendingApproval: false, customerName: 'Sample Customer', msisdn: '+974 55550100', planName: 'Postpaid Essential', simType: 'eSIM', dueTodayQar: 0, monthlyRecurringQar: 115 }}
       showActivityId
     />
+  );
+}
+
+// Sample documents for the document capabilities' previews: each is held like an uploaded file, so its name opens a real preview.
+const sampleDocument = (name: string, sizeKb: number, shade: string, requirementId?: string, label = 'Attachment', capture: 'upload' | 'scan' = 'upload'): AdditionalDocument => {
+  const id = `sample-${name}`;
+  const picture = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="${shade}"/><text x="240" y="160" text-anchor="middle" font-size="22" font-family="sans-serif" fill="dimgray">${name}</text></svg>`;
+  rememberDocumentFile(id, `data:image/svg+xml;utf8,${encodeURIComponent(picture)}`, 'image/svg+xml');
+  return { id, label, fileName: name, sizeBytes: sizeKb * 1024, requirementId, capture };
+};
+const sampleDocuments = (): AdditionalDocument[] => [
+  sampleDocument('scan-20261218120000-customer-id.jpg', 148, 'honeydew', undefined, 'Attachment', 'scan'),
+  sampleDocument('Service_Fault_Report.pdf', 212, 'oldlace'),
+  sampleDocument('Router_Photo.jpg', 96, 'lavender'),
+];
+
+// Every uploaded document is scanned (simulated, front-end only) and shows its result; a document taken with Initiate Scan was scanned as it was taken and shows none. This line tells a reviewer how to see the failed result too.
+const ScanHint = () => <p className="caption-muted">Each uploaded file is scanned on its own: a file whose name contains "virus", "malware" or "infected" fails the simulated scan; any other passes.</p>;
+
+export function AdditionalDocumentsDemo() {
+  const [docs, setDocs] = useState<AdditionalDocument[]>(() => [sampleDocument('Upfront_Payment_Receipt.pdf', 29, 'oldlace', 'upfront-payment', 'Upfront Payment Receipt')]);
+  const [complete, setComplete] = useState(false);
+  return (
+    <div className="stack gap-3">
+      <AdditionalDocuments
+        mandatory={[
+          { id: 'upfront-payment', label: 'Upfront Payment Receipt' },
+          { id: 'special-needs', label: 'Special Needs Card' },
+        ]}
+        documents={docs}
+        onChange={setDocs}
+        onCompleteChange={setComplete}
+      />
+      <ScanHint />
+      <p className="caption-muted">{complete ? 'Every mandatory document is in: Continue is open.' : 'A mandatory document is missing: Continue stays closed.'}</p>
+    </div>
+  );
+}
+
+export function AttachmentsSectionDemo() {
+  const [docs, setDocs] = useState<AdditionalDocument[]>(sampleDocuments);
+  return (
+    <div className="stack gap-3">
+      <AttachmentsSection documents={docs} onChange={setDocs} />
+      <ScanHint />
+    </div>
+  );
+}
+
+// The widget the side drawer holds, shown as it is: the upload slot, and the documents below it once there are some. Up to 3 documents here; maxDocuments of 1 makes it a single-document upload.
+export function AttachmentsDrawerDemo() {
+  const [docs, setDocs] = useState<AdditionalDocument[]>([]);
+  return (
+    <div className="stack gap-3">
+      <AttachmentsWidget documents={docs} onChange={setDocs} maxDocuments={3} documentType="Attachment" bare />
+      <ScanHint />
+    </div>
+  );
+}
+
+export function JourneyDocumentsDemo() {
+  const [docs] = useState<AdditionalDocument[]>(sampleDocuments);
+  return (
+    <div className="stack gap-3">
+      <JourneyDocuments documents={docs} />
+      <ScanHint />
+    </div>
   );
 }
 

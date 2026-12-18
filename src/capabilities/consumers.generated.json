@@ -1,8 +1,9 @@
 {
-  "root": "/Users/parithimalsaravanan/claude-projects/dxp-split/prototype",
+  "root": "/Users/parithimalsaravanan/git-projects/vfq-github/vfq-dxp-ux-app",
   "capabilities": {
     "customer-identification": {
       "areas": [
+        "modules/check-rfs",
         "modules/fixed-line-fibre",
         "modules/fwa-5g-home",
         "modules/identity-customer-management",
@@ -14,13 +15,18 @@
         "modules/order-management",
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
+        "modules/trouble-ticketing-complaints",
         "workspace/administration",
         "workspace/customer360"
       ],
-      "bypass": []
+      "bypass": [
+        "modules/check-rfs/ServiceAvailability.tsx  ->  components/patterns/guidedContactModel.ts",
+        "modules/trouble-ticketing-complaints/screens/TicketAppointmentDrawer.tsx  ->  components/patterns/guidedContactModel.ts"
+      ]
     },
     "special-discounts-identification": {
       "areas": [
+        "modules/check-rfs",
         "modules/fixed-line-fibre",
         "modules/fwa-5g-home",
         "modules/identity-customer-management",
@@ -32,6 +38,7 @@
         "modules/order-management",
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
+        "modules/trouble-ticketing-complaints",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -56,18 +63,24 @@
         "modules/product-lines",
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "navigation",
         "workspace/administration",
         "workspace/customer-search",
         "workspace/customer360",
+        "workspace/order-approvals",
         "workspace/orders",
         "workspace/profile",
         "workspace/sales",
+        "workspace/shared",
         "workspace/support",
         "workspace/tasks",
         "workspace/tickets"
       ],
-      "bypass": []
+      "bypass": [
+        "modules/fixed-line-fibre/fixedActivation/FixedStepViews.tsx  ->  capabilities/NumberSelection/prepaidNumberAllocation.ts",
+        "modules/fixed-line-fibre/fixedActivation/fixedActivationModel.ts  ->  capabilities/NumberSelection/prepaidNumberAllocation.ts"
+      ]
     },
     "billing": {
       "areas": [
@@ -88,14 +101,17 @@
     },
     "service-address": {
       "areas": [
+        "modules/check-rfs",
         "modules/fixed-line-fibre",
         "modules/fwa-5g-home",
         "modules/mnp-fnp-porting",
         "modules/mobile-postpaid",
         "modules/mobile-prepaid",
         "modules/new-connection",
+        "modules/order-management",
         "modules/pre-to-post-migration",
-        "workspace/administration"
+        "workspace/administration",
+        "workspace/customer360"
       ],
       "bypass": []
     },
@@ -163,9 +179,20 @@
         "modules/mobile-postpaid",
         "modules/mobile-prepaid",
         "modules/new-connection",
-        "workspace/administration"
+        "modules/order-management",
+        "modules/trouble-ticketing-complaints",
+        "workspace/administration",
+        "workspace/customer360"
       ],
-      "bypass": []
+      "bypass": [
+        "modules/order-management/HomeOrderCapture.tsx  ->  components/patterns/appointmentModel.ts",
+        "modules/trouble-ticketing-complaints/appointmentModel.ts  ->  components/patterns/appointmentModel.ts",
+        "modules/trouble-ticketing-complaints/screens/TicketAppointmentDrawer.tsx  ->  components/patterns/AppointmentBookingStep.tsx",
+        "modules/trouble-ticketing-complaints/screens/TicketAppointmentDrawer.tsx  ->  components/patterns/appointmentModel.ts",
+        "modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts  ->  components/patterns/appointmentModel.ts",
+        "workspace/customer360/sections/ConnectionRequestsPanel.tsx  ->  components/patterns/AppointmentBookingStep.tsx",
+        "workspace/customer360/sections/ConnectionRequestsPanel.tsx  ->  components/patterns/appointmentModel.ts"
+      ]
     },
     "activity-comments": {
       "areas": [
@@ -198,6 +225,14 @@
     },
     "side-drawer": {
       "areas": [
+        "modules/fixed-line-fibre",
+        "modules/fwa-5g-home",
+        "modules/mnp-fnp-porting",
+        "modules/mobile-postpaid",
+        "modules/mobile-prepaid",
+        "modules/mobile-service-changes",
+        "modules/new-connection",
+        "modules/pre-to-post-migration",
         "workspace/administration"
       ],
       "bypass": []
@@ -221,13 +256,16 @@
         "modules/product-lines",
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "navigation",
         "workspace/administration",
         "workspace/customer-search",
         "workspace/customer360",
+        "workspace/order-approvals",
         "workspace/orders",
         "workspace/profile",
         "workspace/sales",
+        "workspace/shared",
         "workspace/support",
         "workspace/tasks",
         "workspace/tickets"
@@ -282,6 +320,7 @@
     },
     "customer-qualification": {
       "areas": [
+        "modules/check-rfs",
         "modules/fixed-line-fibre",
         "modules/fwa-5g-home",
         "modules/mnp-fnp-porting",
@@ -381,12 +420,38 @@
         "modules/new-connection",
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
+        "modules/trouble-ticketing-complaints",
         "workspace/administration",
         "workspace/customer360"
       ],
       "bypass": [
+        "modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx  ->  components/domain/AdditionalDocumentsUpload.tsx",
         "workspace/customer360/BillingAccountPage.tsx  ->  components/domain/SupportingDocumentField.tsx"
       ]
+    },
+    "additional-documents": {
+      "areas": [
+        "workspace/administration"
+      ],
+      "bypass": []
+    },
+    "attachments-section": {
+      "areas": [
+        "workspace/administration"
+      ],
+      "bypass": []
+    },
+    "attachments-drawer": {
+      "areas": [
+        "workspace/administration"
+      ],
+      "bypass": []
+    },
+    "journey-documents": {
+      "areas": [
+        "workspace/administration"
+      ],
+      "bypass": []
     },
     "empty-state": {
       "areas": [

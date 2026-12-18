@@ -395,6 +395,42 @@
   .document-slot {
     @apply flex w-full flex-wrap items-center gap-3 rounded-[var(--field-radius)] border border-dashed border-[var(--field-border)] bg-[var(--upload-section-bg)] px-3 py-3;
   }
+  /* The Attachments section's drop zone: the document slot with an intro on the left (picture, title, hint), a rule, and the capture buttons on the right, Upload Document leading. A file dragged over it is highlighted. */
+  .dropzone {
+    @apply justify-between gap-4 px-4;
+  }
+  .dropzone-over {
+    @apply border-solid border-[var(--field-focus-border)];
+  }
+  .dropzone-intro {
+    @apply flex min-w-0 flex-1 items-center gap-3;
+  }
+  .dropzone-rule {
+    @apply w-px self-stretch bg-border-soft;
+  }
+  /* The capture buttons sit in a .cluster beside the rule; the first (Upload Document) leads as the primary action. */
+  .dropzone-actions > .btn:first-of-type:enabled {
+    border-color: transparent;
+    background-image: var(--accent-gradient);
+    color: var(--accent-on);
+  }
+  .dropzone-actions > .btn:first-of-type:enabled:hover {
+    background-image: var(--accent-gradient-hover);
+  }
+  /* A file's type tile in a document row: a soft rounded square holding the type's icon (a picture, a PDF). */
+  .file-tile {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-button)];
+  }
+  /* A file's name in a rich document row: bold, underlined, wrapping instead of being cut off in a narrow card. */
+  .file-link {
+    @apply underline text-left font-semibold whitespace-normal break-all;
+  }
+  .file-tile-image {
+    @apply bg-[var(--tint-blue-bg)] text-[var(--tint-blue-fg)];
+  }
+  .file-tile-pdf {
+    @apply bg-[var(--tint-pink-bg)] text-[var(--tint-pink-fg)];
+  }
   /* The attached file's name and its Remove, kept on one line when the slot's buttons wrap. */
   .document-slot-file {
     @apply inline-flex min-w-0 items-center gap-1;
@@ -2998,7 +3034,7 @@
     @apply grid grid-cols-1 gap-x-12 gap-y-10 items-start lg:grid-cols-[2fr_1fr];
   }
   .ticket-form {
-    @apply flex flex-col gap-12 min-w-0;
+    @apply flex flex-col gap-6 min-w-0;
   }
   .ticket-section {
     @apply flex flex-col gap-4;

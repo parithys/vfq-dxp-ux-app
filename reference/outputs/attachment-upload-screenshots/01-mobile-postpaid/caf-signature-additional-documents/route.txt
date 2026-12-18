@@ -1,0 +1,1 @@
+/start-connection (Mobile Postpaid, step CAF & Signature > Additional Documents; catalogue SCR-161 /mobile-postpaid/caf-attachments-step-postpaid-wizard).

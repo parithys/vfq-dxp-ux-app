@@ -1,0 +1,1 @@
+/start-connection (Home, step CAF & Signature > Additional Documents, View All Journey Documents expanded; catalogue SCR-050 /fixed-line-fibre/new-fixed-line-wizard-caf-attachments-step). For an individual customer on this path Home offers no upload slots: only the journey documents list (QID, Signed CAF).
