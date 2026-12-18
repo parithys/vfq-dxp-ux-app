@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { documentFileOf } from '@vfq-it-stack/dxp-ui';
-import { Drawer } from '../SideDrawer';
-import { blobUrlOf } from '../../components/domain/AdditionalDocumentsUpload';
+import { SideDrawer as Drawer } from '../primitives/SideDrawer';
+import { blobUrlOf } from './AdditionalDocumentsUpload';
 import { ScanStatusBadge } from './ScanStatusBadge';
 import { useDocumentScans } from './useDocumentScans';
-import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
 
 /** The preview of one uploaded document in a side drawer: its image, or its PDF, from the copy held for it. */
-export function DocumentPreviewDrawer({ document, onClose }: { document: AdditionalDocument | undefined; onClose: () => void }) {
+export function DocumentPreviewDrawer({ document, onClose }: { document: { id: string; fileName: string } | undefined; onClose: () => void }) {
   const dataUrl = document ? documentFileOf(document.id)?.dataUrl : undefined;
   const pdfUrl = useMemo(() => (dataUrl && /^data:application\/pdf/.test(dataUrl) ? blobUrlOf(dataUrl) : undefined), [dataUrl]);
   const name = document?.fileName ?? 'Document';

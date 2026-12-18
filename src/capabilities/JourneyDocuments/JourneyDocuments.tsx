@@ -1,6 +1,6 @@
 import { Card } from '@vfq-it-stack/dxp-ui';
 import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
-import { DocumentList } from '../DocumentUpload/DocumentList';
+import { DocumentList } from '../../components/domain/DocumentList';
 
 /**
  * View All Journey Documents: every document uploaded anywhere in the journey, in one list. Each shows its file name (a link that opens the

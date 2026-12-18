@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { DocumentCaptureActions, DOC, Icon } from '@vfq-it-stack/dxp-ui';
 import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
 import { UPLOAD_RULES } from '../../components/domain/documentUploadRules';
-import { DocumentList } from '../DocumentUpload/DocumentList';
-import { holdDocument, releaseDocument } from '../DocumentUpload/heldDocuments';
-import { ScanReview } from '../DocumentUpload/ScanReview';
-import { UploadDropZone } from '../DocumentUpload/UploadDropZone';
-import { useScanReview } from '../DocumentUpload/useScanReview';
-import { useDocumentScans } from '../DocumentUpload/useDocumentScans';
+import { DocumentList } from '../../components/domain/DocumentList';
+import { holdDocument, releaseDocument } from '../../components/domain/heldDocuments';
+import { ScanReview } from '../../components/domain/ScanReview';
+import { UploadDropZone } from '../../components/domain/UploadDropZone';
+import { useScanReview } from '../../components/domain/useScanReview';
+import { useDocumentScans } from '../../components/domain/useDocumentScans';
 import { missingMandatoryDocuments } from './missingMandatoryDocuments';
 import type { MandatoryDocument } from './missingMandatoryDocuments';
 

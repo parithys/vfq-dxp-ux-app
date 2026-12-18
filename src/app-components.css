@@ -431,10 +431,6 @@
   .file-tile-pdf {
     @apply bg-[var(--tint-pink-bg)] text-[var(--tint-pink-fg)];
   }
-  /* The attached file's name and its Remove, kept on one line when the slot's buttons wrap. */
-  .document-slot-file {
-    @apply inline-flex min-w-0 items-center gap-1;
-  }
   /* A document upload section (Additional Documents, the signed-copy containers, the CAF upload): one dedicated tint so it stands apart from the page around it; the white cards inside it stay white. */
   .upload-section {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-[var(--upload-section-bg)];

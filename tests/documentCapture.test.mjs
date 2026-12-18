@@ -55,11 +55,17 @@ test('an attached document turns Upload into Replace; disabled controls say why'
   assert.match(off, /title="Choose a document type first"/);
 });
 
+// Waive Off, the Exception Request and the VAT field take their document through the Attachments (Side-Drawer) widget, which holds the one capture control.
+test('the drawer uploads (Waive Off, Exception Request, VAT) use the widget, not a capture control of their own', () => {
+  for (const f of ['src/capabilities/NumberSelection/WaiveOff.tsx', 'src/capabilities/EligibilityGate/ExceptionRequestModal.tsx', 'src/capabilities/DocumentUpload/SupportingDocumentField.tsx']) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.match(src, /<AttachmentsWidget/, f);
+    assert.doesNotMatch(src, /DocumentCaptureActions|type="file"/, `${f} owns no capture control or file input`);
+  }
+});
+
 test('every supporting-document surface uses the capture actions: no upload-only button is left', () => {
   const surfaces = [
-    'src/capabilities/NumberSelection/WaiveOff.tsx', // number discount document
-    'src/capabilities/EligibilityGate/ExceptionRequestModal.tsx', // exception / court order document
-    'src/components/domain/SupportingDocumentField.tsx',
     'src/components/domain/AdditionalDocumentsUpload.tsx',
     'src/components/domain/CafDocumentUpload.tsx',
     'src/modules/order-management/MissingInformationPanel.tsx',
@@ -90,9 +96,6 @@ test('scanned file names: scan-{id}-{type}.{ext}, the type slugged, no type no s
 
 test('every surface tells the capture actions what the document is, so the scanned file is named for it', () => {
   const surfaces = [
-    'src/capabilities/NumberSelection/WaiveOff.tsx',
-    'src/capabilities/EligibilityGate/ExceptionRequestModal.tsx',
-    'src/components/domain/SupportingDocumentField.tsx',
     'src/components/domain/AdditionalDocumentsUpload.tsx',
     'src/components/domain/CafDocumentUpload.tsx',
     'src/modules/order-management/MissingInformationPanel.tsx',
@@ -130,5 +133,5 @@ test('the Exception Request offers Initiate Scan and Upload Document on the web,
   const out = html(h(ExceptionRequestModal, { open: true, onClose() {}, onSubmit() {}, requirement: { id: 'court-type-order', label: 'Court Type Order' }, approverRole: 'Sales Manager' }));
   assert.match(out, />Initiate Scan</);
   assert.match(out, />Upload Document</);
-  assert.match(fs.readFileSync('src/capabilities/EligibilityGate/ExceptionRequestModal.tsx', 'utf8'), /<DocumentCaptureActions[^>]*uploadOnWeb/);
+  assert.match(fs.readFileSync('src/capabilities/EligibilityGate/ExceptionRequestModal.tsx', 'utf8'), /<AttachmentsWidget/, 'the document is taken by the Attachments (Side-Drawer) widget, which offers both on the web');
 });

@@ -3,11 +3,11 @@ import { Button, DocumentCaptureActions } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../SideDrawer';
 import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
 import { UPLOAD_RULES } from '../../components/domain/documentUploadRules';
-import { DocumentList } from '../DocumentUpload/DocumentList';
-import { holdDocument, releaseDocument } from '../DocumentUpload/heldDocuments';
-import { ScanReview } from '../DocumentUpload/ScanReview';
-import { UploadDropZone } from '../DocumentUpload/UploadDropZone';
-import { useScanReview } from '../DocumentUpload/useScanReview';
+import { DocumentList } from '../../components/domain/DocumentList';
+import { holdDocument, releaseDocument } from '../../components/domain/heldDocuments';
+import { ScanReview } from '../../components/domain/ScanReview';
+import { UploadDropZone } from '../../components/domain/UploadDropZone';
+import { useScanReview } from '../../components/domain/useScanReview';
 
 export interface AttachmentsWidgetProps {
   documents: AdditionalDocument[];
@@ -18,6 +18,10 @@ export interface AttachmentsWidgetProps {
   documentType?: string;
   /** The caption above the upload (default: the document type). */
   label?: string;
+  /** The document requirement each document satisfies (its id is what the journey matches on). */
+  requirementId?: string;
+  /** Documents the caller already holds (applied earlier): the widget never lets go of their files, so Cancel leaves them as they were. */
+  heldIds?: string[];
   /** Only the upload slot and the documents: no caption above it and no format / count line under it. */
   bare?: boolean;
 }
@@ -26,7 +30,7 @@ export interface AttachmentsWidgetProps {
  * The upload itself: the capture buttons in a dashed slot, a scan waiting to be accepted, and the documents below in a ruled list. What it takes is
  * configuration: `maxDocuments` of 1 is a single document, more is several. The side drawer shows this; it can be shown anywhere else as it is.
  */
-export function AttachmentsWidget({ documents, onChange, maxDocuments = 1, required = false, documentType = 'Attachment', label = documentType, bare = false }: AttachmentsWidgetProps) {
+export function AttachmentsWidget({ documents, onChange, maxDocuments = 1, required = false, documentType = 'Attachment', label = documentType, bare = false, requirementId, heldIds = [] }: AttachmentsWidgetProps) {
   const [error, setError] = useState('');
   const review = useScanReview(documentType);
   const single = maxDocuments <= 1;
@@ -35,14 +39,14 @@ export function AttachmentsWidget({ documents, onChange, maxDocuments = 1, requi
     const added: AdditionalDocument[] = [];
     const problems: string[] = [];
     for (const file of files.slice(0, single ? 1 : Math.max(room, 0))) {
-      const { document, problem } = await holdDocument(file, documentType, undefined, capture);
+      const { document, problem } = await holdDocument(file, documentType, requirementId, capture);
       if (document) added.push(document);
       if (problem) problems.push(`${file.name}: ${problem}`);
     }
     if (files.length > added.length + problems.length) problems.push(`Only ${maxDocuments} document${maxDocuments === 1 ? '' : 's'} can be attached.`);
     setError(problems.join(' '));
     if (added.length === 0) return;
-    if (single) documents.forEach(releaseDocument);
+    if (single) documents.filter((d) => !heldIds.includes(d.id)).forEach(releaseDocument);
     onChange(single ? added : [...documents, ...added]);
   };
   return (
@@ -91,7 +95,7 @@ export function AttachmentsWidget({ documents, onChange, maxDocuments = 1, requi
       )}
       {/* The documents, below the upload, in the same ruled list as the Attachments section: name (opens a preview), size and a delete on each row. */}
       {documents.length > 0 && (
-        <DocumentList documents={documents} ariaLabel={label} rich onRemove={(d) => { releaseDocument(d); onChange(documents.filter((x) => x.id !== d.id)); }} />
+        <DocumentList documents={documents} ariaLabel={label} rich onRemove={(d) => { if (!heldIds.includes(d.id)) releaseDocument(d); onChange(documents.filter((x) => x.id !== d.id)); }} />
       )}
     </div>
   );
@@ -112,7 +116,7 @@ interface AttachmentsDrawerProps extends Omit<AttachmentsWidgetProps, 'onChange'
   onApply: (documents: AdditionalDocument[]) => void;
 }
 
-function OpenAttachmentsDrawer({ open, onClose, title, documents, onApply, maxDocuments = 1, required = false, documentType = 'Attachment', label = documentType }: AttachmentsDrawerProps) {
+function OpenAttachmentsDrawer({ open, onClose, title, documents, onApply, maxDocuments = 1, required = false, documentType = 'Attachment', label = documentType, requirementId }: AttachmentsDrawerProps) {
   // The draft starts from what the caller holds each time the drawer opens: the open drawer is its own component, mounted fresh.
   const [draft, setDraft] = useState<AdditionalDocument[]>(documents);
   const cancel = () => {
@@ -136,7 +140,7 @@ function OpenAttachmentsDrawer({ open, onClose, title, documents, onApply, maxDo
         </>
       }
     >
-      <AttachmentsWidget documents={draft} onChange={setDraft} maxDocuments={maxDocuments} required={required} documentType={documentType} label={label} />
+      <AttachmentsWidget documents={draft} onChange={setDraft} maxDocuments={maxDocuments} required={required} documentType={documentType} label={label} requirementId={requirementId} />
     </Drawer>
   );
 }

@@ -19,12 +19,13 @@ const FOUR = [
   { id: 'journey-documents', folder: 'JourneyDocuments', entry: 'JourneyDocuments', demo: 'JourneyDocumentsDemo' },
 ];
 
-let additional, list, scans;
+let additional, list, scans, lib;
 before(async () => {
   await boot();
   additional = { ...(await load('/src/capabilities/AdditionalDocuments/AdditionalDocuments.tsx')), ...(await load('/src/capabilities/AdditionalDocuments/missingMandatoryDocuments.ts')) };
-  list = await load('/src/capabilities/DocumentUpload/DocumentList.tsx');
-  scans = await load('/src/capabilities/DocumentUpload/documentScanStore.ts');
+  list = await load('/src/components/domain/DocumentList.tsx');
+  scans = await load('/src/components/domain/documentScanStore.ts');
+  lib = await import('@vfq-it-stack/dxp-ui'); // the same copy of the file store the components write to
 });
 after(close);
 
@@ -52,7 +53,7 @@ test('every registry part of Document Upload and of the four exists on disk', ()
 });
 
 test('they are built on the one capture control, list and side drawer: no file input of their own, no direct library Drawer, each capture names its document type', () => {
-  const files = [...FOUR.map((c) => `src/capabilities/${c.folder}/${c.entry}.tsx`), 'src/capabilities/DocumentUpload/DocumentList.tsx', 'src/capabilities/DocumentUpload/DocumentPreviewDrawer.tsx'];
+  const files = [...FOUR.map((c) => `src/capabilities/${c.folder}/${c.entry}.tsx`), 'src/components/domain/DocumentList.tsx', 'src/components/domain/DocumentPreviewDrawer.tsx'];
   for (const f of files) {
     const src = read(f);
     assert.doesNotMatch(src, /type="file"/, `${f} owns no file input`);
@@ -89,11 +90,13 @@ test('Additional Documents: one card per mandatory type (required marker), a sep
 
 test('the shared document list shows file name, file size and a delete on every row; the name is a preview link only when previewable', () => {
   const documents = [{ id: 'd1', label: 'x', fileName: 'Router_Photo.jpg', sizeBytes: 98304 }, { id: 'd2', label: 'x', fileName: 'Report.pdf', sizeBytes: 217088 }];
+  lib.rememberDocumentFile('d1', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', 'image/jpeg'); // d1 has a held copy (its name opens the preview); d2 has none (plain text)
   const html = renderToStaticMarkup(createElement(list.DocumentList, { documents, ariaLabel: 'Attachments', onRemove() {} }));
   assert.match(html, /Router_Photo\.jpg[\s\S]*?\(96 KB\)/);
   assert.match(html, /Report\.pdf[\s\S]*?\(212 KB\)/);
   assert.equal((html.match(/aria-label="Remove /g) ?? []).length, 2, 'a delete on each row');
-  assert.match(html, /<button[^>]*>Router_Photo\.jpg<\/button>/, 'the name opens the preview');
+  assert.match(html, /<button[^>]*>Router_Photo\.jpg<\/button>/, 'the name of a document with a held copy opens the preview');
+  assert.doesNotMatch(html, /<button[^>]*>Report\.pdf<\/button>/, 'a document with no copy to show is plain text, not a dead link');
   const plain = renderToStaticMarkup(createElement(list.DocumentList, { documents, ariaLabel: 'Other', previewable: false, onRemove() {} }));
   assert.doesNotMatch(plain, /<button[^>]*>Router_Photo\.jpg<\/button>/, 'not a link when it does not preview');
 });
@@ -121,7 +124,7 @@ test('View All Journey Documents lists every document with name, size and scan r
 });
 
 test('a scan or camera capture is reviewed (picture, Accept, Retake) before it joins the list; an upload goes in at once', () => {
-  const review = read('src/capabilities/DocumentUpload/ScanReview.tsx');
+  const review = read('src/components/domain/ScanReview.tsx');
   assert.match(review, /<FileImagePreview file=\{pages\[0\]\} \/>/, 'the scanned picture is shown');
   assert.match(review, />\s*Accept\s*</);
   assert.match(review, />\s*Retake\s*</);
@@ -177,22 +180,22 @@ test('a document whose scan failed does not satisfy a mandatory type', () => {
 });
 
 test('every list and preview of uploaded documents scans, shows the result and links the name to a side-drawer preview', () => {
-  const listSrc = read('src/capabilities/DocumentUpload/DocumentList.tsx');
+  const listSrc = read('src/components/domain/DocumentList.tsx');
   assert.match(listSrc, /useDocumentScans\(documents\)/, 'the list scans its documents');
   assert.match(listSrc, /<ScanStatusBadge scan=\{scanOf\(d\.id\)\} \/>/, 'status on every row');
   assert.doesNotMatch(listSrc, /\.detail/, 'no separate finding line under the name: the badge says it');
-  assert.match(listSrc, /<Button variant="link"[^>]*onClick=\{\(\) => setViewing\(d\)\}/, 'the name is a link that opens the preview');
-  assert.match(read('src/capabilities/DocumentUpload/DocumentPreviewDrawer.tsx'), /<Drawer open=\{Boolean\(document\)\}/, 'the preview is a side drawer');
+  assert.match(listSrc, /<Button variant="link"[^>]*onClick=\{\(\) => \(onOpen \? onOpen\(d\) : setViewing\(d\)\)\}/, 'the name is a link that opens the preview (or the caller\'s viewer)');
+  assert.match(read('src/components/domain/DocumentPreviewDrawer.tsx'), /<Drawer open=\{Boolean\(document\)\}/, 'the preview is a side drawer');
   for (const c of FOUR) {
     const src = read(`src/capabilities/${c.folder}/${c.entry}.tsx`);
     assert.match(src, /DocumentList/, `${c.id} lists its documents with the shared list`);
   }
-  assert.doesNotMatch(read('src/capabilities/DocumentUpload/documentScanStore.ts'), /fetch\(|XMLHttpRequest|axios/, 'front-end only: no service is called');
+  assert.doesNotMatch(read('src/components/domain/documentScanStore.ts'), /fetch\(|XMLHttpRequest|axios/, 'front-end only: no service is called');
 });
 
 test('only an uploaded file is scanned for threats: a document taken with Initiate Scan carries capture "scan" and shows no result', () => {
-  assert.match(read('src/capabilities/DocumentUpload/useDocumentScans.ts'), /documents\.filter\(\(d\) => d\.capture === 'upload'\)\.forEach\(startScan\)/);
-  assert.match(read('src/capabilities/DocumentUpload/heldDocuments.ts'), /capture: 'upload' \| 'scan' = 'upload'/, 'a held file is an upload unless it was accepted from a scan');
+  assert.match(read('src/components/domain/useDocumentScans.ts'), /documents\.filter\(\(d\) => d\.capture === 'upload'\)\.forEach\(startScan\)/);
+  assert.match(read('src/components/domain/heldDocuments.ts'), /capture: 'upload' \| 'scan' = 'upload'/, 'a held file is an upload unless it was accepted from a scan');
   for (const f of ['AdditionalDocuments/AdditionalDocuments.tsx', 'AttachmentsSection/AttachmentsSection.tsx', 'AttachmentsDrawer/AttachmentsDrawer.tsx']) {
     const src = read(`src/capabilities/${f}`);
     assert.match(src, /onAccept=\{\(f\) => (?:void )?[a-zA-Z]+\(\[?f\]?, 'scan'\)\}|onAccept=\{\(f\) => onTake\(f, 'scan'\)\}/, `${f}: an accepted scan is held as a scan`);
@@ -201,8 +204,8 @@ test('only an uploaded file is scanned for threats: a document taken with Initia
 });
 
 test('Initiate Scan takes several pages into one document, reusing the existing flatbed pieces: Add Page, per-page delete, pages joined into one PDF', () => {
-  const hook = read('src/capabilities/DocumentUpload/useScanReview.ts');
-  const view = read('src/capabilities/DocumentUpload/ScanReview.tsx');
+  const hook = read('src/components/domain/useScanReview.ts');
+  const view = read('src/components/domain/ScanReview.tsx');
   // The same library pieces Additional Documents' flatbed scan uses, not a second implementation.
   assert.match(hook, /pdfFromImageFiles\(pages, scannedFileName\(new Date\(\), documentType, 'pdf'\)\)/, 'pages joined into one PDF named for the document type');
   assert.match(hook, /scan\.scan\(\(f\) => setPages\(\(p\) => \[\.\.\.p, f\]\), scansTaken\.current\)/, 'the next page is scanned with its page number');

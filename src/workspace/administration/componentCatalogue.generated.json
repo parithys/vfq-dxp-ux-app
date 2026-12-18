@@ -3015,7 +3015,7 @@
   "layer": "Domain component",
   "scope": "Shared",
   "paths": [
-   "src/components/domain/SupportingDocumentField.tsx"
+   "src/capabilities/DocumentUpload/SupportingDocumentField.tsx"
   ],
   "area": "workspace/customer360 (1), components/patterns (1)",
   "files": 2

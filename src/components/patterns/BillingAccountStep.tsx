@@ -1,4 +1,4 @@
-import { SupportingDocumentField } from '../domain/SupportingDocumentField';
+import { SupportingDocumentField } from '../../capabilities/DocumentUpload/SupportingDocumentField';
 import type { AdditionalDocument } from '../domain/AdditionalDocumentsUpload';
 import { isBusinessSegment } from '../../engines/businessSegment';
 import { CARD_SELECTED, SelectedTick, CARD_IDLE } from '../primitives/offerCardParts';

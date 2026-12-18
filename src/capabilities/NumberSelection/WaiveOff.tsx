@@ -1,10 +1,10 @@
-import { Button, CloseButton, forgetDocumentFile, Icon, IconButton, INFO, Input, readFileAsDataUrl, rememberDocumentFile, TRASH } from '@vfq-it-stack/dxp-ui';
+import { Button, CloseButton, forgetDocumentFile, Icon, INFO, Input } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../SideDrawer';
 import { useState } from 'react';
 import { chargeAfterWaiverQar, waivedQar, waiverAmountProblem, type NumberWaiver } from '../../engines/numberWaiver';
 import { formatQar } from '../../engines/postpaidPricing';
-import { DocumentCaptureActions, HeldDocumentPreview, UPLOAD_RULES, uploadFileProblem, usePreviewUploads, type AdditionalDocument } from '../DocumentUpload';
-import { formatBytes } from '../../lib/format';
+import type { AdditionalDocument } from '../DocumentUpload';
+import { AttachmentsWidget } from '../AttachmentsDrawer';
 
 /**
  * The "Waive Off" action beside Continue on Number Selection: the agent enters a FIXED AMOUNT (QAR) to waive off the Star number's upfront charge - not a
@@ -35,28 +35,9 @@ export function WaiveOff({
   const [text, setText] = useState('');
   // The document chosen in the dialog: attached to the journey on Apply only, so Cancel leaves what was attached as it was.
   const [draftDoc, setDraftDoc] = useState<AdditionalDocument | undefined>(document);
-  const previewUploads = usePreviewUploads();
-  const [fileError, setFileError] = useState<string | null>(null);
   // A file chosen in the dialog is held in memory at once (to be opened later); one that is not applied is forgotten again.
   const dropDraft = () => {
     if (draftDoc && draftDoc.id !== document?.id) forgetDocumentFile(draftDoc.id);
-  };
-  const chooseFile = async (file: File | undefined) => {
-    if (!file) return;
-    const problem = uploadFileProblem(file, UPLOAD_RULES.supporting);
-    if (problem) {
-      setFileError(problem);
-      return;
-    }
-    setFileError(null);
-    dropDraft();
-    const id = `${Date.now()}-${file.name}`;
-    try {
-      rememberDocumentFile(id, await readFileAsDataUrl(file), file.type);
-    } catch {
-      /* the document is still attached; it just cannot be opened */
-    }
-    setDraftDoc({ id, label: documentRequirement?.label ?? 'Supporting Document', fileName: file.name, sizeBytes: file.size, requirementId: documentRequirement?.id });
   };
   const close = () => {
     dropDraft();
@@ -74,7 +55,6 @@ export function WaiveOff({
   const openDialog = () => {
     setText(waiver ? String(waiver) : '');
     setDraftDoc(document);
-    setFileError(null);
     setOpen(true);
   };
   return (
@@ -147,33 +127,18 @@ export function WaiveOff({
             onChange={(e) => setText(e.target.value.replace(/[^0-9.,]/g, ''))}
             error={text.trim() !== '' ? problem : undefined}
           />
+          {/* The supporting document: the Attachments (Side-Drawer) widget, one document, attached under the configured requirement. It joins the journey on Apply only. */}
           {onDocumentChange && amount !== 0 && (
-            <div className="space-y-1">
-              <p className="text-[length:var(--fs-label)] text-fg font-semibold">
-                Supporting Document<span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span>
-              </p>
-              <div className="document-slot">
-                <DocumentCaptureActions what="supporting document" documentType={documentRequirement?.label ?? 'Supporting Document'} hasDocument={Boolean(draftDoc)} onFile={(f) => void chooseFile(f)} />
-                {draftDoc ? (
-                  // The file name and Remove stay together on one line when the slot wraps on a narrow screen.
-                  <span className="document-slot-file">
-                    <span className="line-fg-caption">
-                      {draftDoc.fileName} <span className="text-muted">({formatBytes(draftDoc.sizeBytes)})</span>
-                    </span>
-                    <IconButton icon={TRASH} tone="danger" label="Remove the Attached Document" onClick={() => { dropDraft(); setDraftDoc(undefined); }} />
-                  </span>
-                ) : (
-                  <span className="caption-muted">{UPLOAD_RULES.supporting.formatsLabel}, up to {UPLOAD_RULES.supporting.maxLabel}</span>
-                )}
-              </div>
-              {/* On a phone or tablet the attached document's picture, so the agent can check the photo or file before applying the discount. */}
-              {draftDoc && previewUploads && <HeldDocumentPreview id={draftDoc.id} label={`${draftDoc.label}: ${draftDoc.fileName}`} />}
-              {fileError && (
-                <p role="alert" className="text-danger text-[length:var(--fs-caption)]">
-                  {fileError}
-                </p>
-              )}
-            </div>
+            <AttachmentsWidget
+              documents={draftDoc ? [draftDoc] : []}
+              onChange={(docs) => setDraftDoc(docs[0])}
+              maxDocuments={1}
+              required
+              label="Supporting Document"
+              documentType={documentRequirement?.label ?? 'Supporting Document'}
+              requirementId={documentRequirement?.id}
+              heldIds={document ? [document.id] : []}
+            />
           )}
           <dl className="summary-panel">
             <div className="split">

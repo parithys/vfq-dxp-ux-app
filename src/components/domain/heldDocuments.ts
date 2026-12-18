@@ -1,7 +1,7 @@
 import { forgetDocumentFile, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, uploadFileProblem } from '@vfq-it-stack/dxp-ui';
 import { forgetScan } from './documentScanStore';
-import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
-import { UPLOAD_RULES } from '../../components/domain/documentUploadRules';
+import type { AdditionalDocument } from './AdditionalDocumentsUpload';
+import { UPLOAD_RULES } from './documentUploadRules';
 
 /** A file taken by the capture control (an upload, or a scan accepted after review), checked against the shared upload rules and kept for preview: the document, or why it was refused. */
 export async function holdDocument(file: File, label: string, requirementId?: string, capture: 'upload' | 'scan' = 'upload'): Promise<{ document?: AdditionalDocument; problem?: string }> {

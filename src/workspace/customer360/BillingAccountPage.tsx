@@ -9,7 +9,7 @@ import { notificationActions } from '../../stores/notificationSlice';
 import { canEditCustomerRecords } from '../../engines/agentPrivilegeEngine';
 import { useVerificationGate } from '../../components/patterns/useVerificationGate';
 import { Drawer } from '../../capabilities';
-import { SupportingDocumentField } from '../../components/domain/SupportingDocumentField';
+import { SupportingDocumentField } from '../../capabilities';
 import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
 import { requirementForCondition } from '../../engines/journeyDocuments';
 import { BILL_TYPES, isValidVatExpiry } from '../../components/patterns/billingAccountModel';

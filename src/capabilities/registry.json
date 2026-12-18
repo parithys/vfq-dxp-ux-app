@@ -475,8 +475,16 @@
     "parts": [
       "components/domain/AdditionalDocumentsUpload.tsx",
       "components/domain/CafDocumentUpload.tsx",
-      "components/domain/SupportingDocumentField.tsx",
-      "components/domain/documentUploadRules.ts"
+      "components/domain/documentUploadRules.ts",
+      "components/domain/DocumentList.tsx",
+      "components/domain/DocumentPreviewDrawer.tsx",
+      "components/domain/ScanReview.tsx",
+      "components/domain/ScanStatusBadge.tsx",
+      "components/domain/UploadDropZone.tsx",
+      "components/domain/documentScanStore.ts",
+      "components/domain/heldDocuments.ts",
+      "components/domain/useDocumentScans.ts",
+      "components/domain/useScanReview.ts"
     ],
     "previewable": true,
     "publicApi": []
@@ -496,7 +504,7 @@
   },
   {
     "id": "attachments-section",
-    "name": "Attachments (Dedicated Section)",
+    "name": "Attachments (Section)",
     "status": "consolidated",
     "home": "capabilities/AttachmentsSection",
     "entry": "AttachmentsSection",
@@ -509,7 +517,7 @@
   },
   {
     "id": "attachments-drawer",
-    "name": "Attachments (Side-Drawer Widget)",
+    "name": "Attachments (Side-Drawer)",
     "status": "consolidated",
     "home": "capabilities/AttachmentsDrawer",
     "entry": "AttachmentsDrawer",

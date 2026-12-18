@@ -75,10 +75,11 @@ test('the requirements are asked for in Additional Documents after signing - not
   assert.match(read('src/capabilities/CafSignature/step.tsx'), /requiredDocumentsFor\(\{ values, personaId/);
   // The Additional Discount dialog takes the same document up front, and Apply waits for it.
   const dialog = read('src/capabilities/NumberSelection/WaiveOff.tsx');
-  assert.match(dialog, /<DocumentCaptureActions/);
+  assert.match(dialog, /<AttachmentsWidget/);
+  assert.match(dialog, /requirementId=\{documentRequirement\?\.id\}/, 'the document is attached under the requirement it satisfies');
   // Apply needs a valid amount and, for an amount above zero, the document; zero is "no additional discount" and needs none (it removes the discount and its document).
   assert.match(dialog, /disabled=\{Boolean\(problem\) \|\| \(onDocumentChange !== undefined && amount !== 0 && !draftDoc\)\}/, 'Apply needs the amount and, above zero, the document');
-  assert.match(dialog, /uploadFileProblem\(file, UPLOAD_RULES\.supporting\)/, 'the same rules as every other upload');
+  assert.match(read('src/components/domain/heldDocuments.ts'), /uploadFileProblem\(file, UPLOAD_RULES\.supporting\)/, 'the same rules as every other upload');
 });
 
 test('the document uploaded with the Additional Discount satisfies the requirement Additional Documents would otherwise ask for', () => {

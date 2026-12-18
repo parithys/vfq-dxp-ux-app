@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Button, DOC, Icon, IconButton, IMAGE, TRASH, useConfirmedRemoval } from '@vfq-it-stack/dxp-ui';
+import { Button, DOC, documentFileOf, Icon, IconButton, IMAGE, TRASH, useConfirmedRemoval } from '@vfq-it-stack/dxp-ui';
 import { fileSizeLabel } from '../../lib/format';
-import type { AdditionalDocument } from '../../components/domain/AdditionalDocumentsUpload';
+import type { AdditionalDocument } from './AdditionalDocumentsUpload';
+
+/** A document in a list: an uploaded one, or one the journey holds without its size (a scan of an ID, a signed CAF). */
+export type ListedDocument = Omit<AdditionalDocument, 'sizeBytes'> & { sizeBytes?: number };
 import { DocumentPreviewDrawer } from './DocumentPreviewDrawer';
 import { ScanStatusBadge } from './ScanStatusBadge';
 import { useDocumentScans } from './useDocumentScans';
@@ -10,22 +13,25 @@ import { useDocumentScans } from './useDocumentScans';
  * The one list of uploaded documents: file name, file size and a delete option on each row (asked to confirm first; none when `onRemove` is not given). With `previewable` the file
  * name is a link that opens the document in a side drawer. Each row also shows the result of the document's simulated scan, as a badge. Every capability that shows uploaded documents lists them with this.
  */
-export function DocumentList({
+export function DocumentList<T extends ListedDocument>({
   documents,
   onRemove,
   ariaLabel,
   previewable = true,
   rich = false,
+  onOpen,
 }: {
-  documents: AdditionalDocument[];
+  documents: T[];
   /** Called once the delete is confirmed. Without it the rows have no delete. */
-  onRemove?: (document: AdditionalDocument) => void;
+  onRemove?: (document: T) => void;
   ariaLabel: string;
   previewable?: boolean;
   /** A row with the file's type tile (picture or PDF) beside the name, and the size on a line of its own. */
   rich?: boolean;
+  /** Opens a document in the caller's own viewer, in place of the side-drawer preview (the name is then always a link). */
+  onOpen?: (document: T) => void;
 }) {
-  const [viewing, setViewing] = useState<AdditionalDocument | undefined>();
+  const [viewing, setViewing] = useState<T | undefined>();
   const { confirmRemoval, dialog } = useConfirmedRemoval();
   const scanOf = useDocumentScans(documents);
   return (
@@ -40,14 +46,14 @@ export function DocumentList({
                 </span>
               )}
               <span className={rich ? 'min-w-0 break-words' : 'min-w-0 truncate'}>
-                {previewable ? (
-                  <Button variant="link" type="button" className={rich ? 'file-link' : 'underline text-left'} onClick={() => setViewing(d)}>
+                {previewable && (onOpen || documentFileOf(d.id)) ? (
+                  <Button variant="link" type="button" className={rich ? 'file-link' : 'underline text-left'} onClick={() => (onOpen ? onOpen(d) : setViewing(d))}>
                     {d.fileName}
                   </Button>
                 ) : (
                   <span className="text-fg-2">{d.fileName}</span>
                 )}{' '}
-                <span className={rich ? 'block caption-muted' : 'caption-muted'}>{rich ? fileSizeLabel(d.sizeBytes, d.pageCount) : `(${fileSizeLabel(d.sizeBytes, d.pageCount)})`}</span>
+                <span className={rich ? 'block caption-muted' : 'caption-muted'}>{d.sizeBytes === undefined ? '' : rich ? fileSizeLabel(d.sizeBytes, d.pageCount) : `(${fileSizeLabel(d.sizeBytes, d.pageCount)})`}</span>
               </span>
             </span>
             <span className="row gap-2">
@@ -58,7 +64,7 @@ export function DocumentList({
         ))}
       </ul>
       {dialog}
-      {previewable && <DocumentPreviewDrawer document={viewing} onClose={() => setViewing(undefined)} />}
+      {previewable && !onOpen && <DocumentPreviewDrawer document={viewing} onClose={() => setViewing(undefined)} />}
     </>
   );
 }

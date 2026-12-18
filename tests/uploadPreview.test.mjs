@@ -14,7 +14,7 @@ let docs, field, lib;
 before(async () => {
   await boot();
   docs = await load('/src/components/domain/AdditionalDocumentsUpload.tsx');
-  field = await load('/src/components/domain/SupportingDocumentField.tsx');
+  field = await load('/src/capabilities/DocumentUpload/SupportingDocumentField.tsx');
   // The components reach the library as an external Node module, so the test writes to that same copy of the file store.
   lib = await import('@vfq-it-stack/dxp-ui');
 });
@@ -46,20 +46,20 @@ test('with onOpen the picture is a named button that opens the document; without
   lib.forgetDocumentFile('t-open');
 });
 
-test('a supporting document keeps its file name and Remove together in one group, so a wrapping slot never strands Remove on its own line', () => {
+test('a supporting document shows its name, size, scan result slot and Remove in one row of the shared list', () => {
   lib.rememberDocumentFile('t-sup', JPEG, 'image/jpeg');
-  // A server render has no viewport (useMinWidth reports wide), so this pins the slot; the phone picture is checked in the browser.
   const html = renderToStaticMarkup(createElement(field.SupportingDocumentField, {
     label: 'Supporting Document',
     document: { id: 't-sup', label: 'Supporting Document', fileName: 'image4.jpeg', sizeBytes: 165000 },
     onChange: () => {},
   }));
-  assert.match(html, /class="document-slot-file"[\s\S]*image4\.jpeg[\s\S]*Remove the Attached Document/);
+  assert.match(html, /<button[^>]*>image4\.jpeg<\/button>/, 'the name opens the preview');
+  assert.match(html, /aria-label="Remove image4\.jpeg"/);
   lib.forgetDocumentFile('t-sup');
 });
 
 test('every upload list that previews uses the one hook (no second reading of "phone or tablet")', () => {
-  for (const f of ['src/components/domain/AdditionalDocumentsUpload.tsx', 'src/components/domain/SupportingDocumentField.tsx', 'src/components/domain/QidImageUpload.tsx', 'src/capabilities/NumberSelection/WaiveOff.tsx']) {
+  for (const f of ['src/components/domain/AdditionalDocumentsUpload.tsx', 'src/components/domain/QidImageUpload.tsx']) {
     const src = fs.readFileSync(f, 'utf8');
     assert.match(src, /usePreviewUploads\(\)/, `${f} decides previews with usePreviewUploads`);
   }
