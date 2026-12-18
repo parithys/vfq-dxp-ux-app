@@ -136,7 +136,7 @@ export function AdditionalDocuments({
         </section>
       )}
       <section aria-label={otherLabel} className="upload-section p-4 stack gap-3">
-        <h3 className="title title-sm">{otherLabel}</h3>
+        <h3 className="title title-sm font-semibold">{otherLabel}</h3>
         <UploadDropZone
           title="Upload or Scan Documents"
           hint="Drag and drop files here, or use the buttons to add files."

@@ -101,6 +101,9 @@ export function HeldDocumentPreview({ id, label, onOpen }: { id: string; label: 
 
 // Additional Documents: the end of the journey, after the CAF is signed. It holds (1) what this order requires the agent to attach, decided by
 // its scenario and the role - asked for here and nowhere earlier; (2) every document the journey holds, consolidated, each one viewable; and (3) anything else the agent wants to attach, labelled by type. No signature is needed for any of it.
+/** The one document type that takes any number of documents. */
+const OTHER_DOCUMENTS = 'Other Documents';
+
 export function AdditionalDocumentsUpload({
   documents,
   onChange,
@@ -148,7 +151,7 @@ export function AdditionalDocumentsUpload({
   // A configured list with nothing left to offer for this role, journey and customer: there is nothing to upload as, so the panel is not shown.
   // With separate uploads the mandatory types come first (the others keep their order).
   const orderedOptions = labelOptions && requiredTypes ? [...labelOptions].sort((x, y) => Number(requiredTypes.includes(y)) - Number(requiredTypes.includes(x))) : labelOptions ?? [];
-  const noTypesToOffer = labelOptions !== undefined && labelOptions.every((o) => documents.some((d) => d.label === o));
+  const noTypesToOffer = labelOptions !== undefined && labelOptions.every((o) => o !== OTHER_DOCUMENTS && documents.some((d) => d.label === o));
 
   // The mandatory documents uploaded here are shown under Uploaded Documents only, until Continue saves them to the journey.
   const mandatoryLabels = requiredTypes ?? mandatoryDocumentLabels();
@@ -395,7 +398,10 @@ export function AdditionalDocumentsUpload({
               <div key={column} className="doc-column">
                 {orderedOptions.map((o, index) => ({ o, index })).filter(({ index }) => index % 2 === column).map(({ o, index }) => {
               // Once uploaded, the document is shown in its own container (opened, or removed, from there); the container stays.
-              const held = documents.find((d) => d.label === o);
+              // Other Documents takes any number of documents; every other type holds one.
+              const multi = o === OTHER_DOCUMENTS;
+              const heldAll = documents.filter((d) => d.label === o);
+              const held = heldAll[0];
               const heldUrl = held ? documentFileOf(held.id)?.dataUrl : undefined;
               // A scan just taken for this type, waiting for Accept (attaches it) or Retake.
               const previewing = reviewScan && reviewing !== undefined && label === o;
@@ -409,14 +415,53 @@ export function AdditionalDocumentsUpload({
                   {/* The icon on the left; the name, the format line and the buttons share one left edge beside it. */}
                   <span className="stack gap-3 min-w-0 flex-1">
                     <span className="min-w-0">
-                      <span className={optional ? 'block title title-sm font-normal text-fg-2' : 'block title title-sm font-semibold'}>
+                      <span className="block title title-sm font-semibold">
                         {o}
                         {requiredTypes &&
                           (requiredTypes.includes(o) ? <span className="text-[var(--field-border-error)]" aria-hidden="true">{' *'}</span> : null)}
                       </span>
-                      {!held && <span className="block caption-muted">{RULES.formatsLabel}, up to {RULES.maxLabel}</span>}
+                      {(!held || multi) && <span className="block caption-muted">{RULES.formatsLabel}, up to {RULES.maxLabel}{multi ? ' each' : ''}</span>}
                     </span>
-                    {held ? (
+                    {multi ? (
+                      <>
+                        {previewing && reviewing ? (
+                          <ScanReview review={review} onAccept={acceptScanned} />
+                        ) : (
+                          !atLimit && (
+                            <span className="cluster dropzone-actions">
+                              <DocumentCaptureActions
+                                what={o.toLowerCase()}
+                                documentType={o}
+                                uploadOnWeb
+                                multiple
+                                onFile={(f) => {
+                                  if (!reviewScan) return void add(f, { label: o });
+                                  setLabel(o);
+                                  setReviewing(f);
+                                }}
+                                onUpload={(f) => void add(f, { label: o, capture: 'upload' })}
+                                onUploadMany={async (files) => {
+                                  // One after another: each is appended to what is held at that moment, so none overwrites another.
+                                  for (const f of files) await add(f, { label: o, capture: 'upload' });
+                                }}
+                              />
+                            </span>
+                          )
+                        )}
+                        {heldAll.length > 0 && (
+                          <DocumentList
+                            documents={heldAll}
+                            ariaLabel={o}
+                            rich
+                            onOpen={(d) => {
+                              const url = documentFileOf(d.id)?.dataUrl;
+                              if (url) setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl: url }] });
+                            }}
+                            onRemove={(d) => remove(d.id)}
+                          />
+                        )}
+                      </>
+                    ) : held ? (
                       <>
                       {previewUploads && (
                         <HeldDocumentPreview id={held.id} label={`${held.label}: ${held.fileName}`} onOpen={heldUrl ? () => setViewing({ title: `${held.label} - ${held.fileName}`, pages: [{ dataUrl: heldUrl }] }) : undefined} />
