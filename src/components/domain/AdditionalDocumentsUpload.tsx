@@ -1,7 +1,11 @@
-import { Button, Card, CHEVRON_DOWN, detectDeviceType, DOC, DocumentCaptureActions, DocumentFileMeta, documentFileOf, FileImagePreview, FilePagesPreview, forgetDocumentFile, Icon, IconButton, Input, pdfFromImageFiles, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, RemoveDocumentDialog, scannedFileName, Select, SORT_ASC_ICON, TRASH, uploadFileProblem, useDocumentScan, useMinWidth } from '@vfq-it-stack/dxp-ui';
+import { Button, CHEVRON_DOWN, detectDeviceType, DOC, DocumentCaptureActions, DocumentFileMeta, documentFileOf, FileImagePreview, FilePagesPreview, forgetDocumentFile, Icon, IconButton, Input, pdfFromImageFiles, pdfPageCountOfFile, readFileAsDataUrl, rememberDocumentFile, RemoveDocumentDialog, scannedFileName, Select, SORT_ASC_ICON, TRASH, uploadFileProblem, useDocumentScan, useMinWidth } from '@vfq-it-stack/dxp-ui';
 import { SideDrawer as Drawer } from '../primitives/SideDrawer';
 import { scannerTypeFor } from '../../engines/documentScanner';
-import { fileSizeLabel, pagesLabel } from '../../lib/format';
+import { DocumentList } from './DocumentList';
+import { blobUrlOf } from './additionalDocumentModel';
+import type { AdditionalDocument } from './additionalDocumentModel';
+import { ScanReview } from './ScanReview';
+import { useScanReview } from './useScanReview';
 import { useEffect, useRef, useState } from 'react';
 import { ScannedIdPreview } from './ScannedIdPreview';
 import { UPLOAD_RULES } from './documentUploadRules';
@@ -20,28 +24,7 @@ const removableHere = (d: AdditionalDocument) => d.origin === 'additional-docume
 const kindOf = (label: string) => label.replace(/\s*\((Front|Back|Both Sides)\)$/, '');
 const sideOf = (label: string) => /\((Front|Back|Both Sides)\)$/.exec(label)?.[1] ?? label;
 
-export interface AdditionalDocument {
-  /** Local id - a session artefact, not a persisted record, same as CafDocument. */
-  id: string;
-  /** Agent-typed, not from a fixed vocabulary (2026-09-28 request) - e.g.
-   * "Employer Letter", "Utility Bill". Unlike CafDocumentUpload's signed-
-   * paperwork types, this app has no fixed taxonomy for post-signature
-   * supporting documents, so the agent names each one as it is added. */
-  label: string;
-  fileName: string;
-  sizeBytes: number;
-  /** The document's page count, when it is a PDF whose pages could be counted (an image has none). */
-  pageCount?: number;
-  /** The requirement this document satisfies (see engines/journeyDocuments.ts), when it was uploaded for one. */
-  requirementId?: string;
-  /**
-   * Set by this uploader on a document attached in its own section. Only such a document can be removed here: one collected earlier in the journey (the Star Number Discount
-   * Approval, the VAT certificate, an exception's evidence) carries no origin, is listed to be opened, and belongs to the step that collected it.
-   */
-  origin?: 'additional-documents';
-  /** How the file came in: chosen from the device (`upload`) or taken by Initiate Scan / the camera (`scan`). Only an upload is scanned for threats; a scan was made when the document was taken. */
-  capture?: 'upload' | 'scan';
-}
+export type { AdditionalDocument } from './additionalDocumentModel';
 
 interface AdditionalDocumentsUploadProps {
   documents: AdditionalDocument[];
@@ -115,13 +98,6 @@ export function HeldDocumentPreview({ id, label, onOpen }: { id: string; label: 
   );
 }
 
-/** A data URL as an object URL: browsers will not open a data: URL as a page, but they open a blob. */
-export function blobUrlOf(dataUrl: string): string | undefined {
-  const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(dataUrl);
-  if (!m) return undefined;
-  const bytes = m[2] ? Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[3]));
-  return URL.createObjectURL(new Blob([bytes], { type: m[1] || 'application/octet-stream' }));
-}
 
 // Additional Documents: the end of the journey, after the CAF is signed. It holds (1) what this order requires the agent to attach, decided by
 // its scenario and the role - asked for here and nowhere earlier; (2) every document the journey holds, consolidated, each one viewable; and (3) anything else the agent wants to attach, labelled by type. No signature is needed for any of it.
@@ -184,7 +160,7 @@ export function AdditionalDocumentsUpload({
   }, [missing.length]);
   useEffect(() => () => onMissingRequiredChangeRef.current?.(0), []);
 
-  const add = async (file: File, doc: { label: string; requirementId?: string }) => {
+  const add = async (file: File, doc: { label: string; requirementId?: string; capture?: 'upload' | 'scan' }) => {
     const problem = uploadFileProblem(file, RULES);
     if (problem) {
       setError(problem);
@@ -201,7 +177,7 @@ export function AdditionalDocumentsUpload({
       /* the document is still attached; it just cannot be opened */
     }
     // Appended to what is held NOW, not to the list this render saw: the file is read asynchronously, and a stale list would drop a document added meanwhile.
-    onChange([...documentsRef.current, { id, label: doc.label, fileName: file.name, sizeBytes: file.size, pageCount, requirementId: doc.requirementId, origin: 'additional-documents' }]);
+    onChange([...documentsRef.current, { id, label: doc.label, fileName: file.name, sizeBytes: file.size, pageCount, requirementId: doc.requirementId, origin: 'additional-documents', capture: doc.capture }]);
     return true;
   };
 
@@ -249,19 +225,22 @@ export function AdditionalDocumentsUpload({
       return;
     }
     setError(null);
-    if (await add(file, { label: label.trim() })) {
+    if (await add(file, { label: label.trim(), capture: 'upload' })) {
       setReviewing(undefined);
       setLabel('');
     }
   };
   // reviewScan: the scan taken, waiting for the agent's Accept (which attaches it) or Rescan.
-  const [reviewing, setReviewing] = useState<File | undefined>();
-  const acceptReview = async () => {
-    if (!reviewing || !label.trim()) return;
-    if (await add(reviewing, { label: label.trim() })) {
-      setReviewing(undefined);
-      setLabel('');
-    }
+  // The shared scan review (picture or pages, Accept / Add Page / Retake). `reviewing` and `setReviewing` keep the names this component has always used.
+  const review = useScanReview(label);
+  const reviewing = review.staged;
+  const setReviewing = (f: File | undefined) => review.stage(f);
+  // Accept attaches the scan (its pages joined into one PDF when there are several) under the chosen type; a refusal leaves it on screen.
+  const acceptScanned = async (file: File): Promise<boolean> => {
+    if (!label.trim()) return false;
+    const ok = await add(file, { label: label.trim(), capture: 'scan' });
+    if (ok) setLabel('');
+    return ok;
   };
 
   const uploadStaged = async () => {
@@ -350,6 +329,26 @@ export function AdditionalDocumentsUpload({
     return { dataUrl, scan: dataUrl ? undefined : d.scan };
   };
 
+  // What "View All Journey Documents" lists, one entry per document: those the journey collected (an ID's sides are ONE entry that opens every side) and what was uploaded here.
+  const journeyListed: { key: string; title: string; open?: () => void }[] = [
+    ...sections.map((g) => {
+      // Only the document, not the journey step it came from ("QID Document", not "Customer Verification: QID Document").
+      const docTitle = g.title.includes(': ') ? g.title.slice(g.title.indexOf(': ') + 2) : g.title;
+      // Every image the document has (its front and back ...), each labelled by its side when there are several: opening any side shows them all.
+      const pages = g.items.map((d) => ({ label: g.items.length > 1 || g.kind !== d.label ? sideOf(d.label) : undefined, ...imageOf(d) })).filter((x) => x.dataUrl || x.scan);
+      // A document with several sides (the ID's front and back) is ONE entry - "QID Document - Front and Back" - that opens every side.
+      // A single capture keeps its own title (the document, then its side when it is not the whole document).
+      const sides = g.items.map((d) => sideOf(d.label));
+      const title = g.items.length > 1 ? `${docTitle} - ${sides.join(' and ')}` : g.kind !== g.items[0].label ? `${docTitle} - ${sides[0]}` : docTitle;
+      return { key: g.key, title, open: pages.length > 0 ? () => setViewing({ title: docTitle, pages }) : undefined };
+    }),
+    // Whatever was uploaded here (the Under-18 Exception's Court Order included) belongs to the task and is opened from here too.
+    ...documents.filter((d) => !pendingHere.includes(d)).map((d) => {
+      const dataUrl = documentFileOf(d.id)?.dataUrl;
+      return { key: `all-${d.id}`, title: `Additional Documents: ${d.label}`, open: dataUrl ? () => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] }) : undefined };
+    }),
+  ];
+
   const body = (
     <>
       <RemoveDocumentDialog
@@ -379,8 +378,8 @@ export function AdditionalDocumentsUpload({
                 <span className="block caption-muted">{r.reason}</span>
               </span>
               {/* Captured the way the device does it (scan on the web, camera on a tablet) or uploaded, straight under this requirement. */}
-              <span className="cluster">
-                <DocumentCaptureActions what={r.label.toLowerCase()} documentType={r.label} uploadOnWeb onFile={(f) => void add(f, { label: r.label, requirementId: r.id })} />
+              <span className="cluster dropzone-actions">
+                <DocumentCaptureActions what={r.label.toLowerCase()} documentType={r.label} uploadOnWeb onFile={(f) => void add(f, { label: r.label, requirementId: r.id, capture: 'scan' })} onUpload={(f) => void add(f, { label: r.label, requirementId: r.id, capture: 'upload' })} />
               </span>
             </div>
           ))}
@@ -422,41 +421,20 @@ export function AdditionalDocumentsUpload({
                       {previewUploads && (
                         <HeldDocumentPreview id={held.id} label={`${held.label}: ${held.fileName}`} onOpen={heldUrl ? () => setViewing({ title: `${held.label} - ${held.fileName}`, pages: [{ dataUrl: heldUrl }] }) : undefined} />
                       )}
-                      <span className="split-nowrap data-row">
-                        <span className="value-text truncate">
-                          {heldUrl ? (
-                            <Button variant="link" type="button" className="underline text-left" onClick={() => setViewing({ title: `${held.label} - ${held.fileName}`, pages: [{ dataUrl: heldUrl }] })}>
-                              {held.fileName}
-                            </Button>
-                          ) : (
-                            <span className="text-fg-2">{held.fileName}</span>
-                          )}
-                          <span className="block caption-muted">{fileSizeLabel(held.sizeBytes, held.pageCount)}</span>
-                        </span>
-                        <IconButton icon={TRASH} tone="danger" label={`Remove ${held.fileName}`} onClick={() => askRemove(held.fileName, () => remove(held.id))} />
-                      </span>
+                      {/* The document in the shared list: type tile, name (it opens in the viewer drawer), size, scan result and delete. */}
+                      <DocumentList
+                        documents={[held]}
+                        ariaLabel={held.label}
+                        rich
+                        onOpen={heldUrl ? () => setViewing({ title: `${held.label} - ${held.fileName}`, pages: [{ dataUrl: heldUrl }] }) : undefined}
+                        onRemove={(d) => remove(d.id)}
+                      />
                       </>
                     ) : previewing && reviewing ? (
-                      <span className="stack gap-3 items-center text-center" aria-label="Scanned document preview">
-                        <FileImagePreview file={reviewing} />
-                        <span className="line-fg-caption"><DocumentFileMeta file={reviewing} /></span>
-                        <span className="cluster justify-center">
-                          <Button size="sm" onClick={() => void acceptReview()}>
-                            Accept
-                          </Button>
-                          <Button variant="secondary" size="sm" disabled={pageScan.scanning} onClick={() => (detectDeviceType() === 'tablet' ? setReviewing(undefined) : void pageScan.scan(setReviewing))}>
-                            Retake
-                          </Button>
-                        </span>
-                        {pageScan.error && (
-                          <span role="alert" className="text-danger text-[length:var(--fs-caption)]">
-                            {pageScan.error}
-                          </span>
-                        )}
-                      </span>
+                      <ScanReview review={review} onAccept={acceptScanned} />
                     ) : (
                       !atLimit && (
-                        <span className="cluster">
+                        <span className="cluster dropzone-actions">
                           <DocumentCaptureActions
                             what={o.toLowerCase()}
                             documentType={o}
@@ -467,7 +445,7 @@ export function AdditionalDocumentsUpload({
                               setLabel(o);
                               setReviewing(f);
                             }}
-                            onUpload={(f) => void add(f, { label: o })}
+                            onUpload={(f) => void add(f, { label: o, capture: 'upload' })}
                           />
                         </span>
                       )
@@ -514,7 +492,7 @@ export function AdditionalDocumentsUpload({
                     />
                   )}
                 </div>
-                <span className="cluster">
+                <span className="cluster dropzone-actions">
                   <DocumentCaptureActions
                     what="document to upload"
                     documentType={label}
@@ -527,22 +505,7 @@ export function AdditionalDocumentsUpload({
                   />
                 </span>
               </div>
-              {reviewScan && reviewing && (
-                <Card className="p-4 space-y-3" aria-label="Scanned document preview">
-                  <FileImagePreview file={reviewing} />
-                  <p className="line-fg-caption text-center">{reviewing.name} <DocumentFileMeta file={reviewing} /></p>
-                  <div className="cluster justify-center gap-3">
-                    <Button size="sm" onClick={() => void acceptReview()} disabled={!label.trim()}>
-                      Accept
-                    </Button>
-                    {detectDeviceType() !== 'tablet' && (
-                      <Button variant="secondary" size="sm" disabled={pageScan.scanning} onClick={() => void pageScan.scan(setReviewing)}>
-                        Rescan
-                      </Button>
-                    )}
-                  </div>
-                </Card>
-              )}
+              {reviewScan && reviewing && <ScanReview review={review} onAccept={acceptScanned} acceptDisabled={!label.trim()} />}
               {reviewScan && !reviewing && <span className="caption-muted">{RULES.formatsLabel}, up to {RULES.maxLabel}</span>}
               {reviewScan && pageScan.error && (
                 <p role="alert" className="text-danger text-[length:var(--fs-caption)]">
@@ -613,39 +576,27 @@ export function AdditionalDocumentsUpload({
           <section aria-label="Journey documents" className="space-y-2">
             {listed.length > 0 && (
               <div className="space-y-1.5" aria-label="Uploaded documents" role="group">
-                <ul className="stack gap-1 data-rows-ruled">
-                  {listed.map((d) => {
+                {/* On a phone or tablet the picture of each document comes first (see usePreviewUploads). */}
+                {previewUploads && (
+                  <div className="stack gap-2">
+                    {listed.map((d) => {
+                      const dataUrl = documentFileOf(d.id)?.dataUrl;
+                      return dataUrl ? <HeldDocumentPreview key={d.id} id={d.id} label={`${d.label}: ${d.fileName}`} onOpen={() => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] })} /> : null;
+                    })}
+                  </div>
+                )}
+                {/* The documents uploaded here, in the shared list: type tile, file name (opens in the viewer drawer), size and type, scan result, and Remove for a document added in this section. */}
+                <DocumentList
+                  documents={listed.map((d) => ({ ...d, note: d.label }))}
+                  ariaLabel="Uploaded documents list"
+                  rich
+                  onOpen={(d) => {
                     const dataUrl = documentFileOf(d.id)?.dataUrl;
-                    const name = dataUrl ? (
-                      <Button variant="link" type="button" className="underline text-left" onClick={() => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] })}>
-                        {d.label}
-                      </Button>
-                    ) : (
-                      <span className="text-fg-2">{d.label}</span>
-                    );
-                    // Rows, everywhere a document list is shown: the document and its file on the left, Remove at the right, a rule between.
-                    const row = (
-                      <>
-                        <span className="value-text truncate">
-                          {name}
-                          <span className="block caption-muted">{[d.fileName, pagesLabel(d.pageCount)].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        {removableHere(d) && (
-                          <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => askRemove(d.fileName, () => remove(d.id))} />
-                        )}
-                      </>
-                    );
-                    // On a phone or tablet the picture sits above the row (see usePreviewUploads).
-                    return previewUploads && dataUrl ? (
-                      <li key={d.id} className="data-row upload-file">
-                        <HeldDocumentPreview id={d.id} label={`${d.label}: ${d.fileName}`} onOpen={() => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] })} />
-                        <span className="split-nowrap">{row}</span>
-                      </li>
-                    ) : (
-                      <li key={d.id} className="split-nowrap data-row">{row}</li>
-                    );
-                  })}
-                </ul>
+                    if (dataUrl) setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] });
+                  }}
+                  canRemove={removableHere}
+                  onRemove={(d) => remove(d.id)}
+                />
               </div>
             )}
             {/* Collapsed until asked for: one toggle under the upload, then the list of everything the journey scanned or uploaded. The mandatory documents uploaded here stay under Uploaded Documents until Continue saves them; they are not repeated in this list. */}
@@ -657,51 +608,16 @@ export function AdditionalDocumentsUpload({
               <Icon path={journeyOpen ? SORT_ASC_ICON : CHEVRON_DOWN} className="icon-sm " />
             </Button>
             )}
-            <ul id="journey-documents-list" hidden={!journeyOpen || bare} className="stack gap-1 data-rows-ruled">
-              {sections.map((g) => {
-                // Only the document, not the journey step it came from ("QID Document", not "Customer Verification: QID Document").
-                const docTitle = g.title.includes(': ') ? g.title.slice(g.title.indexOf(': ') + 2) : g.title;
-                // Every image the document has (its front and back ...), each labelled by its side when there are several: opening any side shows them all.
-                const pages = g.items.map((d) => ({ label: g.items.length > 1 || g.kind !== d.label ? sideOf(d.label) : undefined, ...imageOf(d) })).filter((x) => x.dataUrl || x.scan);
-                // A document with several sides (the ID's front and back) is ONE entry - "QID Document - Front and Back" - that opens every side.
-                // A single capture keeps its own title (the document, then its side when it is not the whole document).
-                const sides = g.items.map((d) => sideOf(d.label));
-                const viewable = pages.length > 0;
-                const title = g.items.length > 1 ? `${docTitle} - ${sides.join(' and ')}` : g.kind !== g.items[0].label ? `${docTitle} - ${sides[0]}` : docTitle;
-                return (
-                  // A plain text link that opens the document; a document no copy is held of is just its name.
-                  <li key={g.key} className="data-row value-text">
-                    {viewable ? (
-                      <Button variant="link" type="button" className="underline text-left" onClick={() => setViewing({ title: docTitle, pages })}>
-                        {title}
-                      </Button>
-                    ) : (
-                      <span className="text-fg-2">{title}</span>
-                    )}
-                  </li>
-                );
-              })}
-              {/* Whatever was uploaded here (the Under-18 Exception's Court Order included) belongs to the task and is opened from here too. */}
-              {documents.filter((d) => !pendingHere.includes(d)).map((d) => {
-                const dataUrl = documentFileOf(d.id)?.dataUrl;
-                const title = `Additional Documents: ${d.label}`;
-                return (
-                  <li key={`all-${d.id}`} className="split-nowrap data-row value-text">
-                    {dataUrl ? (
-                      <Button variant="link" type="button" className="underline text-left" onClick={() => setViewing({ title: `${d.label} - ${d.fileName}`, pages: [{ dataUrl }] })}>
-                        {title}
-                      </Button>
-                    ) : (
-                      <span className="text-fg-2">{title}</span>
-                    )}
-                    {/* Only a document added in this section can be deleted from here (the others belong to the steps that collected them). */}
-                    {removableHere(d) && (
-                      <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => askRemove(d.fileName, () => remove(d.id))} />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            {/* Read-only: everything the journey scanned, signed or uploaded, to open. Nothing is deleted from here - a document is removed where it was uploaded. */}
+            <div id="journey-documents-list" hidden={!journeyOpen || bare}>
+              <DocumentList
+                documents={journeyListed.map((j) => ({ id: j.key, label: j.title, fileName: j.title }))}
+                ariaLabel="All journey documents"
+                rich
+                linkable={(d) => Boolean(journeyListed.find((j) => j.key === d.id)?.open)}
+                onOpen={(d) => journeyListed.find((j) => j.key === d.id)?.open?.()}
+              />
+            </div>
           </section>
         )}
         </div>

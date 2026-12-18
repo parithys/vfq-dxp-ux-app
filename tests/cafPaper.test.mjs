@@ -151,11 +151,12 @@ test('a PDF document shows its page count beside its size; the count is read fro
 });
 
 test('every uploaded-document list is framed: a rule above the first row and below the last (data-rows-ruled)', () => {
+  // The Additional Documents uploader lists its documents (its cards, the uploaded list and the journey list) with the shared DocumentList, which carries the rule.
+  assert.equal((fs.readFileSync('src/components/domain/AdditionalDocumentsUpload.tsx', 'utf8').match(/<DocumentList/g) ?? []).length >= 3, true);
   // The typed-details document picker lists through the Attachments (Section) capability, whose shared list carries the rule.
   assert.match(fs.readFileSync('src/components/patterns/NewCustomerDetailsForm.tsx', 'utf8'), /<AttachmentsSection/);
   assert.match(fs.readFileSync('src/components/domain/DocumentList.tsx', 'utf8'), /className="data-rows-ruled"/);
   const files = {
-    'src/components/domain/AdditionalDocumentsUpload.tsx': 2,
     'src/capabilities/CustomerQualification/RepresentativeSections.tsx': 1,
     'src/components/patterns/CafPaperPanel.tsx': 1,
     'src/components/domain/QidImageUpload.tsx': 1,

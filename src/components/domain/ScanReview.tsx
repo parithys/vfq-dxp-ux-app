@@ -5,14 +5,24 @@ import type { ScanReviewState } from './useScanReview';
  * The scan waiting to be accepted: its picture with its size (one page), or every page side by side with a delete on each (several), and Accept, Add Page
  * (web) and Retake. Accept hands over the one file to attach: the scan, or its pages joined into one PDF. Nothing when no scan is waiting.
  */
-export function ScanReview({ review, onAccept }: { review: ScanReviewState; onAccept: (file: File) => void }) {
+export function ScanReview({
+  review,
+  onAccept,
+  acceptDisabled = false,
+}: {
+  review: ScanReviewState;
+  /** Takes the file. Answering `false` (it could not be attached) keeps the scan on screen, with the caller's error. */
+  onAccept: (file: File) => void | boolean | Promise<void | boolean>;
+  /** Accept is held (a document type or label is still to be chosen). */
+  acceptDisabled?: boolean;
+}) {
   const { pages } = review;
   if (pages.length === 0) return null;
   const several = pages.length > 1;
   const accept = async () => {
     const file = await review.document();
     if (!file) return;
-    onAccept(file);
+    if ((await onAccept(file)) === false) return;
     review.discard();
   };
   return (
@@ -33,7 +43,7 @@ export function ScanReview({ review, onAccept }: { review: ScanReviewState; onAc
         </>
       )}
       <span className="cluster justify-center">
-        <Button size="sm" disabled={review.scanning} onClick={() => void accept()}>
+        <Button size="sm" disabled={review.scanning || acceptDisabled} onClick={() => void accept()}>
           Accept
         </Button>
         {review.canAddPage && (

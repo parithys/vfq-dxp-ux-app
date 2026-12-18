@@ -18,3 +18,6 @@ Documents are generated sample files added through each screen's own upload cont
 - Contact step (eligibility exception request, Customer Representative documents) - Postpaid, Prepaid, Home
 - Billing step VAT Document - Postpaid and Home (VAT-registered business customers only)
 - SIM step Secondary Contact exception document - Postpaid (needs an ineligible secondary contact)
+
+## Refreshed after the upload standardisation
+Updated to the standardised look (drop zone, rich rows, scan badge): Mobile Postpaid CAF & Signature, Mobile Postpaid Number Selection (Additional Discount drawer), Create Ticket attachments, Ticket Detail Attachments tab. Mobile Prepaid, Home and the Raise Trouble Ticket field screenshots are the earlier ones and were not retaken.

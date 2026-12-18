@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { documentFileOf } from '@vfq-it-stack/dxp-ui';
 import { SideDrawer as Drawer } from '../primitives/SideDrawer';
-import { blobUrlOf } from './AdditionalDocumentsUpload';
+import { blobUrlOf } from './additionalDocumentModel';
 import { ScanStatusBadge } from './ScanStatusBadge';
 import { useDocumentScans } from './useDocumentScans';
 

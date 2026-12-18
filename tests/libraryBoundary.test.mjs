@@ -11,6 +11,8 @@ import path from 'node:path';
 
 const KEEP_IN_APP = {
   'src/components/primitives/SideDrawer.tsx': 'the SideDrawer capability: the product\'s one drawer title treatment over the library Drawer, kept here because the design system is not to change; promote it to dxp-ui when it may',
+  'src/components/domain/DocumentList.tsx': 'the document capabilities\' one list of uploaded documents (type tile, name link, size, scan result, delete, side-drawer preview): the product\'s document-upload layout; promote it to dxp-ui with the capabilities (LIBRARY_GAPS.md)',
+  'src/components/domain/DocumentPreviewDrawer.tsx': 'the document capabilities\' side-drawer preview of an uploaded document, over the product\'s SideDrawer; promote with the capabilities (LIBRARY_GAPS.md)',
   'src/components/domain/ScanReview.tsx': 'the document capabilities\' scan review (Accept / Retake / Add Page, pages joined into one PDF): the product\'s document-upload interaction, built on library pieces; promote it to dxp-ui with the capabilities once their design is final (LIBRARY_GAPS.md)',
   'src/components/domain/ScanStatusBadge.tsx': 'the document capabilities\' scan result badge (No Threats Found / Threat Detected): this product\'s simulated scan wording; promote with the capabilities (LIBRARY_GAPS.md)',
   'src/components/domain/UploadDropZone.tsx': 'the document capabilities\' drop zone around the library capture buttons: this product\'s upload layout; promote with the capabilities (LIBRARY_GAPS.md)',

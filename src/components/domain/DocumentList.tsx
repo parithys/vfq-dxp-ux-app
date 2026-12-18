@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, DOC, documentFileOf, Icon, IconButton, IMAGE, TRASH, useConfirmedRemoval } from '@vfq-it-stack/dxp-ui';
 import { fileSizeLabel } from '../../lib/format';
-import type { AdditionalDocument } from './AdditionalDocumentsUpload';
+import type { AdditionalDocument } from './additionalDocumentModel';
 
 /** A document in a list: an uploaded one, or one the journey holds without its size (a scan of an ID, a signed CAF). */
 export type ListedDocument = Omit<AdditionalDocument, 'sizeBytes'> & {
@@ -30,6 +30,8 @@ export function DocumentList<T extends ListedDocument>({
   previewable = true,
   rich = false,
   onOpen,
+  linkable,
+  canRemove,
 }: {
   documents: T[];
   /** Called once the delete is confirmed. Without it the rows have no delete. */
@@ -40,6 +42,10 @@ export function DocumentList<T extends ListedDocument>({
   rich?: boolean;
   /** Opens a document in the caller's own viewer, in place of the side-drawer preview (the name is then always a link). */
   onOpen?: (document: T) => void;
+  /** Which names are links (default: those with a held copy to show). */
+  linkable?: (document: T) => boolean;
+  /** Which rows have a delete (default: all, when `onRemove` is given). */
+  canRemove?: (document: T) => boolean;
 }) {
   const [viewing, setViewing] = useState<T | undefined>();
   const { confirmRemoval, dialog } = useConfirmedRemoval();
@@ -56,7 +62,7 @@ export function DocumentList<T extends ListedDocument>({
                 </span>
               )}
               <span className={rich ? 'min-w-0 break-words' : 'min-w-0 truncate'}>
-                {previewable && (onOpen || documentFileOf(d.id)) ? (
+                {previewable && (linkable ? linkable(d) : Boolean(documentFileOf(d.id))) ? (
                   <Button variant="link" type="button" className={rich ? 'file-link' : 'underline text-left'} onClick={() => (onOpen ? onOpen(d) : setViewing(d))}>
                     {d.fileName}
                   </Button>
@@ -68,7 +74,7 @@ export function DocumentList<T extends ListedDocument>({
             </span>
             <span className="row gap-2">
               <ScanStatusBadge scan={scanOf(d.id)} />
-              {onRemove && <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => confirmRemoval(d.fileName, () => onRemove(d))} />}
+              {onRemove && (canRemove?.(d) ?? true) && <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => confirmRemoval(d.fileName, () => onRemove(d))} />}
             </span>
           </li>
         ))}

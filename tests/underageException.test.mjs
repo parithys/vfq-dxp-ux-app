@@ -74,7 +74,7 @@ test('the Under-18 Exception hides Special Discounts and its document is listed 
   assert.match(step, /setValue\('customerType', \{ type: 'none' \}\)/);
   assert.match(step, /return prepaid \|\| under18RequestHolds\(values\) \|\|/, 'Continue is not held for a discount that is not offered');
   const up = read('src/components/domain/AdditionalDocumentsUpload.tsx');
-  assert.match(up, /documents\.filter\(\(d\) => !pendingHere\.includes\(d\)\)\.map\(\(d\) => \{\s*const dataUrl = documentFileOf\(d\.id\)\?\.dataUrl;\s*const title = `Additional Documents: /);
+  assert.match(up, /documents\.filter\(\(d\) => !pendingHere\.includes\(d\)\)\.map\(\(d\) => \{\s*const dataUrl = documentFileOf\(d\.id\)\?\.dataUrl;\s*return \{ key: `all-\$\{d\.id\}`, title: `Additional Documents: /);
 });
 
 test('the Exception Request needs the Court Type Order: Submit for Approval is off until it is uploaded', () => {
@@ -155,7 +155,7 @@ test('the mandatory documents uploaded here are not repeated under View All Jour
   const journeyDocuments = [{ id: 'id-front', label: 'QID Document (Front)', source: 'Customer Verification · Scanned', fileName: 'f.png' }];
   const out = html(h(AdditionalDocumentsUpload, { documents: docs, onChange() {}, journeyDocuments }));
   assert.match(out, /aria-label="Uploaded documents"/);
-  for (const d of docs) assert.match(out, new RegExp(`${d.label}[\\s\\S]*?${d.fileName}`), 'still under Uploaded Documents');
+  for (const d of docs) assert.match(out, new RegExp(`${d.fileName}[\\s\\S]*?${d.label}`), 'still under Uploaded Documents: its file, then its type');
   assert.doesNotMatch(out, /Additional Documents: Upfront/, 'not in the journey list');
   assert.match(out, /View All Journey Documents <span[^>]*>\(1\)/, 'only the journey\'s own documents are counted');
 });
