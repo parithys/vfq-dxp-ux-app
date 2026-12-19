@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Card, Icon, REFRESH, Select } from '@vfq-it-stack/dxp-ui';
+import { useEffect, useId, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Badge, Button, Card, CHEVRON_DOWN, CHEVRON_RIGHT, Icon, PanelIcon, REFRESH } from '@vfq-it-stack/dxp-ui';
 import { Link } from '../../lib/router';
-import { fmtDate } from '../../workspace/customer360/sections/c360KitModel';
+import { IC, fmtDate } from '../../workspace/customer360/sections/c360KitModel';
 import { formatDateTime } from '../../lib/format';
 import { getCustomer360, type Customer360Data } from '../../engines/customer360Engine';
 import { listEntities } from '../../services/entityOps';
@@ -19,19 +20,67 @@ const NOT_AVAILABLE = 'Not available';
 const text = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 const TICKET_PATH = '/trouble-ticketing-complaints/ticket-homepage';
 
-function Rows({ title, rows }: { title: string; rows: { label: string; value: string | undefined }[] }) {
+/** The sections of the snapshot, in order: each has a row in the open panel and an icon in the folded strip. */
+const SECTIONS = [
+  { key: 'customer', title: 'Customer Information', icon: IC.user },
+  { key: 'tickets', title: 'Recent Tickets', icon: IC.headset },
+  { key: 'account', title: 'Account & Plan', icon: IC.card },
+  { key: 'activity', title: 'Recent Activity', icon: IC.activity },
+  { key: 'limits', title: 'Limits & Balance', icon: IC.wallet },
+  { key: 'other', title: 'Other Details', icon: IC.clipboard },
+  { key: 'network', title: 'Network Details', icon: IC.globe },
+] as const;
+type SectionKey = (typeof SECTIONS)[number]['key'];
+
+/**
+ * One section of the snapshot, as a row like the Journey Summary's: its icon, its title and a chevron that folds it open or shut on its own. Folding one never touches
+ * another or the panel's width. A section's own action (Fetch Network Details) sits at the row's right. Folded content is hidden, not removed.
+ */
+function SnapshotSection({
+  id,
+  title,
+  icon,
+  open,
+  onToggle,
+  action,
+  children,
+}: {
+  id: SectionKey;
+  title: string;
+  icon: string;
+  open: boolean;
+  onToggle: () => void;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const bodyId = useId();
   return (
-    <section className="stack gap-1">
-      <h3 className="caption-heading">{title}</h3>
-      <dl className="data-rows-ruled">
-        {rows.map((r) => (
-          <div key={r.label} className="split-top gap-4 data-row body-text">
-            <dt className="text-secondary">{r.label}</dt>
-            <dd className={r.value === undefined ? 'value-right text-muted' : 'value-right font-semibold'}>{r.value ?? NOT_AVAILABLE}</dd>
-          </div>
-        ))}
-      </dl>
+    <section id={`snapshot-${id}`} className="snapshot-section">
+      <div className="snapshot-row">
+        <button type="button" className="row gap-3 text-left focus-ring snapshot-row-button" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+          <Icon path={icon} className="icon-md text-secondary" />
+          <span className="title title-sm">{title}</span>
+          <Icon path={open ? CHEVRON_DOWN : CHEVRON_RIGHT} className="icon-sm" />
+        </button>
+        {action}
+      </div>
+      <div id={bodyId} className="snapshot-body" hidden={!open}>
+        {children}
+      </div>
     </section>
+  );
+}
+
+function Rows({ rows }: { rows: { label: string; value: string | undefined }[] }) {
+  return (
+    <dl className="data-rows-ruled">
+      {rows.map((r) => (
+        <div key={r.label} className="split-top gap-4 data-row body-text">
+          <dt className="text-secondary">{r.label}</dt>
+          <dd className={r.value === undefined ? 'value-right text-muted' : 'value-right font-semibold'}>{r.value ?? NOT_AVAILABLE}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -46,22 +95,27 @@ export function CustomerSnapshotPanel({
   customerId,
   initial,
   msisdn,
-  msisdns,
-  onMsisdn,
+  open,
+  onToggle,
 }: {
   title: string;
   subtitle: string;
   customerId: string;
   initial: Customer360Data | undefined;
   msisdn: string | undefined;
-  msisdns: string[];
-  onMsisdn: (msisdn: string | undefined) => void;
+  /** Open: the full snapshot. Folded: a slim strip in the same row with only the button that opens it, and the guide takes the width. */
+  open: boolean;
+  onToggle: () => void;
 }) {
   // What a Refresh read, in place of what the guide loaded; kept only for this customer.
   const [fresh, setFresh] = useState<Customer360Data | undefined>();
   const data = fresh?.customer.customerId === customerId ? fresh : initial;
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
+  // Which sections are folded: each on its own, kept while the whole panel is folded to its strip.
+  const [folded, setFolded] = useState<Partial<Record<SectionKey, boolean>>>({});
+  const toggle = (k: SectionKey) => setFolded((f) => ({ ...f, [k]: !f[k] }));
+  const isOpen = (k: SectionKey) => !folded[k];
   const rules = useTicketRules();
   const systems = rules?.externalSystems ?? [];
   const [records, setRecords] = useState<ExternalSystemRecord[]>([]);
@@ -134,46 +188,91 @@ export function CustomerSnapshotPanel({
     }
   };
 
+  if (!open)
+    return (
+      <aside id="customer-snapshot" className="split-pane-side split-pane-half" aria-label="Customer snapshot">
+        <Card className="snapshot-strip">
+          <Button variant="ghost" size="icon-sm" aria-label="Expand Customer Snapshot" aria-expanded={false} aria-controls="customer-snapshot" onClick={onToggle}>
+            <PanelIcon expanded={false} className="size-6 -scale-x-100" />
+          </Button>
+          {SECTIONS.map((sec) => (
+            <Button
+              key={sec.key}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Open ${sec.title}`}
+              title={sec.title}
+              onClick={() => {
+                setFolded((f) => ({ ...f, [sec.key]: false }));
+                onToggle();
+                // Scroll only the snapshot's own column to the section, never the page.
+                setTimeout(() => {
+                  const column = document.querySelector('.snapshot-scroll');
+                  const target = document.getElementById(`snapshot-${sec.key}`);
+                  if (column && target) column.scrollTo({ top: target.offsetTop - (column as HTMLElement).offsetTop });
+                }, 0);
+              }}
+            >
+              <Icon path={sec.icon} className="icon-md" />
+            </Button>
+          ))}
+        </Card>
+      </aside>
+    );
+  const meta = (k: SectionKey) => SECTIONS.find((x) => x.key === k)!;
+  const section = (k: SectionKey, children: ReactNode, action?: ReactNode, title: string = meta(k).title) => (
+    <SnapshotSection id={k} title={title} icon={meta(k).icon} open={isOpen(k)} onToggle={() => toggle(k)} action={action}>
+      {children}
+    </SnapshotSection>
+  );
   return (
-    <aside className="split-pane-side split-pane-half" aria-label="Customer snapshot">
-      <Card className="p-5">
-        <div className="split-top gap-3">
-          <div className="min-w-0">
-            <h2 className="title title-sm">Customer Snapshot</h2>
-            <p className="caption-muted mt-1">{`${title} - ${subtitle}`}</p>
+    <aside id="customer-snapshot" className="split-pane-side split-pane-half snapshot-aside" aria-label="Customer snapshot">
+      <Card className="snapshot-card">
+        <div className="snapshot-head">
+          <span className="snapshot-head-tile" aria-hidden="true">
+            <Icon path={IC.clipboard} className="icon-md" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="title title-md snapshot-head-title">Customer Snapshot</h2>
+            <p className="caption-secondary snapshot-head-sub truncate">{`${title} - ${subtitle}`}</p>
           </div>
-          <Button variant="secondary" size="sm" className="shrink-0" onClick={() => void refresh()} disabled={refreshing}>
-            <Icon path={REFRESH} className="icon-sm" />
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+          <Button variant="ghost" size="icon-sm" className="snapshot-head-toggle" aria-label="Collapse Customer Snapshot" aria-expanded aria-controls="customer-snapshot" onClick={onToggle}>
+            <PanelIcon expanded className="size-6 -scale-x-100" />
           </Button>
         </div>
-        <div className="mt-4">
         {!view ? (
-          <p className="caption-muted">Loading the customer…</p>
+          <p className="caption-muted p-5">Loading the customer…</p>
         ) : (
-          <div className="stack gap-5">
-            <Select
-              label="Service (MSISDN)"
-              value={msisdn ?? ''}
-              options={[{ value: '', label: msisdns.length ? 'Select a line' : 'No mobile line in service' }, ...msisdns.map((m) => ({ value: m, label: toLocalMsisdn(m) }))]}
-              onChange={(e) => onMsisdn(e.target.value || undefined)}
-            />
-            <dl className="card p-4 fields-2">
-              {[
-                ['Account', view.accountId],
-                ['MSISDN', msisdn ? toLocalMsisdn(msisdn) : undefined],
-                ['Customer Type', view.type],
-                ['Language', view.language],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="caption-accent">{k}</dt>
-                  <dd className={v ? 'value-text font-semibold' : 'value-text text-muted'}>{v ?? NOT_AVAILABLE}</dd>
+          <div className="snapshot-scroll">
+            {section(
+              'customer',
+              <div className="stack gap-4">
+                <div className="row-between">
+                  <span className="caption-muted">Read from the customer's records.</span>
+                  <Button variant="secondary" size="sm" onClick={() => void refresh()} disabled={refreshing}>
+                    <Icon path={REFRESH} className="icon-sm" />
+                    {refreshing ? 'Refreshing…' : 'Refresh'}
+                  </Button>
                 </div>
-              ))}
-            </dl>
-            <section className="stack gap-2">
-              <h3 className="title title-sm">Recent Tickets ({view.tickets.length})</h3>
-              {view.tickets.length === 0 && <p className="caption-muted">{msisdn ? 'No recent tickets for this line.' : 'Select a line to see its recent tickets.'}</p>}
+                <dl className="card p-4 fields-2">
+                  {[
+                    ['Account', view.accountId],
+                    ['MSISDN', msisdn ? toLocalMsisdn(msisdn) : undefined],
+                    ['Customer Type', view.type],
+                    ['Language', view.language],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="caption-accent">{k}</dt>
+                      <dd className={v ? 'value-text font-semibold' : 'value-text text-muted'}>{v ?? NOT_AVAILABLE}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>,
+            )}
+            {section(
+              'tickets',
+              <div className="stack gap-2">
+                {view.tickets.length === 0 && <p className="caption-muted">{msisdn ? 'No recent tickets for this line.' : 'Select a line in Service (MSISDN) Selection to see its recent tickets.'}</p>}
               {view.tickets.slice(0, 3).map((t) => (
                 <div key={String(t.ticketId)} className="card p-3 stack gap-2">
                   <div className="split-top gap-3">
@@ -199,21 +298,20 @@ export function CustomerSnapshotPanel({
                   </dl>
                 </div>
               ))}
-            </section>
-            <Rows title="Account & Plan" rows={view.account} />
-            <Rows title="Recent Activity" rows={view.activity} />
-            <Rows title="Limits & Balance" rows={view.limits} />
-            <Rows title="Other Details" rows={view.other} />
-            <section className="stack gap-2">
-              <div className="row-between">
-                <h3 className="title title-sm">Network Details</h3>
-                <Button variant="secondary" size="sm" disabled={!msisdn || systems.length === 0} onClick={() => setFetched(fetchCaptures(records, msisdn ?? '', systems))}>
-                  Fetch Network Details
-                </Button>
-              </div>
+              </div>,
+              undefined,
+              `Recent Tickets (${view.tickets.length})`,
+            )}
+            {section('account', <Rows rows={view.account} />)}
+            {section('activity', <Rows rows={view.activity} />)}
+            {section('limits', <Rows rows={view.limits} />)}
+            {section('other', <Rows rows={view.other} />)}
+            {section(
+              'network',
+              <>
               {!fetched ? (
                 <p className="caption-muted">
-                  {msisdn ? `Not fetched yet for ${toLocalMsisdn(msisdn)}. One click fetches all configured systems (${systems.length}).` : 'Select a line to fetch its network details.'}
+                  {msisdn ? `Not fetched yet for ${toLocalMsisdn(msisdn)}. One click fetches all configured systems (${systems.length}).` : 'Select a line in Service (MSISDN) Selection to fetch its network details.'}
                 </p>
               ) : (
                 <div className="stack gap-2">
@@ -241,10 +339,13 @@ export function CustomerSnapshotPanel({
                   </div>
                 </div>
               )}
-            </section>
+              </>,
+              <Button variant="secondary" size="sm" disabled={!msisdn || systems.length === 0} onClick={() => setFetched(fetchCaptures(records, msisdn ?? '', systems))}>
+                Fetch Network Details
+              </Button>,
+            )}
           </div>
         )}
-        </div>
       </Card>
     </aside>
   );

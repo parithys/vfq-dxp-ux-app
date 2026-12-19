@@ -1,6 +1,7 @@
 // The Troubleshooting journey's rules, as pure functions over a catalogue record and a draft (no React, no storage), so every
 // one is tested on its own (tests/troubleshooting.test.mjs). Nothing here invents a business rule: a check without a local fixture
 // is Unavailable, a question without reviewed options is free text, and only reviewed (proposed) decision rules branch.
+import { QUERY_SERVICE_TYPES, lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import type {
   ActionRecord,
   DecisionOutcome,
@@ -71,6 +72,19 @@ export function runDiagnostics(record: TroubleshootingRecord, now: Date, previou
     fixtureBacked: fixture.length > 0,
     run: previousRun + 1,
   };
+}
+
+/** The state before the checks have run (a line must be chosen first): no results, run 0. */
+export const pendingDiagnostics = (): DiagnosticRun => ({ results: [], ranAt: '', fixtureBacked: false, run: 0 });
+
+/** The checks wait for a service: they have not run until the agent has chosen the line, unless the customer has no line to choose. */
+export const checksPending = (run: DiagnosticRun): boolean => run.run === 0;
+
+/** The Query Service Types a guide can be raised on: its category (Complaints or Requests) narrows the list, and only types a mobile line can carry are offered. */
+export function serviceTypesForGuide(record: TroubleshootingRecord, mobileLineCount: number): string[] {
+  if (mobileLineCount === 0) return [];
+  const kind = /request/i.test(record.ttCategory) ? /request/i : /complaint/i.test(record.ttCategory) ? /complaint/i : undefined;
+  return QUERY_SERVICE_TYPES.filter((t) => (kind ? kind.test(t) : true)).filter((t) => lineFitsServiceType('mobile', t));
 }
 
 /** A compound answer is stored as "Location: x; Environment: y" - the prototype's format, so old drafts still read. */
@@ -199,9 +213,10 @@ export function buildEvidence(record: TroubleshootingRecord, draft: JourneyDraft
   };
 }
 
-export function newDraft(record: TroubleshootingRecord, customerId: string, msisdn: string | undefined, actor: string, now: Date): JourneyDraft {
+/** `runChecks` is false when the customer has lines and none is chosen yet: the System Checks then wait for the Service (MSISDN) Selection. */
+export function newDraft(record: TroubleshootingRecord, customerId: string, msisdn: string | undefined, actor: string, now: Date, runChecks = true): JourneyDraft {
   const at = now.toISOString();
-  const diagnostics = runDiagnostics(record, now);
+  const diagnostics = runChecks ? runDiagnostics(record, now) : pendingDiagnostics();
   return {
     recordId: record.id,
     customerId,
@@ -215,7 +230,7 @@ export function newDraft(record: TroubleshootingRecord, customerId: string, msis
     fields: {},
     activity: [
       { at, actor, event: 'Troubleshooting started', value: record.id },
-      { at, actor: 'System', event: 'Diagnostics completed', value: diagnosticSummary(diagnostics) },
+      ...(runChecks ? [{ at, actor: 'System', event: 'Diagnostics completed', value: diagnosticSummary(diagnostics) }] : []),
     ],
   };
 }

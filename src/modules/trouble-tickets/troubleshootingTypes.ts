@@ -176,6 +176,8 @@ export interface JourneyDraft {
   recordId: string;
   customerId: string;
   msisdn?: string;
+  /** The Query Service Type the agent chose for the issue (optional; recorded with the service). */
+  serviceType?: string;
   startedAt: string;
   updatedAt: string;
   diagnostics: DiagnosticRun;

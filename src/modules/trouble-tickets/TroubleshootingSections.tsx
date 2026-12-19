@@ -18,8 +18,13 @@ import {
   type BadgeVariant,
   type ChoiceCard,
 } from '@vfq-it-stack/dxp-ui';
+import { SYNTHETIC_CLASS } from '../../data/synthetic/syntheticMarker';
+import { PRESENT_LABEL } from '../../engines/presentMsisdn';
+import { sameNumber } from '../../workspace/support/createTicketModel';
+import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { formatDateTime } from '../../lib/format';
-import { isLegacyAnswer, joinParts, splitParts, JOURNEY_OUTCOMES } from './troubleshootingEngine';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
+import { checksPending, isLegacyAnswer, joinParts, splitParts, JOURNEY_OUTCOMES } from './troubleshootingEngine';
 import type {
   ActionRecord,
   ActionStatus,
@@ -49,6 +54,72 @@ function SectionTitle({ title, children }: { title: string; children?: ReactNode
   );
 }
 
+/** Service (MSISDN) Selection: the line the troubleshooting is about, and the Query Service Type, as the cards the query flow uses. The System Checks run once a line is chosen. A customer with no mobile line has nothing to choose. */
+export function ServiceSelectionPanel({
+  msisdn,
+  msisdns,
+  atCounter,
+  serviceType,
+  serviceTypes,
+  onMsisdn,
+  onServiceType,
+}: {
+  msisdn: string | undefined;
+  msisdns: string[];
+  /** The line the customer is at the counter with, when it is known. */
+  atCounter?: string;
+  serviceType: string | undefined;
+  serviceTypes: string[];
+  onMsisdn: (msisdn: string | undefined) => void;
+  onServiceType: (serviceType: string | undefined) => void;
+}) {
+  return (
+    <Card className="p-5">
+      <SectionTitle title="Service (MSISDN) Selection" />
+      <p className="caption-muted mt-1">
+        {msisdns.length === 0 ? 'This customer has no mobile line in service; the checks run for the account.' : 'Choose the line the issue is about. The system checks run for it.'}
+      </p>
+      {(msisdns.length > 0 || serviceTypes.length > 0) && (
+        <div className="service-pick mt-3">
+          {msisdns.length > 0 && (
+            <div className="service-pick-group" role="radiogroup" aria-label="Selected MSISDN">
+              <span className="service-pick-label">MSISDN</span>
+              <div className="service-pick-options">
+              {msisdns.map((m) => {
+                const selected = sameNumber(m, msisdn ?? '');
+                return (
+                  <button key={m} type="button" role="radio" aria-checked={selected} onClick={() => onMsisdn(selected ? undefined : m)} className={selected ? 'service-pill service-pill-selected' : 'service-pill'}>
+                    {selected && <Icon path={CHECK} className="icon-xs" />}
+                    <span>{toLocalMsisdn(m)}</span>
+                    {atCounter && sameNumber(m, atCounter) && <span className={`badge badge-tag-blue ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>}
+                  </button>
+                );
+              })}
+              </div>
+            </div>
+          )}
+          {serviceTypes.length > 0 && (
+            <div className="service-pick-group" role="radiogroup" aria-label="Query Service Type">
+              <span className="service-pick-label">Service Type</span>
+              <div className="service-pick-options">
+              {serviceTypes.map((t) => {
+                const selected = serviceType === t;
+                return (
+                  <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => onServiceType(selected ? undefined : t)} className={selected ? 'service-pill service-pill-selected' : 'service-pill'}>
+                    {selected && <Icon path={CHECK} className="icon-xs" />}
+                    <span>{serviceTypeLabel(t)}</span>
+                  </button>
+                );
+              })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** System Checks: what the system found, read-only. The agent can rerun them, never change a result. */
 export function SystemChecksPanel({
   run,
@@ -64,6 +135,14 @@ export function SystemChecksPanel({
   onManual: (index: number, value: string) => void;
 }) {
   const unavailable = run.results.map((r, i) => ({ r, i })).filter(({ r }) => r.status === 'Unavailable');
+  if (checksPending(run) && !running) {
+    return (
+      <Card className="p-5">
+        <SectionTitle title="System Checks" />
+        <p className="caption-muted mt-2">Select a service above to run the system checks for it.</p>
+      </Card>
+    );
+  }
   return (
     <Card className="p-5">
       <SectionTitle title="System Checks">

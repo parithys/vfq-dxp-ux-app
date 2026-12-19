@@ -16,11 +16,13 @@ import {
   prefillFields,
   progressOf,
   renderTemplate,
+  pendingDiagnostics,
+  serviceTypesForGuide,
   runDiagnostics,
   validateTicketFields,
   type FieldError,
 } from './troubleshootingEngine';
-import { GuidedActionsPanel, OutcomePanel, ProbingPanel, SystemChecksPanel } from './TroubleshootingSections';
+import { GuidedActionsPanel, OutcomePanel, ProbingPanel, ServiceSelectionPanel, SystemChecksPanel } from './TroubleshootingSections';
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TICKET_FORM_ID, TroubleTicketTemplateForm } from './TroubleTicketTemplateForm';
 import type { CustomerContext } from './useTroubleshooting';
@@ -28,11 +30,11 @@ import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, 
 
 const CHECK_DELAY_MS = 600;
 
-/** The screens of a guide: the guide itself (System Checks, Customer Probing, Guided Actions, the outcome), then, when the issue needs one, the ticket. */
+/** The screens of a guide: the guide itself (Service (MSISDN) Selection, System Checks, Customer Probing, Guided Actions, the outcome), then, when the issue needs one, the ticket. */
 export type WorkspaceStep = 'guide' | 'ticket';
 
 /**
- * The guide workspace: customer context, the guide's source, System Checks, Customer Probing, Guided Actions and the outcome on the guide screen; the
+ * The guide workspace: customer context, the guide's source, Service (MSISDN) Selection, System Checks, Customer Probing, Guided Actions and the outcome on the guide screen; the
  * ticket from the guide's template on its own next screen. The page's floating action bar carries each screen's next action.
  */
 export function TroubleshootingWorkspace({
@@ -64,6 +66,8 @@ export function TroubleshootingWorkspace({
   const [running, setRunning] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
+  // The Customer Snapshot column can be folded to a slim strip in the same row: the guide then takes the rest of the width (60:40 when it is open).
+  const [snapshotOpen, setSnapshotOpen] = useState(true);
   // The agent's "troubleshooting is complete" confirmation: ticked in the form, it enables Create Ticket in the floating action bar.
   const [ticketConfirmed, setTicketConfirmed] = useState(false);
   const ticketForm = needsTicket(draft.outcome);
@@ -88,16 +92,32 @@ export function TroubleshootingWorkspace({
     onDraft(event ? logEvent(next, { at: now(), actor, ...event }) : next);
   };
 
-  const rerun = () => {
+  // Runs the checks for `base` (the draft with its service already chosen) after the short simulated delay; the first run is "Diagnostics completed", later ones are reruns.
+  const runChecks = (base: JourneyDraft) => {
     setRunning(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setRunning(false);
-      const diagnostics = runDiagnostics(record, new Date(), draft.diagnostics.run);
-      onDraft(
-        logEvent({ ...draft, diagnostics }, { at: diagnostics.ranAt, actor: 'System', event: 'Diagnostics rerun', value: diagnosticSummary(diagnostics) }),
-      );
+      const diagnostics = runDiagnostics(record, new Date(), base.diagnostics.run);
+      const event = base.diagnostics.run === 0 ? 'Diagnostics completed' : 'Diagnostics rerun';
+      onDraft(logEvent({ ...base, diagnostics }, { at: diagnostics.ranAt, actor: 'System', event, value: diagnosticSummary(diagnostics) }));
     }, CHECK_DELAY_MS);
+  };
+  const rerun = () => runChecks(draft);
+
+  // Choosing a service (here or in the Customer Snapshot) runs the checks for that line; choosing another line checks it afresh, and clearing the line takes the results away.
+  const selectService = (msisdn: string | undefined) => {
+    if (msisdn === draft.msisdn) return;
+    const at = now();
+    const chosen = logEvent({ ...draft, msisdn, updatedAt: at }, { at, actor, event: 'Service selected', previous: draft.msisdn, value: msisdn || '-' });
+    if (!msisdn) {
+      clearTimeout(timer.current);
+      setRunning(false);
+      onDraft({ ...chosen, diagnostics: pendingDiagnostics(), manualVerification: {} });
+      return;
+    }
+    onDraft(chosen);
+    runChecks({ ...chosen, diagnostics: draft.diagnostics });
   };
 
   const answer = (i: number, value: string) => {
@@ -222,7 +242,7 @@ export function TroubleshootingWorkspace({
         </Button>
       </div>
 
-      <div className="split-pane split-pane-60-40">
+      <div className={snapshotOpen ? 'split-pane split-pane-60-40' : 'split-pane split-pane-60-40 split-pane-collapsed'}>
         {step === 'guide' ? (
           <div className="split-pane-main">
             <Card className="p-5">
@@ -239,6 +259,15 @@ export function TroubleshootingWorkspace({
                 </Badge>
               </div>
             </Card>
+            <ServiceSelectionPanel
+              msisdn={draft.msisdn}
+              msisdns={context.msisdns}
+              atCounter={customer?.phone}
+              serviceType={draft.serviceType}
+              serviceTypes={serviceTypesForGuide(record, context.msisdns.length)}
+              onMsisdn={selectService}
+              onServiceType={(serviceType) => update({ serviceType }, { event: 'Service type selected', previous: draft.serviceType, value: serviceType || '-' })}
+            />
             <SystemChecksPanel
               run={draft.diagnostics}
               running={running}
@@ -287,13 +316,13 @@ export function TroubleshootingWorkspace({
         )}
         {/* The customer snapshot, in the right-hand column: the customer's details, the line's recent tickets and its network details. */}
         <CustomerSnapshotPanel
+          open={snapshotOpen}
+          onToggle={() => setSnapshotOpen((o) => !o)}
           title={s.title}
           subtitle={`${record.ttCategory} · ${record.area}`}
           customerId={draft.customerId}
           initial={context.data}
           msisdn={draft.msisdn}
-          msisdns={context.msisdns}
-          onMsisdn={(msisdn) => update({ msisdn }, { event: 'Service selected', previous: draft.msisdn, value: msisdn || '-' })}
         />
       </div>
 

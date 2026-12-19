@@ -192,7 +192,10 @@ test('an action marked Unable to Complete counts only once it has a reason', () 
 test('progress counts checks, answers, actions and the outcome, and never exceeds the total', () => {
   for (const id of ['TT-002', 'TT-388', catalogue.records.find((r) => r.structured.structuring === 'raw-only').id]) {
     const r = rec(id);
-    const d = engine.newDraft(r, 'CUST-T', undefined, 'agent', NOW);
+    const waiting = engine.newDraft(r, 'CUST-T', undefined, 'agent', NOW, false);
+    assert.equal(engine.checksPending(waiting.diagnostics), true, `${id}: the checks wait for the service to be chosen`);
+    assert.equal(engine.progressOf(r, waiting).done, 0, `${id}: no check counts before it has run`);
+    const d = engine.newDraft(r, 'CUST-T', '+97400000000', 'agent', NOW);
     const p0 = engine.progressOf(r, d);
     assert.equal(p0.done, r.structured.checks.length, `${id}: checks are done once run`);
     const full = { ...d, outcome: 'Resolved', answers: Object.fromEntries(r.structured.questions.map((q, i) => [i, q.parts ? engine.joinParts(q, q.parts.map((p) => p.options[0])) : 'x'])), actions: Object.fromEntries(r.structured.steps.map((_, i) => [i, { status: 'Completed' }])) };

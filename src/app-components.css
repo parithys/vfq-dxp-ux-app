@@ -1562,6 +1562,67 @@
   .split-pane-60-40 > .split-pane-half {
     @apply lg:flex-[4];
   }
+  /* On a wide screen each column scrolls on its own inside the visible page height, so scrolling or interacting with one never moves the other; below that the columns stack and the page scrolls as usual. */
+  .split-pane-60-40 {
+    @apply lg:h-[calc(100vh-19rem)] lg:items-stretch;
+  }
+  /* With the snapshot folded it keeps a slim strip in the same row and the guide takes the rest of the width. */
+  .split-pane-60-40.split-pane-collapsed > .split-pane-main {
+    @apply lg:flex-[1];
+  }
+  .split-pane-60-40.split-pane-collapsed > .split-pane-half {
+    @apply lg:w-16 lg:flex-none;
+  }
+  /* The Customer Snapshot, laid out like the Journey Summary: a dark header (icon tile, title, panel toggle) over one row per section, each folding on its own. */
+  .snapshot-card {
+    @apply flex h-full max-h-full flex-col overflow-hidden bg-[var(--bg)] p-0;
+  }
+  /* The header stays put; only the body below it scrolls, inside the card, and the page column does not scroll for the snapshot. */
+  .snapshot-scroll {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain;
+  }
+  .split-pane-60-40 > .split-pane-half.snapshot-aside {
+    @apply lg:overflow-hidden lg:pb-0;
+  }
+  /* On a narrow screen the columns stack and the card is as tall as its content again. */
+  .snapshot-card {
+    @apply max-lg:h-auto;
+  }
+  .snapshot-head {
+    @apply flex items-center gap-3 bg-[var(--title-band-bg)] px-5 py-4 text-on-dark;
+  }
+  .snapshot-head-tile {
+    @apply flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-card)] bg-[var(--bg)] text-[var(--link)];
+  }
+  .snapshot-head-title,
+  .snapshot-head-sub,
+  .snapshot-head-toggle {
+    @apply text-on-dark;
+  }
+  .snapshot-section {
+    @apply border-b border-border-soft last:border-b-0;
+  }
+  .snapshot-row {
+    @apply flex items-center justify-between gap-3 px-5 py-4;
+  }
+  .snapshot-row-button {
+    @apply min-w-0 flex-1;
+  }
+  .snapshot-body {
+    @apply px-5 pb-5;
+  }
+  /* Folded to a strip in the same row: the panel toggle first, then one icon per section that opens the panel at that section. */
+  .snapshot-strip {
+    @apply flex flex-col items-stretch overflow-hidden p-0;
+  }
+  /* Each strip entry is a full-width 48px row, like the Journey Summary's collapsed rail: the icon centred, no rounding. */
+  .snapshot-strip .btn-icon {
+    @apply h-12 w-full rounded-none;
+  }
+  .split-pane-60-40 > .split-pane-main,
+  .split-pane-60-40 > .split-pane-half {
+    @apply lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pb-24;
+  }
   .scroll-area {
     @apply min-h-0 flex-1 overflow-y-auto;
   }
@@ -3267,5 +3328,24 @@
   }
   .payload-row dd {
     @apply break-words text-fg;
+  }
+  /* The compact service picker as a table: one row per choice, the labels in one column and the pills starting at the same place in the next. */
+  .service-pick {
+    @apply grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-3;
+  }
+  .service-pick-group {
+    @apply col-span-2 grid grid-cols-subgrid items-center;
+  }
+  .service-pick-options {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .service-pick-label {
+    @apply text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-muted;
+  }
+  .service-pill {
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--field-card-border)] bg-bg px-4 py-1.5 font-semibold text-fg transition-colors hover:border-[var(--field-focus-border)] hover:bg-[var(--field-card-hover-bg)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
+  }
+  .service-pill-selected {
+    @apply border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] text-[var(--field-card-selected)] hover:border-[var(--field-card-selected)] hover:bg-[var(--field-card-selected-bg)];
   }
 }

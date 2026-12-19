@@ -49,10 +49,10 @@ export function TroubleTicketWorkflowPage() {
   const draft = customerId && guideId ? state.drafts[draftKey(customerId, guideId)] : undefined;
   const defaultLine = context.msisdns.length === 1 ? context.msisdns[0] : undefined;
 
-  // A guide opened by link (or after Start Over) with no draft yet starts one: the system checks run as the guide opens.
+  // A guide opened by link (or after Start Over) with no draft yet starts one: the system checks run as the guide opens when the line is known (the only one, or none to choose), otherwise once the agent selects the service.
   useEffect(() => {
-    if (record && customerId && !draft && !finished) putDraft(newDraft(record, customerId, defaultLine, currentAgentId(), new Date()));
-  }, [record, customerId, draft, finished, defaultLine, putDraft]);
+    if (record && customerId && !context.loading && !draft && !finished) putDraft(newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0));
+  }, [record, customerId, context.loading, draft, finished, defaultLine, context.msisdns.length, putDraft]);
 
   if (customerId && !customer) {
     return <EntityMissing what="customer" loading={customersPending} backTo="/customer-search" backLabel="Back to Customer Search" />;
