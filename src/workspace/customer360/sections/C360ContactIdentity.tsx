@@ -60,10 +60,11 @@ export function C360ContactIdentity({
   services: CustomerService[];
   goToTab?: (key: string) => void;
   onEdit?: () => void;
-  /** 'contacts': only the Contact Information and the Contact Hierarchy (the numbers and e-mail the customer can be reached on, and who else can be) - for a guide's check. */
-  view?: 'full' | 'contacts';
+  /** 'contacts': only the Contact Information and the Contact Hierarchy (the numbers and e-mail the customer can be reached on, and who else can be); 'contact-information': only the Contact Information card - for a guide's check. */
+  view?: 'full' | 'contacts' | 'contact-information';
 }) {
-  const contactsOnly = view === 'contacts';
+  const infoOnly = view === 'contact-information';
+  const contactsOnly = view !== 'full';
   const [showAuthorised, setShowAuthorised] = useState(false);
   const [allContacts, setAllContacts] = useState(false);
   const ctx = { data, services };
@@ -115,21 +116,8 @@ export function C360ContactIdentity({
   const addresses = data.addresses as Rec[];
   const passportVisa = (customer as { passportVisa?: PassportVisa }).passportVisa;
 
-  return (
-    <TabPage
-      icon={IC.user}
-      title={contactsOnly ? 'Contact Details' : 'Contact & Identity'}
-      subtitle={contactsOnly ? 'How the customer can be reached, and who else can be' : 'View customer identity details, contact information and related contacts'}
-      actions={
-        <>
-          {onEdit && (
-            <ActionButton primary icon={IC.edit} onClick={onEdit}>
-              Edit Contact
-            </ActionButton>
-          )}
-        </>
-      }
-    >
+  const body = (
+    <>
       {/* Masonry: panels flow down three columns by height instead of sharing rows. */}
       <div className="masonry-3">
         {!contactsOnly && (
@@ -218,6 +206,7 @@ export function C360ContactIdentity({
         </Panel>
         )}
 
+        {!infoOnly && (
         <Panel
           id="c360-contact-hierarchy"
           title={<CardTitle icon={IC.users}>{`Contact Hierarchy (${hierarchy.length})`}</CardTitle>}
@@ -252,6 +241,7 @@ export function C360ContactIdentity({
             </ul>
           )}
         </Panel>
+        )}
 
         {!contactsOnly && (
         <Panel id="c360-addresses" title={<CardTitle icon={IC.pin}>{`Addresses (${addresses.length})`}</CardTitle>} action={<LinkAction onClick={goToTab ? () => goToTab('address-service') : undefined}>View All</LinkAction>}>
@@ -296,6 +286,40 @@ export function C360ContactIdentity({
         </Panel>
         )}
       </div>
+    </>
+  );
+
+  // The Contact Information card alone, with the edit above it when the agent may edit; every other view is the tab's page.
+  if (infoOnly)
+    return (
+      <div className="stack gap-3">
+        {onEdit && (
+          <div className="actions-end">
+            <ActionButton primary icon={IC.edit} onClick={onEdit}>
+              Edit Contact
+            </ActionButton>
+          </div>
+        )}
+        {body}
+      </div>
+    );
+
+  return (
+    <TabPage
+      icon={IC.user}
+      title={contactsOnly ? 'Contact Details' : 'Contact & Identity'}
+      subtitle={contactsOnly ? 'How the customer can be reached, and who else can be' : 'View customer identity details, contact information and related contacts'}
+      actions={
+        <>
+          {onEdit && (
+            <ActionButton primary icon={IC.edit} onClick={onEdit}>
+              Edit Contact
+            </ActionButton>
+          )}
+        </>
+      }
+    >
+      {body}
     </TabPage>
   );
 }

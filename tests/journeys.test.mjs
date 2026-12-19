@@ -53,6 +53,10 @@ test('customer search: finds a customer by QID, mobile, customer number and name
   const byQid = await eng.searchCustomers('28456701234');
   assert.ok(byQid.some((r) => r.customer.customerId === 'CUST-1001'));
   assert.ok(byQid[0].matchedOn.includes('qid'));
+  const byAccount = await eng.searchCustomers('5001');
+  const hit = byAccount.find((r) => r.customer.customerId === 'CUST-1001');
+  assert.ok(hit?.matchedOn.includes('accountNumber'), 'a fragment of the account number finds its customer');
+  assert.equal(hit.matchedValues.accountNumber, 'ACC-5001', 'and the result says which account number matched');
   const byPhone = await eng.searchCustomers('55512001');
   assert.ok(byPhone.some((r) => r.customer.customerId === 'CUST-1001'));
   const byId = await eng.searchCustomers('CUST-1003');

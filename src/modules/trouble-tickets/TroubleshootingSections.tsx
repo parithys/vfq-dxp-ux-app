@@ -26,7 +26,7 @@ import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlo
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { formatDateTime } from '../../lib/format';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { contextualAnswers, isLegacyAnswer, joinParts, splitParts, suggestedAnswers, JOURNEY_OUTCOMES, type AnswerContext } from './troubleshootingEngine';
+import { answerOptionsFor, joinParts, splitParts, JOURNEY_OUTCOMES, type AnswerContext } from './troubleshootingEngine';
 import type {
   ActionRecord,
   ActionStatus,
@@ -43,7 +43,7 @@ const STATUS_BADGE: Record<DiagnosticStatus, BadgeVariant> = {
   Checking: 'filled-neutral',
   Pass: 'success',
   Fail: 'danger',
-  Unavailable: 'warning',
+  'Manual check': 'warning',
   'Not Applicable': 'filled-neutral',
 };
 
@@ -139,7 +139,7 @@ export function SystemChecksPanel({
   /** Opens the customer information a check is about, in a side drawer. */
   onOpenCheck: (check: string) => void;
 }) {
-  const unavailable = run.results.map((r, i) => ({ r, i })).filter(({ r }) => r.status === 'Unavailable');
+  const manualChecks = run.results.map((r, i) => ({ r, i })).filter(({ r }) => r.status === 'Manual check');
   return (
     <Card className="p-5">
       <SectionTitle title="System Checks">
@@ -153,7 +153,7 @@ export function SystemChecksPanel({
       ) : (
         <>
           <p className="caption-muted mt-1" aria-live="polite">
-            {running ? 'Running simulated checks…' : `${run.results.length} checks · simulated results · last checked ${formatDateTime(run.ranAt)}`}
+            {running ? 'Running simulated checks…' : `${run.results.length} checks · ${run.fixtureBacked ? 'simulated results' : run.recordBacked ? "from the customer's records" : 'no system results'} · last checked ${formatDateTime(run.ranAt)}`}
           </p>
           <div className="mt-3">
             <DataTable<DiagnosticResult & { i: number }>
@@ -183,14 +183,14 @@ export function SystemChecksPanel({
               ]}
             />
           </div>
-          {!running && unavailable.length > 0 && (
+          {!running && manualChecks.length > 0 && (
             <div className="stack mt-4">
               <p className="caption-strong">Manual Verification</p>
               <p className="caption-muted">
-                {run.fixtureBacked ? 'Some checks had no local result.' : 'No local diagnostic results exist for this guide yet.'} Verify each one yourself;
+                {run.fixtureBacked || run.recordBacked ? 'The system has no record for some checks.' : 'The system has no records to answer this guide\'s checks.'} Verify each one yourself;
                 what you record is kept separately from the system results.
               </p>
-              {unavailable.map(({ r, i }) => (
+              {manualChecks.map(({ r, i }) => (
                 <Input key={i} label={r.check} value={manual[String(i)] ?? ''} onChange={(e) => onManual(i, e.target.value)} helperText={r.fallback} />
               ))}
             </div>
@@ -227,32 +227,28 @@ function OptionButtons({ label, options, value, onChange }: { label: string; opt
 
 const MANUAL = 'Others';
 
-/** A question with no options in the source: suggested answers where the question's form gives them (yes/no), and always the choice to enter the answer manually. */
-function FreeTextAnswer({ question, answer, context, onAnswer }: { question: ProbingQuestion; answer: string | undefined; context: AnswerContext; onAnswer: (value: string) => void }) {
-  const fromRecords = contextualAnswers(question, context);
-  const suggestions = fromRecords.length > 0 ? fromRecords : suggestedAnswers(question);
+/** The predefined answers as option cards, and Others: choosing it shows a text box for the agent's own answer. An answer that is not one of the options reads as typed. */
+function AnswerPicker({ label, options, answer, onAnswer }: { label: string; options: string[]; answer: string | undefined; onAnswer: (value: string) => void }) {
   const [manualOpen, setManualOpen] = useState(false);
-  const input = <Input aria-label={question.text} placeholder="Record the customer's response" value={answer ?? ''} onChange={(e) => onAnswer(e.target.value)} />;
-  if (suggestions.length === 0) return input;
-  const isSuggestion = suggestions.includes(answer ?? '');
-  const manual = manualOpen || (!!answer && !isSuggestion);
+  const isOption = options.includes(answer ?? '');
+  const manual = manualOpen || (!!answer && !isOption);
   return (
     <div className="stack gap-3">
       <OptionButtons
-        label={question.text}
-        options={[...suggestions, MANUAL]}
-        value={isSuggestion ? answer : manual ? MANUAL : undefined}
+        label={label}
+        options={[...options, MANUAL]}
+        value={isOption ? answer : manual ? MANUAL : undefined}
         onChange={(v) => {
           if (v === MANUAL) {
             setManualOpen(true);
-            if (isSuggestion) onAnswer('');
+            if (isOption) onAnswer('');
             return;
           }
           setManualOpen(false);
           onAnswer(v ?? '');
         }}
       />
-      {manual && input}
+      {manual && <Input aria-label={label} placeholder="Record the customer's response" value={answer ?? ''} onChange={(e) => onAnswer(e.target.value.replace(/;/g, ','))} />}
     </div>
   );
 }
@@ -297,16 +293,16 @@ export function ProbingPanel({
                         return (
                           <div key={p.label} className="stack gap-2">
                             <p className="caption-secondary">{p.label}</p>
-                            <OptionButtons
+                            <AnswerPicker
                               label={`${q.text} - ${p.label}`}
                               options={p.options}
-                              value={values[pi] || undefined}
-                              onChange={(v) =>
+                              answer={values[pi] || undefined}
+                              onAnswer={(v) =>
                                 onAnswer(
                                   i,
                                   joinParts(
                                     q,
-                                    values.map((x, xi) => (xi === pi ? (v ?? '') : x)),
+                                    values.map((x, xi) => (xi === pi ? v : x)),
                                   ),
                                 )
                               }
@@ -314,16 +310,13 @@ export function ProbingPanel({
                           </div>
                         );
                       })
-                    ) : q.options ? (
+                    ) : (
                       <div className="stack gap-2">
                         <p className="caption-secondary">Customer's Answer</p>
-                        <OptionButtons label={q.text} options={q.options} value={q.options.includes(answer ?? '') ? answer : undefined} onChange={(v) => onAnswer(i, v ?? '')} />
+                        <AnswerPicker label={q.text} options={answerOptionsFor(q, context)} answer={answer} onAnswer={(v) => onAnswer(i, v)} />
                       </div>
-                    ) : (
-                      <FreeTextAnswer question={q} answer={answer} context={context} onAnswer={(v) => onAnswer(i, v)} />
                     )}
                   </div>
-                  {isLegacyAnswer(q, answer) && <p className="caption-muted">Previously recorded: {answer}</p>}
                 </div>
               </div>
             </div>
@@ -395,23 +388,25 @@ export function GuidedActionsPanel({
                   {String(i + 1).padStart(2, '0')}/{String(steps.length).padStart(2, '0')}
                 </span>
                 <div className="stack gap-3 min-w-0 flex-1">
-                  <div className="row-between">
-                    <h3 className="title title-md">Step {i + 1}</h3>
-                    {owner && (
-                      <Badge variant={owner === 'Agent' ? 'info' : 'warning'}>
-                        <Icon path={owner === 'Agent' ? PERSON : PERSON_ALT} className="icon-xs" />
-                        {owner}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="split-top gap-4">
-                    <p className="body-text min-w-0">{s.text}</p>
-                    {owner !== 'Customer' && (
-                      <Button size="sm" className="shrink-0" aria-label={`Check customer account for action ${i + 1}`} title="Opens the customer's account in a side drawer." onClick={() => onCheck(i)}>
-                        <Icon path={CLIPBOARD} className="icon-xs" />
-                        Check
-                      </Button>
-                    )}
+                  <div className="stack gap-1">
+                    <div className="row-between">
+                      <h3 className="title title-md min-w-0">{s.text}</h3>
+                      {owner && (
+                        <Badge variant={owner === 'Agent' ? 'info' : 'warning'}>
+                          <Icon path={owner === 'Agent' ? PERSON : PERSON_ALT} className="icon-xs" />
+                          {owner}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="split-top gap-4">
+                      <p className="body-text min-w-0">Step {i + 1}</p>
+                      {owner !== 'Customer' && (
+                        <Button size="sm" className="shrink-0" aria-label={`Check customer account for action ${i + 1}`} title="Opens the customer's account in a side drawer." onClick={() => onCheck(i)}>
+                          <Icon path={CLIPBOARD} className="icon-xs" />
+                          Check
+                        </Button>
+                      )}
+                    </div>
                   </div>
                   {hint && <p className="caption-secondary">{hint}</p>}
                   {s.details.length > 0 && <SourceDetails details={s.details} />}

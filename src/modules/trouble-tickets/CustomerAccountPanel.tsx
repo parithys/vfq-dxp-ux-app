@@ -43,9 +43,9 @@ export function CustomerAccountPanel({ initial, actionText, msisdn, onClose, tar
               onProfileSaved={(id, patch) => setData((d) => ({ ...d, billingProfiles: d.billingProfiles.map((bp) => (bp.billingProfileId === id ? { ...bp, ...patch } : bp)) }))}
             />
           </FieldAccessProvider>
-        ) : view === 'contacts' ? (
+        ) : view === 'contacts' || view === 'contact-information' ? (
           <FieldAccessProvider personaId={personaId} page="contact-identity">
-            <C360ContactIdentity data={data} services={services} view="contacts" onEdit={canEdit ? () => requireVerification(() => setDemoOpen(true)) : undefined} />
+            <C360ContactIdentity data={data} services={services} view={view === 'contacts' ? 'contacts' : 'contact-information'} onEdit={canEdit ? () => requireVerification(() => setDemoOpen(true)) : undefined} />
           </FieldAccessProvider>
         ) : view === 'line-items' ? (
           <FieldAccessProvider personaId={personaId} page="products-services">

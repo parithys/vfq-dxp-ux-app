@@ -95,6 +95,8 @@ export interface CustomerSearchResult {
   /** Set when the query matched an identity document number (which can differ from the customer record's own `qid`). */
   /** Set when the query matched an identity document number (which can differ from the customer record's own `qid`). */
   matchedDocumentNumber?: string;
+  /** The value of each matched field the result card does not already show (account number, service ID, email), so the agent can see what the query matched. */
+  matchedValues?: Partial<Record<'accountNumber' | 'serviceId' | 'email', string>>;
 }
 
 // Universal lookup shared by Customer Search, Support's "create ticket for a
@@ -123,7 +125,11 @@ export async function searchCustomers(query: string): Promise<CustomerSearchResu
     // "first + last" ("Ahmed Al-Sulaiti"), which a plain substring match misses.
     const nameLower = customer.name?.toLowerCase() ?? '';
     if (nameLower && q.split(/\s+/).filter(Boolean).every((w) => nameLower.includes(w))) matched.push('name');
-    if (customer.email?.toLowerCase().includes(q)) matched.push('email');
+    const matchedValues: NonNullable<CustomerSearchResult['matchedValues']> = {};
+    if (customer.email?.toLowerCase().includes(q)) {
+      matched.push('email');
+      matchedValues.email = customer.email;
+    }
     // The ID an agent reads off a card is the identity DOCUMENT's number, which
     // is what the ID lookup steps resolve on; the customer record's own `qid`
     // can differ from it, so match the documents too.
@@ -131,14 +137,20 @@ export async function searchCustomers(query: string): Promise<CustomerSearchResu
     if (doc && !customer.qid?.toLowerCase().includes(q)) matched.push('idDocument');
 
     const customerAccounts = accounts.filter((a) => a.customerId === customer.customerId);
-    if (customerAccounts.some((a) => a.accountId.toLowerCase().includes(q))) matched.push('accountNumber');
-
-    const customerAccountIds = new Set(customerAccounts.map((a) => a.accountId));
-    if (installedAssets.some((asset) => customerAccountIds.has(asset.accountId) && asset.serviceId?.toLowerCase().includes(q))) {
-      matched.push('serviceId');
+    const accountHit = customerAccounts.find((a) => a.accountId.toLowerCase().includes(q));
+    if (accountHit) {
+      matched.push('accountNumber');
+      matchedValues.accountNumber = accountHit.accountId;
     }
 
-    if (matched.length > 0) results.push({ customer, matchedOn: matched, matchedDocumentNumber: matched.includes('idDocument') ? doc?.documentNumber : undefined });
+    const customerAccountIds = new Set(customerAccounts.map((a) => a.accountId));
+    const serviceHit = installedAssets.find((asset) => customerAccountIds.has(asset.accountId) && asset.serviceId?.toLowerCase().includes(q));
+    if (serviceHit) {
+      matched.push('serviceId');
+      matchedValues.serviceId = serviceHit.serviceId;
+    }
+
+    if (matched.length > 0) results.push({ customer, matchedOn: matched, matchedDocumentNumber: matched.includes('idDocument') ? doc?.documentNumber : undefined, matchedValues });
   }
   return results;
 }

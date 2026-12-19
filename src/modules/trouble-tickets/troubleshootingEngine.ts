@@ -1,12 +1,13 @@
 // The Troubleshooting journey's rules, as pure functions over a catalogue record and a draft (no React, no storage), so every
 // one is tested on its own (tests/troubleshooting.test.mjs). Nothing here invents a business rule: a check without a local fixture
-// is Unavailable, a question without reviewed options is free text, and only reviewed (proposed) decision rules branch.
+// is a manual check, a question without reviewed options is free text, and only reviewed (proposed) decision rules branch.
 import { newInteractionId } from '../../workspace/customer360/queryFlow/interactionModel';
 import { QUERY_SERVICE_TYPES, lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import type {
   ActionRecord,
   DecisionOutcome,
   DecisionRule,
+  DiagnosticResult,
   DiagnosticRun,
   JourneyDraft,
   JourneyOutcome,
@@ -18,6 +19,7 @@ import type {
   TroubleshootingWorkflow,
   WorkflowNode,
 } from './troubleshootingTypes';
+import { recordCheckResult, type CheckRecords } from './recordChecks';
 
 /** The records the guide list offers: every record but those a business decision hides in favour of another. Hidden ones still open by link and resume. */
 export const listedGuides = (records: TroubleshootingRecord[]): TroubleshootingRecord[] => records.filter((r) => !r.hiddenFromList);
@@ -27,7 +29,7 @@ export const JOURNEY_OUTCOMES: JourneyOutcome[] = ['Resolved', 'Not Resolved', '
 /** The outcomes that lead to a ticket; Resolved ends the journey without one. */
 export const needsTicket = (outcome: JourneyOutcome | undefined): boolean => outcome !== undefined && outcome !== 'Resolved';
 
-export const UNAVAILABLE_FALLBACK = 'No local result for this check: verify it manually and record what you found below.';
+export const MANUAL_FALLBACK = 'The system has no record to answer this check: verify it yourself and record what you found below.';
 
 /** A guide as the workspace runs it: its nodes in source order, each traced to the source text it came from. */
 export function toWorkflow(record: TroubleshootingRecord): TroubleshootingWorkflow {
@@ -61,22 +63,21 @@ export function toWorkflow(record: TroubleshootingRecord): TroubleshootingWorkfl
   };
 }
 
-/** Runs the record's checks against its deterministic local fixture. A check the fixture does not cover is Unavailable, never a guess. */
-export function runDiagnostics(record: TroubleshootingRecord, now: Date, previousRun = 0): DiagnosticRun {
+/** Runs the record's checks: the guide's local fixture answers first, then the customer's own records (recordChecks.ts); a check neither covers is a Manual check, never a guess. */
+export function runDiagnostics(record: TroubleshootingRecord, now: Date, previousRun = 0, records?: CheckRecords): DiagnosticRun {
   const fixture = record.structured.diagnosticFixture ?? [];
-  return {
-    results: record.structured.checks.map((c, i) => {
-      const row = fixture[i];
-      return row ? { check: c.text, result: row.result, status: row.status } : { check: c.text, result: 'No local result', status: 'Unavailable', fallback: UNAVAILABLE_FALLBACK };
-    }),
-    ranAt: now.toISOString(),
-    fixtureBacked: fixture.length > 0,
-    run: previousRun + 1,
-  };
+  let fromRecords = 0;
+  const results = record.structured.checks.map((c, i): DiagnosticResult => {
+    const answer = fixture[i] ?? (records ? recordCheckResult(c.text, records) : undefined);
+    if (!answer) return { check: c.text, result: 'Verify manually', status: 'Manual check', fallback: MANUAL_FALLBACK };
+    if (!fixture[i]) fromRecords++;
+    return { check: c.text, result: answer.result, status: answer.status };
+  });
+  return { results, ranAt: now.toISOString(), fixtureBacked: fixture.length > 0, recordBacked: fromRecords > 0, run: previousRun + 1 };
 }
 
 /** The state before the checks have run (a line must be chosen first): no results, run 0. */
-export const pendingDiagnostics = (): DiagnosticRun => ({ results: [], ranAt: '', fixtureBacked: false, run: 0 });
+export const pendingDiagnostics = (): DiagnosticRun => ({ results: [], ranAt: '', fixtureBacked: false, recordBacked: false, run: 0 });
 
 /** The checks wait for a service: they have not run until the agent has chosen the line, unless the customer has no line to choose. */
 export const checksPending = (run: DiagnosticRun): boolean => run.run === 0;
@@ -146,6 +147,35 @@ export function contextualAnswers(question: ProbingQuestion, ctx: AnswerContext)
   if (/^which\s+msisdn\b/i.test(text)) return ctx.msisdns;
   if (/^which\s+billing\s+profile\b/i.test(text)) return ctx.billingProfiles;
   return [];
+}
+
+const ALTERNATIVES_AFTER = [' if its ', " if it's ", ' if it is ', ' whether ', ' is it ', ' are they ', ': '];
+
+/** The alternatives a question names in its last clause ("... ask if its advertisement SMS or balance check SMS?"): each is an answer. Nothing when the clause cannot be told apart. */
+export function alternativeAnswers(question: ProbingQuestion): string[] {
+  const text = question.text.trim().replace(/[?.]+$/, '');
+  if (!/\sor\s/i.test(text)) return [];
+  const at = Math.max(...ALTERNATIVES_AFTER.map((m) => text.toLowerCase().lastIndexOf(m) + (text.toLowerCase().lastIndexOf(m) < 0 ? 0 : m.length)));
+  if (at <= 0) return [];
+  const parts = text.slice(at).split(/\s+or\s+/i).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2 || parts.length > 4 || parts.some((p) => p.split(/\s+/).length > 6)) return [];
+  return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
+}
+
+/** What a question with nothing more specific offers: the plain answers any probe can be given. */
+export const GENERIC_ANSWERS = ['Yes', 'No', 'Not sure'];
+
+/**
+ * The predefined answers for a question, never none: the guide's own options; else what the customer's records hold; else the alternatives the question names; else Yes / No / Not sure
+ * (for a yes/no question, and as the plain fallback for every other). The agent can always choose Others and type the answer.
+ */
+export function answerOptionsFor(question: ProbingQuestion, ctx: AnswerContext): string[] {
+  if (question.options?.length) return question.options;
+  const fromRecords = contextualAnswers(question, ctx);
+  if (fromRecords.length) return fromRecords;
+  const named = alternativeAnswers(question);
+  if (named.length) return named;
+  return suggestedAnswers(question).length ? suggestedAnswers(question) : GENERIC_ANSWERS;
 }
 
 export function isAnswered(question: ProbingQuestion, answer: string | undefined): boolean {
@@ -341,7 +371,7 @@ export function buildGuideInteraction(record: TroubleshootingRecord, draft: Jour
 
 export function diagnosticSummary(run: DiagnosticRun): string {
   const count = (st: string) => run.results.filter((r) => r.status === st).length;
-  return `${run.results.length} checks: ${count('Pass')} pass, ${count('Fail')} fail, ${count('Unavailable')} unavailable`;
+  return `${run.results.length} checks: ${count('Pass')} pass, ${count('Fail')} fail, ${count('Manual check')} to verify manually`;
 }
 
 export const logEvent = (draft: JourneyDraft, entry: TicketActivity): JourneyDraft => ({ ...draft, updatedAt: entry.at, activity: [...draft.activity, entry] });

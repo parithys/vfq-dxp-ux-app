@@ -18,7 +18,7 @@ Rules (do not weaken):
     a screenshot; everything else is free text. No other type is inferred.
   * "Click here" links and references to other guides are listed for review; they are not resolved.
   * Only the 5 prototype samples carry probe options, decision rules and diagnostic fixtures. Every other record runs
-    with free-text probing, all steps shown, and diagnostics marked Unavailable (manual verification).
+    with free-text probing, all steps shown, and diagnostics marked Manual check (manual verification).
 
   python3 reference/scripts/build_troubleshooting_catalogue.py           # write the catalogue + coverage report
   python3 reference/scripts/build_troubleshooting_catalogue.py --check   # rebuild in memory, exit 1 if the written files differ
@@ -265,7 +265,7 @@ def report(cat):
          f'| Workflows reviewed (prototype samples) | {by["reviewed-sample"]} | Structured by hand in the Version 4 prototype: checks, probe options, steps, typed fields. |',
          f'| Workflows auto-structured | {by["auto-structured"]} | Sections and template fields split mechanically from source headings; free-text probing, all steps shown. |',
          f'| Raw only | {by["raw-only"]} | No section headings or no template fields in the source: the agent works from the raw text. |',
-         f'| Workflows executable with diagnostic fixtures | {len(executable)} | Deterministic local fixtures; every other record shows its checks as Unavailable for manual verification. |',
+         f'| Workflows executable with diagnostic fixtures | {len(executable)} | Deterministic local fixtures; every other record shows its checks as Manual checks for manual verification. |',
          f'| Workflows tested (automated) | {len(executable)} | `tests/troubleshooting.test.mjs` checks each fixture-backed sample\'s diagnostics and TT-388\'s decision rules (each rule and its fallbacks); diagnostics, progress, validation and workflow shape are checked on all {len(recs)}. The full journey (probing to ticket) was exercised by hand in the browser for TT-388 and TT-002 only. |',
          f'| Awaiting business validation | {len(recs)} | All records: source rules are transcribed, not approved. |',
          f'| Records with review notes | {len(review)} | Unresolved links, cross-guide references or a missing template. |', '',

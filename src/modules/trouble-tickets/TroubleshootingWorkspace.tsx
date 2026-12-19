@@ -138,7 +138,7 @@ export function TroubleshootingWorkspace({
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setRunning(false);
-      const diagnostics = runDiagnostics(record, new Date(), base.diagnostics.run);
+      const diagnostics = runDiagnostics(record, new Date(), base.diagnostics.run, { orders: context.data?.orders ?? [], tonCases: context.data?.tonCases ?? [], msisdn: base.msisdn });
       const event = base.diagnostics.run === 0 ? 'Diagnostics completed' : 'Diagnostics rerun';
       onDraft(logEvent({ ...base, diagnostics }, { at: diagnostics.ranAt, actor: 'System', event, value: diagnosticSummary(diagnostics) }));
     }, CHECK_DELAY_MS);

@@ -139,7 +139,7 @@ test('the committed catalogue is what the generator produces from the handoff fi
 
 // ---------------------------------------------------------------------------------------------------------------- engine
 
-test('diagnostics come only from the local fixture; a check without one is Unavailable with a manual fallback', () => {
+test('diagnostics come from the local fixture, else the customer records; a check neither answers is a Manual check with a fallback', () => {
   for (const r of catalogue.records) {
     const run = engine.runDiagnostics(r, NOW);
     assert.equal(run.results.length, r.structured.checks.length, r.id);
@@ -147,12 +147,38 @@ test('diagnostics come only from the local fixture; a check without one is Unava
       const row = r.structured.diagnosticFixture?.[i];
       if (row) assert.deepEqual([res.result, res.status], [row.result, row.status]);
       else {
-        assert.equal(res.status, 'Unavailable', `${r.id} check ${i}`);
+        assert.equal(res.status, 'Manual check', `${r.id} check ${i}`);
         assert.ok(res.fallback);
       }
     });
   }
   assert.equal(engine.runDiagnostics(rec('TT-388'), NOW, 2).run, 3, 'a rerun counts up');
+});
+
+test('record checks: every mapped check text is a real check in the catalogue', async () => {
+  const rc = await load('/src/modules/trouble-tickets/recordChecks.ts');
+  const all = new Set(catalogue.records.flatMap((r) => r.structured.checks.map((c) => c.text)));
+  for (const t of rc.recordCheckTexts()) assert.ok(all.has(t), t);
+});
+
+test('TT-003 checks are answered from the customer orders and TON cases, and stay manual where the records cannot settle them', async () => {
+  const rc = await load('/src/modules/trouble-tickets/recordChecks.ts');
+  const tt3 = rec('TT-003');
+  const run = (records) => engine.runDiagnostics(tt3, NOW, 0, records).results.map((x) => [x.status, x.result]);
+  const none = run({ orders: [{ orderId: 'O1', orderType: 'New Postpaid Activation' }], tonCases: [] });
+  assert.deepEqual(none.map((x) => x[0]), ['Pass', 'Manual check', 'Pass', 'Not Applicable']);
+  const change = { orderId: 'ORD-9', orderType: rc.PLAN_CHANGE_ORDER_TYPE, status: 'Complete', createdAt: '2026-10-01T10:00:00+03:00', msisdn: '+97433001001' };
+  const found = run({ orders: [change], tonCases: [{ id: 'TON-1', status: 'created' }] });
+  assert.deepEqual(found.map((x) => x[0]), ['Pass', 'Pass', 'Fail', 'Manual check']);
+  assert.match(found[0][1], /ORD-9/);
+  assert.match(found[2][1], /TON-1/);
+  // A plan change on another line is not this line's.
+  const other = engine.runDiagnostics(tt3, NOW, 0, { orders: [change], tonCases: [], msisdn: '+97433009999' }).results;
+  assert.equal(other[1].status, 'Manual check');
+  // A finished TON is not an open one.
+  assert.equal(run({ orders: [], tonCases: [{ id: 'TON-2', status: 'completed' }] })[2][0], 'Pass');
+  // Without records at all, every check is manual.
+  assert.ok(engine.runDiagnostics(tt3, NOW).results.every((x) => x.status === 'Manual check'));
 });
 
 test('TT-388 decision rules: each documented answer triggers its rule, anything else falls back to the guide unchanged', () => {
@@ -264,7 +290,8 @@ test('a Check shows only the part of Customer 360 its step is mapped to, and not
   assert.equal(m.accountCheckTargetFor('  query msisdn, and identify promotional line-item ').view, 'line-items', 'case and punctuation are ignored');
   assert.equal(m.accountCheckTargetFor('Validate update outcome').view, 'billing-profile');
   assert.equal(m.accountCheckTargetFor('Obtain alternate contact before disruptive steps').view, 'contacts');
-  assert.deepEqual(m.systemCheckTargetFor('Check current notification number').fields, [{ topic: 'Contact Information', details: ['Notification MSISDN'] }]);
+  assert.equal(m.systemCheckTargetFor('Check current notification number').view, 'contact-information', 'the Contact Information card of Contact & Identity');
+  assert.equal(m.accountCheckTargetFor('Compare current and requested notification MSISDN').view, 'contact-information');
   assert.equal(m.systemCheckTargetFor('Check the type of billing profile').view, 'billing-profile');
   assert.equal(m.systemCheckTargetFor('Check planned/unplanned outage').view, 'none', 'an outage is not customer information');
   assert.equal(m.accountCheckTargetFor('Something nobody has mapped').view, 'none', 'an unmapped step shows nothing from the account, not the whole Account Information');
@@ -358,6 +385,22 @@ test('contextual answers: a question about the numbers or billing profiles on fi
   assert.deepEqual(engine.contextualAnswers(q('Which plan did the customer migrate to?'), ctx), [], 'no source in the records: nothing is offered');
   assert.deepEqual(engine.contextualAnswers(q('Which MSISDN should receive notification SMS?'), { msisdns: [], billingProfiles: [] }), [], 'a customer with none gets none');
   assert.deepEqual(engine.contextualAnswers(q('Which MSISDN?', { options: ['A'] }), ctx), [], 'its own options win');
+});
+
+test('every probing question has predefined answers, and Others is how the agent types their own', () => {
+  const ctx = { msisdns: [], billingProfiles: [] };
+  const q = (text, extra = {}) => ({ text, details: [], ...extra });
+  assert.deepEqual(engine.alternativeAnswers(q('If customer confirmed its Vodafone SMS, then ask if its advertisement SMS or balance check SMS?')), ['Advertisement SMS', 'Balance check SMS']);
+  assert.deepEqual(engine.alternativeAnswers(q('Is this happening in one location only or on all locations?')), [], 'no clause to split: not guessed');
+  assert.deepEqual(engine.answerOptionsFor(q('Which plan did the customer migrate to?'), ctx), engine.GENERIC_ANSWERS, 'the plain fallback');
+  assert.deepEqual(engine.answerOptionsFor(q('Are voice calls working?', { options: ['Yes', 'No', 'Not tested'] }), ctx), ['Yes', 'No', 'Not tested'], "the guide's own options win");
+  let total = 0;
+  for (const g of catalogue.records) for (const x of g.structured.questions) {
+    total += 1;
+    if (x.parts) assert.ok(x.parts.every((p) => p.options.length > 0), `${g.id}: every part has options`);
+    else assert.ok(engine.answerOptionsFor(x, ctx).length > 0, `${g.id}: ${x.text}`);
+  }
+  assert.ok(total > 600);
 });
 
 test('a ticket is needed for every outcome but Resolved', () => {

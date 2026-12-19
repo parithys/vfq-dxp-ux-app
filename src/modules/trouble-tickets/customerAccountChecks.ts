@@ -2,7 +2,7 @@
 // the exact fields (by the Customer 360 field catalogue's topic and name). A step nobody has mapped shows nothing from the account: it says so, rather than dumping the whole
 // Account Information.
 
-export type AccountCheckView = 'line-items' | 'billing-profile' | 'contacts' | 'fields' | 'none';
+export type AccountCheckView = 'line-items' | 'billing-profile' | 'contacts' | 'contact-information' | 'fields' | 'none';
 
 /** Fields of one Customer 360 topic, named as customer360-fields.json names them. */
 export interface FieldTarget {
@@ -20,6 +20,7 @@ const fields = (topic: string, ...details: string[]): AccountCheckTarget => ({ v
 
 const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+const NOTIFICATION: AccountCheckTarget = { view: 'contact-information' };
 const BARRING = 'Any Barring Flags';
 const STATUS = 'MSISDN Status (Active, Suspended, Barred)';
 
@@ -30,14 +31,14 @@ const ACTION_TARGETS: [string, AccountCheckTarget][] = [
   ['Align billing profiles for all line items (mock only)', { view: 'billing-profile' }],
   ['Validate update outcome', { view: 'billing-profile' }],
   ['Obtain alternate contact before disruptive steps', { view: 'contacts' }],
-  ['Compare current and requested notification MSISDN', fields('Contact Information', 'Notification MSISDN')],
-  ['If incorrect, update and save notification MSISDN (mock only)', fields('Contact Information', 'Notification MSISDN')],
+  ['Compare current and requested notification MSISDN', NOTIFICATION],
+  ['If incorrect, update and save notification MSISDN (mock only)', NOTIFICATION],
   ['If no voice calls, check open/failed activation orders; raise failed-order ticket when applicable', fields('Account Information', 'Last 5 Orders')],
 ];
 
 /** System checks, by their text. A check about the network itself (an outage) has no customer information to show. */
 const SYSTEM_CHECK_TARGETS: [string, AccountCheckTarget][] = [
-  ['Check current notification number', fields('Contact Information', 'Notification MSISDN')],
+  ['Check current notification number', NOTIFICATION],
   ['Check the type of billing profile', { view: 'billing-profile' }],
   ['Check the current billing profile which is attached', { view: 'billing-profile' }],
   ['Check network view for barring', fields('Assets', BARRING)],

@@ -112,7 +112,7 @@ export function CustomerSearchResults({
             </Link>
           ))}
         {!searching &&
-          results.map(({ customer, matchedOn, matchedDocumentNumber }) =>
+          results.map(({ customer, matchedOn, matchedDocumentNumber, matchedValues }) =>
             // A customer in a protected segment the signed-in role may not see is not in the results at all - no row, no notice that one exists. Decided here, on the same render that would
             // have drawn the row, so it is never shown first.
             !canViewCustomerSegment(personaId, customer.segment) ? null : (
@@ -134,6 +134,20 @@ export function CustomerSearchResults({
                   {customer.phone ? <> · <Highlight text={customer.phone} query={submitted} /></> : null}
                   {matchedDocumentNumber ? <> · ID document <Highlight text={matchedDocumentNumber} query={submitted} /></> : null}
                 </div>
+                {/* What the query matched where the card does not already show it: the account number, a service ID or the email. */}
+                {(['accountNumber', 'serviceId', 'email'] as const).some((f) => matchedValues?.[f]) && (
+                  <div className="caption-muted mt-1">
+                    Matched on{' '}
+                    {(['accountNumber', 'serviceId', 'email'] as const)
+                      .filter((f) => matchedValues?.[f])
+                      .map((f, i) => (
+                        <span key={f}>
+                          {i > 0 ? ' · ' : ''}
+                          {MATCH_LABEL[f]}: <Highlight text={matchedValues?.[f]} query={submitted} />
+                        </span>
+                      ))}
+                  </div>
+                )}
               </div>
               <div className="flex gap-1.5 shrink-0">
                 {matchedOn.map((field) => (

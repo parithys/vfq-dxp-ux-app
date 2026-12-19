@@ -61,7 +61,7 @@ export interface DecisionRule {
 }
 
 export interface DiagnosticFixtureRow {
-  status: 'Pass' | 'Fail' | 'Unavailable' | 'Not Applicable';
+  status: 'Pass' | 'Fail' | 'Not Applicable';
   result: string;
 }
 
@@ -136,21 +136,23 @@ export interface TroubleshootingWorkflow {
   routing: { ttCategory: string; area: string; subArea: string; source: string };
 }
 
-export type DiagnosticStatus = 'Checking' | 'Pass' | 'Fail' | 'Unavailable' | 'Not Applicable';
+export type DiagnosticStatus = 'Checking' | 'Pass' | 'Fail' | 'Manual check' | 'Not Applicable';
 
 export interface DiagnosticResult {
   check: string;
   result: string;
   status: DiagnosticStatus;
-  /** What the agent should do when the system could not answer. */
+  /** What the agent should do when the system has no record to answer (a Manual check). */
   fallback?: string;
 }
 
 export interface DiagnosticRun {
   results: DiagnosticResult[];
   ranAt: string;
-  /** True when a local fixture produced the results; false when every check is Unavailable. */
+  /** True when a local fixture produced results. */
   fixtureBacked: boolean;
+  /** True when the customer's own records answered at least one check; with neither flag, every check is a Manual check. */
+  recordBacked: boolean;
   run: number;
 }
 
