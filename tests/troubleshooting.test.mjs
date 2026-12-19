@@ -258,13 +258,21 @@ test('a guide is linked to a query issue only by its title, and the rule for tha
   assert.ok(!grouped.some((g) => g.title === 'Limits & Balance'), 'a fixed rule lists no limits');
 });
 
-test('a Check shows only the part of Customer 360 its action is mapped to', async () => {
-  const { accountCheckViewFor } = await load('/src/modules/trouble-tickets/customerAccountChecks.ts');
-  assert.equal(accountCheckViewFor('Query MSISDN and identify promotional line item'), 'line-items');
-  assert.equal(accountCheckViewFor('  query msisdn, and identify promotional line-item '), 'line-items', 'case and punctuation are ignored');
-  assert.equal(accountCheckViewFor('Validate update outcome'), 'billing-profile');
-  assert.equal(accountCheckViewFor('Obtain alternate contact before disruptive steps'), 'contacts');
-  assert.equal(accountCheckViewFor('Check billing profile on order page'), 'account', 'an action nobody has mapped keeps the Account Information');
+test('a Check shows only the part of Customer 360 its step is mapped to, and nothing is mapped to a field that does not exist', async () => {
+  const m = await load('/src/modules/trouble-tickets/customerAccountChecks.ts');
+  assert.equal(m.accountCheckTargetFor('Query MSISDN and identify promotional line item').view, 'line-items');
+  assert.equal(m.accountCheckTargetFor('  query msisdn, and identify promotional line-item ').view, 'line-items', 'case and punctuation are ignored');
+  assert.equal(m.accountCheckTargetFor('Validate update outcome').view, 'billing-profile');
+  assert.equal(m.accountCheckTargetFor('Obtain alternate contact before disruptive steps').view, 'contacts');
+  assert.deepEqual(m.systemCheckTargetFor('Check current notification number').fields, [{ topic: 'Contact Information', details: ['Notification MSISDN'] }]);
+  assert.equal(m.systemCheckTargetFor('Check the type of billing profile').view, 'billing-profile');
+  assert.equal(m.systemCheckTargetFor('Check planned/unplanned outage').view, 'none', 'an outage is not customer information');
+  assert.equal(m.accountCheckTargetFor('Something nobody has mapped').view, 'none', 'an unmapped step shows nothing from the account, not the whole Account Information');
+  const catalogueFields = JSON.parse(fs.readFileSync('public/config/customer360-fields.json', 'utf8'));
+  const rows = Array.isArray(catalogueFields) ? catalogueFields : catalogueFields.fields;
+  for (const t of m.mappedFieldTargets()) for (const d of t.details) assert.ok(rows.some((r) => r.topic === t.topic && r.details === d), `${t.topic} / ${d} is not a Customer 360 field`);
+  const guideTexts = new Set(catalogue.records.flatMap((r) => [...r.structured.steps.map((s) => s.text), ...r.structured.checks.map((c) => c.text)]));
+  for (const t of ['Check current notification number', 'Check planned/unplanned outage', 'Check sufficient data balance', 'Obtain alternate contact before disruptive steps']) assert.ok(guideTexts.has(t), `${t} is a real guide step`);
 });
 
 test('billing profile alignment: each line item with its profile, and how many different profiles there are', async () => {
@@ -292,8 +300,64 @@ test('every listed action owner is a real action of a real guide, and an unliste
   }
   assert.equal(engine.actionOwnerOf(file, 'TT-388', 'Toggle airplane mode and restart the handset'), 'Customer');
   assert.equal(engine.actionOwnerOf(file, 'TT-388', 'Obtain alternate contact before disruptive steps'), 'Agent');
-  assert.equal(engine.actionOwnerOf(file, 'TT-002', 'Compare current and requested notification MSISDN'), undefined, 'no owner on record: unknown stays unknown');
+  assert.equal(engine.actionOwnerOf(file, 'TT-002', 'Check whether notification issue persists'), 'Customer');
+  const other = catalogue.records.find((g) => !file[g.id] && g.structured.steps.length);
+  assert.equal(engine.actionOwnerOf(file, other.id, other.structured.steps[0].text), undefined, 'no owner on record: unknown stays unknown');
   assert.equal(engine.actionOwnerOf(undefined, 'TT-388', 'x'), undefined);
+});
+
+test('probing is sequential: each question appears once the one before is answered, and a redirect answer ends it', () => {
+  const r = rec('TT-388');
+  const q = r.structured.questions, rules = r.structured.decisionRules;
+  const n = (answers) => engine.visibleQuestionCount(q, answers, rules);
+  assert.equal(n({}), 1, 'the first question alone');
+  assert.equal(n({ 0: 'Handset' }), 2, 'answered: the next appears');
+  assert.equal(n({ 0: 'Handset', 1: 'No data at all' }), 3);
+  assert.equal(n({ 1: 'No data at all' }), 1, 'an unanswered question holds the rest back');
+  assert.equal(n({ 0: 'Home internet device' }), 1, 'a redirect answer is the last question');
+  assert.equal(n({ 0: 'Handset', 1: 'Slow data' }), 2, 'so is the slow data redirect');
+  const all = Object.fromEntries(q.map((x, i) => [i, x.parts ? engine.joinParts(x, x.parts.map((p) => p.options[0])) : (x.options?.[0] ?? 'x')]));
+  assert.equal(engine.visibleQuestionCount(q, { ...all, 0: 'Handset', 1: 'No data at all' }, rules), q.length, 'everything answered: all shown');
+  for (const g of catalogue.records.filter((x) => x.structured.questions.length)) assert.equal(engine.visibleQuestionCount(g.structured.questions, {}, g.structured.decisionRules), 1, g.id);
+});
+
+test('guided actions wait for the probing, and a ticket waits for the probing and every action', () => {
+  const r = rec('TT-388');
+  const q = r.structured.questions, rules = r.structured.decisionRules, steps = r.structured.steps;
+  assert.equal(engine.probingComplete(q, {}, rules), false);
+  assert.equal(engine.probingComplete(q, { 0: 'Home internet device' }, rules), true, 'a redirect answer completes the probing');
+  const all = Object.fromEntries(q.map((x, i) => [i, x.parts ? engine.joinParts(x, x.parts.map((p) => p.options[0])) : (x.options?.[0] ?? 'x')]));
+  const answers = { ...all, 0: 'Handset', 1: 'No data at all' };
+  assert.equal(engine.probingComplete(q, answers, rules), true);
+  const done = Object.fromEntries(steps.map((_, i) => [i, { status: 'Completed' }]));
+  const d = engine.newDraft(r, 'CUST-T', '+97400000000', 'agent', NOW);
+  assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: done }), true);
+  assert.equal(engine.troubleshootingComplete(r, { ...d, answers: {}, actions: done }), false, 'probing not complete');
+  assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: undefined } }), false, 'an action without an outcome');
+  assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: { status: 'Unable to Complete' } } }), false, 'unable to complete needs its reason');
+  assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: { status: 'Unable to Complete', reason: 'customer away' } } }), true);
+  const bare = catalogue.records.find((x) => !x.structured.questions.length && !x.structured.steps.length);
+  if (bare) assert.equal(engine.troubleshootingComplete(bare, engine.newDraft(bare, 'CUST-T', undefined, 'agent', NOW)), true, 'a guide with nothing to do is complete');
+});
+
+test('suggested answers: a yes/no question suggests Yes / No / Not sure, anything else suggests nothing', () => {
+  const q = (text, extra = {}) => ({ text, details: [], ...extra });
+  const yn = ['Yes', 'No', 'Not sure'];
+  assert.deepEqual(engine.suggestedAnswers(q('Is customer complaining about SMS language which sent from Vodafone?')), yn);
+  assert.deepEqual(engine.suggestedAnswers(q('o Has the phone been restarted since the issue started happening?')), yn, 'a leading list marker is ignored');
+  assert.deepEqual(engine.suggestedAnswers(q('Is this happening in one location only or on all locations?')), [], 'a question with alternatives is not yes/no');
+  assert.deepEqual(engine.suggestedAnswers(q('Verify any error message upon updating.')), [], 'an instruction suggests nothing');
+  assert.deepEqual(engine.suggestedAnswers(q('Are voice calls working?', { options: ['Yes', 'No'] })), [], 'a question with its own options keeps them');
+});
+
+test('contextual answers: a question about the numbers or billing profiles on file offers what the records hold', () => {
+  const q = (text, extra = {}) => ({ text, details: [], ...extra });
+  const ctx = { msisdns: ['55512001', '55520001'], billingProfiles: ['Personal'] };
+  assert.deepEqual(engine.contextualAnswers(q('Which MSISDN should receive notification SMS?'), ctx), ctx.msisdns);
+  assert.deepEqual(engine.contextualAnswers(q('Which billing profile should the MSISDN be attached to?'), ctx), ctx.billingProfiles);
+  assert.deepEqual(engine.contextualAnswers(q('Which plan did the customer migrate to?'), ctx), [], 'no source in the records: nothing is offered');
+  assert.deepEqual(engine.contextualAnswers(q('Which MSISDN should receive notification SMS?'), { msisdns: [], billingProfiles: [] }), [], 'a customer with none gets none');
+  assert.deepEqual(engine.contextualAnswers(q('Which MSISDN?', { options: ['A'] }), ctx), [], 'its own options win');
 });
 
 test('a ticket is needed for every outcome but Resolved', () => {

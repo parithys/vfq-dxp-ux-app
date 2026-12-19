@@ -117,6 +117,37 @@ export function splitParts(question: ProbingQuestion, answer: string | undefined
   });
 }
 
+const YES_NO_QUESTION = /^(?:[a-z]\s+)?(?:is|are|does|do|did|has|have|was|were|can|could|will|would|should)\s/i;
+
+/**
+ * The answers suggested for a question the source gives no options for: a yes/no question (it opens with is / are / does / has ... and offers no alternative with "or") suggests Yes, No and
+ * Not sure, the options the reviewed guides use for such questions. Any other question suggests nothing: the agent enters the answer.
+ */
+export function suggestedAnswers(question: ProbingQuestion): string[] {
+  if (question.options || question.parts) return [];
+  const text = question.text.trim();
+  return YES_NO_QUESTION.test(text) && !/\sor\s/i.test(text) ? ['Yes', 'No', 'Not sure'] : [];
+}
+
+export interface AnswerContext {
+  /** The customer's mobile numbers, as the agent reads them. */
+  msisdns: string[];
+  /** The names of the customer's billing profiles. */
+  billingProfiles: string[];
+}
+
+/**
+ * The answers a question's own wording points at in the customer's records: "Which MSISDN ..." offers the customer's mobile numbers, "Which billing profile ..." their billing
+ * profiles. Any other question has none here (see `suggestedAnswers`). Nothing is offered when the customer has none of what it asks about.
+ */
+export function contextualAnswers(question: ProbingQuestion, ctx: AnswerContext): string[] {
+  if (question.options || question.parts) return [];
+  const text = question.text.trim().replace(/^[a-z]\s+/i, '');
+  if (/^which\s+msisdn\b/i.test(text)) return ctx.msisdns;
+  if (/^which\s+billing\s+profile\b/i.test(text)) return ctx.billingProfiles;
+  return [];
+}
+
 export function isAnswered(question: ProbingQuestion, answer: string | undefined): boolean {
   if (!answer?.trim()) return false;
   return question.parts ? splitParts(question, answer).every(Boolean) : true;
@@ -138,6 +169,31 @@ function ruleMatches(rule: DecisionRule, answer: string | undefined): boolean {
 /** The reviewed rules the current answers trigger. Any other answer, or none, is the rule's fallback: the guide continues unchanged. */
 export function applyDecisionRules(rules: DecisionRule[], answers: Record<string, string>): { rule: DecisionRule; outcome: DecisionOutcome }[] {
   return rules.filter((r) => ruleMatches(r, answers[String(r.when.question)])).map((rule) => ({ rule, outcome: rule.then }));
+}
+
+/**
+ * How many probing questions the agent sees now: they come one at a time, in the guide's order. The next appears once the current one is answered, and a question whose answer
+ * triggers a redirect to another guide is the last (nothing after it applies). The questions already answered stay in view.
+ */
+export function visibleQuestionCount(questions: ProbingQuestion[], answers: Record<string, string>, rules: DecisionRule[]): number {
+  for (let i = 0; i < questions.length; i++) {
+    const answer = answers[String(i)];
+    if (!isAnswered(questions[i], answer)) return i + 1;
+    if (rules.some((r) => r.when.question === i && ruleMatches(r, answer) && r.then.kind === 'redirect')) return i + 1;
+  }
+  return questions.length;
+}
+
+/** The required probing is done when every question shown has been answered and nothing more is to come: the last one answered, or a redirect answer. No questions: done. */
+export function probingComplete(questions: ProbingQuestion[], answers: Record<string, string>, rules: DecisionRule[]): boolean {
+  const shown = visibleQuestionCount(questions, answers, rules);
+  return questions.slice(0, shown).every((q, i) => isAnswered(q, answers[String(i)]));
+}
+
+/** The required troubleshooting is done when the probing is complete and every guided action has its outcome (Unable to Complete with its reason). A ticket waits for this. */
+export function troubleshootingComplete(record: TroubleshootingRecord, draft: JourneyDraft): boolean {
+  const s = record.structured;
+  return probingComplete(s.questions, draft.answers, s.decisionRules) && s.steps.every((_, i) => isActionDone(draft.actions[String(i)]));
 }
 
 export function progressOf(record: TroubleshootingRecord, draft: JourneyDraft): { done: number; total: number } {

@@ -1,5 +1,5 @@
 {
-  "_note": "Who performs each guided action: the Agent (in the system, or a decision) or the Customer (on their own handset or device, guided by the agent). Keyed by guide id, then by the action's text. An action not listed here has no owner on record and is shown without a label. Reviewed from the guides' source text: TT-388 and TT-004 so far.",
+  "_note": "Who performs each guided action: the Agent (in the system, or a decision) or the Customer (on their own handset or device, guided by the agent). Keyed by guide id, then by the action's text. An action not listed here has no owner on record and is shown without a label. Reviewed from the guides' source text: TT-388, TT-004 and TT-002 so far.",
   "owners": {
     "TT-388": {
       "If home internet device, use the home internet guide; if slow data, use the relevant slow data guide": "Agent",
@@ -17,6 +17,11 @@
       "Check billing profile on order page": "Agent",
       "Align billing profiles for all line items (mock only)": "Agent",
       "Validate update outcome": "Agent"
+    },
+    "TT-002": {
+      "Compare current and requested notification MSISDN": "Agent",
+      "If incorrect, update and save notification MSISDN (mock only)": "Agent",
+      "Check whether notification issue persists": "Customer"
     }
   }
 }

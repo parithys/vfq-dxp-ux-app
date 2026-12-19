@@ -169,6 +169,18 @@ export function TroubleshootingCatalogueView({
             render: (r) => <span className="caption-secondary">{r.issue}</span>,
           },
           {
+            key: 'work',
+            header: 'Probing # / Actions #',
+            sortable: true,
+            sortValue: (r) => r.structured.questions.length * 1000 + r.structured.steps.length,
+            cellClassName: 'text-center',
+            render: (r) => (
+              <span className="caption-secondary" aria-label={`${r.structured.questions.length} probing questions, ${r.structured.steps.length} guided actions`}>
+                {r.structured.questions.length} / {r.structured.steps.length}
+              </span>
+            ),
+          },
+          {
             key: 'subIssue',
             header: 'Sub-Issue',
             sortable: true,

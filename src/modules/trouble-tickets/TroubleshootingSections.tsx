@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   ALERT,
   Badge,
@@ -26,7 +26,7 @@ import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlo
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { formatDateTime } from '../../lib/format';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { isLegacyAnswer, joinParts, splitParts, JOURNEY_OUTCOMES } from './troubleshootingEngine';
+import { contextualAnswers, isLegacyAnswer, joinParts, splitParts, suggestedAnswers, JOURNEY_OUTCOMES, type AnswerContext } from './troubleshootingEngine';
 import type {
   ActionRecord,
   ActionStatus,
@@ -129,12 +129,15 @@ export function SystemChecksPanel({
   onRerun,
   manual,
   onManual,
+  onOpenCheck,
 }: {
   run: DiagnosticRun;
   running: boolean;
   onRerun: () => void;
   manual: Record<string, string>;
   onManual: (index: number, value: string) => void;
+  /** Opens the customer information a check is about, in a side drawer. */
+  onOpenCheck: (check: string) => void;
 }) {
   const unavailable = run.results.map((r, i) => ({ r, i })).filter(({ r }) => r.status === 'Unavailable');
   return (
@@ -159,7 +162,15 @@ export function SystemChecksPanel({
               rows={run.results.map((r, i) => ({ ...r, i }))}
               rowKey={(r) => String(r.i)}
               columns={[
-                { key: 'check', header: 'System Check', render: (r) => r.check },
+                {
+                  key: 'check',
+                  header: 'System Check',
+                  render: (r) => (
+                    <Button variant="link" className="link text-left" onClick={() => onOpenCheck(r.check)}>
+                      {r.check}
+                    </Button>
+                  ),
+                },
                 { key: 'result', header: 'Result', render: (r) => <span className="caption-secondary">{running ? '—' : r.result}</span> },
                 {
                   key: 'status',
@@ -214,28 +225,67 @@ function OptionButtons({ label, options, value, onChange }: { label: string; opt
   );
 }
 
+const MANUAL = 'Others';
+
+/** A question with no options in the source: suggested answers where the question's form gives them (yes/no), and always the choice to enter the answer manually. */
+function FreeTextAnswer({ question, answer, context, onAnswer }: { question: ProbingQuestion; answer: string | undefined; context: AnswerContext; onAnswer: (value: string) => void }) {
+  const fromRecords = contextualAnswers(question, context);
+  const suggestions = fromRecords.length > 0 ? fromRecords : suggestedAnswers(question);
+  const [manualOpen, setManualOpen] = useState(false);
+  const input = <Input aria-label={question.text} placeholder="Record the customer's response" value={answer ?? ''} onChange={(e) => onAnswer(e.target.value)} />;
+  if (suggestions.length === 0) return input;
+  const isSuggestion = suggestions.includes(answer ?? '');
+  const manual = manualOpen || (!!answer && !isSuggestion);
+  return (
+    <div className="stack gap-3">
+      <OptionButtons
+        label={question.text}
+        options={[...suggestions, MANUAL]}
+        value={isSuggestion ? answer : manual ? MANUAL : undefined}
+        onChange={(v) => {
+          if (v === MANUAL) {
+            setManualOpen(true);
+            if (isSuggestion) onAnswer('');
+            return;
+          }
+          setManualOpen(false);
+          onAnswer(v ?? '');
+        }}
+      />
+      {manual && input}
+    </div>
+  );
+}
+
 /** Customer Probing: the answer options a reviewed guide gives, as cards; free text where the source asks for an exact detail. */
 export function ProbingPanel({
   questions,
   answers,
+  visible,
+  context,
   onAnswer,
 }: {
   questions: ProbingQuestion[];
   answers: Record<string, string>;
+  /** What the customer's records offer as answers to a question about their numbers or billing profiles. */
+  context: AnswerContext;
+  /** How many questions are shown now: the next one appears when the current one is answered. */
+  visible: number;
   onAnswer: (index: number, value: string) => void;
 }) {
   return (
     <Card className="p-5">
       <SectionTitle title="Customer Probing" />
       {questions.length === 0 && <p className="caption-muted mt-2">This guide has no probing questions in the source.</p>}
+      {questions.length > 0 && <p className="caption-muted mt-1">Answer each question to see the next.</p>}
       <div className="stack mt-3 gap-6">
-        {questions.map((q, i) => {
+        {questions.slice(0, visible).map((q, i) => {
           const answer = answers[String(i)];
           return (
             <div key={i} className="step-card">
               <div className="step-card-body">
                 <span className="step-card-number" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
+                  {String(i + 1).padStart(2, '0')}/{String(questions.length).padStart(2, '0')}
                 </span>
                 <div className="stack gap-3 min-w-0 flex-1">
                   <h3 className="title title-md">{q.text}</h3>
@@ -270,7 +320,7 @@ export function ProbingPanel({
                         <OptionButtons label={q.text} options={q.options} value={q.options.includes(answer ?? '') ? answer : undefined} onChange={(v) => onAnswer(i, v ?? '')} />
                       </div>
                     ) : (
-                      <Input aria-label={q.text} placeholder="Record the customer's response" value={answer ?? ''} onChange={(e) => onAnswer(i, e.target.value)} />
+                      <FreeTextAnswer question={q} answer={answer} context={context} onAnswer={(v) => onAnswer(i, v)} />
                     )}
                   </div>
                   {isLegacyAnswer(q, answer) && <p className="caption-muted">Previously recorded: {answer}</p>}
@@ -342,7 +392,7 @@ export function GuidedActionsPanel({
             <div key={i} className="step-card">
               <div className="step-card-body">
                 <span className="step-card-number" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
+                  {String(i + 1).padStart(2, '0')}/{String(steps.length).padStart(2, '0')}
                 </span>
                 <div className="stack gap-3 min-w-0 flex-1">
                   <div className="row-between">

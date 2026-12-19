@@ -6,7 +6,7 @@ import { useEntityOps, useEntityRecords, useKindPending } from '../../services/e
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCustomerNotice';
 import { currentAgentId } from '../../stores/currentAgent';
-import { buildGuideInteraction, newDraft } from './troubleshootingEngine';
+import { buildGuideInteraction, listedGuides, newDraft } from './troubleshootingEngine';
 import { canSeeQnomyTicketNumber } from '../../engines/agentPrivilegeEngine';
 import { useAppSelector } from '../../stores/hooks';
 import { draftKey } from './troubleshootingStore';
@@ -135,7 +135,8 @@ export function TroubleTicketWorkflowPage() {
         }}
         onReset={() => dropDraft(customerId, record.id)}
         onBack={() => openCatalogue()}
-        onRedirect={(ticketType) => openCatalogue(ticketType)}
+        guides={listedGuides(catalogue?.records ?? [])}
+        onOpenGuide={openGuide}
       />
     );
   else if (record && customerId) body = <Spinner label="Running System Checks" />;

@@ -3339,6 +3339,6 @@
     @apply flex items-start gap-4 p-4;
   }
   .step-card-number {
-    @apply flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-surface font-semibold text-fg-2;
+    @apply flex h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-surface px-2 font-semibold text-fg-2;
   }
 }

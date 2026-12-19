@@ -20,6 +20,9 @@ import {
   pendingDiagnostics,
   actionOwnerOf,
   impliedServiceType,
+  probingComplete,
+  troubleshootingComplete,
+  visibleQuestionCount,
   serviceTypesForGuide,
   runDiagnostics,
   validateTicketFields,
@@ -27,7 +30,10 @@ import {
 } from './troubleshootingEngine';
 import { interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
 import { lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { CustomerAccountPanel } from './CustomerAccountPanel';
+import { systemCheckTargetFor } from './customerAccountChecks';
+import { RedirectGuidesDrawer } from './RedirectGuidesDrawer';
 import { GuidedActionsPanel, OutcomePanel, ProbingPanel, ServiceSelectionPanel, SystemChecksPanel } from './TroubleshootingSections';
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TICKET_FORM_ID, TroubleTicketTemplateForm } from './TroubleTicketTemplateForm';
@@ -53,7 +59,8 @@ export function TroubleshootingWorkspace({
   onFinish,
   onReset,
   onBack,
-  onRedirect,
+  guides,
+  onOpenGuide,
 }: {
   record: TroubleshootingRecord;
   draft: JourneyDraft;
@@ -64,7 +71,9 @@ export function TroubleshootingWorkspace({
   onBack: () => void;
   step: WorkspaceStep;
   onStep: (step: WorkspaceStep) => void;
-  onRedirect: (ticketType: string) => void;
+  /** The listed guides, for a decision rule's "Open ... Guides" drawer, and how to open one for this customer. */
+  guides: TroubleshootingRecord[];
+  onOpenGuide: (recordId: string) => void;
 }) {
   const s = record.structured;
   const actor = currentAgentId();
@@ -75,6 +84,10 @@ export function TroubleshootingWorkspace({
   // The Customer Snapshot column can be folded to a slim strip in the same row: the guide then takes the rest of the width (60:40 when it is open).
   const [snapshotOpen, setSnapshotOpen] = useState(true);
   // The guided action whose Check opened the Customer Account side drawer.
+  // The ticket type whose guides a decision rule's button opened in a side drawer.
+  const [redirectType, setRedirectType] = useState<string | undefined>();
+  // The system check whose link opened the customer information in a side drawer.
+  const [systemCheck, setSystemCheck] = useState<string | undefined>();
   const [accountCheck, setAccountCheck] = useState<number | undefined>();
   // The agent's "troubleshooting is complete" confirmation: ticked in the form, it enables Create Ticket in the floating action bar.
   const [ticketConfirmed, setTicketConfirmed] = useState(false);
@@ -95,11 +108,19 @@ export function TroubleshootingWorkspace({
   }, [draft.interactionId, draft.msisdn, draft.serviceType, saveInteraction]);
 
   const owners = useActionOwners();
+  // What the customer's records offer as answers to a probing question about their numbers or billing profiles.
+  const answerContext = {
+    msisdns: context.lines.filter((l) => l.tab === 'mobile').map((l) => toLocalMsisdn(l.identifier)),
+    billingProfiles: (context.data?.billingProfiles ?? []).map((b) => String(b.name ?? '')).filter(Boolean),
+  };
   const customer = context.data?.customer;
   const rules = useMemo(() => applyDecisionRules(s.decisionRules, draft.answers), [s.decisionRules, draft.answers]);
   const redirects = rules.map((r) => r.outcome).filter((o): o is Extract<DecisionOutcome, { kind: 'redirect' }> => o.kind === 'redirect');
   const focus = new Map(rules.flatMap((r) => (r.outcome.kind === 'focus-step' ? [[r.outcome.step, r.outcome.text] as const] : [])));
   const { done, total } = progressOf(record, draft);
+  const probingDone = probingComplete(s.questions, draft.answers, s.decisionRules);
+  // A ticket waits for the required troubleshooting: the probing complete and every guided action given its outcome.
+  const troubleshootingDone = troubleshootingComplete(record, draft);
 
   // Fields the agent already has are filled in the first time the ticket form appears; what the agent typed is never overwritten.
   const summary = actionSummary(record, draft);
@@ -228,6 +249,7 @@ export function TroubleshootingWorkspace({
   const existingTickets = useEntityRecords('trouble-tickets');
   const pushToast = useAction(notificationActions.pushToast);
   const { run: createTicket, pending: creating } = useSubmit(async () => {
+    if (!troubleshootingDone) return;
     const errs = validateTicketFields(s.fields, values);
     setErrors(errs);
     if (errs.length) return;
@@ -339,12 +361,18 @@ export function TroubleshootingWorkspace({
                 onRerun={rerun}
                 manual={draft.manualVerification}
                 onManual={(i, v) => update({ manualVerification: { ...draft.manualVerification, [String(i)]: v } })}
+                onOpenCheck={(check) => {
+                  setSystemCheck(check);
+                  update({}, { event: 'System check opened', value: check });
+                }}
               />
             )}
             {!checksPending(draft.diagnostics) && (
               <>
-                <ProbingPanel questions={s.questions} answers={draft.answers} onAnswer={answer} />
-                <GuidedActionsPanel steps={s.steps} actions={draft.actions} focus={focus} redirects={redirects} onAction={act} onRedirect={onRedirect} onCheck={checkAccount} ownerOf={(text) => actionOwnerOf(owners, record.id, text)} />
+                <ProbingPanel questions={s.questions} answers={draft.answers} visible={visibleQuestionCount(s.questions, draft.answers, s.decisionRules)} context={answerContext} onAnswer={answer} />
+                {probingDone && (
+  <GuidedActionsPanel steps={s.steps} actions={draft.actions} focus={focus} redirects={redirects} onAction={act} onRedirect={setRedirectType} onCheck={checkAccount} ownerOf={(text) => actionOwnerOf(owners, record.id, text)} />
+                )}
                 <OutcomePanel
                   outcome={draft.outcome}
                     resolutionNotes={draft.resolutionNotes ?? ''}
@@ -400,6 +428,10 @@ export function TroubleshootingWorkspace({
         />
       </div>
 
+      {redirectType && <RedirectGuidesDrawer ticketType={redirectType} guides={guides} onOpen={(id) => { setRedirectType(undefined); onOpenGuide(id); }} onClose={() => setRedirectType(undefined)} />}
+      {systemCheck && context.data && (
+        <CustomerAccountPanel initial={context.data} actionText={systemCheck} target={systemCheckTargetFor(systemCheck)} msisdn={draft.msisdn} onClose={() => setSystemCheck(undefined)} />
+      )}
       {accountCheck !== undefined && context.data && (
         <CustomerAccountPanel initial={context.data} actionText={s.steps[accountCheck]?.text ?? ''} msisdn={draft.msisdn} onClose={() => setAccountCheck(undefined)} />
       )}
@@ -441,17 +473,30 @@ export function TroubleshootingWorkspace({
       )}
       {step === 'guide' && ticketForm && (
         <div className="actions-end floating-actions">
-          <Button onClick={() => onStep('ticket')}>Continue to Ticket</Button>
+          {!troubleshootingDone && (
+            <span className="caption-secondary mr-auto" role="status">
+              Complete Customer Probing and every Guided Action to create a ticket.
+            </span>
+          )}
+          <Button onClick={() => onStep('ticket')} disabled={!troubleshootingDone}>
+            Continue to Ticket
+          </Button>
         </div>
       )}
       {step === 'ticket' && s.fields.length > 0 && (
         <div className="actions-end floating-actions">
-          {!ticketConfirmed && (
+          {!troubleshootingDone ? (
             <span className="caption-secondary mr-auto" role="status">
-              Confirm troubleshooting is complete to create the ticket.
+              Complete Customer Probing and every Guided Action to create the ticket.
             </span>
+          ) : (
+            !ticketConfirmed && (
+              <span className="caption-secondary mr-auto" role="status">
+                Confirm troubleshooting is complete to create the ticket.
+              </span>
+            )
           )}
-          <Button type="submit" form={TICKET_FORM_ID} disabled={!ticketConfirmed || creating}>
+          <Button type="submit" form={TICKET_FORM_ID} disabled={!troubleshootingDone || !ticketConfirmed || creating}>
             {creating ? 'Creating…' : 'Create Ticket'}
           </Button>
         </div>
