@@ -1,17 +1,18 @@
 import { useId, type ReactNode } from 'react';
 import {
   ALERT,
-  BAN,
   Badge,
   Button,
   Card,
   CHECK,
+  CLIPBOARD,
   ChoiceCards,
   DataTable,
   Icon,
   INFO,
   Input,
   PERSON,
+  PERSON_ALT,
   REFRESH,
   Textarea,
   X_CIRCLE,
@@ -22,9 +23,10 @@ import { SYNTHETIC_CLASS } from '../../data/synthetic/syntheticMarker';
 import { PRESENT_LABEL } from '../../engines/presentMsisdn';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { formatDateTime } from '../../lib/format';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { checksPending, isLegacyAnswer, joinParts, splitParts, JOURNEY_OUTCOMES } from './troubleshootingEngine';
+import { isLegacyAnswer, joinParts, splitParts, JOURNEY_OUTCOMES } from './troubleshootingEngine';
 import type {
   ActionRecord,
   ActionStatus,
@@ -54,7 +56,7 @@ function SectionTitle({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-/** Service (MSISDN) Selection: the line the troubleshooting is about, and the Query Service Type, as the cards the query flow uses. The System Checks run once a line is chosen. A customer with no mobile line has nothing to choose. */
+/** Service Selection: the line the troubleshooting is about, and the Query Service Type, as the cards the query flow uses. The System Checks run once a line is chosen. A customer with no mobile line has nothing to choose. */
 export function ServiceSelectionPanel({
   msisdn,
   msisdns,
@@ -74,10 +76,10 @@ export function ServiceSelectionPanel({
   onServiceType: (serviceType: string | undefined) => void;
 }) {
   return (
-    <Card className="p-5">
-      <SectionTitle title="Service (MSISDN) Selection" />
+    <section aria-label="Service Selection" className="divider-top mt-4 pt-4">
+      <h3 className="title title-sm">Service Selection</h3>
       <p className="caption-muted mt-1">
-        {msisdns.length === 0 ? 'This customer has no mobile line in service; the checks run for the account.' : 'Choose the line the issue is about. The system checks run for it.'}
+        {msisdns.length === 0 ? 'This customer has no line in service; the checks run for the account.' : 'Choose the line the issue is about. The system checks run for it.'}
       </p>
       {(msisdns.length > 0 || serviceTypes.length > 0) && (
         <div className="service-pick mt-3">
@@ -116,7 +118,7 @@ export function ServiceSelectionPanel({
           )}
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -135,14 +137,6 @@ export function SystemChecksPanel({
   onManual: (index: number, value: string) => void;
 }) {
   const unavailable = run.results.map((r, i) => ({ r, i })).filter(({ r }) => r.status === 'Unavailable');
-  if (checksPending(run) && !running) {
-    return (
-      <Card className="p-5">
-        <SectionTitle title="System Checks" />
-        <p className="caption-muted mt-2">Select a service above to run the system checks for it.</p>
-      </Card>
-    );
-  }
   return (
     <Card className="p-5">
       <SectionTitle title="System Checks">
@@ -196,14 +190,27 @@ export function SystemChecksPanel({
   );
 }
 
-const cards = (options: string[]): ChoiceCard[] =>
-  options.map((o) => ({ key: o, label: o, icon: /^not (sure|tested)$/i.test(o) ? INFO : PERSON, tone: 'neutral' as const }));
-
-function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
+/** A row of option cards in the design system's card style (selected: red border, tint and tick). Choosing the chosen one again takes it back: the choice is a toggle. */
+function OptionButtons({ label, options, value, onChange }: { label: string; options: string[]; value: string | undefined; onChange: (value: string | undefined) => void }) {
   return (
-    <Button variant="link" className="link" onClick={onClick} aria-label={label}>
-      Clear
-    </Button>
+    <div role="radiogroup" aria-label={label} className="option-card-row option-card-row-compact">
+      {options.map((o) => {
+        const selected = value === o;
+        return (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(selected ? undefined : o)}
+            className={`option-card option-card-center option-card-inline px-5 py-2.5 ${selected ? CARD_SELECTED : CARD_IDLE}`}
+          >
+            {selected && <SelectedTick />}
+            <span className="body-text font-semibold">{o}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -225,50 +232,50 @@ export function ProbingPanel({
         {questions.map((q, i) => {
           const answer = answers[String(i)];
           return (
-            <div key={i} className="stack pb-6 divider-bottom choice-compact choice-text">
-              <div className="row-between">
-                <span className="caption-strong">{q.text}</span>
-                {answer ? (
-                  <ClearButton label={`Clear answer to ${q.text}`} onClick={() => onAnswer(i, '')} />
-                ) : (
-                  <span className="caption-muted">Not Answered</span>
-                )}
+            <div key={i} className="step-card">
+              <div className="step-card-body">
+                <span className="step-card-number" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <div className="stack gap-3 min-w-0 flex-1">
+                  <h3 className="title title-md">{q.text}</h3>
+                  {q.details.length > 0 && <SourceDetails details={q.details} />}
+                  <div className="stack gap-3 divider-top pt-3">
+                    {q.parts ? (
+                      q.parts.map((p, pi) => {
+                        const values = splitParts(q, answer);
+                        return (
+                          <div key={p.label} className="stack gap-2">
+                            <p className="caption-secondary">{p.label}</p>
+                            <OptionButtons
+                              label={`${q.text} - ${p.label}`}
+                              options={p.options}
+                              value={values[pi] || undefined}
+                              onChange={(v) =>
+                                onAnswer(
+                                  i,
+                                  joinParts(
+                                    q,
+                                    values.map((x, xi) => (xi === pi ? (v ?? '') : x)),
+                                  ),
+                                )
+                              }
+                            />
+                          </div>
+                        );
+                      })
+                    ) : q.options ? (
+                      <div className="stack gap-2">
+                        <p className="caption-secondary">Customer's Answer</p>
+                        <OptionButtons label={q.text} options={q.options} value={q.options.includes(answer ?? '') ? answer : undefined} onChange={(v) => onAnswer(i, v ?? '')} />
+                      </div>
+                    ) : (
+                      <Input aria-label={q.text} placeholder="Record the customer's response" value={answer ?? ''} onChange={(e) => onAnswer(i, e.target.value)} />
+                    )}
+                  </div>
+                  {isLegacyAnswer(q, answer) && <p className="caption-muted">Previously recorded: {answer}</p>}
+                </div>
               </div>
-              {q.details.length > 0 && <SourceDetails details={q.details} />}
-              {q.parts ? (
-                q.parts.map((p, pi) => {
-                  const values = splitParts(q, answer);
-                  return (
-                    <ChoiceCards
-                      key={p.label}
-                      legend={p.label}
-                      name={`${q.text} - ${p.label}`}
-                      items={cards(p.options)}
-                      value={values[pi] || undefined}
-                      onChange={(v) =>
-                        onAnswer(
-                          i,
-                          joinParts(
-                            q,
-                            values.map((x, xi) => (xi === pi ? v : x)),
-                          ),
-                        )
-                      }
-                    />
-                  );
-                })
-              ) : q.options ? (
-                <ChoiceCards
-                  legend="Customer's answer"
-                  name={q.text}
-                  items={cards(q.options)}
-                  value={q.options.includes(answer ?? '') ? answer : undefined}
-                  onChange={(v) => onAnswer(i, v)}
-                />
-              ) : (
-                <Input aria-label={q.text} placeholder="Record the customer's response" value={answer ?? ''} onChange={(e) => onAnswer(i, e.target.value)} />
-              )}
-              {isLegacyAnswer(q, answer) && <p className="caption-muted">Previously recorded: {answer}</p>}
             </div>
           );
         })}
@@ -287,11 +294,7 @@ function SourceDetails({ details }: { details: string[] }) {
   );
 }
 
-const ACTION_CARDS: ChoiceCard<ActionStatus>[] = [
-  { key: 'Completed', label: 'Completed', icon: CHECK, tone: 'success' },
-  { key: 'Not Applicable', label: 'Not Applicable', icon: BAN, tone: 'neutral' },
-  { key: 'Unable to Complete', label: 'Unable to Complete', icon: ALERT, tone: 'warn' },
-];
+const ACTION_OUTCOMES: ActionStatus[] = ['Completed', 'Not Applicable', 'Unable to Complete'];
 
 /** Guided Actions: each step with its source instructions and a Completed / Not Applicable / Unable to Complete card. */
 export function GuidedActionsPanel({
@@ -301,6 +304,8 @@ export function GuidedActionsPanel({
   redirects,
   onAction,
   onRedirect,
+  onCheck,
+  ownerOf,
 }: {
   steps: GuidedAction[];
   actions: Record<string, ActionRecord>;
@@ -308,6 +313,10 @@ export function GuidedActionsPanel({
   redirects: Extract<DecisionOutcome, { kind: 'redirect' }>[];
   onAction: (index: number, value: ActionRecord | undefined) => void;
   onRedirect: (ticketType: string) => void;
+  /** Opens the customer's account beside the guide for this action. */
+  onCheck: (index: number) => void;
+  /** Who performs the action, when that is on record: the Check (the agent's view of the customer's account) is for the agent's actions. */
+  ownerOf: (actionText: string) => 'Agent' | 'Customer' | undefined;
 }) {
   return (
     <Card className="p-5">
@@ -324,40 +333,56 @@ export function GuidedActionsPanel({
       {steps.length === 0 && (
         <p className="caption-muted mt-2">This guide has no troubleshooting steps in the source. Follow the source text shown alongside.</p>
       )}
-      <div className="stack mt-3 gap-6">
+      <div className="stack mt-3 gap-4">
         {steps.map((s, i) => {
           const a = actions[String(i)];
           const hint = focus.get(i);
+          const owner = ownerOf(s.text);
           return (
-            <div key={i} className="stack pb-6 divider-bottom choice-compact choice-text choice-no-legend">
-              <div className="row-between">
-                <span className="caption-strong">
-                  {i + 1}. {s.text}
+            <div key={i} className="step-card">
+              <div className="step-card-body">
+                <span className="step-card-number" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
                 </span>
-                {a ? <ClearButton label={`Clear action ${s.text}`} onClick={() => onAction(i, undefined)} /> : <span className="caption-muted">Pending</span>}
+                <div className="stack gap-3 min-w-0 flex-1">
+                  <div className="row-between">
+                    <h3 className="title title-md">Step {i + 1}</h3>
+                    {owner && (
+                      <Badge variant={owner === 'Agent' ? 'info' : 'warning'}>
+                        <Icon path={owner === 'Agent' ? PERSON : PERSON_ALT} className="icon-xs" />
+                        {owner}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="split-top gap-4">
+                    <p className="body-text min-w-0">{s.text}</p>
+                    {owner !== 'Customer' && (
+                      <Button size="sm" className="shrink-0" aria-label={`Check customer account for action ${i + 1}`} title="Opens the customer's account in a side drawer." onClick={() => onCheck(i)}>
+                        <Icon path={CLIPBOARD} className="icon-xs" />
+                        Check
+                      </Button>
+                    )}
+                  </div>
+                  {hint && <p className="caption-secondary">{hint}</p>}
+                  {s.details.length > 0 && <SourceDetails details={s.details} />}
+                  <div className="divider-top pt-3">
+                    <OptionButtons
+                      label={`Outcome of action ${i + 1}`}
+                      options={ACTION_OUTCOMES}
+                      value={a?.status}
+                      onChange={(status) => onAction(i, status ? { status: status as ActionStatus, reason: status === 'Unable to Complete' ? a?.reason : undefined } : undefined)}
+                    />
+                  </div>
+                  {a?.status === 'Unable to Complete' && (
+                    <Input
+                      label="Why could it not be completed?"
+                      required
+                      value={a.reason ?? ''}
+                      onChange={(e) => onAction(i, { status: a.status, reason: e.target.value })}
+                    />
+                  )}
+                </div>
               </div>
-              {hint && (
-                <p className="row-start caption-secondary">
-                  <Badge variant="info">Relevant</Badge> {hint}
-                </p>
-              )}
-              {s.details.length > 0 && <SourceDetails details={s.details} />}
-              <ChoiceCards
-                legend="Outcome"
-                name={`Outcome of action ${i + 1}`}
-                items={ACTION_CARDS}
-                value={a?.status}
-                onChange={(status) => onAction(i, { status, reason: status === 'Unable to Complete' ? a?.reason : undefined })}
-              />
-              {a?.status === 'Unable to Complete' && (
-                <Input
-                  label="Why could it not be completed?"
-                  required
-                  value={a.reason ?? ''}
-                  error={a.reason?.trim() ? undefined : 'Give the reason to record this action.'}
-                  onChange={(e) => onAction(i, { status: a.status, reason: e.target.value })}
-                />
-              )}
             </div>
           );
         })}

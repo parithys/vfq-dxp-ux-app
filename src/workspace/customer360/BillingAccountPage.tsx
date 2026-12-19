@@ -19,7 +19,7 @@ import { useAction, useAppSelector } from '../../stores/hooks';
 import { useEntityOps } from '../../services/entityHooks';
 import { listEntities } from '../../services/entityOps';
 
-interface BillingProfile {
+export interface BillingProfile {
   billingProfileId: string;
   accountId: string;
   name: string;
@@ -92,84 +92,30 @@ function EditableField({ canEdit, onEdit, first, children }: { canEdit: boolean;
 // node. CUS-001-BAM-02/03: view billing profile + billing contact.
 // CUS-001-BAM-04/05/06/07: edit billing contact/address/language/payment
 // mode, gated behind BR-01 verification and BR-02 role check.
-export function BillingAccountPage() {
-  const { billingProfileId } = useParams<{ billingProfileId: string }>();
-  const navigate = useNavigate();
+/**
+ * One billing account's details: bill preferences, contact and address, payment and credit - each editable item with its own Edit, behind the edit-records permission and identity
+ * verification, saved to the billing profile. Used by the Billing Account page and by a guide's Customer Account card, so the account reads and edits the same wherever it is opened.
+ */
+export function BillingProfileDetails({
+  profile,
+  customerId,
+  customerName,
+  onSaved,
+}: {
+  profile: BillingProfile;
+  customerId: string;
+  customerName: string;
+  /** Tells the caller the profile now holds this change (the record itself is already saved). */
+  onSaved: (patch: Partial<BillingProfile>) => void;
+}) {
   const updateRecord = useEntityOps().updateRecord;
   const pushToast = useAction(notificationActions.pushToast);
   const { guard } = useSubmitGuard();
   const activePersonaId = useAppSelector((s) => s.persona.activePersonaId);
   const canEdit = canEditCustomerRecords(activePersonaId);
-
-  const [profile, setProfile] = useState<BillingProfile | null | undefined>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [customerId, setCustomerId] = useState<string>('');
-  const [customerName, setCustomerName] = useState<string>('this customer');
-  // The account belongs to a protected-segment customer this role may not see: nothing of the account is kept or drawn, only the restriction.
-  const [blocked, setBlocked] = useState(false);
   const limits = useCustomerCreditBreakdown(customerId || undefined);
   const [editField, setEditField] = useState<'contact' | 'address' | 'language' | 'billType' | 'vat' | 'payment' | null>(null);
-
   const { requireVerification, gate } = useVerificationGate(customerId, customerName);
-
-  // A new load (another account, a retry, another persona) starts from a clean slate: adjusted during render, not in the effect.
-  const loadKey = `${billingProfileId ?? ''}|${reloadKey}|${activePersonaId ?? ''}`;
-  const [startedKey, setStartedKey] = useState(loadKey);
-  if (startedKey !== loadKey) {
-    setStartedKey(loadKey);
-    if (billingProfileId) {
-      setLoadFailed(false);
-      setBlocked(false);
-      setProfile(null);
-    }
-  }
-
-  useEffect(() => {
-    if (!billingProfileId) return;
-    (async () => {
-      const profiles = await listEntities<BillingProfile>('billing-profiles');
-      const found = profiles.find((p) => p.billingProfileId === billingProfileId);
-      if (!found) {
-        setProfile(undefined);
-        return;
-      }
-      const accounts = await listEntities<{ accountId: string; customerId: string }>('accounts');
-      const account = accounts.find((a) => a.accountId === found.accountId);
-      if (account) {
-        const customers = await listEntities<{ customerId: string; name: string; segment?: string }>('customers');
-        const customer = customers.find((c) => c.customerId === account.customerId);
-        // Authorisation BEFORE the account is kept: a protected customer's account never reaches the page.
-        if (customer && !canViewCustomerSegment(activePersonaId, customer.segment)) {
-          setBlocked(true);
-          return;
-        }
-        setCustomerId(account.customerId);
-        if (customer) setCustomerName(customer.name);
-      }
-      setProfile(found);
-    })().catch((err) => {
-      console.error('[BillingAccountPage] load failed:', err);
-      setLoadFailed(true);
-    });
-  }, [billingProfileId, reloadKey, activePersonaId]);
-
-  if (blocked) {
-    return (
-      <div className="p-8 max-w-2xl">
-        <RestrictedCustomerNotice backTo="/customer-search" backLabel="Back to Customer Search" />
-      </div>
-    );
-  }
-  if (loadFailed) {
-    return <EntityMissing what="billing account" loading={false} error onRetry={() => setReloadKey((k) => k + 1)} backTo="/customer-search" backLabel="Back to Customer Search" />;
-  }
-  if (profile === null) return <div className="p-8 text-fg-2" role="status">Loading billing account…</div>;
-  if (profile === undefined) {
-    return (
-      <EmptyState title="Billing Account Not Found" message={<>No billing account found for “{billingProfileId}”.</>} />
-    );
-  }
 
   // BR-02: only reachable via EditButton, which itself only wires onClick to
   // this function when canEdit is true - non-agents never get a click
@@ -189,35 +135,12 @@ export function BillingAccountPage() {
     guard(async () => {
     await updateRecord('billing-profiles', 'billingProfileId', profile.billingProfileId, patch);
     pushToast('success', `${kind} updated for billing account ${profile.billingProfileId}.`);
-    setProfile((prev) => (prev ? { ...prev, ...patch } : prev));
+    onSaved(patch);
     setEditField(null);
     });
 
   return (
-    <div className="p-8 w-full">
-      <PageHeader
-        title={<>{profile.name}</>}
-        badges={<Badge variant="filled-neutral">{profile.billingProfileId}</Badge>}
-        description={<>
-          {customerName} · {customerId} ·{' '}
-          <Link to={`/customer/${customerId}`} className="link">
-            View Customer 360
-          </Link>
-        </>}
-      />
-
-      {customerId ? (
-        <Link to={`/customer/${customerId}`} className="back-link-quiet mb-4">
-          <Icon path={CHEVRON_LEFT} className="icon-xs " />
-          Back to Customer 360
-        </Link>
-      ) : (
-        <button type="button" onClick={() => navigate(-1)} className="back-link-quiet mb-4">
-          <Icon path={CHEVRON_LEFT} className="icon-xs " />
-          Back to Customer 360
-        </button>
-      )}
-
+    <>
       {/* Three groups: how the bill is produced, who and where it goes to, and how it is paid (with the credit limit it is held against). Each editable item keeps its own Edit. */}
       <div className="two-up">
         <section className="card p-5">
@@ -311,6 +234,111 @@ export function BillingAccountPage() {
       {editField === 'payment' && (
         <PaymentEditDrawer profile={profile} onClose={() => setEditField(null)} onSave={(p) => save(p, 'Payment Mode')} />
       )}
+    </>
+  );
+}
+
+export function BillingAccountPage() {
+  const { billingProfileId } = useParams<{ billingProfileId: string }>();
+  const navigate = useNavigate();
+  const activePersonaId = useAppSelector((s) => s.persona.activePersonaId);
+
+  const [profile, setProfile] = useState<BillingProfile | null | undefined>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [customerId, setCustomerId] = useState<string>('');
+  const [customerName, setCustomerName] = useState<string>('this customer');
+  // The account belongs to a protected-segment customer this role may not see: nothing of the account is kept or drawn, only the restriction.
+  const [blocked, setBlocked] = useState(false);
+  // A new load (another account, a retry, another persona) starts from a clean slate: adjusted during render, not in the effect.
+  const loadKey = `${billingProfileId ?? ''}|${reloadKey}|${activePersonaId ?? ''}`;
+  const [startedKey, setStartedKey] = useState(loadKey);
+  if (startedKey !== loadKey) {
+    setStartedKey(loadKey);
+    if (billingProfileId) {
+      setLoadFailed(false);
+      setBlocked(false);
+      setProfile(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!billingProfileId) return;
+    (async () => {
+      const profiles = await listEntities<BillingProfile>('billing-profiles');
+      const found = profiles.find((p) => p.billingProfileId === billingProfileId);
+      if (!found) {
+        setProfile(undefined);
+        return;
+      }
+      const accounts = await listEntities<{ accountId: string; customerId: string }>('accounts');
+      const account = accounts.find((a) => a.accountId === found.accountId);
+      if (account) {
+        const customers = await listEntities<{ customerId: string; name: string; segment?: string }>('customers');
+        const customer = customers.find((c) => c.customerId === account.customerId);
+        // Authorisation BEFORE the account is kept: a protected customer's account never reaches the page.
+        if (customer && !canViewCustomerSegment(activePersonaId, customer.segment)) {
+          setBlocked(true);
+          return;
+        }
+        setCustomerId(account.customerId);
+        if (customer) setCustomerName(customer.name);
+      }
+      setProfile(found);
+    })().catch((err) => {
+      console.error('[BillingAccountPage] load failed:', err);
+      setLoadFailed(true);
+    });
+  }, [billingProfileId, reloadKey, activePersonaId]);
+
+  if (blocked) {
+    return (
+      <div className="p-8 max-w-2xl">
+        <RestrictedCustomerNotice backTo="/customer-search" backLabel="Back to Customer Search" />
+      </div>
+    );
+  }
+  if (loadFailed) {
+    return <EntityMissing what="billing account" loading={false} error onRetry={() => setReloadKey((k) => k + 1)} backTo="/customer-search" backLabel="Back to Customer Search" />;
+  }
+  if (profile === null) return <div className="p-8 text-fg-2" role="status">Loading billing account…</div>;
+  if (profile === undefined) {
+    return (
+      <EmptyState title="Billing Account Not Found" message={<>No billing account found for “{billingProfileId}”.</>} />
+    );
+  }
+
+  return (
+    <div className="p-8 w-full">
+      <PageHeader
+        title={<>{profile.name}</>}
+        badges={<Badge variant="filled-neutral">{profile.billingProfileId}</Badge>}
+        description={<>
+          {customerName} · {customerId} ·{' '}
+          <Link to={`/customer/${customerId}`} className="link">
+            View Customer 360
+          </Link>
+        </>}
+      />
+
+      {customerId ? (
+        <Link to={`/customer/${customerId}`} className="back-link-quiet mb-4">
+          <Icon path={CHEVRON_LEFT} className="icon-xs " />
+          Back to Customer 360
+        </Link>
+      ) : (
+        <button type="button" onClick={() => navigate(-1)} className="back-link-quiet mb-4">
+          <Icon path={CHEVRON_LEFT} className="icon-xs " />
+          Back to Customer 360
+        </button>
+      )}
+
+      <BillingProfileDetails
+        profile={profile}
+        customerId={customerId}
+        customerName={customerName}
+        onSaved={(patch) => setProfile((prev) => (prev ? { ...prev, ...patch } : prev))}
+      />
     </div>
   );
 }

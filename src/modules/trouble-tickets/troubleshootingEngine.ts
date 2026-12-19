@@ -1,6 +1,7 @@
 // The Troubleshooting journey's rules, as pure functions over a catalogue record and a draft (no React, no storage), so every
 // one is tested on its own (tests/troubleshooting.test.mjs). Nothing here invents a business rule: a check without a local fixture
 // is Unavailable, a question without reviewed options is free text, and only reviewed (proposed) decision rules branch.
+import { newInteractionId } from '../../workspace/customer360/queryFlow/interactionModel';
 import { QUERY_SERVICE_TYPES, lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import type {
   ActionRecord,
@@ -80,11 +81,27 @@ export const pendingDiagnostics = (): DiagnosticRun => ({ results: [], ranAt: ''
 /** The checks wait for a service: they have not run until the agent has chosen the line, unless the customer has no line to choose. */
 export const checksPending = (run: DiagnosticRun): boolean => run.run === 0;
 
-/** The Query Service Types a guide can be raised on: its category (Complaints or Requests) narrows the list, and only types a mobile line can carry are offered. */
-export function serviceTypesForGuide(record: TroubleshootingRecord, mobileLineCount: number): string[] {
-  if (mobileLineCount === 0) return [];
+/** The Query Service Types a guide can be raised on: its category (Complaints or Requests) narrows the list, and only types some line on the account can carry are offered. */
+export function serviceTypesForGuide(record: TroubleshootingRecord, lines: { tab: string }[]): string[] {
   const kind = /request/i.test(record.ttCategory) ? /request/i : /complaint/i.test(record.ttCategory) ? /complaint/i : undefined;
-  return QUERY_SERVICE_TYPES.filter((t) => (kind ? kind.test(t) : true)).filter((t) => lineFitsServiceType('mobile', t));
+  return QUERY_SERVICE_TYPES.filter((t) => (kind ? kind.test(t) : true)).filter((t) => lines.some((l) => lineFitsServiceType(l.tab, t)));
+}
+
+/** The Query Service Type a line settles on: the one offered type only that kind of line (mobile, or fibre / fixed) can carry. Two or none such types means the line does not decide it. */
+export function impliedServiceType(types: string[], tab: string): string | undefined {
+  const other = tab === 'mobile' ? 'fibre' : 'mobile';
+  const only = types.filter((t) => lineFitsServiceType(tab, t) && !lineFitsServiceType(other, t));
+  return only.length === 1 ? only[0] : undefined;
+}
+
+export type ActionOwner = 'Agent' | 'Customer';
+/** Who performs each guided action, by guide id then action text (public/config/troubleshooting-action-owners.json). */
+export type ActionOwners = Record<string, Record<string, ActionOwner>>;
+
+/** Who performs an action, or undefined when none is on record (unknown stays unknown: no label, nothing assumed). */
+export function actionOwnerOf(owners: ActionOwners | undefined, recordId: string, actionText: string): ActionOwner | undefined {
+  const o = owners?.[recordId]?.[actionText];
+  return o === 'Agent' || o === 'Customer' ? o : undefined;
 }
 
 /** A compound answer is stored as "Location: x; Environment: y" - the prototype's format, so old drafts still read. */
@@ -141,6 +158,7 @@ export interface TicketContext {
   customerName?: string;
   msisdn?: string;
   accountNumber?: string;
+  serviceType?: string;
 }
 
 /** Fills only the fields whose label names exactly a value the agent already has; every other field stays empty. */
@@ -151,6 +169,7 @@ export function prefillFields(fields: TicketField[], ctx: TicketContext, summary
     const value =
       label === 'msisdn' ? ctx.msisdn
       : label === 'account number' ? ctx.accountNumber
+      : label === 'service type' ? ctx.serviceType
       : label === 'customer name' || label === 'name' ? ctx.customerName
       : /^summary of steps/.test(label) ? summary
       : undefined;
@@ -198,6 +217,7 @@ export function buildEvidence(record: TroubleshootingRecord, draft: JourneyDraft
     issue: record.issue,
     subIssue: record.subIssue,
     templateTitle: s.title,
+    ...(draft.serviceType ? { serviceType: draft.serviceType } : {}),
     structuring: s.structuring,
     diagnostics: draft.diagnostics,
     manualVerification: draft.manualVerification,
@@ -213,14 +233,17 @@ export function buildEvidence(record: TroubleshootingRecord, draft: JourneyDraft
   };
 }
 
-/** `runChecks` is false when the customer has lines and none is chosen yet: the System Checks then wait for the Service (MSISDN) Selection. */
-export function newDraft(record: TroubleshootingRecord, customerId: string, msisdn: string | undefined, actor: string, now: Date, runChecks = true): JourneyDraft {
+/** `lineTab` (mobile or fibre) is the tab of the chosen `msisdn`, which settles the Query Service Type when only one fits. `runChecks` is false when the customer has lines and none is chosen yet: the System Checks then wait for the Service Selection. */
+export function newDraft(record: TroubleshootingRecord, customerId: string, msisdn: string | undefined, actor: string, now: Date, runChecks = true, lineTab?: string): JourneyDraft {
   const at = now.toISOString();
   const diagnostics = runChecks ? runDiagnostics(record, now) : pendingDiagnostics();
+  const serviceType = msisdn && lineTab ? impliedServiceType(serviceTypesForGuide(record, [{ tab: lineTab }]), lineTab) : undefined;
   return {
     recordId: record.id,
     customerId,
+    interactionId: newInteractionId(now.getTime()),
     msisdn,
+    ...(serviceType ? { serviceType } : {}),
     startedAt: at,
     updatedAt: at,
     diagnostics,
@@ -230,8 +253,33 @@ export function newDraft(record: TroubleshootingRecord, customerId: string, msis
     fields: {},
     activity: [
       { at, actor, event: 'Troubleshooting started', value: record.id },
+      ...(serviceType ? [{ at, actor: 'System', event: 'Service type selected', value: serviceType }] : []),
       ...(runChecks ? [{ at, actor: 'System', event: 'Diagnostics completed', value: diagnosticSummary(diagnostics) }] : []),
     ],
+  };
+}
+
+/** The interaction as stored in customer-activities when the guide starts: who it is for, the guide's own classification, and the line and type once chosen. Nothing is inferred. */
+export function buildGuideInteraction(record: TroubleshootingRecord, draft: JourneyDraft, ctx: { accountId?: string; channel: string; agentId?: string }): Record<string, unknown> {
+  return {
+    activityNumber: draft.interactionId,
+    accountId: ctx.accountId,
+    customerId: draft.customerId,
+    agentId: ctx.agentId,
+    channel: ctx.channel,
+    status: 'Open',
+    transactionDate: draft.startedAt,
+    queryCategory: record.ttCategory,
+    queryIssue: record.structured.title,
+    serviceType: draft.serviceType,
+    msisdn: draft.msisdn,
+    interactionType: record.ttCategory,
+    topic: record.area,
+    subTopic: record.subArea,
+    comments: `Troubleshooting: ${record.structured.title} (${record.id})`,
+    troubleshootingGuide: record.id,
+    troubleshootingSteps: [],
+    externalSystemDetails: [],
   };
 }
 

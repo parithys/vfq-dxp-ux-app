@@ -24,7 +24,7 @@ import type { LineDetails } from './lineDetailsModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { canOverrideInteractionFields, canSeeCtiReferenceNumber, canSeeQnomyTicketNumber } from '../../../engines/agentPrivilegeEngine';
-import { addStep, buildInteractionRecord, classificationOf, interactionClosure, interactionKey, interactionUpdate, parseInteraction, withOverrides, type InteractionResolution, type InteractionState } from './interactionModel';
+import { addStep, buildInteractionRecord, newInteractionId, classificationOf, interactionClosure, interactionKey, interactionUpdate, parseInteraction, withOverrides, type InteractionResolution, type InteractionState } from './interactionModel';
 import { SYNTHETIC_CLASS } from '../../../data/synthetic/syntheticMarker';
 import { sameNumber } from '../../support/createTicketModel';
 import { PRESENT_LABEL, isPresentLine, numberMatchMessage, presentMsisdn, verifyPresentNumber, type CtiCallRecord } from '../../../engines/presentMsisdn';
@@ -32,7 +32,6 @@ import type { CreateTicketContext } from '../../support/CreateTicketPage';
 
 // Service type is always blue, so a category never uses blue: Network Related red, every other category purple.
 const PENDING = 'Category pending';
-const newInteractionId = () => `ACT-${Date.now().toString().slice(-8)}`;
 /** How many suggestions a search shows before "Show more". */
 const RESULT_PAGE = 50;
 /** How many pages, sections and fields a search shows before "Show more". */

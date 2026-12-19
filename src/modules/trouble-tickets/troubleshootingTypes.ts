@@ -175,6 +175,8 @@ export interface TicketActivity {
 export interface JourneyDraft {
   recordId: string;
   customerId: string;
+  /** The interaction (activity) created when the customer and the issue were identified; its id is shown on the guide. */
+  interactionId?: string;
   msisdn?: string;
   /** The Query Service Type the agent chose for the issue (optional; recorded with the service). */
   serviceType?: string;
@@ -213,6 +215,8 @@ export interface TroubleshootingEvidence {
   issue: string;
   subIssue: string;
   templateTitle: string;
+  /** The Query Service Type the agent chose, when one was chosen. */
+  serviceType?: string;
   structuring: Structuring;
   diagnostics: DiagnosticRun;
   manualVerification: Record<string, string>;

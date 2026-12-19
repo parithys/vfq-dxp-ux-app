@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { startAtTop } from '../../navigation/useRouteScroll';
 import { Button, Card, CHEVRON_LEFT, EntityMissing, ErrorBanner, Icon, PageHeader, Spinner } from '@vfq-it-stack/dxp-ui';
 import { Link, useNavigate, useSearchParams } from '../../lib/router';
-import { useEntityRecords, useKindPending } from '../../services/entityHooks';
+import { useEntityOps, useEntityRecords, useKindPending } from '../../services/entityHooks';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCustomerNotice';
 import { currentAgentId } from '../../stores/currentAgent';
-import { newDraft } from './troubleshootingEngine';
+import { buildGuideInteraction, newDraft } from './troubleshootingEngine';
+import { canSeeQnomyTicketNumber } from '../../engines/agentPrivilegeEngine';
+import { useAppSelector } from '../../stores/hooks';
 import { draftKey } from './troubleshootingStore';
 import { TroubleshootingCatalogueView } from './TroubleshootingCatalogueView';
 import { TroubleshootingWorkspace, type WorkspaceStep } from './TroubleshootingWorkspace';
@@ -50,9 +52,21 @@ export function TroubleTicketWorkflowPage() {
   const defaultLine = context.msisdns.length === 1 ? context.msisdns[0] : undefined;
 
   // A guide opened by link (or after Start Over) with no draft yet starts one: the system checks run as the guide opens when the line is known (the only one, or none to choose), otherwise once the agent selects the service.
+  const { createRecord } = useEntityOps();
+  const startedFor = useRef('');
+  const personaId = useAppSelector((st) => st.persona.activePersonaId);
+  const agentId = useAppSelector((st) => st.auth.profile?.userId);
+  // The interaction is created the moment the customer and the issue are known: the draft carries its id, and its record is saved with the guide's classification.
   useEffect(() => {
-    if (record && customerId && !context.loading && !draft && !finished) putDraft(newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0));
-  }, [record, customerId, context.loading, draft, finished, defaultLine, context.msisdns.length, putDraft]);
+    if (draft) startedFor.current = '';
+    if (!record || !customerId || context.loading || draft || finished) return;
+    // One start per guide and customer (a re-run of the effect before the draft is stored must not create a second interaction).
+    if (startedFor.current === `${customerId}|${record.id}`) return;
+    startedFor.current = `${customerId}|${record.id}`;
+    const started = newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0, context.lines.find((l) => l.identifier === defaultLine)?.tab);
+    putDraft(started);
+    void createRecord('customer-activities', buildGuideInteraction(record, started, { accountId: context.data?.accounts[0]?.accountId, channel: canSeeQnomyTicketNumber(personaId) ? 'Store' : 'Call Center', agentId }));
+  }, [record, customerId, context.loading, context.data, draft, finished, defaultLine, context.msisdns.length, context.lines, putDraft, createRecord, personaId, agentId]);
 
   if (customerId && !customer) {
     return <EntityMissing what="customer" loading={customersPending} backTo="/customer-search" backLabel="Back to Customer Search" />;

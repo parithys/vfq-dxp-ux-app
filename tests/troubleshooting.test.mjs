@@ -204,6 +204,98 @@ test('progress counts checks, answers, actions and the outcome, and never exceed
   }
 });
 
+test('a line settles the Query Service Type only when exactly one type fits that kind of line', () => {
+  const mobile = [{ tab: 'mobile' }];
+  const both = [{ tab: 'mobile' }, { tab: 'fibre' }];
+  const types = (cat, lines) => engine.serviceTypesForGuide({ ttCategory: cat }, lines);
+  assert.equal(engine.impliedServiceType(types('Complaints', both), 'mobile'), 'Mobile Complaints');
+  assert.equal(engine.impliedServiceType(types('Complaints', both), 'fibre'), 'Fixed/5G Complaints');
+  assert.equal(engine.impliedServiceType(types('Requests', both), 'mobile'), 'Mobile Requests');
+  assert.equal(engine.impliedServiceType(types('Requests', both), 'fibre'), 'Fixed/5G Request');
+  assert.equal(engine.impliedServiceType(types('N/A', both), 'mobile'), undefined, 'complaint and request types both fit: not decided');
+  assert.deepEqual(types('Complaints', mobile), ['Mobile Complaints', 'Mobile/Fixed/5G Complaints'], 'a type no line can carry is not offered');
+  assert.deepEqual(types('Complaints', []), [], 'no line, no type');
+  const d = engine.newDraft(rec('TT-002'), 'CUST-T', '+97400000000', 'agent', NOW, true, 'mobile');
+  assert.equal(d.serviceType, engine.impliedServiceType(types(rec('TT-002').ttCategory, mobile), 'mobile'));
+  assert.equal(engine.newDraft(rec('TT-002'), 'CUST-T', undefined, 'agent', NOW, false).serviceType, undefined);
+});
+
+test('a guide starts an interaction: an ACT id on the draft and a record that carries only what is known', () => {
+  const r = rec('TT-002');
+  const d = engine.newDraft(r, 'CUST-T', '+97400000000', 'agent', NOW, true, 'mobile');
+  assert.match(d.interactionId, /^ACT-\d{8}$/);
+  const row = engine.buildGuideInteraction(r, d, { accountId: 'ACC-1', channel: 'Store', agentId: 'u1' });
+  assert.equal(row.activityNumber, d.interactionId);
+  assert.equal(row.status, 'Open');
+  assert.equal(row.customerId, 'CUST-T');
+  assert.equal(row.queryIssue, r.structured.title);
+  assert.equal(row.troubleshootingGuide, 'TT-002');
+  assert.equal(row.msisdn, '+97400000000');
+});
+
+test('the snapshot sections follow the service type alone', async () => {
+  const { snapshotSectionKeys } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  const all = ['customer', 'tickets', 'account', 'activity', 'limits', 'other', 'network'];
+  assert.deepEqual(snapshotSectionKeys(undefined), all, 'no type chosen: every section, nothing hidden');
+  for (const t of ['Mobile Complaints', 'Mobile Requests', 'Mobile/Fixed/5G Complaints', 'Any']) assert.deepEqual(snapshotSectionKeys(t), all, t);
+  for (const t of ['Fixed/5G Complaints', 'Fixed/5G Request']) assert.deepEqual(snapshotSectionKeys(t), all.filter((k) => k !== 'limits'), t);
+});
+
+test('a guide is linked to a query issue only by its title, and the rule for that issue and the service type picks the snapshot details', async () => {
+  const { queryIssueForGuide } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  const { groupPreviewRows } = await load('/src/workspace/customer360/queryFlow/previewFieldResolver.ts');
+  const { resolvePreviewRule } = await load('/src/workspace/customer360/queryFlow/lineDetailsModel.ts');
+  const issues = JSON.parse(fs.readFileSync('public/config/query-issues.json', 'utf8'));
+  const issue = queryIssueForGuide(issues.issues, 'Slow Data Performance');
+  assert.equal(issue?.category, 'Network Related');
+  assert.equal(queryIssueForGuide(issues.issues, 'slow data  performance')?.id, issue.id, 'case and punctuation are ignored');
+  assert.equal(queryIssueForGuide(issues.issues, 'Cannot update Billing Profile'), undefined, 'no title match, no issue: nothing is guessed');
+  const mobile = resolvePreviewRule(issues, issue.category, 'Mobile Complaints');
+  const fixed = resolvePreviewRule(issues, issue.category, 'Fixed/5G Complaints');
+  assert.notDeepEqual(mobile.fields, fixed.fields, 'the same issue calls for different details on different service types');
+  const grouped = groupPreviewRows(fixed.fields.map((label) => ({ label, value: undefined })));
+  assert.equal(grouped.flatMap((g) => g.rows).length, fixed.fields.length, 'conservation: every field of the rule is shown once');
+  assert.ok(!grouped.some((g) => g.title === 'Limits & Balance'), 'a fixed rule lists no limits');
+});
+
+test('a Check shows only the part of Customer 360 its action is mapped to', async () => {
+  const { accountCheckViewFor } = await load('/src/modules/trouble-tickets/customerAccountChecks.ts');
+  assert.equal(accountCheckViewFor('Query MSISDN and identify promotional line item'), 'line-items');
+  assert.equal(accountCheckViewFor('  query msisdn, and identify promotional line-item '), 'line-items', 'case and punctuation are ignored');
+  assert.equal(accountCheckViewFor('Validate update outcome'), 'billing-profile');
+  assert.equal(accountCheckViewFor('Obtain alternate contact before disruptive steps'), 'contacts');
+  assert.equal(accountCheckViewFor('Check billing profile on order page'), 'account', 'an action nobody has mapped keeps the Account Information');
+});
+
+test('billing profile alignment: each line item with its profile, and how many different profiles there are', async () => {
+  const { billingProfileAlignment } = await load('/src/modules/trouble-tickets/billingProfileAlignment.ts');
+  const profiles = [{ billingProfileId: 'B1', name: 'Main' }, { billingProfileId: 'B2', name: 'Other' }];
+  const asset = (n, bp) => ({ installedAssetId: `IA-${n}`, productServiceName: `P${n}`, serviceId: `S${n}`, status: 'Active', ...(bp ? { billingProfileId: bp } : {}) });
+  assert.equal(billingProfileAlignment([asset(1, 'B1'), asset(2, 'B1')], profiles).groups, 1);
+  const mixed = billingProfileAlignment([asset(1, 'B1'), asset(2, 'B2'), asset(3, 'B1')], profiles);
+  assert.equal(mixed.groups, 2);
+  assert.equal(mixed.rows.length, 3, 'conservation: every line item is listed');
+  const unknown = billingProfileAlignment([asset(1, 'B1'), asset(2, undefined), asset(3, 'B9')], profiles);
+  assert.equal(unknown.rows[1].profileLabel, undefined, 'no recorded profile stays unknown');
+  assert.equal(unknown.rows[2].profileLabel, 'B9', 'a profile with no record is shown by its id');
+  assert.equal(unknown.groups, 2, 'unknown is not counted as the same profile');
+});
+
+test('every listed action owner is a real action of a real guide, and an unlisted action has no owner', () => {
+  const file = JSON.parse(fs.readFileSync('public/config/troubleshooting-action-owners.json', 'utf8')).owners;
+  for (const [id, byText] of Object.entries(file)) {
+    const texts = new Set(rec(id).structured.steps.map((s) => s.text));
+    for (const [text, owner] of Object.entries(byText)) {
+      assert.ok(texts.has(text), `${id}: "${text}" is not one of its actions`);
+      assert.ok(owner === 'Agent' || owner === 'Customer', `${id}: ${owner}`);
+    }
+  }
+  assert.equal(engine.actionOwnerOf(file, 'TT-388', 'Toggle airplane mode and restart the handset'), 'Customer');
+  assert.equal(engine.actionOwnerOf(file, 'TT-388', 'Obtain alternate contact before disruptive steps'), 'Agent');
+  assert.equal(engine.actionOwnerOf(file, 'TT-002', 'Compare current and requested notification MSISDN'), undefined, 'no owner on record: unknown stays unknown');
+  assert.equal(engine.actionOwnerOf(undefined, 'TT-388', 'x'), undefined);
+});
+
 test('a ticket is needed for every outcome but Resolved', () => {
   assert.equal(engine.needsTicket(undefined), false);
   assert.equal(engine.needsTicket('Resolved'), false);
@@ -233,6 +325,9 @@ test('evidence traces the ticket back to its source record and keeps system and 
   let d = engine.newDraft(r, 'CUST-T', '+97400000000', 'agent', NOW);
   d = { ...d, manualVerification: { 0: 'checked by phone' }, answers: { 0: 'Handset', 1: 'Slow data' }, actions: { 0: { status: 'Unable to Complete', reason: 'no access' } }, outcome: 'Escalation Required' };
   const e = engine.buildEvidence(r, d);
+  assert.equal(engine.buildEvidence(r, { ...d, serviceType: undefined }).serviceType, undefined, 'no type chosen, none recorded');
+  assert.equal(engine.buildEvidence(r, { ...d, serviceType: 'Mobile Complaints' }).serviceType, 'Mobile Complaints');
+  assert.equal(engine.prefillFields([{ id: 't', label: 'Service Type', type: 'text', required: false }], { serviceType: 'Mobile Complaints' }, '').t, 'Mobile Complaints');
   assert.equal(e.sourceRecordId, 'TT-388');
   assert.equal(e.sourceRow, 388);
   assert.deepEqual(e.diagnostics, d.diagnostics);

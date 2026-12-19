@@ -10,6 +10,13 @@ import { badgeVariantFor, isClosedTicket, orderBucket } from '../../lib/statusTo
 import { qar } from '../../workspace/customer360/sections/c360KitModel';
 import { overallCreditLimitOf } from '../../workspace/customer360/creditLimitView';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
+import { queryIssueForGuide, snapshotSectionKeys } from './customerSnapshotModel';
+import { useQueryIssueCatalogue, serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { lineDetailsOf, noRuleMessage, resolvePreviewRule } from '../../workspace/customer360/queryFlow/lineDetailsModel';
+import type { LineDetails } from '../../workspace/customer360/queryFlow/lineDetailsModel';
+import { groupPreviewRows, makePreviewResolver } from '../../workspace/customer360/queryFlow/previewFieldResolver';
+import { useActiveServices } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
+import { useEntityRecords } from '../../services/entityHooks';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import { useTicketRules } from '../../workspace/support/ticketRules';
 import { ticketServiceIdentifiers, fetchCaptures } from '../trouble-ticketing-complaints/networkDetailsModel';
@@ -91,18 +98,24 @@ function Rows({ rows }: { rows: { label: string; value: string | undefined }[] }
  */
 export function CustomerSnapshotPanel({
   title,
+  guideTitle,
   subtitle,
   customerId,
   initial,
   msisdn,
+  serviceType,
   open,
   onToggle,
 }: {
   title: string;
+  /** The guide's title: with the service type, it picks the customer details to show (the query issue the guide is for). */
+  guideTitle: string;
   subtitle: string;
   customerId: string;
   initial: Customer360Data | undefined;
   msisdn: string | undefined;
+  /** The Query Service Type chosen: it alone decides which sections are shown. */
+  serviceType?: string;
   /** Open: the full snapshot. Folded: a slim strip in the same row with only the button that opens it, and the guide takes the width. */
   open: boolean;
   onToggle: () => void;
@@ -178,6 +191,34 @@ export function CustomerSnapshotPanel({
     };
   }, [data, msisdn, refreshedAt]);
 
+  // The customer details the guide's issue and the chosen service type call for: the configured Preview rule for the issue's query category and that type, resolved from
+  // the customer's records exactly as the query flow's Preview reads them. With no rule (the guide is not a known query issue, or no type is chosen) the sections follow the
+  // service type alone.
+  const services = useActiveServices(customerId);
+  const service = msisdn ? services.find((x) => x.identifier === msisdn) : undefined;
+  const catalogue = useQueryIssueCatalogue();
+  const issue = catalogue ? queryIssueForGuide(catalogue.issues, guideTitle) : undefined;
+  const rule = catalogue && issue && serviceType ? resolvePreviewRule(catalogue, issue.category, serviceType) : undefined;
+  const lineDetailRecords = useEntityRecords<LineDetails>('ticket-line-details');
+  const bellRecords = useEntityRecords<{ customerId?: string; status?: string; message?: string; publishedAt?: string; expiresAt?: string }>('bell-notifications');
+  const ruleGroups = useMemo(() => {
+    if (!data || !rule) return undefined;
+    const { resolveField } = makePreviewResolver({
+      data,
+      service,
+      services,
+      lineDetails: lineDetailsOf(lineDetailRecords, service?.identifier),
+      bellNotifications: bellRecords?.filter((b) => b.customerId === customerId),
+      now: refreshedAt.toISOString(),
+    });
+    return groupPreviewRows(rule.fields.map((f) => ({ label: f, value: resolveField(f) })));
+  }, [data, rule, service, services, lineDetailRecords, bellRecords, customerId, refreshedAt]);
+  const ruleRows = (groupTitle: string) => ruleGroups?.find((g) => g.title === groupTitle)?.rows;
+  const shownKeys: SectionKey[] = ruleGroups
+    ? SECTIONS.map((x) => x.key).filter((k) => (k === 'account' ? !!ruleRows('Account & Plan') : k === 'limits' ? !!ruleRows('Limits & Balance') : k === 'other' ? !!ruleRows('Other Details') : true))
+    : snapshotSectionKeys(serviceType);
+  const shown = SECTIONS.filter((sec) => shownKeys.includes(sec.key));
+
   const refresh = async () => {
     setRefreshing(true);
     try {
@@ -195,7 +236,7 @@ export function CustomerSnapshotPanel({
           <Button variant="ghost" size="icon-sm" aria-label="Expand Customer Snapshot" aria-expanded={false} aria-controls="customer-snapshot" onClick={onToggle}>
             <PanelIcon expanded={false} className="size-6 -scale-x-100" />
           </Button>
-          {SECTIONS.map((sec) => (
+          {shown.map((sec) => (
             <Button
               key={sec.key}
               variant="ghost"
@@ -220,7 +261,8 @@ export function CustomerSnapshotPanel({
       </aside>
     );
   const meta = (k: SectionKey) => SECTIONS.find((x) => x.key === k)!;
-  const section = (k: SectionKey, children: ReactNode, action?: ReactNode, title: string = meta(k).title) => (
+  const section = (k: SectionKey, children: ReactNode, action?: ReactNode, title: string = meta(k).title) =>
+    !shownKeys.includes(k) ? null : (
     <SnapshotSection id={k} title={title} icon={meta(k).icon} open={isOpen(k)} onToggle={() => toggle(k)} action={action}>
       {children}
     </SnapshotSection>
@@ -254,6 +296,15 @@ export function CustomerSnapshotPanel({
                     {refreshing ? 'Refreshing…' : 'Refresh'}
                   </Button>
                 </div>
+                <p className="caption-muted" aria-live="polite">
+                  {rule && issue && serviceType
+                    ? `Details for ${issue.name} on ${serviceTypeLabel(serviceType)}${rule.ruleId ? ` (${rule.ruleId})` : ''}.`
+                    : issue && serviceType
+                      ? `${noRuleMessage(issue.category, serviceTypeLabel(serviceType))} Showing the details for the service type.`
+                      : serviceType
+                        ? 'No customer-detail rule is configured for this issue. Showing the details for the service type.'
+                        : 'Select a service type to see the details for this issue.'}
+                </p>
                 <dl className="card p-4 fields-2">
                   {[
                     ['Account', view.accountId],
@@ -272,7 +323,7 @@ export function CustomerSnapshotPanel({
             {section(
               'tickets',
               <div className="stack gap-2">
-                {view.tickets.length === 0 && <p className="caption-muted">{msisdn ? 'No recent tickets for this line.' : 'Select a line in Service (MSISDN) Selection to see its recent tickets.'}</p>}
+                {view.tickets.length === 0 && <p className="caption-muted">{msisdn ? 'No recent tickets for this line.' : 'Select a line in Service Selection to see its recent tickets.'}</p>}
               {view.tickets.slice(0, 3).map((t) => (
                 <div key={String(t.ticketId)} className="card p-3 stack gap-2">
                   <div className="split-top gap-3">
@@ -302,16 +353,16 @@ export function CustomerSnapshotPanel({
               undefined,
               `Recent Tickets (${view.tickets.length})`,
             )}
-            {section('account', <Rows rows={view.account} />)}
+            {section('account', <Rows rows={ruleRows('Account & Plan') ?? view.account} />)}
             {section('activity', <Rows rows={view.activity} />)}
-            {section('limits', <Rows rows={view.limits} />)}
-            {section('other', <Rows rows={view.other} />)}
+            {section('limits', <Rows rows={ruleRows('Limits & Balance') ?? view.limits} />)}
+            {section('other', <Rows rows={ruleRows('Other Details') ?? view.other} />)}
             {section(
               'network',
               <>
               {!fetched ? (
                 <p className="caption-muted">
-                  {msisdn ? `Not fetched yet for ${toLocalMsisdn(msisdn)}. One click fetches all configured systems (${systems.length}).` : 'Select a line in Service (MSISDN) Selection to fetch its network details.'}
+                  {msisdn ? `Not fetched yet for ${toLocalMsisdn(msisdn)}. One click fetches all configured systems (${systems.length}).` : 'Select a line in Service Selection to fetch its network details.'}
                 </p>
               ) : (
                 <div className="stack gap-2">

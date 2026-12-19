@@ -62,6 +62,9 @@ export function classificationChoices(issues: QueryIssue[], topic: string | unde
 }
 
 /** The interaction kept for this customer while the query is worked: its id and the agent's changes. Cleared when the interaction is closed or a ticket is raised. */
+/** A new interaction's id (the activity number): the last eight digits of the time it starts. */
+export const newInteractionId = (at: number = Date.now()): string => `ACT-${at.toString().slice(-8)}`;
+
 export const interactionKey = (customerId: string): string => `vfq-interaction:${customerId}`;
 
 /** One step the agent took while troubleshooting (what was selected, reviewed or retrieved), in order. */

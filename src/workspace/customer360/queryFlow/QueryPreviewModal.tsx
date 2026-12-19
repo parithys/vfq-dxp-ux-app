@@ -1,30 +1,26 @@
 import { Icon, Button, Badge, DataTable } from '@vfq-it-stack/dxp-ui';
-import { overallCreditLimitOf } from '../creditLimitView';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
-import { outstandingBalance } from '../../../engines/billingBalance';
-import { badgeVariantFor, isClosedTicket, orderBucket } from '../../../lib/statusTone';
+import { badgeVariantFor } from '../../../lib/statusTone';
 import { IconTile } from '../sections/C360Kit';
-import { IC, fmtDate, fmtDateTime, qar } from '../sections/c360KitModel';
+import { IC, fmtDateTime } from '../sections/c360KitModel';
 import { recentTicketRow } from './recentTicketsModel';
 import type { RecentTicketRow } from './recentTicketsModel';
 import { serviceTypeLabel } from './queryFlowModel';
 import type { QueryIssue, QueryIssueCatalogue, TicketRouting } from './queryFlowModel';
-import { canonField, fixedStampLines, lineDetailValues, noRuleMessage, resolvePreviewRule, retrievalAuditDetail, retrievalStatus, usesFixedStamp } from './lineDetailsModel';
+import { fixedStampLines, noRuleMessage, resolvePreviewRule, retrievalAuditDetail, retrievalStatus, usesFixedStamp } from './lineDetailsModel';
 import type { FixedStampValues, LineDetails } from './lineDetailsModel';
 import { DEFAULT_QUEUE } from '../../../data/reference/ticketReferenceData';
-import { blacklistReasonText } from '../../../engines/blacklistReasons';
+import { groupPreviewRows, makePreviewResolver } from './previewFieldResolver';
 import type { InteractionClassification, InteractionResolution } from './interactionModel';
 import { ticketServiceIdentifiers } from '../../../modules/trouble-ticketing-complaints/networkDetailsModel';
 import { sameNumber } from '../../support/createTicketModel';
 import { PageFloatingBar } from './PageFloatingBar';
 import { Link } from '../../../lib/router';
 
-type Rec = Record<string, unknown>;
 const NOT_ON_FILE = 'Not on file';
-const NOT_BLACKLISTED = 'Not blacklisted';
 /** A date and, when the value has a time, the time after it on the same line: "09/12/2026 19:00". */
 const dateTime = (v: string | undefined): string => {
   const { date, time } = fmtDateTime(v);
@@ -105,96 +101,9 @@ export function QueryPreviewModal({
   /** Reports one retrieval for the interaction's trail (FR-08): a step name and its audit line. */
   onRetrieval: (step: string, detail: string) => void;
 }) {
-  const account = data.accounts[0] as (Customer360Data['accounts'][number] & { barringStatus?: string; barringType?: string | null }) | undefined;
-  const billingProfile = data.billingProfiles[0] as Rec | undefined;
-  const creditLimit = data.creditLimits[0] as Rec | undefined;
-  const balance = data.inPlatformBalances[0] as Rec | undefined;
-  const engagement = data.digitalEngagement[0] as Rec | undefined;
-  const contact = data.contacts[0] as Rec | undefined;
-
-  const openTickets = data.tickets.filter((t) => !isClosedTicket(t.status));
-  const openOrders = data.orders.filter((o) => orderBucket(o.status) === 'progress');
-  const latestOrder = [...data.orders].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))[0] as Rec | undefined;
-  const latestPayment = [...data.payments].sort((a, b) => String(b.capturedAt ?? '').localeCompare(String(a.capturedAt ?? '')))[0] as Rec | undefined;
-  const barring = account?.barringType ?? (account?.barringStatus === 'Not Barred' ? 'No' : text(account?.barringStatus));
-  const balanceParts = [
-    balance?.mainBalanceQAR != null ? qar(Number(balance.mainBalanceQAR)) : undefined,
-    balance?.dataBalanceGB != null ? `${balance.dataBalanceGB} GB` : undefined,
-    balance?.voiceBalanceMinutes != null ? `${balance.voiceBalanceMinutes} Mins` : undefined,
-    balance?.smsBalanceCount != null ? `${balance.smsBalanceCount} SMS` : undefined,
-  ].filter(Boolean);
-  const limit = (v: unknown) => (v != null ? qar(Number(v)) : undefined);
-  const date = (v: unknown) => (v ? fmtDate(v) : undefined);
-  const yn = (b: boolean) => (b ? 'Yes' : 'No');
-  const outstanding = outstandingBalance(data.bills, data.payments);
   // When the values were read: when the Preview opened (it opens per query, service type and line), then each Refresh.
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
-  const now = refreshedAt.toISOString();
-  const liveBell = [...(bellNotifications ?? [])].filter((b) => b.status === 'Published' && (!b.expiresAt || b.expiresAt >= now)).sort((a, b) => String(b.publishedAt ?? '').localeCompare(String(a.publishedAt ?? '')))[0];
-  const bellText = bellNotifications ? (liveBell?.message ?? 'None') : undefined;
-
-  // One resolver per Details field named in the categorization workbook. A field with no source in the customer's
-  // records resolves to nothing and shows "Not on file" - nothing is invented.
-  const resolve: Record<string, () => string | undefined> = {
-    'Account Number': () => account?.accountId,
-    'Plan Name': () => service?.label,
-    MSISDN: () => service?.identifier,
-    'Billing Profile': () => text(billingProfile?.billingType) ?? text(billingProfile?.name),
-    'Surepay Balance (Data, SMS, Voice, Text, QR Balance)': () => (balanceParts.length ? balanceParts.join(' | ') : undefined),
-    'Asset Barring including OG/IC Bar (Y/N)': () => barring,
-    'Credit Limit': () => limit(overallCreditLimitOf(data) ?? billingProfile?.creditLimitQAR),
-    'SIM State': () => (service ? (service.status ?? 'Active') : undefined),
-    'Bill Limit': () => limit(overallCreditLimitOf(data) ?? creditLimit?.creditLimitQar ?? creditLimit?.creditLimitQAR),
-    'In Progress Ticket (Y/N)': () => yn(openTickets.length > 0),
-    'Open Order': () => yn(openOrders.length > 0),
-    'Recent Payment amount & date': () => (latestPayment ? [qar(Number(latestPayment.amountQar)), date(latestPayment.capturedAt)].filter(Boolean).join(' on ') : undefined),
-    'Last Recharge Date': () => date(engagement?.lastRechargeAt),
-    'Last Recharge Amount': () => (engagement?.lastRechargeAmountQar != null ? qar(Number(engagement.lastRechargeAmountQar)) : undefined),
-    'Last Recharge Date & Amount': () => (engagement?.lastRechargeAmountQar != null ? [qar(Number(engagement.lastRechargeAmountQar)), date(engagement.lastRechargeAt)].filter(Boolean).join(' on ') : undefined),
-    'Recent Order': () => text(latestOrder?.orderId),
-    'Recent Order Created By': () => text(latestOrder?.createdBy),
-    'Recent Order Created On': () => date(latestOrder?.createdAt),
-    'Recent Order Type': () => [text(latestOrder?.orderType), text(latestOrder?.orderSubType)].filter(Boolean).join(' / ') || undefined,
-    'Open Order Type (PYN, FNP, Home Move, Plan Change, Device Replacement, Add-ons, Subscription)': () => openOrders.map((o) => text(o.orderType)).filter(Boolean).join(', ') || undefined,
-    'App Version': () => text(engagement?.appVersion),
-    'App Last/Recent Login Date & Time': () => (engagement?.appLastLoginAt ? date(engagement.appLastLoginAt) : undefined),
-    'Preferred Language': () => text(contact?.preferredLanguage),
-    Nationality: () => text(contact?.nationality ?? data.customer.nationality),
-    'QID Number': () => (contact?.idType === 'QID' ? text(contact.idNumber) : undefined),
-    // Prepaid + postpaid connections only: not the fibre, TV or device services in the same list.
-    'Total Number of Connections Prepaid + Postpaid': () => String(services.filter((s) => s.category === 'Prepaid' || s.category === 'Postpaid').length),
-    'Total Outstanding Amount': () => (outstanding > 0 ? qar(outstanding) : data.bills.length ? 'QAR 0' : undefined),
-    // The customer's blacklist (customers.json) and what they owe (bills and payments); a customer who is not blacklisted has no reason, amount or account to show.
-    'Reason for Blacklist': () => (data.customer.blacklisted ? text(blacklistReasonText(data.customer)) : NOT_BLACKLISTED),
-    'Blacklist Overdue Amount': () => (data.customer.blacklisted ? qar(outstanding) : NOT_BLACKLISTED),
-    'Blacklist Account Number': () => (data.customer.blacklisted ? account?.accountId : NOT_BLACKLISTED),
-    // The commitment penalties calculated for the customer's accounts (commitment-penalties.json), as the Penalties section reads them.
-    'Applicable Penalties': () => (data.penalties.length ? data.penalties.map((p) => `${text(p.actionType) ?? 'Penalty'}: ${p.calculatedValue != null ? qar(Number(p.calculatedValue)) : 'amount pending'}${text(p.status) ? ` (${text(p.status)})` : ''}`).join(', ') : 'None'),
-    // The latest Bell notification still published (bell-notifications.json); none published, or all expired, reads "None".
-    'Bell Notification': () => bellText,
-    'Previous Mobile Tickets (Last 3 Months)': () => String(data.tickets.filter((t) => /mobile/i.test(String(t.category ?? ''))).length),
-    'Previous Fixed Tickets (Last 3 Months)': () => String(data.tickets.filter((t) => /fixed/i.test(String(t.category ?? ''))).length),
-  };
-  // The Details view names a field differently from the resolver above in a few places (a typo, "Account" for "Account Number", ...).
-  // Each alias below says which resolver answers it; a field with neither stays "Not on file".
-  const canon = (f: string) => f.trim().replace(/\s+/g, ' ').toLowerCase();
-  const ALIASES: Record<string, string> = {
-    'Open Order (Y/N)': 'Open Order',
-    'Credit Limt': 'Credit Limit',
-    Account: 'Account Number',
-    QID: 'QID Number',
-    'Last/Recent Payment amount & date': 'Recent Payment amount & date',
-    'Last/Recent Login Date & Time': 'App Last/Recent Login Date & Time',
-    'Barring Status (OG/IC Bar)': 'Asset Barring including OG/IC Bar (Y/N)',
-    'Plan Benefits (Surepay Balance)': 'Surepay Balance (Data, SMS, Voice, Text, QR Balance)',
-    // The Fixed/5G Request column of the applicability sheet marks the Fixed ticket count for this field.
-    'Previous Tickets (Last 3 Months)': 'Previous Fixed Tickets (Last 3 Months)',
-  };
-  const resolvers = new Map(Object.entries(resolve).map(([k, v]) => [canon(k), v]));
-  // What the selected service's own record answers (device, mesh, FUP, OOB charge ...): a field it has no value for stays unresolved ("Not on file").
-  for (const [field, value] of Object.entries(lineDetailValues(lineDetails, { qar: (n) => qar(n) ?? String(n), date }))) if (value !== undefined) resolvers.set(canonField(field), () => value);
-  const aliases = new Map(Object.entries(ALIASES).map(([k, v]) => [canon(k), canon(v)]));
-  const resolveField = (f: string) => (resolvers.get(canon(f)) ?? resolvers.get(aliases.get(canon(f)) ?? ''))?.();
+  const { resolveField, openOrders, barring, bellText, date } = makePreviewResolver({ data, service, services, lineDetails, bellNotifications, now: refreshedAt.toISOString() });
   // FR-03 / FR-06: the one configured rule for this Query Category + Service Type, or none (then no field is shown).
   const rule = resolvePreviewRule(catalogue, issue.category, serviceType);
   const fields = rule?.fields ?? [];
@@ -211,12 +120,9 @@ export function QueryPreviewModal({
     { label: 'Area', value: classification?.area ?? '-', muted: !classification?.area },
   ];
   const rows = fields.map((f) => ({ label: f, value: resolveField(f) }));
-  // Additional Details sub-groups. A field the workbook lists that fits none of them falls under "Other Details".
-  const GROUPS: { title: string; icon: string; match: RegExp }[] = [
-    { title: 'Account & Plan', icon: IC.user, match: /^(Account Number|Plan Name|MSISDN|SIM State|Billing Profile)$/ },
-    { title: 'Limits & Balance', icon: IC.wallet, match: /^(Credit Limit|Bill Limit|Surepay Balance|Advance Credit Taken)/ },
-  ];
-  const grouped = [...GROUPS.map((g) => ({ title: g.title, icon: g.icon, rows: rows.filter((r) => g.match.test(r.label)) })), { title: 'Other Details', icon: IC.clipboard, rows: rows.filter((r) => !GROUPS.some((g) => g.match.test(r.label))) }].filter((g) => g.rows.length > 0);
+  // Additional Details sub-groups (shared with the Customer Snapshot).
+  const GROUP_ICON: Record<string, string> = { 'Account & Plan': IC.user, 'Limits & Balance': IC.wallet, 'Other Details': IC.clipboard };
+  const grouped = groupPreviewRows(rows).map((g) => ({ ...g, icon: GROUP_ICON[g.title] }));
   // Additional Details starts expanded, and is expanded again each time the preview is opened (state adjusted during render, not in an effect); the agent can collapse it.
   const [creating, setCreating] = useState(false);
   // The routing rule picks the team where it has one; every other issue goes to the general complaints team.

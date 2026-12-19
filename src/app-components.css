@@ -1403,23 +1403,6 @@
   .choice-compact .choice-option > span:last-child {
     @apply text-left!;
   }
-  /* Text-only choice cards (the probing answers, the guided-action outcomes): no icon tile, the label in the middle of its card. dxp-ui requires an
-     icon on every card (LIBRARY_GAPS.md). */
-  .choice-text .option-glyph,
-  .choice-no-legend p:has(+ [role='radiogroup']) {
-    @apply hidden!;
-  }
-  .choice-text .choice-option {
-    @apply justify-center! px-5!;
-  }
-  .choice-text .choice-option > span:last-child {
-    @apply text-center!;
-  }
-  /* Each text-only card is as wide as its label, not a grid column: the row wraps when the labels do not fit. */
-  .choice-text :has(> .choice-option) {
-    @apply flex! flex-wrap!;
-  }
-  /* .choice-no-legend: no visible legend - the step's title above names the choice; the group keeps its accessible name from ChoiceCards' name. */
   .option-card-center {
     @apply items-center justify-center text-center;
   }
@@ -3334,18 +3317,28 @@
     @apply grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-3;
   }
   .service-pick-group {
-    @apply col-span-2 grid grid-cols-subgrid items-center;
+    @apply col-span-2 grid grid-cols-subgrid items-start;
   }
   .service-pick-options {
     @apply flex flex-wrap items-center gap-2;
   }
   .service-pick-label {
-    @apply text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-muted;
+    @apply pt-2 text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-muted;
   }
   .service-pill {
     @apply inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--field-card-border)] bg-bg px-4 py-1.5 font-semibold text-fg transition-colors hover:border-[var(--field-focus-border)] hover:bg-[var(--field-card-hover-bg)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
   }
   .service-pill-selected {
     @apply border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] text-[var(--field-card-selected)] hover:border-[var(--field-card-selected)] hover:bg-[var(--field-card-selected-bg)];
+  }
+  /* A guided action or a probing question as a card: its number at the left; its step, owner, text and Check, then the outcome choices under a rule. */
+  .step-card {
+    @apply overflow-hidden rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg;
+  }
+  .step-card-body {
+    @apply flex items-start gap-4 p-4;
+  }
+  .step-card-number {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-surface font-semibold text-fg-2;
   }
 }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadConfigFile } from '../../engines/configEngine';
 import { getCustomer360, type Customer360Data } from '../../engines/customer360Engine';
 import { isClosedTicket } from '../../lib/statusTone';
-import { useCustomerMobileNumbers } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
+import { useCustomerAccountLines, type AccountLine } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
+import type { ActionOwners } from './troubleshootingEngine';
 import { HISTORY_LIMIT, draftKey, loadState, saveState, type StorageHealth, type TroubleshootingState } from './troubleshootingStore';
 import type { JourneyDraft, JourneyHistoryEntry, TroubleshootingCatalogue } from './troubleshootingTypes';
 
@@ -24,6 +25,22 @@ export function useTroubleshootingCatalogue(): { catalogue: TroubleshootingCatal
     };
   }, [attempt]);
   return { ...state, catalogue: state.catalogue, retry: () => setAttempt((n) => n + 1) };
+}
+
+let ownersLoad: Promise<ActionOwners | undefined> | undefined;
+
+/** Who performs each guided action (public/config/troubleshooting-action-owners.json), loaded once; undefined until it arrives or if it cannot be read. */
+export function useActionOwners(): ActionOwners | undefined {
+  const [owners, setOwners] = useState<ActionOwners | undefined>();
+  useEffect(() => {
+    ownersLoad ??= loadConfigFile<{ owners?: ActionOwners }>('troubleshooting-action-owners.json').then((f) => f.owners, () => undefined);
+    let cancelled = false;
+    void ownersLoad.then((o) => !cancelled && setOwners(o));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return owners;
 }
 
 /** Drafts and finished guides, read from browser storage once and written back on every change. */
@@ -60,6 +77,8 @@ export function useTroubleshootingState() {
 export interface CustomerContext {
   data: Customer360Data | undefined;
   loading: boolean;
+  /** Every line on the customer's account in service (mobile and fibre / fixed): what the guide's Service Selection offers. */
+  lines: AccountLine[];
   msisdns: string[];
   /** The account number to prefill: only when the customer has exactly one account (which line belongs to which is not assumed). */
   accountNumber?: string;
@@ -77,16 +96,18 @@ export function useCustomerContext(customerId: string | undefined): CustomerCont
       cancelled = true;
     };
   }, [customerId]);
-  const msisdns = useCustomerMobileNumbers(customerId ?? '');
+  const lines = useCustomerAccountLines(customerId ?? '');
+  const msisdns = useMemo(() => lines.map((l) => l.identifier), [lines]);
   const value = data.id === customerId ? data.value : undefined;
   return useMemo(
     () => ({
       data: value,
       loading: !!customerId && data.id !== customerId,
+      lines,
       msisdns,
       accountNumber: value?.accounts.length === 1 ? value.accounts[0].accountId : undefined,
       openTickets: value ? value.tickets.filter((t) => !isClosedTicket(String(t.status ?? ''))).length : 0,
     }),
-    [value, customerId, data.id, msisdns],
+    [value, customerId, data.id, lines, msisdns],
   );
 }

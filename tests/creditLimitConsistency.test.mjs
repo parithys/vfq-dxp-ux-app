@@ -71,7 +71,7 @@ test('3. one reading of the limit: every Customer 360 screen shows the overall f
     'src/workspace/customer360/sections/C360ProductsServices.tsx': /overallCreditLimitOf\(data\)/,
     'src/workspace/customer360/telesales/TelesalesUsageSection.tsx': /overallCreditLimitOf\(data\)/,
     'src/workspace/customer360/telesales/TelesalesConnectionsSection.tsx': /overallCreditLimitOf\(data\)/,
-    'src/workspace/customer360/queryFlow/QueryPreviewModal.tsx': /overallCreditLimitOf\(data\)/,
+    'src/workspace/customer360/queryFlow/previewFieldResolver.ts': /overallCreditLimitOf\(data\)/,
     'src/workspace/customer360/sections/accountInformationResolvers.tsx': /overallCreditLimitOf\(data\)/,
     'src/workspace/customer360/sections/C360AccountInformation.tsx': /creditBreakdownOf\(data\)/,
     'src/workspace/customer360/BillingAccountPage.tsx': /useCustomerCreditBreakdown\(/,

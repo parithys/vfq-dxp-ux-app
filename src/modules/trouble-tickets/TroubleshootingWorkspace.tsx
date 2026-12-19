@@ -16,25 +16,31 @@ import {
   prefillFields,
   progressOf,
   renderTemplate,
+  checksPending,
   pendingDiagnostics,
+  actionOwnerOf,
+  impliedServiceType,
   serviceTypesForGuide,
   runDiagnostics,
   validateTicketFields,
   type FieldError,
 } from './troubleshootingEngine';
+import { interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
+import { lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { CustomerAccountPanel } from './CustomerAccountPanel';
 import { GuidedActionsPanel, OutcomePanel, ProbingPanel, ServiceSelectionPanel, SystemChecksPanel } from './TroubleshootingSections';
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TICKET_FORM_ID, TroubleTicketTemplateForm } from './TroubleTicketTemplateForm';
-import type { CustomerContext } from './useTroubleshooting';
+import { useActionOwners, type CustomerContext } from './useTroubleshooting';
 import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, JourneyOutcome, TroubleshootingRecord } from './troubleshootingTypes';
 
 const CHECK_DELAY_MS = 600;
 
-/** The screens of a guide: the guide itself (Service (MSISDN) Selection, System Checks, Customer Probing, Guided Actions, the outcome), then, when the issue needs one, the ticket. */
+/** The screens of a guide: the guide itself (Service Selection, System Checks, Customer Probing, Guided Actions, the outcome), then, when the issue needs one, the ticket. */
 export type WorkspaceStep = 'guide' | 'ticket';
 
 /**
- * The guide workspace: customer context, the guide's source, Service (MSISDN) Selection, System Checks, Customer Probing, Guided Actions and the outcome on the guide screen; the
+ * The guide workspace: customer context, the guide's source, Service Selection, System Checks, Customer Probing, Guided Actions and the outcome on the guide screen; the
  * ticket from the guide's template on its own next screen. The page's floating action bar carries each screen's next action.
  */
 export function TroubleshootingWorkspace({
@@ -68,6 +74,8 @@ export function TroubleshootingWorkspace({
   const [confirmReset, setConfirmReset] = useState(false);
   // The Customer Snapshot column can be folded to a slim strip in the same row: the guide then takes the rest of the width (60:40 when it is open).
   const [snapshotOpen, setSnapshotOpen] = useState(true);
+  // The guided action whose Check opened the Customer Account side drawer.
+  const [accountCheck, setAccountCheck] = useState<number | undefined>();
   // The agent's "troubleshooting is complete" confirmation: ticked in the form, it enables Create Ticket in the floating action bar.
   const [ticketConfirmed, setTicketConfirmed] = useState(false);
   const ticketForm = needsTicket(draft.outcome);
@@ -76,6 +84,17 @@ export function TroubleshootingWorkspace({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // The interaction follows the agent's choices: a changed line or Query Service Type is written to its record (the first values were saved when it was created).
+  const { updateRecord: saveInteraction } = useEntityOps();
+  const savedChoices = useRef(`${draft.msisdn ?? ''}|${draft.serviceType ?? ''}`);
+  useEffect(() => {
+    const now = `${draft.msisdn ?? ''}|${draft.serviceType ?? ''}`;
+    if (now === savedChoices.current) return;
+    savedChoices.current = now;
+    if (draft.interactionId) void saveInteraction('customer-activities', 'activityNumber', draft.interactionId, { msisdn: draft.msisdn ?? null, serviceType: draft.serviceType ?? null });
+  }, [draft.interactionId, draft.msisdn, draft.serviceType, saveInteraction]);
+
+  const owners = useActionOwners();
   const customer = context.data?.customer;
   const rules = useMemo(() => applyDecisionRules(s.decisionRules, draft.answers), [s.decisionRules, draft.answers]);
   const redirects = rules.map((r) => r.outcome).filter((o): o is Extract<DecisionOutcome, { kind: 'redirect' }> => o.kind === 'redirect');
@@ -84,7 +103,7 @@ export function TroubleshootingWorkspace({
 
   // Fields the agent already has are filled in the first time the ticket form appears; what the agent typed is never overwritten.
   const summary = actionSummary(record, draft);
-  const prefill = prefillFields(s.fields, { customerName: customer?.name, msisdn: draft.msisdn, accountNumber: context.accountNumber }, summary);
+  const prefill = prefillFields(s.fields, { customerName: customer?.name, msisdn: draft.msisdn, accountNumber: context.accountNumber, serviceType: draft.serviceType }, summary);
   const values = { ...prefill, ...draft.fields };
 
   const update = (patch: Partial<JourneyDraft>, event?: { event: string; previous?: string; value?: string }) => {
@@ -105,11 +124,25 @@ export function TroubleshootingWorkspace({
   };
   const rerun = () => runChecks(draft);
 
-  // Choosing a service (here or in the Customer Snapshot) runs the checks for that line; choosing another line checks it afresh, and clearing the line takes the results away.
+  const tabOf = (id: string | undefined) => context.lines.find((l) => l.identifier === id)?.tab;
+  const guideTypes = serviceTypesForGuide(record, context.lines);
+  // The lines the guide offers: with a Query Service Type chosen, only the ones it can be raised on.
+  const offeredLines = context.lines.filter((l) => lineFitsServiceType(l.tab, draft.serviceType));
+
+  // Choosing a service runs the checks for that line; choosing another line checks it afresh, and clearing the line takes the results away.
+  // The chosen line settles the Query Service Type when only one type fits it; a type the agent picked that still fits the line is kept.
   const selectService = (msisdn: string | undefined) => {
     if (msisdn === draft.msisdn) return;
     const at = now();
-    const chosen = logEvent({ ...draft, msisdn, updatedAt: at }, { at, actor, event: 'Service selected', previous: draft.msisdn, value: msisdn || '-' });
+    let chosen = logEvent({ ...draft, msisdn, updatedAt: at }, { at, actor, event: 'Service selected', previous: draft.msisdn, value: msisdn || '-' });
+    const tab = tabOf(msisdn);
+    if (tab) {
+      const keep = draft.serviceType && lineFitsServiceType(tab, draft.serviceType) ? draft.serviceType : undefined;
+      const serviceType = keep ?? impliedServiceType(guideTypes, tab);
+      if (serviceType !== draft.serviceType) {
+        chosen = logEvent({ ...chosen, serviceType }, { at, actor: 'System', event: 'Service type selected', previous: draft.serviceType, value: serviceType || '-' });
+      }
+    }
     if (!msisdn) {
       clearTimeout(timer.current);
       setRunning(false);
@@ -118,6 +151,20 @@ export function TroubleshootingWorkspace({
     }
     onDraft(chosen);
     runChecks({ ...chosen, diagnostics: draft.diagnostics });
+  };
+
+  // Choosing a Query Service Type narrows the lines; a chosen line it cannot be raised on is dropped, and its checks go with it.
+  const selectServiceType = (serviceType: string | undefined) => {
+    const tab = tabOf(draft.msisdn);
+    if (draft.msisdn && tab && !lineFitsServiceType(tab, serviceType)) {
+      const at = now();
+      clearTimeout(timer.current);
+      setRunning(false);
+      const typed = logEvent({ ...draft, serviceType, msisdn: undefined, diagnostics: pendingDiagnostics(), manualVerification: {} }, { at, actor, event: 'Service type selected', previous: draft.serviceType, value: serviceType || '-' });
+      onDraft(logEvent(typed, { at, actor, event: 'Service selected', previous: draft.msisdn, value: '-' }));
+      return;
+    }
+    update({ serviceType }, { event: 'Service type selected', previous: draft.serviceType, value: serviceType || '-' });
   };
 
   const answer = (i: number, value: string) => {
@@ -152,12 +199,18 @@ export function TroubleshootingWorkspace({
     );
   };
 
+  const checkAccount = (i: number) => {
+    setAccountCheck(i);
+    update({}, { event: 'Customer account checked', value: s.steps[i].text });
+  };
+
   const setOutcome = (outcome: JourneyOutcome) => update({ outcome }, { event: 'Outcome selected', previous: draft.outcome, value: outcome });
 
   const confirmResolved = () => {
     const at = now();
     const final = logEvent(draft, { at, actor, event: 'Issue resolved', value: draft.resolutionNotes });
     onDraft(final);
+    if (draft.interactionId) void updateRecord('customer-activities', 'activityNumber', draft.interactionId, interactionClosure('Resolved', draft.resolutionNotes ?? ''));
     onFinish({
       id: `TS-${Date.now()}`,
       recordId: record.id,
@@ -171,7 +224,7 @@ export function TroubleshootingWorkspace({
     });
   };
 
-  const { createRecord } = useEntityOps();
+  const { createRecord, updateRecord } = useEntityOps();
   const existingTickets = useEntityRecords('trouble-tickets');
   const pushToast = useAction(notificationActions.pushToast);
   const { run: createTicket, pending: creating } = useSubmit(async () => {
@@ -199,7 +252,9 @@ export function TroubleshootingWorkspace({
     });
     await createRecord('trouble-tickets', {
       ...base,
+      ...(draft.interactionId ? { interactionId: draft.interactionId } : {}),
       msisdns: draft.msisdn ? [draft.msisdn] : [],
+      ...(draft.serviceType ? { serviceType: draft.serviceType } : {}),
       source: record.source,
       ttCategory: record.ttCategory,
       subArea: record.subArea,
@@ -215,6 +270,7 @@ export function TroubleshootingWorkspace({
       ],
       troubleshooting: buildEvidence(record, finalDraft),
     });
+    if (draft.interactionId) await updateRecord('customer-activities', 'activityNumber', draft.interactionId, { ...interactionClosure('Unresolved', ''), ticketId, linkedTicketId: ticketId });
     onDraft(finalDraft);
     const entry: JourneyHistoryEntry = {
       id: `TS-${n}`,
@@ -237,9 +293,14 @@ export function TroubleshootingWorkspace({
           <Icon path={CHEVRON_LEFT} className="icon-xs" />
           {step === 'ticket' ? 'Back to Guide' : 'All Guides'}
         </Button>
-        <Button variant="link" className="link" onClick={() => setConfirmReset(true)}>
-          Start Over
-        </Button>
+        <div className="cluster">
+          <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
+            {done} / {total} Done
+          </Badge>
+          <Button variant="link" className="link" onClick={() => setConfirmReset(true)}>
+            Start Over
+          </Button>
+        </div>
       </div>
 
       <div className={snapshotOpen ? 'split-pane split-pane-60-40' : 'split-pane split-pane-60-40 split-pane-collapsed'}>
@@ -252,37 +313,46 @@ export function TroubleshootingWorkspace({
                   <p className="caption-secondary mt-1">
                     {record.ticketType} / {record.issue} / {record.subIssue}
                   </p>
-                  <p className="caption-muted mt-1">Draft Saved</p>
+                  {draft.interactionId && (
+                    <p className="caption-secondary mt-1">
+                      Interaction ID: <b className="text-fg">{draft.interactionId}</b>
+                    </p>
+                  )}
                 </div>
-                <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
-                  {done} / {total} Done
-                </Badge>
+                <Badge variant="success">Draft Saved</Badge>
               </div>
+              <ServiceSelectionPanel
+                msisdn={draft.msisdn}
+                msisdns={offeredLines.map((l) => l.identifier)}
+                atCounter={customer?.phone}
+                serviceType={draft.serviceType}
+                serviceTypes={guideTypes}
+                onMsisdn={selectService}
+                onServiceType={selectServiceType}
+              />
             </Card>
-            <ServiceSelectionPanel
-              msisdn={draft.msisdn}
-              msisdns={context.msisdns}
-              atCounter={customer?.phone}
-              serviceType={draft.serviceType}
-              serviceTypes={serviceTypesForGuide(record, context.msisdns.length)}
-              onMsisdn={selectService}
-              onServiceType={(serviceType) => update({ serviceType }, { event: 'Service type selected', previous: draft.serviceType, value: serviceType || '-' })}
-            />
-            <SystemChecksPanel
-              run={draft.diagnostics}
-              running={running}
-              onRerun={rerun}
-              manual={draft.manualVerification}
-              onManual={(i, v) => update({ manualVerification: { ...draft.manualVerification, [String(i)]: v } })}
-            />
-            <ProbingPanel questions={s.questions} answers={draft.answers} onAnswer={answer} />
-            <GuidedActionsPanel steps={s.steps} actions={draft.actions} focus={focus} redirects={redirects} onAction={act} onRedirect={onRedirect} />
-            <OutcomePanel
-              outcome={draft.outcome}
-                resolutionNotes={draft.resolutionNotes ?? ''}
-              onOutcome={setOutcome}
-              onNotes={(resolutionNotes) => update({ resolutionNotes })}
-            />
+            {/* The guide unfolds in order: the System Checks once a service is selected, then - when the checks have run - Customer Probing, Guided Actions and the Resolution. */}
+            {(running || !checksPending(draft.diagnostics)) && (
+              <SystemChecksPanel
+                run={draft.diagnostics}
+                running={running}
+                onRerun={rerun}
+                manual={draft.manualVerification}
+                onManual={(i, v) => update({ manualVerification: { ...draft.manualVerification, [String(i)]: v } })}
+              />
+            )}
+            {!checksPending(draft.diagnostics) && (
+              <>
+                <ProbingPanel questions={s.questions} answers={draft.answers} onAnswer={answer} />
+                <GuidedActionsPanel steps={s.steps} actions={draft.actions} focus={focus} redirects={redirects} onAction={act} onRedirect={onRedirect} onCheck={checkAccount} ownerOf={(text) => actionOwnerOf(owners, record.id, text)} />
+                <OutcomePanel
+                  outcome={draft.outcome}
+                    resolutionNotes={draft.resolutionNotes ?? ''}
+                  onOutcome={setOutcome}
+                  onNotes={(resolutionNotes) => update({ resolutionNotes })}
+                />
+              </>
+            )}
           </div>
         ) : (
           <div className="split-pane-main">
@@ -293,11 +363,13 @@ export function TroubleshootingWorkspace({
                   <p className="caption-secondary mt-1">
                     {record.ticketType} / {record.issue} / {record.subIssue}
                   </p>
-                  <p className="caption-muted mt-1">Draft Saved</p>
+                  {draft.interactionId && (
+                    <p className="caption-secondary mt-1">
+                      Interaction ID: <b className="text-fg">{draft.interactionId}</b>
+                    </p>
+                  )}
                 </div>
-                <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
-                  {done} / {total} Done
-                </Badge>
+                <Badge variant="success">Draft Saved</Badge>
               </div>
             </Card>
             <TroubleTicketTemplateForm
@@ -319,12 +391,18 @@ export function TroubleshootingWorkspace({
           open={snapshotOpen}
           onToggle={() => setSnapshotOpen((o) => !o)}
           title={s.title}
+          guideTitle={s.title}
           subtitle={`${record.ttCategory} · ${record.area}`}
           customerId={draft.customerId}
           initial={context.data}
           msisdn={draft.msisdn}
+          serviceType={draft.serviceType}
         />
       </div>
+
+      {accountCheck !== undefined && context.data && (
+        <CustomerAccountPanel initial={context.data} actionText={s.steps[accountCheck]?.text ?? ''} msisdn={draft.msisdn} onClose={() => setAccountCheck(undefined)} />
+      )}
 
       <Modal
         open={confirmReset}

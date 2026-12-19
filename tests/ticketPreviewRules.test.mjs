@@ -57,7 +57,7 @@ test('FR-06: a category with no combination for the service type has no rule, an
 });
 
 test('every Details field of every rule has an answer: a Customer 360 record, an alias of one, or the service\'s own record - none is left "Not on file" for want of a source', () => {
-  const src = fs.readFileSync('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx', 'utf8');
+  const src = fs.readFileSync('src/workspace/customer360/queryFlow/previewFieldResolver.ts', 'utf8');
   const resolverBlock = src.slice(src.indexOf('const resolve: Record'), src.indexOf('const canon = '));
   const aliasBlock = src.slice(src.indexOf('const ALIASES'), src.indexOf('const resolvers = new Map'));
   const names = new Set();

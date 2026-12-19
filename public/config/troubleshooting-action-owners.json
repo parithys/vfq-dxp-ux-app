@@ -1,0 +1,22 @@
+{
+  "_note": "Who performs each guided action: the Agent (in the system, or a decision) or the Customer (on their own handset or device, guided by the agent). Keyed by guide id, then by the action's text. An action not listed here has no owner on record and is shown without a label. Reviewed from the guides' source text: TT-388 and TT-004 so far.",
+  "owners": {
+    "TT-388": {
+      "If home internet device, use the home internet guide; if slow data, use the relevant slow data guide": "Agent",
+      "If app-specific, verify cellular access and refer to app support as applicable": "Agent",
+      "If weak/no signal, use Network Coverage guide": "Agent",
+      "If no voice calls, check open/failed activation orders; raise failed-order ticket when applicable": "Agent",
+      "Obtain alternate contact before disruptive steps": "Agent",
+      "Toggle airplane mode and restart the handset": "Customer",
+      "Check network settings; warn about saved connectivity settings before reset": "Customer",
+      "Check APN settings (Android: web.vodafone.com.qa)": "Customer",
+      "Test SIM in another handset if available; if it works, refer to device manufacturer": "Customer"
+    },
+    "TT-004": {
+      "Query MSISDN and identify promotional line item": "Agent",
+      "Check billing profile on order page": "Agent",
+      "Align billing profiles for all line items (mock only)": "Agent",
+      "Validate update outcome": "Agent"
+    }
+  }
+}

@@ -69,13 +69,27 @@ function Field({ label, value }: { label: string; value: ReactNode | undefined |
  * Customer 360 "Products & Services" tab: KPI strip, searchable service table, the selected service's
  * detail panel and the per-service sub-tabs. Everything is bound to Customer360Data; a missing value shows "-".
  */
-export function C360ProductsServices({ data, services }: { data: Customer360Data; services: CustomerService[]; goToTab?: (key: string) => void }) {
+export function C360ProductsServices({
+  data,
+  services,
+  view = 'full',
+  initialIdentifier,
+}: {
+  data: Customer360Data;
+  services: CustomerService[];
+  goToTab?: (key: string) => void;
+  /** 'line-items': only the customer's lines and, for the selected one, what identifies its plan and promotional items (plan details, discount, add-ons) - for a guide's check. */
+  view?: 'full' | 'line-items';
+  /** The line (MSISDN / service id) selected when the view opens. */
+  initialIdentifier?: string;
+}) {
+  const lineItems = view === 'line-items';
   const startNewConnection = useStartNewConnection(data.customer.customerId);
   const canStartNewConnection = useCanStartNewConnection();
   const [query, setQuery] = useState('');
   // Set by clicking a Service Types tile; the list shows only that type until the tile is clicked again.
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
-  const [selectedRef, setSelectedRef] = useState<string | undefined>(services[0]?.ref);
+  const [selectedRef, setSelectedRef] = useState<string | undefined>((services.find((s) => s.identifier === initialIdentifier) ?? services[0])?.ref);
   const [panelOpen, setPanelOpen] = useState(true);
   // A USSD Push Preference changed here, by the line's installed-asset id, shown at once (the record itself is saved by the edit).
   const [ussdPush, setUssdPush] = useState<Record<string, string>>({});
@@ -219,19 +233,22 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
   return (
     <TabPage
       icon={IC.box}
-      title="Products & Services"
-      subtitle="View and manage all customer connections, plans, add-ons, devices and services"
+      title={lineItems ? 'MSISDN & Line Items' : 'Products & Services'}
+      subtitle={lineItems ? "The customer's lines, and the plan, discount and add-ons of the selected one" : 'View and manage all customer connections, plans, add-ons, devices and services'}
       actions={
-        <>
-          <ActionButton primary icon={IC.plus} onClick={startNewConnection} disabled={!canStartNewConnection}>
-            Add Service
-          </ActionButton>
-        </>
+        lineItems ? undefined : (
+          <>
+            <ActionButton primary icon={IC.plus} onClick={startNewConnection} disabled={!canStartNewConnection}>
+              Add Service
+            </ActionButton>
+          </>
+        )
       }
     >
       {/* The customer's Fibre / Fixed Line / FWA requests that are not installed yet, with their installation appointment (rescheduled here). */}
-      <div className="mb-4 empty:hidden"><ConnectionRequestsPanel data={data} /></div>
+      {!lineItems && <div className="mb-4 empty:hidden"><ConnectionRequestsPanel data={data} /></div>}
       {/* One card; its cells are divided by thin lines (same construction as KpiGrid). */}
+      {!lineItems && (
       <Card className="overflow-hidden">
       <div className="collapsed-grid @4xl:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,3.2fr)]">
         <KpiTile icon={IC.box} tone="blue" label="Total Connections" value={services.length} />
@@ -267,6 +284,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
         </section>
       </div>
       </Card>
+      )}
 
       {/* One container for the services list and the selected service's details: the list on the left, the details beside it behind a divider. */}
       <div className="card min-w-0">
@@ -327,7 +345,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                     </Badge>
                   )}
                   <span className="inline-end">
-                    <ServiceActionsMenu
+                    {!lineItems && <ServiceActionsMenu
                       customerId={data.customer.customerId}
                       customerName={data.customer.name}
                       service={selected}
@@ -339,7 +357,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                         barred: mobileSel && Boolean(barringStatus) && barringStatus !== 'Not Barred',
                         hasDeviceInstalment: data.deviceInstallments.some((d) => /approved/i.test(String(d.status ?? ''))),
                       }}
-                    />
+                    />}
                     <Button variant="ghost" size="icon" type="button" aria-label="Close details" onClick={() => setPanelOpen(false)} className="text-fg-2 hover:text-fg size-auto">
                       <Icon path={IC.x} className="icon-md " />
                     </Button>
@@ -366,6 +384,8 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                 <div className="fields @lg:grid-cols-2 @4xl:grid-cols-3">
                   <Panel icon={IC.settings} title="Service Details">
                     <dl>
+                      {!lineItems && (
+                        <>
                       {mobileSel && <Field label="SIM Serial Number" value={sel.simSerial ?? <Dv k="simSerial" />} />}
                       {mobileSel && sel.asset?.installedAssetId !== undefined && (
                         <Field
@@ -386,9 +406,11 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                       {isPostpaidLine && <Field label="Bill Limit" value={billLimit} />}
                       {isPrepaidLine && <Field label="Last Recharge Amount" value={qar(num(digital?.lastRechargeAmountQar))} />}
                       {isPrepaidLine && <Field label="Last Recharge Type" value={str(digital?.lastRechargeType)} />}
+                        </>
+                      )}
                       <Field label="Active Discount" value={activeDiscount ? discountText(activeDiscount) : <Dv k="discount" />} />
                       {activeDiscount && <Field label="Discount Expiry Date" value={discountExpiry(activeDiscount)} />}
-                      {mobileSel && <Field label="Registered Email" value={str(data.customer.email)} />}
+                      {!lineItems && mobileSel && <Field label="Registered Email" value={str(data.customer.email)} />}
                     </dl>
                   </Panel>
                     <Panel
@@ -413,7 +435,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                     </Panel>
                 </div>
 
-                {instalments.length > 0 && (
+                {!lineItems && instalments.length > 0 && (
                   <Panel icon={IC.cart} title={`Device Instalment (${instalments.length})`}>
                     <GridTable
                       rows={instalments as Row[]}
@@ -429,17 +451,21 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
                   </Panel>
                 )}
 
-                <Panel icon={IC.alert} title={`Lock-in & Penalties (${data.penalties.length})`}>
-                  {penaltiesTable}
-                </Panel>
+                {!lineItems && (
+                  <>
+                    <Panel icon={IC.alert} title={`Lock-in & Penalties (${data.penalties.length})`}>
+                      {penaltiesTable}
+                    </Panel>
 
-                <Panel icon={IC.cart} title={`Related Orders (${relatedOrders.length})`}>
-                  {relatedOrdersTable}
-                </Panel>
+                    <Panel icon={IC.cart} title={`Related Orders (${relatedOrders.length})`}>
+                      {relatedOrdersTable}
+                    </Panel>
 
-                <Panel icon={IC.tag} title={`Customer Tickets (${data.tickets.length})`}>
-                  {ticketsTable}
-                </Panel>
+                    <Panel icon={IC.tag} title={`Customer Tickets (${data.tickets.length})`}>
+                      {ticketsTable}
+                    </Panel>
+                  </>
+                )}
               </>
             )}
         </aside>
@@ -448,7 +474,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
       </div>
 
       {/* Full width, under the services list and its details panel: the package table is wide and does not belong in the narrow list column. */}
-      <FamilyPackagePanel customerId={data.customer.customerId} />
+      {!lineItems && <FamilyPackagePanel customerId={data.customer.customerId} />}
     </TabPage>
   );
 }
