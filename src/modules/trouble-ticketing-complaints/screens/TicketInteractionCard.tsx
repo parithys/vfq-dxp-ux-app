@@ -2,6 +2,7 @@ import { Card } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
 import { parseAuditDetail } from './troubleshootingStepModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Step {
   at?: string;
@@ -42,7 +43,7 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
             <ul>
               {services.map((s) => (
                 <li key={s.msisdn} className="caption-secondary">
-                  <span className="font-semibold text-fg">{s.msisdn}</span>
+                  <span className="font-semibold text-fg">{toLocalMsisdn(s.msisdn)}</span>
                   {s.plan ? ` - ${s.plan}` : ''}
                 </li>
               ))}
@@ -96,7 +97,7 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
         )}
         {external.map((c) => (
           <details key={`${c.system}-${c.identifier}`}>
-            <summary className="caption-heading cursor-pointer">{c.system} - {c.identifier}</summary>
+            <summary className="caption-heading cursor-pointer">{c.system} - {toLocalMsisdn(c.identifier)}</summary>
             {c.retrievedAt && <p className="caption-secondary">Retrieved {formatDateTime(c.retrievedAt)}</p>}
             {Object.keys(c.fields).length === 0 ? (
               <p className="muted-body">No data returned.</p>

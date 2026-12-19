@@ -5,6 +5,7 @@ import { Badge, Button, Card, PageHeader } from '@vfq-it-stack/dxp-ui';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { useAction } from '../../../stores/hooks';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Order {
   orderId: string;
@@ -61,7 +62,7 @@ export function WfmSerialNumberCheck() {
             >
               <div>
                 <div className="text-fg">{o.orderId} - {o.customerName}</div>
-                <div className="caption-muted">{o.orderType} · {o.msisdn}</div>
+                <div className="caption-muted">{o.orderType} · {o.msisdn ? toLocalMsisdn(o.msisdn) : "-"}</div>
               </div>
               <Badge variant="warning">Pending WFM Installation</Badge>
             </button>

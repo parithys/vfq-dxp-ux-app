@@ -14,6 +14,7 @@ import type { Values } from './smsTemplateModel';
 import { listEntities } from '../../../services/entityOps';
 import { useEntityRecords } from '../../../services/entityHooks';
 import { secondaryContactLinksOf, type SecondaryContactLink } from '../../../engines/secondaryContacts';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface SmsTemplate {
   templateId: string;
@@ -204,7 +205,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
                   <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)} className={`option-card recipient-row ${on ? CARD_SELECTED : CARD_IDLE}`}>
                     {on && <SelectedTick />}
                     <span className="stack gap-0">
-                      <span className="font-semibold text-fg">{c.phone}</span>
+                      <span className="font-semibold text-fg">{toLocalMsisdn(c.phone)}</span>
                       <span className="caption-secondary">{captionOf(c)}</span>
                     </span>
                   </button>

@@ -12,6 +12,7 @@ import { Dv } from '../demoValues';
 import { useAppSelector } from '../../../stores/hooks';
 import { withoutHiddenDrafts } from '../../../modules/order-management/draftVisibility';
 import { isTonPending, orderBucket } from '../../../lib/statusTone';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 type Rec = Record<string, unknown>;
 const dash = (v: string | undefined | null) => (v === undefined || v === null || v === '' ? '-' : v);
@@ -195,7 +196,7 @@ export function C360Orders({ data }: { data: Customer360Data; services: Customer
               { key: 'id', header: 'Order ID', render: (r) => <span className="whitespace-nowrap">{r.id}</span> },
               { key: 'type', header: 'Order Type', render: (r) => r.type },
               { key: 'product', header: 'Product / Service', render: (r) => dash(r.product) },
-              { key: 'msisdn', header: 'MSISDN / Service ID', render: (r) => <span className="whitespace-nowrap">{dash(r.msisdn)}</span> },
+              { key: 'msisdn', header: 'MSISDN / Service ID', render: (r) => <span className="whitespace-nowrap">{r.msisdn ? dash(toLocalMsisdn(String(r.msisdn))) : dash(r.msisdn)}</span> },
               { key: 'status', header: 'Status', render: (r) => <Pill tone={toneOf(r.bucket)}>{r.statusLabel}</Pill> },
               { key: 'date', header: 'Order Date', render: (r) => <span className="whitespace-nowrap">{dash(fmtDate(r.createdAt))}</span> },
               { key: 'by', header: 'Created By', render: (r) => dash(r.createdBy) },

@@ -20,6 +20,7 @@ import { FamilyPackagePanel } from './FamilyPackagePanel';
 import { Dv } from '../demoValues';
 import { ConnectionTypeTag } from '../../../components/primitives/ConnectionTypeTag';
 import { connectionTag } from '../../../lib/connectionType';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const dash = (v: ReactNode | undefined | null): ReactNode => (v === undefined || v === null || v === '' ? '-' : v);
 
@@ -139,7 +140,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
       strong: true,
       render: (s) => (
         <div className="min-w-0">
-          <div className="font-semibold break-words">{s.identifier}</div>
+          <div className="font-semibold break-words">{toLocalMsisdn(s.identifier)}</div>
           <div className="wrap-center gap-1.5">
             <ConnectionTypeTag category={s.category} />
             {get(s).primary && <PrimaryTag />}
@@ -316,7 +317,7 @@ export function C360ProductsServices({ data, services }: { data: Customer360Data
               <>
                 <div className="row">
                   <IconTile icon={mobileSel ? IC.mobile : selected.tab === 'fibre' ? IC.wifi : IC.cpu} tone="red" />
-                  <span className="title title-lg break-words min-w-0">{selected.identifier}</span>
+                  <span className="title title-lg break-words min-w-0">{toLocalMsisdn(selected.identifier)}</span>
                   {sel.status && <StatusPill status={sel.status} />}
                   {sel.primary && (
                     // The customer's primary number is the one agents act on first: the same filled "Primary" tag the profile header uses, with the star.

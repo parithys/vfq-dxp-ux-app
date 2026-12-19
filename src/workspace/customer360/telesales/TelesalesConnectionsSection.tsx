@@ -11,6 +11,7 @@ import { ActionList, HeaderButton, SectionHeader, StatStrip, TableCard, WideBloc
 import { ICON, pillFor, yesNo } from './telesalesKitModel';
 import { arr, rowDate, activityEntries } from './shared';
 import { formatQarAny } from '../../../lib/format';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 // ============================================================================ Connections & Services
 const SERVICE_FILTERS = ['All Services', 'Mobile', 'Fixed Line', 'TV', 'GigaHome'];
@@ -89,7 +90,7 @@ export function ConnectionsSection({ ctx }: { ctx: Ctx }) {
                 <div className="split-nowrap">
                   <span className="row gap-2 min-w-0">
                     <Icon path={ICON.phone} className="icon-sm" />
-                    <span className="title title-md truncate">{s.identifier}</span>
+                    <span className="title title-md truncate">{toLocalMsisdn(s.identifier)}</span>
                     <Pill tone={pillFor(s.status ?? 'Active') === 'red' ? 'red' : 'green'}>{s.status ?? 'Active'}</Pill>
                     <ConnectionTypeTag category={s.category} />
                   </span>
@@ -123,7 +124,7 @@ export function ConnectionsSection({ ctx }: { ctx: Ctx }) {
             <>
               <div className="pad-panel split-top">
                 <div>
-                  <div className="title title-xl">{cur.identifier}</div>
+                  <div className="title title-xl">{toLocalMsisdn(cur.identifier)}</div>
                   <div className="text-secondary">
                     {group(cur.category)} | {cur.category} | {cur.label}
                   </div>
@@ -155,7 +156,7 @@ export function ConnectionsSection({ ctx }: { ctx: Ctx }) {
                         <span className="text-fg font-semibold">Service Details</span>
                         <span className="text-link font-semibold text-[length:var(--fs-caption)]">Edit</span>
                       </div>
-                      <KV label="MSISDN">{cur.identifier}</KV>
+                      <KV label="MSISDN">{toLocalMsisdn(cur.identifier)}</KV>
                       <KV label="Service Type">{group(cur.category)}</KV>
                       <KV label="Status">{cur.status ?? 'Active'}</KV>
                       <KV label="Plan Name">{pr('Plan Name') || cur.label}</KV>

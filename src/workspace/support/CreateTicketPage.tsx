@@ -717,7 +717,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
                   </ol>
                   {external.map((c) => (
                     <div key={`${c.system}-${c.identifier}`}>
-                      <p className="eyebrow">{c.system} - {c.identifier}</p>
+                      <p className="eyebrow">{c.system} - {toLocalMsisdn(c.identifier)}</p>
                       <dl>
                         {Object.entries(c.fields).map(([k, v]) => (
                           <Fact key={k} label={k} value={v} />

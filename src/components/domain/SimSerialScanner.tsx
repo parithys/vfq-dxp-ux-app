@@ -3,6 +3,7 @@ import { Input, Icon, Button, BARCODE_ICON, type DeviceType } from '@vfq-it-stac
 import { SIM_RESERVED } from '../../data/portInRules';
 import { checkSimSerial, type SimDetails, type SimRecord } from './simSerialModel';
 import { listEntities } from '../../services/entityOps';
+import { toLocalMsisdn } from './msisdnPickerModel';
 
 /** A row of bars of varying width, standing in for a 1D barcode symbol at the
  * small size this renders at (the field's trailing icon, ~16px) - same icon
@@ -268,7 +269,7 @@ export function SimSerialScanner({ value, onChange, autoFocus, excludeSerials = 
             // A Paired SIM (the serial decided): the number already on it, between the SIM type and its serial.
             <div className="flex justify-between gap-3">
               <dt className="text-fg">MSISDN</dt>
-              <dd className="text-fg font-medium">{shown.details.msisdn ?? '-'}</dd>
+              <dd className="text-fg font-medium">{shown.details.msisdn ? toLocalMsisdn(shown.details.msisdn) : '-'}</dd>
             </div>
           )}
           <div className="flex justify-between gap-3">

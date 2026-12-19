@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EmptyState, Badge, Icon, CHEVRON_DOWN, CHEVRON_UP } from '@vfq-it-stack/dxp-ui';
 import type { CustomerService } from '../../engines/customerServicesEngine';
 import { TopicFieldsSection } from './sections/TopicFieldsSection';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 
 
 interface ServiceListProps {
@@ -81,7 +82,7 @@ export function ServiceList({ services, selectedRef, emptyMessage, personaId, re
                 {expandable && <Icon path={isOpen ? CHEVRON_UP : CHEVRON_DOWN} className="icon-sm text-muted" />}
                 <span className="min-w-0">
                   <span className="block title title-sm font-semibold truncate">{service.label}</span>
-                  <span className="line-caption">{service.identifier}</span>
+                  <span className="line-caption">{toLocalMsisdn(service.identifier)}</span>
                 </span>
               </span>
               <span className="row gap-2 shrink-0">

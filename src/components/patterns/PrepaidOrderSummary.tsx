@@ -11,6 +11,7 @@ import { formatQar } from '../../lib/format';
 import { simPairingOf } from './simPairing';
 import { useAppSelector } from '../../stores/hooks';
 import { listEntities } from '../../services/entityOps';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 
 interface PrepaidOrderSummaryProps {
   customerName: string | undefined;
@@ -78,7 +79,7 @@ export function PrepaidOrderSummary({ customerName, idType, idNumber, segment, l
     return [
       { label: `${prefix}Plan / Package`, value: products.find((p) => p.productId === line.productId)?.name ?? 'SIM only' },
       { label: `${prefix}Recharge`, value: recharge ? `${recharge.name} (${money(charges.rechargeQar)})` : 'None' },
-      { label: `${prefix}Mobile Number`, value: `${line.msisdn} (${line.prePaired ? 'Pre-Paired SIM' : charges.numberListQar > 0 ? 'Star Number' : 'Free Number'})` },
+      { label: `${prefix}Mobile Number`, value: `${toLocalMsisdn(line.msisdn)} (${line.prePaired ? 'Pre-Paired SIM' : charges.numberListQar > 0 ? 'Star Number' : 'Free Number'})` },
       ...(charges.numberListQar >= FREE_NUMBER_PRICE_CEILING_QAR
         ? [
             { label: `${prefix}Number Value`, value: money(charges.numberListQar) },

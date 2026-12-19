@@ -3,6 +3,7 @@ import { Button, Badge } from '@vfq-it-stack/dxp-ui';
 import { duplicateIn } from './prepaidCartModel';
 import type { PrepaidLine, PricingExtra, PricingProduct } from './prepaidCartModel';
 import { listEntities } from '../../services/entityOps';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 
 // The "Add another subscription?" decision of the Mobile Prepaid process flow (#8.1): the order's subscriptions so far,
 // and the choice to add one more (Yes: the plan, number and SIM steps start again) or to go on to checkout (No: the
@@ -35,7 +36,7 @@ export function PrepaidCartStep({ lines, onAddAnother }: { lines: PrepaidLine[];
                   </p>
                   {/* The number, the SIM and the add-ons, each its own item with room between them (not one run of text). */}
                   <p className="cluster caption-secondary mt-1 gap-x-6">
-                    <span>{line.msisdn}</span>
+                    <span>{toLocalMsisdn(line.msisdn)}</span>
                     <span>{line.prePaired ? 'Pre-Paired SIM' : line.simType.simType === 'eSIM' ? 'eSIM' : `SIM ${line.simType.simSerial}`}</span>
                     {names.length > 0 && <span>{names.join(', ')}</span>}
                   </p>

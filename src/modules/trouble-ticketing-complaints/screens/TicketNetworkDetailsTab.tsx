@@ -7,6 +7,7 @@ import { useTicketRules } from '../../../workspace/support/ticketRules';
 import { bngBeforeAfter, fetchCaptures, groupByService, snapshotsOf, ticketServiceIdentifiers } from '../networkDetailsModel';
 import type { BngRow, ExternalSystemRecord, NetworkCapture, NetworkSnapshot } from '../networkDetailsModel';
 import type { Ticket } from './ticketDetailModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Props {
   ticket: Ticket;
@@ -159,7 +160,7 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
         const pair = bngBeforeAfter(snaps);
         return (
           <section key={g.identifier} className="stack">
-            <h3 className="caption-heading">{g.identifier}</h3>
+            <h3 className="caption-heading">{toLocalMsisdn(g.identifier)}</h3>
             {snaps.map((snap) => <SnapshotCard key={snap.retrievedAt} snap={snap} bngCompared={!!pair} />)}
             {pair && <BngBeforeAfter pair={pair} />}
           </section>

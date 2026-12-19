@@ -11,6 +11,7 @@ import { notificationActions } from '../../../stores/notificationSlice';
 import { evaluateRule } from '../../../engines/ruleEngine';
 import { useAction } from '../../../stores/hooks';
 import { useEntityOps } from '../../../services/entityHooks';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const SWAP_REASONS = ['Lost SIM', 'Damaged SIM', 'eSIM to eSIM', 'eSIM to Physical'];
 
@@ -34,7 +35,7 @@ export function NewSimSwapWizard({ msisdn, onDone }: NewSimSwapWizardProps) {
   return (
     <div className="fill-column">
       <p className="page-lead mb-4">
-        MSISDN: <span className="text-fg font-medium">{msisdn}</span>
+        MSISDN: <span className="text-fg font-medium">{toLocalMsisdn(msisdn)}</span>
       </p>
       <GuidedActivationWizard
         wizardId={`sim-swap-${msisdn}`}

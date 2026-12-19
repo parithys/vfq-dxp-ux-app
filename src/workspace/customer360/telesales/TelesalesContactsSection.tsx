@@ -8,6 +8,7 @@ import { ActionList, Avatar, Field, HeaderButton, SectionHeader, StatStrip, Tabl
 import { ICON, yesNo } from './telesalesKitModel';
 import { demoOf, arr, rowDate } from './shared';
 import type { Rec } from './shared';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 // ============================================================================ Contacts
 interface ContactRow {
@@ -128,7 +129,7 @@ export function ContactsSection({ ctx }: { ctx: Ctx }) {
             <KV label="Tenure">{str(meta.tenure) || '-'}</KV>
             <KV label="Preferred Language">{str(c('Preferred Language')) || '-'}</KV>
             <KV label="Email">{cur?.email || '-'}</KV>
-            <KV label="Mobile Number">{cur?.mobile ? `${cur.mobile}${cur.self ? ' (Primary)' : ''}` : '-'}</KV>
+            <KV label="Mobile Number">{cur?.mobile ? `${toLocalMsisdn(String(cur.mobile))}${cur.self ? ' (Primary)' : ''}` : '-'}</KV>
             <KV label="Notification MSISDN">{str(c('Notification MSISDN')) || '-'}</KV>
             <KV label="Employer">{str(meta.employer) || '-'}</KV>
             <KV label="Total Number of Connections">{str(c('Total Number of Connections')) || services.length}</KV>

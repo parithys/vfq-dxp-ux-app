@@ -1555,6 +1555,13 @@
   .split-pane-main {
     @apply min-w-0 space-y-6 lg:flex-[7] lg:basis-0;
   }
+  /* A 60:40 split (the Troubleshoot Issue guide and its customer snapshot) in place of the 70:30 above. */
+  .split-pane-60-40 > .split-pane-main {
+    @apply lg:flex-[6];
+  }
+  .split-pane-60-40 > .split-pane-half {
+    @apply lg:flex-[4];
+  }
   .scroll-area {
     @apply min-h-0 flex-1 overflow-y-auto;
   }

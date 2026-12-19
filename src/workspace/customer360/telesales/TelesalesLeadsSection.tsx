@@ -6,6 +6,7 @@ import { dateTime } from './telesalesOverviewModel';
 import { ActionList, HeaderLink, SectionHeader, StatStrip, Table, TableCard, WideBlock } from './TelesalesKit';
 import { ICON, pillFor } from './telesalesKitModel';
 import { rowDate, demoOf, arr } from './shared';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 // ============================================================================ Leads
 export function LeadsSection({ ctx }: { ctx: Ctx }) {
@@ -77,7 +78,7 @@ export function LeadsSection({ ctx }: { ctx: Ctx }) {
               <>
                 <KV label="Lead ID">{str(cur.leadId)}</KV>
                 <KV label="Lead Type">{str(cur.serviceNeeded)}</KV>
-                <KV label="MSISDN / Service">{str(cur.mobileNumber) || '-'}</KV>
+                <KV label="MSISDN / Service">{toLocalMsisdn(str(cur.mobileNumber)) || '-'}</KV>
                 <KV label="Created By">{str(cur.ownerId)}</KV>
                 <KV label="Created Via">{str(cur.createdVia) || '-'}</KV>
                 <KV label="Status">

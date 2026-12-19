@@ -9,6 +9,7 @@ import { IC, fmtDate } from './c360KitModel';
 import type { Tone } from './c360KitModel';
 import { contactInformationResolvers } from './contactInformationResolvers';
 import { Dv } from '../demoValues';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 type Rec = Record<string, unknown>;
 const dash = (v: ReactNode | undefined | null): ReactNode => (v === undefined || v === null || v === '' ? <span className="text-muted">-</span> : v);
@@ -224,7 +225,7 @@ export function C360ContactIdentity({ data, services, goToTab, onEdit }: { data:
                     </div>
                     <div className="caption-secondary break-words">{c.role}</div>
                     <div className="flex flex-wrap gap-x-4 caption-secondary">
-                      {c.mobile && <span className="break-all">{c.mobile}</span>}
+                      {c.mobile && <span className="break-all">{toLocalMsisdn(String(c.mobile))}</span>}
                       {c.email && <span className="break-all">{c.email}</span>}
                     </div>
                   </div>

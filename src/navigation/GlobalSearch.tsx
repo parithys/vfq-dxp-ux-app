@@ -10,6 +10,7 @@ import { store } from '../stores/store';
 import { useAppSelector } from '../stores/hooks';
 import { listEntities } from '../services/entityOps';
 import { withoutHiddenDrafts } from '../modules/order-management/draftVisibility';
+import { toLocalMsisdn } from '../components/domain/msisdnPickerModel';
 
 interface RecordResult {
   key: string;
@@ -133,7 +134,7 @@ export function GlobalSearch() {
               key: `simswap-${x.simSwapOrderId}`,
               kind: 'SIM Swap',
               label: x.simSwapOrderId,
-              sub: `${x.msisdn} · ${x.status}`,
+              sub: `${toLocalMsisdn(x.msisdn)} · ${x.status}`,
               path: `/sim-number-management/sim-swap-queue-order-tasks-tab?id=${x.simSwapOrderId}`,
             })),
         catalog: async () => {

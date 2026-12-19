@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Card, CHEVRON_LEFT, Icon, Modal, Select } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, CHEVRON_LEFT, Icon, Modal } from '@vfq-it-stack/dxp-ui';
 import { useSubmit } from '../../hooks/useSubmit';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { useAction } from '../../stores/hooks';
@@ -21,6 +21,7 @@ import {
   type FieldError,
 } from './troubleshootingEngine';
 import { GuidedActionsPanel, OutcomePanel, ProbingPanel, SystemChecksPanel } from './TroubleshootingSections';
+import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TICKET_FORM_ID, TroubleTicketTemplateForm } from './TroubleTicketTemplateForm';
 import type { CustomerContext } from './useTroubleshooting';
 import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, JourneyOutcome, TroubleshootingRecord } from './troubleshootingTypes';
@@ -221,24 +222,23 @@ export function TroubleshootingWorkspace({
         </Button>
       </div>
 
-      <Card className="p-5">
-        <div className="split-top gap-4">
-          <div>
-            <h2 className="title title-md">{s.title}</h2>
-            <p className="caption-secondary mt-1">
-              {record.ticketType} / {record.issue} / {record.subIssue}
-            </p>
-            <p className="caption-muted mt-1">Draft Saved</p>
-          </div>
-          <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
-            {done} / {total} Done
-          </Badge>
-        </div>
-      </Card>
-
-      <div className="split-pane">
+      <div className="split-pane split-pane-60-40">
         {step === 'guide' ? (
           <div className="split-pane-main">
+            <Card className="p-5">
+              <div className="split-top gap-4">
+                <div>
+                  <h2 className="title title-md">{s.title}</h2>
+                  <p className="caption-secondary mt-1">
+                    {record.ticketType} / {record.issue} / {record.subIssue}
+                  </p>
+                  <p className="caption-muted mt-1">Draft Saved</p>
+                </div>
+                <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
+                  {done} / {total} Done
+                </Badge>
+              </div>
+            </Card>
             <SystemChecksPanel
               run={draft.diagnostics}
               running={running}
@@ -257,6 +257,20 @@ export function TroubleshootingWorkspace({
           </div>
         ) : (
           <div className="split-pane-main">
+            <Card className="p-5">
+              <div className="split-top gap-4">
+                <div>
+                  <h2 className="title title-md">{s.title}</h2>
+                  <p className="caption-secondary mt-1">
+                    {record.ticketType} / {record.issue} / {record.subIssue}
+                  </p>
+                  <p className="caption-muted mt-1">Draft Saved</p>
+                </div>
+                <Badge variant={done === total ? 'success' : 'info'} aria-label={`Progress: ${done} of ${total} items done`}>
+                  {done} / {total} Done
+                </Badge>
+              </div>
+            </Card>
             <TroubleTicketTemplateForm
               record={record}
               values={values}
@@ -271,64 +285,16 @@ export function TroubleshootingWorkspace({
             />
           </div>
         )}
-        <aside className="split-pane-side split-pane-half" aria-label="Customer and guide source">
-          <Card className="p-5">
-            <h2 className="title title-sm">Customer</h2>
-            <dl className="stack mt-3">
-              <div>
-                <dt className="caption-muted">Name</dt>
-                <dd className="body-text">{customer?.name ?? draft.customerId}</dd>
-              </div>
-              <div>
-                <dt className="caption-muted">Customer ID</dt>
-                <dd className="body-text">{draft.customerId}</dd>
-              </div>
-              {customer?.segment && (
-                <div>
-                  <dt className="caption-muted">Segment</dt>
-                  <dd className="body-text">{customer.segment}</dd>
-                </div>
-              )}
-              <div>
-                <dt className="caption-muted">Account</dt>
-                <dd className="body-text">{context.accountNumber ?? (context.data ? `${context.data.accounts.length} accounts` : '—')}</dd>
-              </div>
-              <div>
-                <dt className="caption-muted">Open Tickets</dt>
-                <dd className="body-text">{context.openTickets}</dd>
-              </div>
-            </dl>
-            <div className="mt-3">
-              <Select
-                label="Service (MSISDN)"
-                value={draft.msisdn ?? ''}
-                options={[
-                  { value: '', label: context.msisdns.length ? 'Select a line' : 'No mobile line in service' },
-                  ...context.msisdns.map((m) => ({ value: m, label: m })),
-                ]}
-                onChange={(e) =>
-                  update({ msisdn: e.target.value || undefined }, { event: 'Service selected', previous: draft.msisdn, value: e.target.value || '-' })
-                }
-              />
-            </div>
-          </Card>
-          <SourcePanel record={record} />
-          <Card className="p-5">
-            <h2 className="title title-sm">Journey Activity</h2>
-            <ol className="stack mt-3">
-              {[...draft.activity]
-                .reverse()
-                .slice(0, 8)
-                .map((a, i) => (
-                  <li key={i}>
-                    <span className="caption-strong block">{a.event}</span>
-                    {/* Drafts saved before 2026-12-17 carry the guide's source row in their first entry; it is not shown. */}
-                    <span className="caption-muted block">{a.value?.replace(/ \(source row \d+\)$/, '')}</span>
-                  </li>
-                ))}
-            </ol>
-          </Card>
-        </aside>
+        {/* The customer snapshot, in the right-hand column: the customer's details, the line's recent tickets and its network details. */}
+        <CustomerSnapshotPanel
+          title={s.title}
+          subtitle={`${record.ttCategory} · ${record.area}`}
+          customerId={draft.customerId}
+          initial={context.data}
+          msisdn={draft.msisdn}
+          msisdns={context.msisdns}
+          onMsisdn={(msisdn) => update({ msisdn }, { event: 'Service selected', previous: draft.msisdn, value: msisdn || '-' })}
+        />
       </div>
 
       <Modal
@@ -383,40 +349,6 @@ export function TroubleshootingWorkspace({
           </Button>
         </div>
       )}
-    </div>
-  );
-}
-
-/** The guide's source text, as transcribed: what the agent follows when a record is not structured, and the trace for one that is. */
-function SourcePanel({ record }: { record: TroubleshootingRecord }) {
-  const [open, setOpen] = useState(record.structured.structuring === 'raw-only');
-  return (
-    <Card className="p-5">
-      <div className="row-between">
-        <h2 className="title title-sm">Source Guide</h2>
-        <Button variant="link" className="link" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? 'Hide' : 'Show'}
-        </Button>
-      </div>
-      <p className="caption-muted mt-1">
-        {record.ttCategory} / {record.area} / {record.subArea}
-      </p>
-      {open && (
-        <div className="stack mt-3">
-          {record.generalNotes.trim() && record.generalNotes.trim() !== 'N/A' && <SourceText title="General Notes" text={record.generalNotes} />}
-          <SourceText title="Notes" text={record.notes} />
-          <SourceText title="TT Template" text={record.ttTemplate} />
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function SourceText({ title, text }: { title: string; text: string }) {
-  return (
-    <div>
-      <p className="caption-strong">{title}</p>
-      <p className="caption-secondary whitespace-pre-wrap">{text.trim() || '—'}</p>
     </div>
   );
 }

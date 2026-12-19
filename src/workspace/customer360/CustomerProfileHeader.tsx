@@ -5,6 +5,7 @@ import { RevealValue } from './fieldAccess';
 import { useFieldAccess } from './fieldAccessContext';
 import { formatDate } from '../../lib/format';
 import { BLACKLIST_CATEGORY_LABELS, type BlacklistReason } from '../../engines/blacklistReasons';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 
 
 export interface HeaderAlert {
@@ -138,7 +139,7 @@ export function CustomerProfileHeader(p: CustomerProfileHeaderProps) {
                 Account: <span className="text-fg font-medium">{p.accountNumber}</span>
               </span>
             )}
-            {p.phone && <span className="text-fg-2">{p.phone}</span>}
+            {p.phone && <span className="text-fg-2">{toLocalMsisdn(p.phone)}</span>}
           </div>
         )}
       </div>

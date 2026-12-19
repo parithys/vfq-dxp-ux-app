@@ -10,6 +10,7 @@ import { useSubmitGuard } from '../../hooks/useSubmit';
 import { useAction, useAppSelector } from '../../stores/hooks';
 import { canPerformFeature } from '../../engines/personaEngine';
 import { listEntities } from '../../services/entityOps';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 
 interface RejectReason {
   reasonCode: string;
@@ -193,7 +194,7 @@ export function LeadDetailsView() {
               {lead.mobileNumber && (
                 <div className="split-nowrap gap-2">
                   <span className="text-muted">Mobile</span>
-                  <span className="text-fg">{lead.mobileNumber}</span>
+                  <span className="text-fg">{toLocalMsisdn(lead.mobileNumber)}</span>
                 </div>
               )}
               <div className="split-nowrap gap-2">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from '../../../lib/router';
 import { Button, Card, Input, PageHeader, useEnterToSubmit } from '@vfq-it-stack/dxp-ui';
 import { NewSimSwapWizard } from './NewSimSwapWizard';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 // SCR-195: Global Search - UJ-090: "Click Global Search icon -> Enter MSISDN
 // and click Go -> Click SIM Swap option." The SIM Swap wizard itself has no
@@ -35,7 +36,7 @@ export function GlobalSearchScreen() {
       </div>
       {searched && msisdn && (
         <Card className="mt-6 p-4">
-          <p className="text-fg font-medium mb-3">{msisdn}</p>
+          <p className="text-fg font-medium mb-3">{toLocalMsisdn(msisdn)}</p>
           <Button onClick={() => setSwapping(true)}>
             SIM Swap
           </Button>
