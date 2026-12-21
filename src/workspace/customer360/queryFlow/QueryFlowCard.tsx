@@ -274,6 +274,7 @@ export function QueryFlowCard({
               setStep('guide');
             }}
             backInHost
+            onViewTickets={goToTab && (hasTab?.('tickets-support') ?? true) ? () => goToTab('tickets-support') : undefined}
             store={store}
             fallback={null}
           />

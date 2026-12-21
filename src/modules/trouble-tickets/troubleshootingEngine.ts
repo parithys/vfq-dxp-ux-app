@@ -24,7 +24,7 @@ import type {
 import { recordCheckResult, type CheckRecords } from './recordChecks';
 
 /** Search terms offered under the search box: each one finds guides (checked against the catalogue by the test). */
-export const SEARCH_EXAMPLES = ['Slow Data Performance', 'Network Coverage', 'Calls', 'Data', 'SMS', 'Roaming', 'Billing', 'SIM', 'USSD'];
+export const SEARCH_EXAMPLES = ['Cannot use Mobile Data (Handset)', 'Cannot Make Calls', 'Calls', 'Data', 'SMS', 'Roaming', 'Billing', 'SIM', 'USSD'];
 
 /** The records the guide list offers: every record but those a business decision hides in favour of another. Hidden ones still open by link and resume. */
 export const listedGuides = (records: TroubleshootingRecord[]): TroubleshootingRecord[] => records.filter((r) => !r.hiddenFromList);

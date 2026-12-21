@@ -8,7 +8,8 @@ import { getCustomer360, type Customer360Data } from '../../engines/customer360E
 import { listEntities } from '../../services/entityOps';
 import { badgeVariantFor } from '../../lib/statusTone';
 import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { possibleDuplicateTickets, queryTypeOfGuide, snapshotSectionKeys } from './customerSnapshotModel';
+import { possibleDuplicateTickets, queryTypeOfGuide, showsNetworkDetails, snapshotSectionKeys, ticketModifiedAt, ticketsOfLine } from './customerSnapshotModel';
+import { useNetworkCategories } from './useTroubleshooting';
 import { useQueryIssueCatalogue, serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { lineDetailsOf, resolvePreviewRule } from '../../workspace/customer360/queryFlow/lineDetailsModel';
 import type { LineDetails } from '../../workspace/customer360/queryFlow/lineDetailsModel';
@@ -27,7 +28,6 @@ const TICKET_PATH = '/trouble-ticketing-complaints/ticket-homepage';
 /** The sections of the snapshot, in order: each has a row in the open panel and an icon in the folded strip. */
 const SECTIONS = [
   { key: 'details', title: 'Relevant Details', icon: IC.clipboard },
-  { key: 'checks', title: 'System Checks', icon: IC.shieldCheck },
   { key: 'tickets', title: 'Recent Tickets', icon: IC.headset },
   { key: 'network', title: 'Network Details', icon: IC.globe },
 ] as const;
@@ -98,8 +98,7 @@ export function CustomerSnapshotPanel({
   customerId,
   initial,
   msisdn,
-  checks,
-  checksAction,
+  onViewTickets,
   open,
   onToggle,
 }: {
@@ -113,10 +112,8 @@ export function CustomerSnapshotPanel({
   customerId: string;
   initial: Customer360Data | undefined;
   msisdn: string | undefined;
-  /** The guide's System Checks, once they have started: a section of the snapshot, not a card of their own. */
-  checks?: ReactNode;
-  /** The System Checks section's action, at the right of its title row (Rerun Checks). */
-  checksAction?: ReactNode;
+  /** Opens the customer's Tickets & Support tab (all their tickets), when the host has one; without it no View All is offered. */
+  onViewTickets?: () => void;
   /** Open: the full snapshot. Folded: a slim strip in the same row with only the button that opens it, and the guide takes the width. */
   open: boolean;
   onToggle: () => void;
@@ -155,6 +152,7 @@ export function CustomerSnapshotPanel({
   const services = useActiveServices(customerId);
   const service = msisdn ? services.find((x) => x.identifier === msisdn) : undefined;
   const catalogue = useQueryIssueCatalogue();
+  const networkCategories = useNetworkCategories();
   const category = catalogue ? queryTypeOfGuide(catalogue.issues, { summary, subSummary }) : undefined;
   // The Relevant Details wait for the agent's selection: an MSISDN, a Service Type, or both. The rule is for the Service Type they chose, else the guide's own.
   const selected = !!msisdn || !!chosenServiceType;
@@ -175,7 +173,9 @@ export function CustomerSnapshotPanel({
     return rule.fields.map((f) => ({ label: f, value: resolveField(f) }));
   }, [data, rule, service, services, lineDetailRecords, bellRecords, customerId, refreshedAt]);
   const duplicates = useMemo(() => possibleDuplicateTickets(recentTickets as (Rec & { msisdns?: string[] })[], msisdn, category), [recentTickets, msisdn, category]);
-  const shownKeys: SectionKey[] = snapshotSectionKeys(duplicates.length, checks !== undefined, selected);
+  const lineTickets = useMemo(() => ticketsOfLine(recentTickets as (Rec & { msisdns?: string[] })[], msisdn), [recentTickets, msisdn]);
+  const duplicateIds = new Set(duplicates.map((t) => String(t.ticketId)));
+  const shownKeys: SectionKey[] = snapshotSectionKeys(selected, showsNetworkDetails(category, networkCategories));
   const shown = SECTIONS.filter((sec) => shownKeys.includes(sec.key));
   const allOpen = shownKeys.every((k) => !folded[k]);
 
@@ -275,38 +275,49 @@ export function CustomerSnapshotPanel({
                 {refreshing ? 'Refreshing…' : 'Refresh'}
               </Button>,
             )}
-            {section('checks', checks, checksAction && <span onClickCapture={() => expand('checks')}>{checksAction}</span>)}
             {section(
               'tickets',
-              <div className="stack gap-2">
-                {duplicates.slice(0, 3).map((t) => (
-                  <div key={String(t.ticketId)} className="card p-3 stack gap-2">
-                    <div className="split-top gap-3">
-                      <Link className="link font-semibold" to={`${TICKET_PATH}?id=${encodeURIComponent(String(t.ticketId))}`}>
-                        {String(t.ticketId)}
-                      </Link>
-                      <Badge variant={badgeVariantFor(String(t.status ?? ''))}>{String(t.status ?? '')}</Badge>
+              !msisdn ? (
+                <p className="caption-muted">Select a line in Service Selection to see its recent tickets.</p>
+              ) : lineTickets.length === 0 ? (
+                <p className="caption-muted">No ticket in the last three months names {toLocalMsisdn(msisdn)}.</p>
+              ) : (
+                <div className="stack gap-2">
+                  {lineTickets.slice(0, 3).map((t) => (
+                    <div key={String(t.ticketId)} className="card p-3 stack gap-2">
+                      <div className="split-top gap-3">
+                        <Link className="link font-semibold" to={`${TICKET_PATH}?id=${encodeURIComponent(String(t.ticketId))}`}>
+                          {String(t.ticketId)}
+                        </Link>
+                        <Badge variant={badgeVariantFor(String(t.status ?? ''))}>{String(t.status ?? '')}</Badge>
+                      </div>
+                      <p className="body-text font-semibold">{stripCountryCode(text(t.actualIssue) ?? text(t.category) ?? NOT_AVAILABLE)}</p>
+                      {duplicateIds.has(String(t.ticketId)) && <Badge variant="warning">Possible Duplicate</Badge>}
+                      <dl className="fields-2 caption-secondary">
+                        {[
+                          ['Date Opened', t.createdAt ? formatDateTime(String(t.createdAt)) : undefined],
+                          ['Opened By', text(t.createdBy)],
+                          ['Date Modified', ticketModifiedAt(t as Parameters<typeof ticketModifiedAt>[0]) ? formatDateTime(String(ticketModifiedAt(t as Parameters<typeof ticketModifiedAt>[0]))) : undefined],
+                          ['Team Name', text(t.queue)],
+                          ['Current Owner', text(t.assignedTo)],
+                          ['Resolution Description', text(t.resolutionCode)],
+                        ].map(([k, v]) => (
+                          <div key={k}>
+                            <dt>{k}</dt>
+                            <dd className="text-fg">{v ?? '—'}</dd>
+                          </div>
+                        ))}
+                      </dl>
                     </div>
-                    <p className="body-text font-semibold">{stripCountryCode(text(t.actualIssue) ?? text(t.category) ?? NOT_AVAILABLE)}</p>
-                    <dl className="fields-2 caption-secondary">
-                      {[
-                        ['Date Opened', t.createdAt ? formatDateTime(String(t.createdAt)) : undefined],
-                        ['Opened By', text(t.createdBy)],
-                        ['Team Name', text(t.queue)],
-                        ['Current Owner', text(t.assignedTo)],
-                        ['Resolution', text(t.resolutionCode)],
-                      ].map(([k, v]) => (
-                        <div key={k}>
-                          <dt>{k}</dt>
-                          <dd className="text-fg">{v ?? '—'}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                ))}
-              </div>,
-              undefined,
-              `Recent Tickets (${duplicates.length})`,
+                  ))}
+                </div>
+              ),
+              onViewTickets && (
+                <Button variant="secondary" size="sm" onClick={onViewTickets}>
+                  View All
+                </Button>
+              ),
+              `Recent Tickets (${msisdn ? lineTickets.length : 0})`,
             )}
             {section(
               'network',

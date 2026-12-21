@@ -3318,10 +3318,6 @@
   .service-pick-label {
     @apply text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-muted;
   }
-  /* The number the checks run for, shown on its own once chosen, with its At counter tag, in one container. */
-  .service-chosen {
-    @apply inline-flex items-center gap-2 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg px-4 py-1.5 text-[length:var(--fs-body-lg)] text-fg;
-  }
   /* A vertical rule between the MSISDN and the Service Type. */
   .service-bar-rule {
     @apply h-8 w-px bg-border-soft;
@@ -3332,6 +3328,10 @@
   .service-pill-selected,
   .convo-suggestion-selected {
     @apply border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] text-[var(--field-card-selected)] hover:border-[var(--field-card-selected)] hover:bg-[var(--field-card-selected-bg)];
+  }
+  /* A number in the service bar: regular weight and a little larger than a Service Type. */
+  .service-pill-number {
+    @apply font-normal text-[length:var(--fs-body-lg)];
   }
   /* The guided troubleshooting conversation: the system's turns (avatar and bubble) at the left, the agent's replies at the right. */
   .convo {

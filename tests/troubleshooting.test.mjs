@@ -272,12 +272,10 @@ test('a guide starts an interaction: an ACT id on the draft and a record that ca
 
 test('the snapshot shows the relevant details and the network details, and Recent Tickets only for a possible duplicate', async () => {
   const { snapshotSectionKeys, possibleDuplicateTickets } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
-  assert.deepEqual(snapshotSectionKeys(0), ['network'], 'Relevant Details stay hidden until an MSISDN or a Service Type is selected');
-  assert.deepEqual(snapshotSectionKeys(0, false, true), ['details', 'network']);
-  assert.deepEqual(snapshotSectionKeys(2, false, true), ['details', 'tickets', 'network']);
-  assert.deepEqual(snapshotSectionKeys(0, true, true), ['details', 'checks', 'network'], 'System Checks are part of the snapshot once they have started');
-  assert.deepEqual(snapshotSectionKeys(1, true, true), ['details', 'checks', 'tickets', 'network']);
-  for (const removed of ['customer', 'account', 'activity', 'limits', 'other']) assert.ok(!snapshotSectionKeys(1, true, true).includes(removed), removed);
+  assert.deepEqual(snapshotSectionKeys(), ['network'], 'Relevant Details and Recent Tickets stay hidden until an MSISDN or a Service Type is selected');
+  assert.deepEqual(snapshotSectionKeys(true), ['details', 'tickets', 'network'], 'Recent Tickets follow the Relevant Details');
+  assert.ok(!snapshotSectionKeys(true).includes('checks'), 'System Checks are not part of the snapshot');
+  for (const removed of ['customer', 'account', 'activity', 'limits', 'other', 'checks']) assert.ok(!snapshotSectionKeys(true).includes(removed), removed);
   const N = '+97455512001';
   const tickets = [
     { ticketId: 'a', queryCategory: 'Network Related', msisdns: [N] },
@@ -742,4 +740,27 @@ test('the outcomes offered for a guided action are worded for the step and alway
       for (const o of engine.actionOutcomesFor(st.text)) assert.match(o.label, /^[A-Z][A-Za-z]*( (to|[A-Z][A-Za-z]*))*$/, o.label);
     }
   }
+});
+
+test('the snapshot shows Network Details only for the Query Categories that call for them; an unknown category keeps it', async () => {
+  const { snapshotSectionKeys, showsNetworkDetails } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/snapshot-network-categories.json'), 'utf8'));
+  const issues = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/query-issues.json'), 'utf8'));
+  const known = new Set(issues.issues.map((i) => i.category));
+  for (const c of cfg.categories) assert.ok(known.has(c), `${c} is a Query Category`);
+  assert.equal(showsNetworkDetails('Network Related', cfg.categories), true);
+  assert.equal(showsNetworkDetails('Account & Order Related', cfg.categories), false);
+  assert.equal(showsNetworkDetails(undefined, cfg.categories), true, 'unknown stays visible');
+  assert.equal(showsNetworkDetails('Account & Order Related', undefined), true, 'list not loaded: nothing hidden');
+  assert.deepEqual(snapshotSectionKeys(true, false), ['details', 'tickets']);
+  assert.deepEqual(snapshotSectionKeys(true), ['details', 'tickets', 'network']);
+});
+
+test('a line\'s recent tickets are those that name it, and a ticket\'s modified date is the latest of its own records', async () => {
+  const { ticketsOfLine, ticketModifiedAt } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  const tickets = [{ id: 1, msisdns: ['+97455513050'] }, { id: 2, msisdns: ['+97455520045'] }, { id: 3, serviceDetails: [{ msisdn: '55513050' }] }, { id: 4 }];
+  assert.deepEqual(ticketsOfLine(tickets, '+97455513050').map((t) => t.id), [1, 3], 'by number, either form; a ticket naming none belongs to no line');
+  assert.deepEqual(ticketsOfLine(tickets, undefined), []);
+  assert.equal(ticketModifiedAt({ createdAt: '2026-12-01T10:00:00Z', assignedAt: '2026-12-02T10:00:00Z', activities: [{ createdAt: '2026-12-03T10:00:00Z' }] }), '2026-12-03T10:00:00Z');
+  assert.equal(ticketModifiedAt({}), undefined);
 });

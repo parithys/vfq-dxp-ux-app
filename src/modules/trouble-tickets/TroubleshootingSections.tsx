@@ -66,46 +66,40 @@ export function ServiceSelectionPanel({
   onMsisdn: (msisdn: string | undefined) => void;
   onServiceType: (serviceType: string | undefined) => void;
 }) {
-  // The chosen number shows on its own with a Change button that opens the side drawer of lines; the pills list the lines only while none is chosen.
+  // At most two numbers are shown - the chosen one first, then the number the customer is at the counter with, then the rest in order. Beyond two, Change opens the side drawer of every line, with search.
   const [drawer, setDrawer] = useState(false);
-  const picking = msisdns.length > 0 && !msisdn;
+  const chosen = msisdns.find((m) => sameNumber(m, msisdn ?? ''));
+  const atCounterLine = msisdns.find((m) => atCounter && sameNumber(m, atCounter));
+  const shown = [...new Set([chosen, atCounterLine, ...msisdns].filter((m): m is string => !!m))].slice(0, 2);
   return (
     <section aria-label="Service Selection" className="service-bar mt-4">
       {msisdns.length === 0 && <p className="caption-muted">This customer has no line in service; the checks run for the account.</p>}
       {msisdns.length > 0 && (
         <div className="cluster" role="radiogroup" aria-label="Selected MSISDN">
           <span className="service-pick-label">MSISDN</span>
-          {!picking && msisdn && (
-            <>
-              <span className="service-chosen">
-                <span>{toLocalMsisdn(msisdn)}</span>
-                {atCounter && sameNumber(msisdn, atCounter) && <span className={`badge badge-tag-blue ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>}
-              </span>
-              <Button variant="secondary" size="sm" onClick={() => setDrawer(true)}>
-                Change
-              </Button>
-            </>
-          )}
-          {picking && (
-            <div className="service-bar-pills">
-              {msisdns.map((m) => {
-                const selected = sameNumber(m, msisdn ?? '');
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => onMsisdn(selected ? undefined : m)}
-                    className={selected ? 'service-pill service-pill-selected' : 'service-pill'}
-                  >
-                    {selected && <Icon path={CHECK} className="icon-xs" />}
-                    <span>{toLocalMsisdn(m)}</span>
-                    {atCounter && sameNumber(m, atCounter) && <span className={`badge badge-tag-blue ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="service-bar-pills">
+            {shown.map((m) => {
+              const selected = sameNumber(m, msisdn ?? '');
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => onMsisdn(selected ? undefined : m)}
+                  className={selected ? 'service-pill service-pill-number service-pill-selected' : 'service-pill service-pill-number'}
+                >
+                  {selected && <Icon path={CHECK} className="icon-xs" />}
+                  <span>{toLocalMsisdn(m)}</span>
+                  {atCounter && sameNumber(m, atCounter) && <span className={`badge badge-tag-blue ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {msisdns.length > 2 && (
+            <Button variant="secondary" size="sm" onClick={() => setDrawer(true)}>
+              Change
+            </Button>
           )}
         </div>
       )}

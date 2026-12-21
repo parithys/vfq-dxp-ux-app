@@ -43,6 +43,22 @@ export function useActionOwners(): ActionOwners | undefined {
   return owners;
 }
 
+let networkCategoriesLoad: Promise<string[] | undefined> | undefined;
+
+/** The Query Categories whose Customer Snapshot shows Network Details (public/config/snapshot-network-categories.json), loaded once; undefined until it arrives or if it cannot be read. */
+export function useNetworkCategories(): string[] | undefined {
+  const [categories, setCategories] = useState<string[] | undefined>();
+  useEffect(() => {
+    networkCategoriesLoad ??= loadConfigFile<{ categories?: string[] }>('snapshot-network-categories.json').then((f) => f.categories, () => undefined);
+    let cancelled = false;
+    void networkCategoriesLoad.then((c) => !cancelled && setCategories(c));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return categories;
+}
+
 let promptsLoad: Promise<Record<string, string> | undefined> | undefined;
 
 /** How the agent asks the customer, by the question's or action's text (public/config/troubleshooting-ask-prompts.json: the reviewed prompts, over the drafts still awaiting review), loaded once; undefined until it arrives or if it cannot be read. */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Card, Modal, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Textarea } from '@vfq-it-stack/dxp-ui';
 import { useSubmit } from '../../hooks/useSubmit';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { useAppSelector } from '../../stores/hooks';
@@ -33,10 +33,10 @@ import { interactionClosure } from '../../workspace/customer360/queryFlow/intera
 import { lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { CustomerAccountPanel } from './CustomerAccountPanel';
-import { systemCheckTargetFor } from './customerAccountChecks';
 import { TROUBLE_TICKET_WORKFLOW_PATH } from './troubleTicketRoutes';
+import { Drawer } from '../../capabilities';
 import { GuideDocumentDrawer } from './GuideDocumentDrawer';
-import { RerunChecksButton, ServiceSelectionPanel, SystemChecksPanel } from './TroubleshootingSections';
+import { ServiceSelectionPanel } from './TroubleshootingSections';
 import { GuidedConversationPanel } from './GuidedConversationPanel';
 import { PerformedWorkflowPanel } from './PerformedWorkflowPanel';
 import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloatingBar';
@@ -66,6 +66,7 @@ export function TroubleshootingWorkspace({
   onTicketType,
   backInHost = false,
   guides,
+  onViewTickets,
 }: {
   record: TroubleshootingRecord;
   draft: JourneyDraft;
@@ -81,11 +82,13 @@ export function TroubleshootingWorkspace({
   onStep: (step: WorkspaceStep) => void;
   /** The listed guides, for a decision rule's "Open ... Guides" drawer (a guide opens from it in a separate tab). */
   guides: TroubleshootingRecord[];
+  /** Opens the customer's Tickets & Support tab in Customer 360 (the Recent Tickets' View All); none when the host has no such tab. */
+  onViewTickets?: () => void;
 }) {
   const s = record.structured;
   const actor = currentAgentId();
   const now = () => new Date().toISOString();
-  const [running, setRunning] = useState(false);
+  const [, setRunning] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
   // The Customer Snapshot column can be folded to a slim strip in the same row: the guide then takes the rest of the width (60:40 when it is open).
   const [snapshotOpen, setSnapshotOpen] = useState(true);
@@ -94,7 +97,6 @@ export function TroubleshootingWorkspace({
   // The ticket type whose guides a decision rule's button opened in a side drawer.
   const [redirectType, setRedirectType] = useState<string | undefined>();
   // The system check whose link opened the customer information in a side drawer.
-  const [systemCheck, setSystemCheck] = useState<string | undefined>();
   const [accountCheck, setAccountCheck] = useState<number | undefined>();
   // The agent's "troubleshooting is complete" confirmation: ticked in the form, it enables Create Ticket in the floating action bar.
   const [ticketConfirmed, setTicketConfirmed] = useState(false);
@@ -168,7 +170,6 @@ export function TroubleshootingWorkspace({
       onDraft(logEvent({ ...base, diagnostics }, { at: diagnostics.ranAt, actor: 'System', event, value: diagnosticSummary(diagnostics) }));
     }, CHECK_DELAY_MS);
   };
-  const rerun = () => runChecks(draft);
 
   const tabOf = (id: string | undefined) => context.lines.find((l) => l.identifier === id)?.tab;
   const guideTypes = serviceTypesForGuide(record, context.lines);
@@ -258,15 +259,10 @@ export function TroubleshootingWorkspace({
 
   const setOutcome = (outcome: JourneyOutcome) => update({ outcome }, { event: 'Outcome selected', previous: draft.outcome, value: outcome });
 
-  // Create Ticket: the guide ends Not Resolved and the ticket form opens. Awaiting Customer Input: the draft is kept, the interaction stays open and the agent returns to the guides.
+  // Create Ticket: the guide ends Not Resolved and the ticket form opens.
   const openTicket = () => {
     setOutcome('Not Resolved');
     onStep('ticket');
-  };
-  const awaitCustomer = () => {
-    setOutcome('Awaiting Customer Input');
-    pushToast('info', 'Awaiting customer input. The guide is saved: resume it from Resume Guide when the customer replies.');
-    onBack();
   };
 
   const confirmResolved = () => {
@@ -355,7 +351,7 @@ export function TroubleshootingWorkspace({
       {(step === 'ticket' || !backInHost) && (
         <div className="row-between">
           <Button variant="secondary" onClick={step === 'ticket' ? () => onStep('guide') : onBack}>
-            {step === 'ticket' ? 'Back to Guide' : 'All Issues'}
+            {step === 'ticket' ? 'Back to Troubleshooting' : 'All Issues'}
           </Button>
         </div>
       )}
@@ -474,31 +470,12 @@ export function TroubleshootingWorkspace({
           customerId={draft.customerId}
           initial={context.data}
           msisdn={draft.msisdn}
-          checks={
-            step === 'guide' && (running || !checksPending(draft.diagnostics)) ? (
-              <SystemChecksPanel
-                embedded
-                run={draft.diagnostics}
-                running={running}
-                onRerun={rerun}
-                manual={draft.manualVerification}
-                onManual={(i, v) => update({ manualVerification: { ...draft.manualVerification, [String(i)]: v } })}
-                onOpenCheck={(check) => {
-                  setSystemCheck(check);
-                  update({}, { event: 'System check opened', value: check });
-                }}
-              />
-            ) : undefined
-          }
-          checksAction={step === 'guide' && (running || !checksPending(draft.diagnostics)) ? <RerunChecksButton run={draft.diagnostics} running={running} onRerun={rerun} /> : undefined}
+          onViewTickets={onViewTickets}
         />
         ) : null}
       </div>
 
       {redirectType && <GuideDocumentDrawer ticketType={redirectType} guides={guides} current={record} topic={redirectTopic} onOpen={(id) => window.open(`${TROUBLE_TICKET_WORKFLOW_PATH}?customerId=${encodeURIComponent(draft.customerId)}&guide=${encodeURIComponent(id)}`, '_blank', 'noopener')} onClose={() => setRedirectType(undefined)} />}
-      {systemCheck && context.data && (
-        <CustomerAccountPanel initial={context.data} actionText={systemCheck} target={systemCheckTargetFor(systemCheck)} msisdn={draft.msisdn} onClose={() => setSystemCheck(undefined)} />
-      )}
       {accountCheck !== undefined && context.data && (
         <CustomerAccountPanel initial={context.data} actionText={s.steps[accountCheck]?.text ?? ''} msisdn={draft.msisdn} onClose={() => setAccountCheck(undefined)} />
       )}
@@ -506,21 +483,19 @@ export function TroubleshootingWorkspace({
       {/* No action is offered until Service Selection is done; Create Ticket waits for the checks to have run and the probing and every guided action to be complete. */}
       {step === 'guide' && serviceSelectionDone && (
         <PageFloatingBar>
-          <Button variant="secondary" onClick={awaitCustomer}>
-            Awaiting Customer Input
-          </Button>
           {troubleshootingDone && !checksPending(draft.diagnostics) && (
             <Button variant="secondary" onClick={openTicket}>
               Create Ticket
             </Button>
           )}
-          <Button onClick={() => setResolving(true)}>Resolved</Button>
+          <Button onClick={() => setResolving(true)}>Close Interaction</Button>
         </PageFloatingBar>
       )}
-      <Modal
+      <Drawer
         open={resolving}
         onClose={() => setResolving(false)}
-        title="Resolve this interaction"
+        title="Resolve This Interaction"
+        subtitle="Record how the issue was resolved."
         footer={
           <div className="actions-end">
             <Button variant="secondary" onClick={() => setResolving(false)}>
@@ -539,7 +514,7 @@ export function TroubleshootingWorkspace({
         }
       >
         <Textarea label="Resolution Details" required value={draft.resolutionNotes ?? ''} onChange={(e) => update({ resolutionNotes: e.target.value })} />
-      </Modal>
+      </Drawer>
       {step === 'ticket' && s.fields.length > 0 && (
         <PageFloatingBar>
           {!troubleshootingDone && (

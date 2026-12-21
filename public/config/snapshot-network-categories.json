@@ -1,0 +1,4 @@
+{
+  "_note": "The Query Categories (Query Type of Auto-Fetch-Requirements.xlsx) for which the Customer Snapshot shows Network Details. PROPOSED - the workbook does not say which categories need network details; this list is the prototype's working assumption (network-dependent categories only) and needs business confirmation. A guide whose category is unknown always shows the section.",
+  "categories": ["Network Related", "Service Related"]
+}

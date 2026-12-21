@@ -1,8 +1,8 @@
-// What the Customer Snapshot of a guide shows. The details come from the Auto-Fetch Requirements rule for the guide's Query Type and Service Type, and nothing else: no generic customer, account, activity or limits sections. System Checks sit here once they have started; Recent Tickets appears only for a possible duplicate; Network Details is always there.
+// What the Customer Snapshot of a guide shows. The details come from the Auto-Fetch Requirements rule for the guide's Query Type and Service Type, and nothing else: no generic customer, account, activity or limits sections. Recent Tickets follow the Relevant Details; Network Details comes when the Query Category calls for it.
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import type { QueryIssue } from '../../workspace/customer360/queryFlow/queryFlowModel';
 
-export type SnapshotSectionKey = 'details' | 'checks' | 'tickets' | 'network';
+export type SnapshotSectionKey = 'details' | 'tickets' | 'network';
 
 const norm = (v: string | undefined) => (v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -37,9 +37,27 @@ export function possibleDuplicateTickets<T extends { queryCategory?: unknown; ms
 }
 
 /**
- * The sections shown, in order: the Relevant Details only once the agent has selected an MSISDN or a Service Type, the System Checks once they have started, the possible
- * duplicates only when there are any, and the network details.
+ * The sections shown, in order: the Relevant Details and the Recent Tickets once the agent has selected an MSISDN or a Service Type, then the network details when the Query
+ * Category calls for them. (The System Checks are not part of the snapshot.)
  */
-export function snapshotSectionKeys(duplicateCount: number, hasChecks = false, hasSelection = false): SnapshotSectionKey[] {
-  return [...(hasSelection ? (['details'] as const) : []), ...(hasChecks ? (['checks'] as const) : []), ...(duplicateCount > 0 ? (['tickets'] as const) : []), 'network'];
+export function snapshotSectionKeys(hasSelection = false, showNetwork = true): SnapshotSectionKey[] {
+  return [...(hasSelection ? (['details', 'tickets'] as const) : []), ...(showNetwork ? (['network'] as const) : [])];
 }
+
+/** The tickets that name a line: its own MSISDNs, else its service details. A ticket that names no number belongs to no line (it is not assumed to be this one). With no line, none. */
+export function ticketsOfLine<T extends { msisdns?: string[]; serviceDetails?: { msisdn: string }[] }>(tickets: T[], msisdn: string | undefined): T[] {
+  if (!msisdn) return [];
+  return tickets.filter((t) => ticketNumbers(t).some((n) => sameNumber(n, msisdn)));
+}
+
+/** When a ticket last changed, as far as its own records say: the latest of its opening, assignment, closing and activities. (The ticket records carry no modified date of their own.) */
+export function ticketModifiedAt(t: { createdAt?: unknown; assignedAt?: unknown; closedAt?: unknown; activities?: { createdAt?: unknown }[] }): string | undefined {
+  const stamps = [t.createdAt, t.assignedAt, t.closedAt, ...(t.activities ?? []).map((a) => a.createdAt)].filter((v): v is string => typeof v === 'string' && v !== '');
+  return stamps.reduce<string | undefined>((latest, s) => (!latest || new Date(s).getTime() > new Date(latest).getTime() ? s : latest), undefined);
+}
+
+/**
+ * Whether the snapshot shows Network Details for a guide's Query Category: only for the categories listed (public/config/snapshot-network-categories.json). A guide whose category is
+ * unknown, or a list not yet loaded, shows it (unknown stays visible rather than being hidden on a guess).
+ */
+export const showsNetworkDetails = (category: string | undefined, categories: string[] | undefined): boolean => !category || !categories || categories.includes(category);

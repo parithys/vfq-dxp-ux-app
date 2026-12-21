@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CHEVRON_RIGHT, Icon, SearchField } from '@vfq-it-stack/dxp-ui';
+import { SearchField } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../capabilities';
 import { IconTile } from '../../workspace/customer360/sections/C360Kit';
 import { IC } from '../../workspace/customer360/sections/c360KitModel';
@@ -44,7 +44,6 @@ export function AccountMsisdnDrawer({
                     <span className="body-text font-semibold">{toLocalMsisdn(l.identifier)}</span>
                     <span className="caption-secondary">{l.tab === 'fibre' ? 'Fibre / Fixed' : 'Mobile'}</span>
                   </span>
-                  <Icon path={CHEVRON_RIGHT} className="icon-sm text-fg" />
                 </button>
               </li>
             ))}

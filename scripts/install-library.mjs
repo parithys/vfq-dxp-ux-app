@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(import.meta.dirname, '..');
 const cfg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).dxpUi;
 if (!cfg?.package || !cfg?.version) throw new Error('package.json has no "dxpUi": { "package": ..., "version": ... }');
 const alias = cfg.alias ?? cfg.package;

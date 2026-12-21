@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(import.meta.dirname, '..');
 const cfg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).dxpUi;
 const alias = cfg?.alias ?? cfg?.package;
 if (alias && !existsSync(path.join(root, 'node_modules', alias, 'package.json'))) {

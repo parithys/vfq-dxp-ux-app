@@ -31,6 +31,7 @@ export function GuideRunner({
   onBack,
   onTicketType,
   backInHost,
+  onViewTickets,
   store,
   customerBack,
   fallback,
@@ -45,6 +46,8 @@ export function GuideRunner({
   onTicketType?: (ticketType: string) => void;
   /** The host shows the All Issues button itself (see TroubleshootingWorkspace). */
   backInHost?: boolean;
+  /** Opens the customer's Tickets & Support tab, where the host has one (Customer 360). */
+  onViewTickets?: () => void;
   /** The drafts and history, owned by the caller (one instance, so what the caller lists and what the guide saves are the same). */
   store: ReturnType<typeof useTroubleshootingState>;
   /** Where "Back to Customer 360" goes when a guide ends; omitted when the guide runs inside Customer 360 already. */
@@ -131,6 +134,7 @@ export function GuideRunner({
         onBack={onBack}
         onTicketType={onTicketType}
         backInHost={backInHost}
+        onViewTickets={onViewTickets}
         guides={listedGuides(catalogue.records)}
       />
     );
