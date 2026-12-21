@@ -130,7 +130,7 @@ export function ReserveNumberWizard({
         const patch = { status: 'Reserved', reservedBy: agentName, reservedForQid: identity.idNumber, reservedAt: new Date().toISOString() };
         await entityOps.loadKind('numbers');
         const existing = (cachedEntities('numbers') ?? []).find((n) => n.msisdn === msisdn);
-        if (!existing) throw new Error(`${msisdn} is not in the number inventory.`);
+        if (!existing) throw new Error(`${toLocalMsisdn(msisdn)} is not in the number inventory.`);
         await updateRecord('numbers', 'msisdn', msisdn, patch);
         pushToast('success', `${toLocalMsisdn(msisdn)} reserved for ${identity.moiResult?.name ?? 'the customer'}.`);
         onReserved({ msisdn, customerName: identity.moiResult?.name ?? '-', idNumber: identity.idNumber ?? '' });

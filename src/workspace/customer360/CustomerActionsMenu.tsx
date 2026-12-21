@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from '../../lib/router';
 import { Button, Icon, CHEVRON_DOWN, PLUS_ICON } from '@vfq-it-stack/dxp-ui';
@@ -288,7 +289,7 @@ export function ServiceActionsMenu({
       <Button
         variant="secondary"
         size="sm"
-        aria-label={`Actions for ${service.identifier}`}
+        aria-label={`Actions for ${toLocalMsisdn(service.identifier)}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={(e) => {
@@ -299,7 +300,7 @@ export function ServiceActionsMenu({
         Actions
         <Icon path={CHEVRON_DOWN} className="icon-xs -rotate-90" />
       </Button>
-      <Drawer open={open} onClose={() => setOpen(false)} title={`Actions for ${service.identifier}`} bodyClassName="px-6 py-5">
+      <Drawer open={open} onClose={() => setOpen(false)} title={`Actions for ${toLocalMsisdn(service.identifier)}`} bodyClassName="px-6 py-5">
         <p className="text-secondary mb-5">
           {facts.kind === 'mobile' ? `Mobile · ${service.category}` : service.label}
           {facts.status ? ` · ${facts.status}` : ''}. Only what applies to this service as it is now is listed.

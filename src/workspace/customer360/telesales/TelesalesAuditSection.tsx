@@ -1,4 +1,5 @@
 import { Button, Icon, SearchField, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 import { FilterSelect } from '../sections/C360Kit';
 import { useMemo, useState } from 'react';
 import { downloadCsv } from '../../../engines/csvExport';
@@ -98,8 +99,8 @@ export function AuditSection({ ctx }: { ctx: Ctx }) {
                 { header: 'Module', render: (r) => <span className={`badge-square font-semibold ${moduleTone(r.module)}`}>{r.module}</span> },
                 { header: 'Action', render: (r) => r.action },
                 { header: 'Field / Item', render: (r) => r.field },
-                { header: 'Old Value', render: (r) => <span className="text-muted">{r.old || '-'}</span> },
-                { header: 'New Value', render: (r) => r.new },
+                { header: 'Old Value', render: (r) => <span className="text-muted">{stripCountryCode(r.old) || '-'}</span> },
+                { header: 'New Value', render: (r) => stripCountryCode(r.new) },
                 { header: 'Performed By', render: (r) => r.by },
                 { header: 'Channel', render: (r) => r.channel },
                 { header: 'Reference No.', render: (r) => <b>{r.ref}</b> },
@@ -159,7 +160,7 @@ export function AuditSection({ ctx }: { ctx: Ctx }) {
               <div key={i} className="card-outline p-4">
                 <Icon path={ICON.card} className="icon-sm text-muted" />
                 <div className="title title-sm mt-4">{k.field} {k.action}</div>
-                <div className="caption-secondary mt-1 break-words">{k.old ? `${k.old} → ${k.new}` : k.ref}</div>
+                <div className="caption-secondary mt-1 break-words">{k.old ? stripCountryCode(`${k.old} → ${k.new}`) : k.ref}</div>
                 <div className="caption-muted mt-2">{rowDate(k.at)}</div>
               </div>
             ))}

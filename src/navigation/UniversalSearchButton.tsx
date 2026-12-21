@@ -6,7 +6,7 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
 
 /**
  * The Universal Search button, at the right end of the breadcrumb row (it replaced the "Customer Search" item in the left navigation).
- * It opens /customer-search with the search box focused, and is offered only to roles that may use the Customer Search workspace.
+ * It opens the Customer Search drawer over the current page (see UniversalSearchDrawer), and is offered only to roles that may use the Customer Search workspace.
  * The Dashboard has its own customer search box, so the breadcrumb row (and this button) is not drawn there.
  */
 export function UniversalSearchButton() {

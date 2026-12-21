@@ -39,28 +39,3 @@ test('a search matches a category by name (all its issues) or by its issues\' na
   assert.deepEqual(m.categoryAccordion(issues, '   ').length, m.categoryAccordion(issues, '').length, 'blank = no search');
 });
 
-test('the drawer is opened from a button at the right of the hero band and is an accordion with a search, over the page', () => {
-  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /<div className="split-top gap-4">[\s\S]*?How can we help today\?[\s\S]*?onClick=\{\(\) => setCategoriesOpen\(true\)\}>[\s\S]*?Query Categories/);
-  assert.match(card, /<QueryCategoriesDrawer\s+open=\{categoriesOpen\}[\s\S]*?onClose=\{\(\) => setCategoriesOpen\(false\)\}/);
-  const d = fs.readFileSync('src/workspace/customer360/queryFlow/QueryCategoriesDrawer.tsx', 'utf8');
-  assert.match(d, /title="Query Categories"/);
-  assert.match(d, /placeholder="Search categories"/);
-  assert.match(d, /aria-expanded=\{isOpen\}/);
-  assert.match(d, /aria-controls=\{panel\}/);
-});
-
-test('the Preview Details drawer runs Recent Tickets and the detail groups (no Query Summary section; its values still make the ticket description); has no External Systems and no Resolution section (Mark as Resolved and Create Ticket end it); the detail groups are always shown (no expand / collapse)', () => {
-  const src = fs.readFileSync('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx', 'utf8');
-  const titles = [...src.matchAll(/<SectionCard (?:wide )?(?:flush )?icon=\{IC\.\w+\} title=("[^"]+"|\{`[^`]+`\})/g)].map((m) => m[1]);
-  assert.deepEqual(titles.map((t) => t.replace(/\(\$\{(?:openTickets|lineTickets)\.length\}\)/, '').replace(/[`{}"]/g, '').trim()), ['Recent Tickets']);
-  assert.doesNotMatch(src, /title="Query Summary"/, 'the Query Summary section is gone');
-  assert.doesNotMatch(src, /title="Additional Details"/, 'the groups (Account & Plan, Other Details ...) are the headings; there is no Additional Details heading');
-  assert.doesNotMatch(src, /title="Resolution"/);
-  assert.match(src, /Mark as Resolved/);
-  assert.doesNotMatch(src, /External Systems/);
-  assert.match(src, /ticketServiceIdentifiers\(t as/, 'Recent Tickets are scoped to the selected MSISDN with the ticket-service rule the Network Details use');
-  assert.doesNotMatch(src, /detailsOpen|onToggle|aria-expanded/, 'the preview sections do not expand or collapse');
-  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /className="shrink-0 row gap-2 on-dark-chip-btn"/, 'the Query Categories button lays its icon beside its label');
-});

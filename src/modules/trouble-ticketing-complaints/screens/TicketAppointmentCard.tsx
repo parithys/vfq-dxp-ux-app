@@ -6,6 +6,7 @@ import { formatDateTime } from '../../../lib/format';
 import { canBookAppointment, describeVisit, isActiveAppointment, takesAppointments } from '../appointmentModel';
 import type { AppointmentStatus, WfmAppointmentConfig } from '../appointmentModel';
 import type { Ticket } from './ticketDetailModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const STATUS_BADGE: Record<AppointmentStatus, BadgeVariant> = { Booked: 'info', Rescheduled: 'warning', Completed: 'success', 'Needs Other Team': 'danger', Cancelled: 'filled-neutral' };
 
@@ -69,7 +70,7 @@ export function TicketAppointmentCard({ ticket, cfg, canAct, openAppointment, ca
             <Badge variant={STATUS_BADGE[a.status]} className="shrink-0">{a.status}</Badge>
           </div>
           <div className="appt-facts">
-            <Fact label="Contact Number">{a.contactNumber || <span className="text-muted italic">None</span>}</Fact>
+            <Fact label="Contact Number">{a.contactNumber ? toLocalMsisdn(a.contactNumber) : <span className="text-muted italic">None</span>}</Fact>
             <Fact label="Booked By">
               <span className="font-medium">{a.bookedBy}</span>
               <span className="caption-secondary block">{a.source === 'System' ? `Automatically${a.trigger ? ` - ${a.trigger}` : ''}` : 'Agent'} · {formatDateTime(a.bookedAt)}</span>

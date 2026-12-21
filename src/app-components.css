@@ -694,6 +694,9 @@
   .page-floating-bar {
     @apply fixed bottom-0 z-[var(--z-popover)] border-t border-border-soft bg-bg px-8 py-3;
   }
+  .floating-bar-gap {
+    @apply h-4;
+  }
   .floating-actions {
     @apply sticky bottom-0 z-[var(--z-popover)] -mx-8 -mb-8 mt-6 border-t border-border-soft bg-bg px-8 py-3;
   }
@@ -1311,24 +1314,25 @@
   .issue-result-nested {
     @apply pl-16;
   }
+  /* The numbered steps of a guide's section: one step to a line, its "- ..." lines under it. */
+  .doc-steps {
+    @apply list-decimal space-y-3 pl-6;
+  }
+  /* The answer under a question of a guide's document: set in from the left with a rule. */
+  .doc-answer {
+    @apply border-l-2 border-[var(--field-card-border)] pl-3 text-fg-2;
+  }
   .issue-result-text {
     @apply flex min-w-0 flex-1 flex-col;
   }
-  /* One bordered container: a common header (.split-panel-head) over its body (.split-panel-body). */
+  /* One bordered container. */
   .split-panel {
     @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-[var(--icon-tile-bg)];
-  }
-  .split-panel-head {
-    @apply flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--field-card-border)];
-  }
-  .split-panel-body > div {
-    @apply p-4 space-y-3;
   }
   /* Option cards side by side on one row, wrapping only when a card would get narrower than 10rem. auto-fill, not auto-fit: a lone card keeps its own column and is never stretched to the full width. */
   .option-card-row {
     @apply grid gap-3 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))];
   }
-  /* A long run of option cards scrolls inside its own box; the padding keeps the selected tick and focus ring from being clipped. */
   /* The compact variants: the Selected MSISDN cards and the Query Service Type cards of the query flow, with less padding and gap. A type's name never breaks across lines, so its column fits the longest. */
   .option-card-row-compact {
     @apply flex flex-wrap items-stretch gap-4;
@@ -1336,13 +1340,6 @@
   /* Each card is exactly as wide as its number (and tag) need, with even padding: it never stretches to fill the row, and a row that runs out of room wraps. */
   .option-card-row-compact > .option-card {
     @apply shrink-0 grow-0 basis-auto whitespace-nowrap;
-  }
-  /* Room above and to the right for the selected tick, which sits half outside its card's corner (the scroll box would otherwise clip it). */
-  .option-card-row-compact.option-card-scroll {
-    @apply pt-3 pr-3;
-  }
-  .option-card-scroll {
-    @apply max-h-72 overflow-y-auto overflow-x-hidden pt-2 pr-4;
   }
   /* The SMS template list: one row per template (its keyword) with only a rule under it - no box - tall enough for five before it scrolls; the chosen row takes the pale card fill and the focus-coloured rule. */
   .template-list {
@@ -1386,22 +1383,6 @@
   /* A centred option card whose contents sit side by side (a number and its tag), so it is one line tall like its neighbours. */
   .option-card-inline {
     @apply flex-row gap-2;
-  }
-  /* Compact choice cards (dxp-ui ChoiceCards, which has no compact size yet - see LIBRARY_GAPS.md): the icon on the left of the label, one row tall.
-     Used across the troubleshooting journey: probing answers, guided-action outcomes, the resolution outcome and Yes/No ticket fields. */
-  .choice-compact .choice-option {
-    @apply flex-row justify-start gap-3 px-3 py-2.5 text-left;
-  }
-  .choice-compact .option-glyph {
-    @apply shrink-0 p-1.5;
-  }
-  /* Wider columns than the library's 9.5rem so a label stays on one line beside its icon, and the label reads from the left. The library sets
-     both with utilities, which only an important declaration overrides. */
-  .choice-compact :has(> .choice-option) {
-    @apply grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))]!;
-  }
-  .choice-compact .choice-option > span:last-child {
-    @apply text-left!;
   }
   .option-card-center {
     @apply items-center justify-center text-center;
@@ -1545,9 +1526,9 @@
   .split-pane-60-40 > .split-pane-half {
     @apply lg:flex-[4];
   }
-  /* On a wide screen each column scrolls on its own inside the visible page height, so scrolling or interacting with one never moves the other; below that the columns stack and the page scrolls as usual. */
+  /* On a wide screen the guide column grows with its content and the page scrolls; the side column fills the same height and scrolls on its own; below that the columns stack and the page scrolls as usual. */
   .split-pane-60-40 {
-    @apply lg:h-[calc(100vh-19rem)] lg:items-stretch;
+    @apply lg:min-h-[calc(100vh-19rem)] lg:items-stretch;
   }
   /* With the snapshot folded it keeps a slim strip in the same row and the guide takes the rest of the width. */
   .split-pane-60-40.split-pane-collapsed > .split-pane-main {
@@ -1564,8 +1545,12 @@
   .snapshot-scroll {
     @apply min-h-0 flex-1 overflow-y-auto overscroll-contain;
   }
+  /* The snapshot floats: it stays in view beside the guide while the page scrolls, as tall as its content up to the visible height, and scrolls inside itself beyond that. */
   .split-pane-60-40 > .split-pane-half.snapshot-aside {
-    @apply lg:overflow-hidden lg:pb-0;
+    @apply lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-10rem)] lg:flex-col lg:self-start lg:overflow-hidden lg:pb-0;
+  }
+  .split-pane-60-40 > .split-pane-half.snapshot-aside > .snapshot-card {
+    @apply lg:min-h-0 lg:flex-1;
   }
   /* On a narrow screen the columns stack and the card is as tall as its content again. */
   .snapshot-card {
@@ -1578,12 +1563,15 @@
     @apply flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-card)] bg-[var(--bg)] text-[var(--link)];
   }
   .snapshot-head-title,
-  .snapshot-head-sub,
   .snapshot-head-toggle {
     @apply text-on-dark;
   }
-  .snapshot-section {
-    @apply border-b border-border-soft last:border-b-0;
+  .snapshot-all-row {
+    @apply flex justify-end border-b border-border-soft px-5 py-2;
+  }
+  /* The title strip of one network system's card (AM, BNG, IN): a tinted band over its rows. */
+  .snapshot-system-head {
+    @apply bg-[var(--surface)] px-3 py-2;
   }
   .snapshot-row {
     @apply flex items-center justify-between gap-3 px-5 py-4;
@@ -1600,11 +1588,13 @@
   }
   /* Each strip entry is a full-width 48px row, like the Journey Summary's collapsed rail: the icon centred, no rounding. */
   .snapshot-strip .btn-icon {
-    @apply h-12 w-full rounded-none;
+    @apply h-12 w-full rounded-none border-x-0! border-t-0! border-b! last:border-b-0!;
   }
-  .split-pane-60-40 > .split-pane-main,
+  .split-pane-60-40 > .split-pane-main {
+    @apply lg:pb-12;
+  }
   .split-pane-60-40 > .split-pane-half {
-    @apply lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pb-24;
+    @apply lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pb-[4.5rem];
   }
   .scroll-area {
     @apply min-h-0 flex-1 overflow-y-auto;
@@ -2144,12 +2134,9 @@
   .on-dark-label {
     @apply text-on-dark font-semibold text-[length:var(--fs-caption)];
   }
-  /* A band's heading and its counts on the dark hero gradient (Find a Troubleshooting Guide). */
+  /* A band's heading on the dark hero gradient (Find a Troubleshooting Guide). */
   .hero-heading {
     @apply text-on-dark font-bold text-[length:var(--fs-h4)];
-  }
-  .caption-on-dark {
-    @apply text-on-dark-2 text-[length:var(--fs-caption)];
   }
   /* Field labels inside a dark hero band: the fields keep their light surface, their labels turn white. */
   .on-dark-fields label {
@@ -3312,33 +3299,116 @@
   .payload-row dd {
     @apply break-words text-fg;
   }
-  /* The compact service picker as a table: one row per choice, the labels in one column and the pills starting at the same place in the next. */
-  .service-pick {
-    @apply grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-3;
+  /* Every icon-only control sits in a clearly defined button container: a thin border and the page's fill, so it reads as a button before it is hovered. The icon buttons that sit on a dark or
+     gradient surface (the Customer Snapshot's panel toggle, Universal Search) keep their own look. */
+  .btn-icon:not(.universal-search-btn):not(.snapshot-head-toggle),
+  .btn-close {
+    @apply border border-[var(--field-card-border)] bg-bg text-fg-2 hover:border-[var(--field-focus-border)] hover:bg-[var(--field-card-hover-bg)] hover:text-fg;
   }
-  .service-pick-group {
-    @apply col-span-2 grid grid-cols-subgrid items-start;
+  .field-clear-btn {
+    @apply inline-flex size-7 items-center justify-center rounded-[var(--radius-button)] border border-[var(--field-card-border)] bg-bg text-fg-2 hover:border-[var(--field-focus-border)] hover:text-fg;
   }
-  .service-pick-options {
+  /* Service Selection as one compact bar: a table, with no container of its own - the labels (MSISDN, Service Type) in one column, the pills starting at the same place in the next. */
+  .service-bar {
+    @apply flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border-soft pt-4;
+  }
+  .service-bar-pills {
     @apply flex flex-wrap items-center gap-2;
   }
   .service-pick-label {
-    @apply pt-2 text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-muted;
+    @apply text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-muted;
+  }
+  /* The number the checks run for, shown on its own once chosen, with its At counter tag, in one container. */
+  .service-chosen {
+    @apply inline-flex items-center gap-2 rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg px-4 py-1.5 text-[length:var(--fs-body-lg)] text-fg;
+  }
+  /* A vertical rule between the MSISDN and the Service Type. */
+  .service-bar-rule {
+    @apply h-8 w-px bg-border-soft;
   }
   .service-pill {
     @apply inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--field-card-border)] bg-bg px-4 py-1.5 font-semibold text-fg transition-colors hover:border-[var(--field-focus-border)] hover:bg-[var(--field-card-hover-bg)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
   }
-  .service-pill-selected {
+  .service-pill-selected,
+  .convo-suggestion-selected {
     @apply border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] text-[var(--field-card-selected)] hover:border-[var(--field-card-selected)] hover:bg-[var(--field-card-selected-bg)];
   }
-  /* A guided action or a probing question as a card: its number at the left; its step, owner, text and Check, then the outcome choices under a rule. */
-  .step-card {
-    @apply overflow-hidden rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg;
+  /* The guided troubleshooting conversation: the system's turns (avatar and bubble) at the left, the agent's replies at the right. */
+  .convo {
+    @apply -mx-5 flex flex-col gap-4 bg-[var(--surface)] p-5;
   }
-  .step-card-body {
-    @apply flex items-start gap-4 p-4;
+  /* A chat layout: the card is at least as tall as the visible area, the conversation fills it with its newest turn at the bottom (empty space above), and the composer sits at the foot. */
+  .convo-card {
+    @apply flex min-h-[calc(100vh-24rem)] flex-col;
   }
-  .step-card-number {
-    @apply flex h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-surface px-2 font-semibold text-fg-2;
+  /* The heading's rule runs edge to edge of the card, over its side padding. */
+  .convo-head {
+    @apply -mx-5 border-b border-border-soft px-5 pb-4;
+  }
+  .convo-card > .convo {
+    @apply flex-1;
+  }
+  .convo-card > .convo > :first-child {
+    @apply mt-auto;
+  }
+  /* Scrolling the newest turn into view leaves room for the composer, which sticks to the foot of the card. */
+  .convo > * {
+    @apply scroll-mb-48;
+  }
+  .convo-avatar {
+    @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-on;
+  }
+  /* The bubble's top-left corner is square, where it meets its avatar, so the two read as one speech bubble. */
+  .convo-bubble {
+    @apply min-w-0 flex-1 overflow-hidden rounded-[var(--radius-card)] rounded-tl-none border border-[var(--field-card-border)] bg-bg;
+  }
+  /* A turn's label: the kind of step in capitals, with the step number at the right of the row. */
+  .convo-tag {
+    @apply inline-flex items-center gap-2 text-[length:var(--fs-caption)] font-semibold uppercase tracking-wide text-[var(--signal-blue)];
+  }
+  .convo-body {
+    @apply flex min-w-0 flex-1 flex-col gap-1 p-4;
+  }
+  /* The question or step text of a turn is the point of the bubble, so it reads bold. */
+  .convo-body .body-text {
+    @apply font-semibold;
+  }
+  /* The source's own question under what to ask: plain text. */
+  .convo-body .convo-plain {
+    @apply font-normal;
+  }
+  /* The avatar of an action's turn is its owner: the Agent in the primary red gradient (the primary button's), the Customer in the brand teal (a question's avatar is the system's, a flat red). */
+  .convo-avatar-agent {
+    @apply bg-[image:var(--accent-gradient)];
+  }
+  .convo-avatar-customer {
+    @apply bg-[var(--link)];
+  }
+  /* The agent's answer, on the right under its question, with Undo beneath it. */
+  /* The agent's answer as a chat bubble: a solid bubble with white text, card-radius corners and a square top-right corner, where it meets the question above. */
+  .convo-answer-bubble {
+    @apply max-w-full truncate rounded-[var(--radius-card)] rounded-tr-none bg-[var(--success-solid)] px-5 py-2.5 font-semibold text-on-dark;
+  }
+  .convo-reply {
+    @apply my-3 flex flex-col items-end gap-1;
+  }
+  /* The composer at the foot of the conversation: the typed answer on the left, the suggested answers on the right. */
+  /* The composer, fixed at the foot of the guide just above the action bar: the suggested answers over the field and its round send button. */
+  /* The composer is the foot of the Guided Troubleshooting container: the suggested answers over the field and its send button, at the foot of the card, after the last turn. */
+  .convo-composer {
+    @apply -mx-5 flex flex-col gap-2 border-t border-border-soft px-5 pb-1 pt-3;
+  }
+  .convo-send {
+    @apply shrink-0 rounded-[var(--radius-pill)]! border-0! bg-[image:var(--accent-gradient)]! text-accent-on! hover:bg-[image:var(--accent-gradient-hover)]!;
+  }
+  .convo-suggestions-row {
+    @apply justify-start;
+  }
+  /* The answer field's border is the Send button's accent. */
+  .convo-composer-input {
+    @apply min-w-48 flex-1 not-focus:border-[var(--accent)];
+  }
+  .convo-note {
+    @apply text-center text-[length:var(--fs-caption)] text-muted;
   }
 }

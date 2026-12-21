@@ -4,6 +4,7 @@ import { formatQar } from '../../engines/postpaidPricing';
 import { isHomeConnectionOrder } from '../../engines/connectionRequests';
 import { listEntities } from '../../services/entityOps';
 import { DetailRow } from './OrderDetailParts';
+import { stripCountryCode } from '../../components/domain/msisdnPickerModel';
 
 // What a Home (Fibre / Fixed Line / FWA) order captured across the journey's steps, as rows for the Order Details page, which gathers them into its cards: identity and contact (Customer), the service and its devices
 // (Plan & Service), the installation appointment (Installation) and the billing account (Billing & Charges). The Passport visa is not among them: the BRSD shows it in Customer 360 only. Each row is built from what the order
@@ -33,7 +34,7 @@ export function homeIdentityRows(order: Rec): DetailRowElement[] {
     <DetailRow key="idExpiry" label="ID Expiry Date" value={text(order.customerIdExpiry)} />,
     <DetailRow key="dob" label="Date of Birth" value={text(order.customerDob)} />,
     <DetailRow key="gender" label="Gender" value={text(order.customerGender)} />,
-    <DetailRow key="mobile" label="Mobile" value={text(order.customerMobile)} />,
+    <DetailRow key="mobile" label="Mobile" value={text(order.customerMobile) && stripCountryCode(text(order.customerMobile)!)} />,
     <DetailRow key="workEmail" label="Work Email" value={text(order.customerWorkEmail)} />,
     <DetailRow key="language" label="Preferred Language" value={text(order.customerPreferredLanguage)} />,
     <DetailRow key="link" label="Linked Existing Customer" value={link ? lines([text(link.customerId), text(link.via) && `Through ${link.via}`, text(link.passportNumber) && `Passport ${link.passportNumber}`, text(link.qid) && `QID ${link.qid}`]) : undefined} />,
@@ -164,7 +165,7 @@ export function useHomeBillingRows(order: Rec): DetailRowElement[] {
     <DetailRow key="language" label="Bill Language" value={text(profile.billLanguage)} />,
     <DetailRow key="medium" label="Bill Medium" value={text(profile.billMedium)} />,
     <DetailRow key="address" label="Billing Address" value={text(profile.billingAddress)} />,
-    <DetailRow key="contact" label="Billing Contact" value={lines([text(profile.billingContactName), text(profile.billingContactPhone), text(profile.billingContactEmail)])} />,
+    <DetailRow key="contact" label="Billing Contact" value={lines([text(profile.billingContactName), text(profile.billingContactPhone) && stripCountryCode(text(profile.billingContactPhone)!), text(profile.billingContactEmail)])} />,
     <DetailRow key="credit" label="Credit Limit" value={num(profile.creditLimitQAR) !== undefined ? formatQar(profile.creditLimitQAR!) : undefined} />,
     <DetailRow key="vat" label="VAT Registration" value={text(profile.vatRegistrationNumber) ? `${profile.vatRegistrationNumber}${text(profile.vatExpiryDate) ? `, expires ${profile.vatExpiryDate}` : ''}` : undefined} />,
   ];

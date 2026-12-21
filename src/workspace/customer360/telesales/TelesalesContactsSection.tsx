@@ -85,7 +85,7 @@ export function ContactsSection({ ctx }: { ctx: Ctx }) {
                   </span>
                   <span className="block caption-secondary">{r.relation}</span>
                   <span className="block caption-secondary truncate">
-                    {r.mobile} | {r.email}
+                    {toLocalMsisdn(r.mobile)} | {r.email}
                   </span>
                 </span>
                 <Icon path={ICON.chevron} className="icon-sm text-muted mt-2" />
@@ -102,7 +102,7 @@ export function ContactsSection({ ctx }: { ctx: Ctx }) {
             cols={[
               { header: 'Name', render: (a) => str(a.name) },
               { header: 'Role', render: (a) => str(a.jobTitle ?? (a.roles as string[] | undefined)?.join(', ')) },
-              { header: 'Mobile Number', render: (a) => str(a.mobile) },
+              { header: 'Mobile Number', render: (a) => toLocalMsisdn(str(a.mobile)) },
             ]}
           />
         </div>

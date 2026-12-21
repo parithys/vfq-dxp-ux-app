@@ -37,7 +37,9 @@ Also: `dxp-ui`'s `DataTable` with `fixedLayout` has no minimum width, so on a ph
 
 The library's `.chip` class has no component with a remove button. The Tickets dashboard (`TicketsDashboard.tsx`) shows its active filters as chips built from `.chip` + `IconButton` (CLOSE) with the app classes `.filter-chips` / `.filter-chip`. Move it to a library `FilterChip` (label, `onRemove`, accessible remove name) when one exists.
 
-`ChoiceCards` has only one size (icon tile over the label, about 124px tall). The troubleshooting journey (probing answers, action outcomes, the resolution outcome, Yes/No ticket fields) needs a compact one: icon left of the label, one row tall. The application draws it with `.choice-compact` in `src/app-components.css` over the library's `.choice-option` / `.option-glyph`; the library should take a `size="compact"` (or `layout="inline"`) prop, and the override can then go.
 
 `ChoiceCards` also requires an `icon` on every card and always shows its `legend`. The probing answers and the guided-action outcomes are text-only: the application hides the icon tile with `.choice-text`, and the guided actions' legend (the step title above names them) with `.choice-no-legend`. The library should make `icon` optional and take a `hideLegend` (visually hidden, still the group's name) prop.
 
+Also: the guided-action Check button (Troubleshoot Issue and Customer 360's "How can we help today?") is specified with a "search a list" glyph - three horizontal lines of decreasing length at the left and a magnifier at the right - that `dxp-ui` does not have. The button uses the library's plain magnifier (`SEARCH`) until the glyph is added to `assets/icons`.
+
+Also: the guided-conversation composer's send button wants a paper-plane glyph (as in a chat app) that `dxp-ui` does not have; it uses the library's right arrow (`ARROW_RIGHT`) until one is added to `assets/icons`.

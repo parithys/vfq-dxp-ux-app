@@ -8,6 +8,7 @@ import { formatQarAny } from '../../../lib/format';
 import { store } from '../../../stores/store';
 import { useAction } from '../../../stores/hooks';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface CrossSalesOffer {
   offerId: string;
@@ -66,7 +67,7 @@ export function MigrationOfferTab() {
               <dl className="grid-3-tight caption-muted mb-3">
                 <div>Campaign: {o.campaignCode}</div>
                 <div>Promotion: {o.promotionId}</div>
-                <div>MSISDN: {o.serviceIdentifier}</div>
+                <div>MSISDN: {toLocalMsisdn(o.serviceIdentifier)}</div>
                 <div>Monthly Rental: {formatQarAny(o.monthlyRental)}</div>
                 <div>Add-on Monthly: {formatQarAny(o.addOnMonthly ?? 0)}</div>
               </dl>

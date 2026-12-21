@@ -119,7 +119,7 @@ export function PrepaidOrderSummary({ customerName, idType, idNumber, segment, l
         // Where Postpaid lists Add-Ons, a prepaid order lists its Recharge: what was chosen and its amount.
         { label: `${prefix}Recharge`, value: recharge ? recharge.name : 'No recharge selected' },
         { label: `${prefix}Recharge Amount`, value: money(recharge ? charges.rechargeQar : 0) },
-        { label: `${prefix}Mobile Number (MSISDN)`, value: line.msisdn, boldValue: charges.numberListQar > 0 },
+        { label: `${prefix}Mobile Number (MSISDN)`, value: toLocalMsisdn(line.msisdn), boldValue: charges.numberListQar > 0 },
         { label: `${prefix}Number Type`, value: line.prePaired ? 'Pre-Paired SIM' : charges.numberListQar > 0 ? 'Star Number' : 'Free Number' },
         // As on the Postpaid summary, a Star Number shows its value, the discount given on it (the agent's Waive Off) (no lock-in: the full amount is paid upfront).
         ...(charges.numberListQar >= FREE_NUMBER_PRICE_CEILING_QAR

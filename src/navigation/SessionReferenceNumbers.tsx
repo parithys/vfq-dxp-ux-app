@@ -20,6 +20,7 @@ import { useAction, useAppSelector } from '../stores/hooks';
 import { useEntityOps } from '../services/entityHooks';
 import { listEntities } from '../services/entityOps';
 import { ServiceTimer } from './ServiceTimer';
+import { toLocalMsisdn } from '../components/domain/msisdnPickerModel';
 
 // Header placement, immediately following the search box, read-only display
 // (plain text stat / Badge - never an editable input). Both reference
@@ -332,7 +333,7 @@ export function SessionReferenceNumbers() {
             content={
               activeCustomer
                 ? `Qnomy queue ticket for ${activeCustomer.name} (read-only)`
-                : `Qnomy queue ticket - no customer on file for ${kioskMobileNumber ?? 'this number'}; treat as a new customer`
+                : `Qnomy queue ticket - no customer on file for ${kioskMobileNumber ? toLocalMsisdn(kioskMobileNumber) : 'this number'}; treat as a new customer`
             }
             placement="bottom"
           >

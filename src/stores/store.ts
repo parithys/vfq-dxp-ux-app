@@ -4,6 +4,7 @@ import { combineReducers, configureStore, createAction, type UnknownAction } fro
 import { setAutoFreeze } from 'immer';
 import { apiSlice } from '../services/apiSlice';
 import { hydrateSlice, persistSlices, type PersistConfig } from './persist';
+import { applyPendingReset } from './pendingReset';
 import { appPath } from '../lib/basePath';
 import { authInitialState, authPersist, authReducer } from './authSlice';
 import { configInitialState, configReducer } from './configSlice';
@@ -61,6 +62,9 @@ const rootReducer = (state: RootState | undefined, action: UnknownAction): RootS
   }
   return combined(state, action);
 };
+
+// A reset scheduled by the previous page (Clear Cache) is carried out before anything below reads storage.
+applyPendingReset();
 
 // What the browser saved, read once at start-up (the persisted slices; see persist.ts for the format).
 const persisted: { [K in keyof RootState]?: PersistConfig<RootState[K]> } = {

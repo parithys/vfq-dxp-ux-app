@@ -19,6 +19,7 @@ import { store } from '../../stores/store';
 import { useAction } from '../../stores/hooks';
 import { useEntityOps } from '../../services/entityHooks';
 import { listEntities } from '../../services/entityOps';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 
 /**
  * The standard "Activation complete" page, for every activation journey.
@@ -312,7 +313,7 @@ export function ActivationCompleteScreen({
         summaryLines={[
           { label: 'Customer Name', value: order.customerName },
           ...(order.authorisedRepresentative ? [{ label: 'Authorised Representative', value: order.authorisedRepresentative }] : []),
-          { label: numberLabel, value: order.msisdn },
+          { label: numberLabel, value: toLocalMsisdn(order.msisdn) },
           { label: 'Plan', value: order.planName },
           ...(order.activeAddons ? [{ label: 'Active Add-Ons', value: order.activeAddons.length ? order.activeAddons.join(', ') : 'None' }] : []),
           ...(order.billingCycle ? [{ label: 'Billing Cycle', value: order.billingCycle }] : []),

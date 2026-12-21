@@ -235,7 +235,7 @@ export function C360Orders({ data }: { data: Customer360Data; services: Customer
                   { label: 'Product / Service', value: dash(selected.product) },
                   { label: 'Order Type', value: dash(selected.type) },
                   { label: 'Status', value: <Pill tone={toneOf(selected.bucket)}>{selected.statusLabel}</Pill> },
-                  { label: 'MSISDN', value: dash(selected.msisdn) },
+                  { label: 'MSISDN', value: dash(selected.msisdn ? toLocalMsisdn(selected.msisdn) : selected.msisdn) },
                   { label: 'Order Date & Time', value: dash([when.date, when.time].filter(Boolean).join(', ')) },
                   { label: 'Created By', value: dash(selected.createdBy) },
                   { label: 'Sales Channel', value: dash(selected.channel) },

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { DataTable, Badge, Button, Input, DateInput, Select, Tooltip } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { ContactPhoneInput } from '../../../components/domain/ContactPhoneInput';
@@ -81,7 +82,7 @@ export function ContactSection({
           { key: 'middleName', header: 'Middle Name' },
           { key: 'lastName', header: 'Last Name' },
           { key: 'idType', header: 'ID Type' },
-          { key: 'cellNumber', header: 'Cell Number' },
+          { key: 'cellNumber', header: 'Cell Number', render: (r) => (r.cellNumber ? toLocalMsisdn(r.cellNumber) : '') },
           { key: 'preferredLanguage', header: 'Preferred Language' },
         ]}
       />

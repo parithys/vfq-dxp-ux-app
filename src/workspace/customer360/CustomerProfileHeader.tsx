@@ -193,7 +193,7 @@ export function CustomerProfileHeader(p: CustomerProfileHeaderProps) {
               </p>
             )}
             <div className="wrap-center gap-y-3 pt-2">
-              {p.phone && <Fact icon={PHONE_ICON} value={p.phone} caption="Primary MSISDN" />}
+              {p.phone && <Fact icon={PHONE_ICON} value={toLocalMsisdn(p.phone)} caption="Primary MSISDN" />}
               {dob && <Fact icon={CALENDAR_ICON} value={dob} caption="Date of Birth" />}
               {p.email && <Fact icon={MAIL_ICON} value={p.email} caption="Email" />}
               {p.preferredLanguage && <Fact icon={GLOBE_ICON} value={p.preferredLanguage} caption="Preferred Language" />}

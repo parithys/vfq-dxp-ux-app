@@ -71,14 +71,6 @@ test('a draft is kept per customer and issue', () => {
   assert.notEqual(m.draftKey('C1', 'QI-A'), m.draftKey('C2', 'QI-A'));
 });
 
-test('Create Ticket in the Preview opens the page instead of raising the ticket, and the page is routed to the Tickets dashboard grant', () => {
-  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /navigate\('\/trouble-ticketing-complaints\/create-ticket'/);
-  assert.ok(!/createRecord\('trouble-tickets'/.test(card), 'the card no longer writes the ticket');
-  assert.match(fs.readFileSync('src/next/routes.tsx', 'utf8'), /CreateTicketRoute[^\n]*featureKey="tickets.dashboard"/);
-  assert.ok(fs.existsSync('app/trouble-ticketing-complaints/create-ticket/page.tsx'));
-});
-
 test('Ticket Type is Complaint or Request from the Query Service Type; "Any" is left for the agent', () => {
   assert.equal(m.ticketTypeOf('Mobile Complaints'), 'Complaint');
   assert.equal(m.ticketTypeOf('Fixed/5G Complaints'), 'Complaint');

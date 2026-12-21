@@ -1,6 +1,7 @@
 import { formatDateTime } from '../../../lib/format';
 import { Button, Textarea, Card } from '@vfq-it-stack/dxp-ui';
 import type { Ticket } from './ticketDetailModel';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 
 interface Props {
   notes: NonNullable<Ticket['publicNotes']>;
@@ -17,7 +18,7 @@ export function TicketNotesCard({ notes, noteText, setNoteText, addNote }: Props
         <div className="space-y-2 mb-3">
           {notes.map((n, i) => (
             <div key={i} className="row-rule pb-3">
-              <p className="text-fg">{n.text}</p>
+              <p className="text-fg">{stripCountryCode(n.text)}</p>
               <p className="caption-muted">{n.author} - {formatDateTime(n.createdAt)}</p>
             </div>
           ))}

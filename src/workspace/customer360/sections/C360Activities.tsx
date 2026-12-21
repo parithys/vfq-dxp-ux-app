@@ -1,4 +1,5 @@
 import { Pagination } from '../../../capabilities';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { Button, Icon, str } from '@vfq-it-stack/dxp-ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from '../../../lib/router';
@@ -324,7 +325,7 @@ export function C360Activities({ data }: { data: Customer360Data; services: Cust
                     { label: 'Activity Type', value: selected.type, strong: false },
                     { label: 'Order ID', value: selected.orderId ?? '-', strong: false },
                     { label: 'Description', value: selected.description, strong: false },
-                    { label: 'MSISDN', value: selected.msisdn ?? '-', strong: false },
+                    { label: 'MSISDN', value: selected.msisdn ? toLocalMsisdn(selected.msisdn) : '-', strong: false },
                     { label: 'User ID', value: selected.user ?? <Dv k="activityUser" row={{ type: selected.type }} />, strong: false },
                     { label: 'Channel', value: selected.channel ?? <Dv k="activityChannel" row={{ type: selected.type }} />, strong: false },
                     { label: 'Location', value: selected.location ?? <Dv k="activityLocation" row={{ type: selected.type }} />, strong: false },

@@ -1,42 +1,28 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  ALERT,
   Badge,
   Button,
   Card,
   CHECK,
-  CLIPBOARD,
-  ChoiceCards,
   DataTable,
   Icon,
-  INFO,
   Input,
-  PERSON,
-  PERSON_ALT,
   REFRESH,
-  Textarea,
-  X_CIRCLE,
   type BadgeVariant,
-  type ChoiceCard,
 } from '@vfq-it-stack/dxp-ui';
+import { AccountMsisdnDrawer } from './AccountMsisdnDrawer';
 import { SYNTHETIC_CLASS } from '../../data/synthetic/syntheticMarker';
 import { PRESENT_LABEL } from '../../engines/presentMsisdn';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { formatDateTime } from '../../lib/format';
-import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { answerOptionsFor, joinParts, splitParts, JOURNEY_OUTCOMES, type AnswerContext } from './troubleshootingEngine';
+import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import type {
-  ActionRecord,
   ActionStatus,
-  DecisionOutcome,
   DiagnosticResult,
   DiagnosticRun,
   DiagnosticStatus,
-  GuidedAction,
-  JourneyOutcome,
-  ProbingQuestion,
 } from './troubleshootingTypes';
 
 const STATUS_BADGE: Record<DiagnosticStatus, BadgeVariant> = {
@@ -56,10 +42,13 @@ function SectionTitle({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-/** Service Selection: the line the troubleshooting is about, and the Query Service Type, as the cards the query flow uses. The System Checks run once a line is chosen. A customer with no mobile line has nothing to choose. */
+/**
+ * Service Selection, as one compact bar: a table - the label of each choice in one column and its pills starting at the same place in the next. The System Checks run once a line is chosen; a customer with no line has nothing to choose.
+ */
 export function ServiceSelectionPanel({
   msisdn,
   msisdns,
+  lines,
   atCounter,
   serviceType,
   serviceTypes,
@@ -68,6 +57,8 @@ export function ServiceSelectionPanel({
 }: {
   msisdn: string | undefined;
   msisdns: string[];
+  /** The same lines with their kind, for the Change drawer. */
+  lines: { identifier: string; tab: string }[];
   /** The line the customer is at the counter with, when it is known. */
   atCounter?: string;
   serviceType: string | undefined;
@@ -75,50 +66,86 @@ export function ServiceSelectionPanel({
   onMsisdn: (msisdn: string | undefined) => void;
   onServiceType: (serviceType: string | undefined) => void;
 }) {
+  // The chosen number shows on its own with a Change button that opens the side drawer of lines; the pills list the lines only while none is chosen.
+  const [drawer, setDrawer] = useState(false);
+  const picking = msisdns.length > 0 && !msisdn;
   return (
-    <section aria-label="Service Selection" className="divider-top mt-4 pt-4">
-      <h3 className="title title-sm">Service Selection</h3>
-      <p className="caption-muted mt-1">
-        {msisdns.length === 0 ? 'This customer has no line in service; the checks run for the account.' : 'Choose the line the issue is about. The system checks run for it.'}
-      </p>
-      {(msisdns.length > 0 || serviceTypes.length > 0) && (
-        <div className="service-pick mt-3">
-          {msisdns.length > 0 && (
-            <div className="service-pick-group" role="radiogroup" aria-label="Selected MSISDN">
-              <span className="service-pick-label">MSISDN</span>
-              <div className="service-pick-options">
+    <section aria-label="Service Selection" className="service-bar mt-4">
+      {msisdns.length === 0 && <p className="caption-muted">This customer has no line in service; the checks run for the account.</p>}
+      {msisdns.length > 0 && (
+        <div className="cluster" role="radiogroup" aria-label="Selected MSISDN">
+          <span className="service-pick-label">MSISDN</span>
+          {!picking && msisdn && (
+            <>
+              <span className="service-chosen">
+                <span>{toLocalMsisdn(msisdn)}</span>
+                {atCounter && sameNumber(msisdn, atCounter) && <span className={`badge badge-tag-blue ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>}
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => setDrawer(true)}>
+                Change
+              </Button>
+            </>
+          )}
+          {picking && (
+            <div className="service-bar-pills">
               {msisdns.map((m) => {
                 const selected = sameNumber(m, msisdn ?? '');
                 return (
-                  <button key={m} type="button" role="radio" aria-checked={selected} onClick={() => onMsisdn(selected ? undefined : m)} className={selected ? 'service-pill service-pill-selected' : 'service-pill'}>
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onMsisdn(selected ? undefined : m)}
+                    className={selected ? 'service-pill service-pill-selected' : 'service-pill'}
+                  >
                     {selected && <Icon path={CHECK} className="icon-xs" />}
                     <span>{toLocalMsisdn(m)}</span>
                     {atCounter && sameNumber(m, atCounter) && <span className={`badge badge-tag-blue ${SYNTHETIC_CLASS}`}>{PRESENT_LABEL.qnomy}</span>}
                   </button>
                 );
               })}
-              </div>
-            </div>
-          )}
-          {serviceTypes.length > 0 && (
-            <div className="service-pick-group" role="radiogroup" aria-label="Query Service Type">
-              <span className="service-pick-label">Service Type</span>
-              <div className="service-pick-options">
-              {serviceTypes.map((t) => {
-                const selected = serviceType === t;
-                return (
-                  <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => onServiceType(selected ? undefined : t)} className={selected ? 'service-pill service-pill-selected' : 'service-pill'}>
-                    {selected && <Icon path={CHECK} className="icon-xs" />}
-                    <span>{serviceTypeLabel(t)}</span>
-                  </button>
-                );
-              })}
-              </div>
             </div>
           )}
         </div>
       )}
+      {msisdns.length > 0 && serviceTypes.length > 0 && <span className="service-bar-rule" aria-hidden="true" />}
+      {serviceTypes.length > 0 && (
+        <div className="cluster" role="radiogroup" aria-label="Query Service Type">
+          <span className="service-pick-label">Service Type</span>
+          <div className="service-bar-pills">
+            {serviceTypes.map((t) => {
+              const selected = serviceType === t;
+              return (
+                <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => onServiceType(selected ? undefined : t)} className={selected ? 'service-pill service-pill-selected' : 'service-pill'}>
+                  {selected && <Icon path={CHECK} className="icon-xs" />}
+                  <span>{serviceTypeLabel(t)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <AccountMsisdnDrawer
+        open={drawer}
+        onClose={() => setDrawer(false)}
+        lines={lines}
+        onPick={(number) => {
+          const line = msisdns.find((m) => sameNumber(m, number));
+          if (line) onMsisdn(line);
+        }}
+      />
     </section>
+  );
+}
+
+/** The Rerun Checks button: the System Checks card's title row carries it, and so does the Customer Snapshot's System Checks section row. */
+export function RerunChecksButton({ run, running, onRerun }: { run: DiagnosticRun; running: boolean; onRerun: () => void }) {
+  return (
+    <Button variant="secondary" size="sm" onClick={onRerun} disabled={running || run.results.length === 0}>
+      <Icon path={REFRESH} className="icon-xs" />
+      {running ? 'Checking…' : 'Rerun Checks'}
+    </Button>
   );
 }
 
@@ -130,6 +157,7 @@ export function SystemChecksPanel({
   manual,
   onManual,
   onOpenCheck,
+  embedded = false,
 }: {
   run: DiagnosticRun;
   running: boolean;
@@ -138,16 +166,13 @@ export function SystemChecksPanel({
   onManual: (index: number, value: string) => void;
   /** Opens the customer information a check is about, in a side drawer. */
   onOpenCheck: (check: string) => void;
+  /** Inside another card (the Customer Snapshot): no card, title or Rerun button of its own (the card's section row carries them: see RerunChecksButton). */
+  embedded?: boolean;
 }) {
   const manualChecks = run.results.map((r, i) => ({ r, i })).filter(({ r }) => r.status === 'Manual check');
-  return (
-    <Card className="p-5">
-      <SectionTitle title="System Checks">
-        <Button variant="secondary" size="sm" onClick={onRerun} disabled={running || run.results.length === 0}>
-          <Icon path={REFRESH} className="icon-xs" />
-          {running ? 'Checking…' : 'Rerun Checks'}
-        </Button>
-      </SectionTitle>
+  const rerun = <RerunChecksButton run={run} running={running} onRerun={onRerun} />;
+  const body = (
+    <>
       {run.results.length === 0 ? (
         <p className="caption-muted mt-2">This guide has no system checks in the source.</p>
       ) : (
@@ -171,7 +196,7 @@ export function SystemChecksPanel({
                     </Button>
                   ),
                 },
-                { key: 'result', header: 'Result', render: (r) => <span className="caption-secondary">{running ? '—' : r.result}</span> },
+                { key: 'result', header: 'Result', render: (r) => <span className="caption-secondary">{running ? '—' : stripCountryCode(r.result)}</span> },
                 {
                   key: 'status',
                   header: 'Status',
@@ -197,12 +222,19 @@ export function SystemChecksPanel({
           )}
         </>
       )}
+    </>
+  );
+  if (embedded) return <div className="stack gap-3">{body}</div>;
+  return (
+    <Card className="p-5">
+      <SectionTitle title="System Checks">{rerun}</SectionTitle>
+      {body}
     </Card>
   );
 }
 
 /** A row of option cards in the design system's card style (selected: red border, tint and tick). Choosing the chosen one again takes it back: the choice is a toggle. */
-function OptionButtons({ label, options, value, onChange }: { label: string; options: string[]; value: string | undefined; onChange: (value: string | undefined) => void }) {
+export function OptionButtons({ label, options, value, onChange }: { label: string; options: string[]; value: string | undefined; onChange: (value: string | undefined) => void }) {
   return (
     <div role="radiogroup" aria-label={label} className="option-card-row option-card-row-compact">
       {options.map((o) => {
@@ -228,7 +260,7 @@ function OptionButtons({ label, options, value, onChange }: { label: string; opt
 const MANUAL = 'Others';
 
 /** The predefined answers as option cards, and Others: choosing it shows a text box for the agent's own answer. An answer that is not one of the options reads as typed. */
-function AnswerPicker({ label, options, answer, onAnswer }: { label: string; options: string[]; answer: string | undefined; onAnswer: (value: string) => void }) {
+export function AnswerPicker({ label, options, answer, onAnswer, onOthers }: { label: string; options: string[]; answer: string | undefined; onAnswer: (value: string) => void; /** Others opens this (a side drawer to choose from) instead of a text box. */ onOthers?: () => void }) {
   const [manualOpen, setManualOpen] = useState(false);
   const isOption = options.includes(answer ?? '');
   const manual = manualOpen || (!!answer && !isOption);
@@ -240,6 +272,10 @@ function AnswerPicker({ label, options, answer, onAnswer }: { label: string; opt
         value={isOption ? answer : manual ? MANUAL : undefined}
         onChange={(v) => {
           if (v === MANUAL) {
+            if (onOthers) {
+              onOthers();
+              return;
+            }
             setManualOpen(true);
             if (isOption) onAnswer('');
             return;
@@ -253,226 +289,14 @@ function AnswerPicker({ label, options, answer, onAnswer }: { label: string; opt
   );
 }
 
-/** Customer Probing: the answer options a reviewed guide gives, as cards; free text where the source asks for an exact detail. */
-export function ProbingPanel({
-  questions,
-  answers,
-  visible,
-  context,
-  onAnswer,
-}: {
-  questions: ProbingQuestion[];
-  answers: Record<string, string>;
-  /** What the customer's records offer as answers to a question about their numbers or billing profiles. */
-  context: AnswerContext;
-  /** How many questions are shown now: the next one appears when the current one is answered. */
-  visible: number;
-  onAnswer: (index: number, value: string) => void;
-}) {
-  return (
-    <Card className="p-5">
-      <SectionTitle title="Customer Probing" />
-      {questions.length === 0 && <p className="caption-muted mt-2">This guide has no probing questions in the source.</p>}
-      {questions.length > 0 && <p className="caption-muted mt-1">Answer each question to see the next.</p>}
-      <div className="stack mt-3 gap-6">
-        {questions.slice(0, visible).map((q, i) => {
-          const answer = answers[String(i)];
-          return (
-            <div key={i} className="step-card">
-              <div className="step-card-body">
-                <span className="step-card-number" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}/{String(questions.length).padStart(2, '0')}
-                </span>
-                <div className="stack gap-3 min-w-0 flex-1">
-                  <h3 className="title title-md">{q.text}</h3>
-                  {q.details.length > 0 && <SourceDetails details={q.details} />}
-                  <div className="stack gap-3 divider-top pt-3">
-                    {q.parts ? (
-                      q.parts.map((p, pi) => {
-                        const values = splitParts(q, answer);
-                        return (
-                          <div key={p.label} className="stack gap-2">
-                            <p className="caption-secondary">{p.label}</p>
-                            <AnswerPicker
-                              label={`${q.text} - ${p.label}`}
-                              options={p.options}
-                              answer={values[pi] || undefined}
-                              onAnswer={(v) =>
-                                onAnswer(
-                                  i,
-                                  joinParts(
-                                    q,
-                                    values.map((x, xi) => (xi === pi ? v : x)),
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div className="stack gap-2">
-                        <p className="caption-secondary">Customer's Answer</p>
-                        <AnswerPicker label={q.text} options={answerOptionsFor(q, context)} answer={answer} onAnswer={(v) => onAnswer(i, v)} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-function SourceDetails({ details }: { details: string[] }) {
+export function SourceDetails({ details }: { details: string[] }) {
   return (
     <ul className="bullet-list caption-secondary">
       {details.map((d, i) => (
-        <li key={i}>{d}</li>
+        <li key={i}>{stripCountryCode(d)}</li>
       ))}
     </ul>
   );
 }
 
-const ACTION_OUTCOMES: ActionStatus[] = ['Completed', 'Not Applicable', 'Unable to Complete'];
-
-/** Guided Actions: each step with its source instructions and a Completed / Not Applicable / Unable to Complete card. */
-export function GuidedActionsPanel({
-  steps,
-  actions,
-  focus,
-  redirects,
-  onAction,
-  onRedirect,
-  onCheck,
-  ownerOf,
-}: {
-  steps: GuidedAction[];
-  actions: Record<string, ActionRecord>;
-  focus: Map<number, string>;
-  redirects: Extract<DecisionOutcome, { kind: 'redirect' }>[];
-  onAction: (index: number, value: ActionRecord | undefined) => void;
-  onRedirect: (ticketType: string) => void;
-  /** Opens the customer's account beside the guide for this action. */
-  onCheck: (index: number) => void;
-  /** Who performs the action, when that is on record: the Check (the agent's view of the customer's account) is for the agent's actions. */
-  ownerOf: (actionText: string) => 'Agent' | 'Customer' | undefined;
-}) {
-  return (
-    <Card className="p-5">
-      <SectionTitle title="Guided Actions" />
-      <p className="caption-muted mt-1">Mark each action once you have done it, or why not. Skip what does not apply.</p>
-      {redirects.map((r) => (
-        <div key={r.ticketType} role="status" className="notice-info row-between mt-3 p-3">
-          <span className="body-text">{r.text}</span>
-          <Button variant="secondary" size="sm" onClick={() => onRedirect(r.ticketType)}>
-            Open {r.ticketType} Guides
-          </Button>
-        </div>
-      ))}
-      {steps.length === 0 && (
-        <p className="caption-muted mt-2">This guide has no troubleshooting steps in the source. Follow the source text shown alongside.</p>
-      )}
-      <div className="stack mt-3 gap-4">
-        {steps.map((s, i) => {
-          const a = actions[String(i)];
-          const hint = focus.get(i);
-          const owner = ownerOf(s.text);
-          return (
-            <div key={i} className="step-card">
-              <div className="step-card-body">
-                <span className="step-card-number" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}/{String(steps.length).padStart(2, '0')}
-                </span>
-                <div className="stack gap-3 min-w-0 flex-1">
-                  <div className="stack gap-1">
-                    <div className="row-between">
-                      <h3 className="title title-md min-w-0">{s.text}</h3>
-                      {owner && (
-                        <Badge variant={owner === 'Agent' ? 'info' : 'warning'}>
-                          <Icon path={owner === 'Agent' ? PERSON : PERSON_ALT} className="icon-xs" />
-                          {owner}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="split-top gap-4">
-                      <p className="body-text min-w-0">Step {i + 1}</p>
-                      {owner !== 'Customer' && (
-                        <Button size="sm" className="shrink-0" aria-label={`Check customer account for action ${i + 1}`} title="Opens the customer's account in a side drawer." onClick={() => onCheck(i)}>
-                          <Icon path={CLIPBOARD} className="icon-xs" />
-                          Check
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  {hint && <p className="caption-secondary">{hint}</p>}
-                  {s.details.length > 0 && <SourceDetails details={s.details} />}
-                  <div className="divider-top pt-3">
-                    <OptionButtons
-                      label={`Outcome of action ${i + 1}`}
-                      options={ACTION_OUTCOMES}
-                      value={a?.status}
-                      onChange={(status) => onAction(i, status ? { status: status as ActionStatus, reason: status === 'Unable to Complete' ? a?.reason : undefined } : undefined)}
-                    />
-                  </div>
-                  {a?.status === 'Unable to Complete' && (
-                    <Input
-                      label="Why could it not be completed?"
-                      required
-                      value={a.reason ?? ''}
-                      onChange={(e) => onAction(i, { status: a.status, reason: e.target.value })}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
-}
-
-const OUTCOME_CARDS: ChoiceCard<JourneyOutcome>[] = [
-  { key: 'Resolved', label: 'Resolved', icon: CHECK, tone: 'success' },
-  { key: 'Not Resolved', label: 'Not Resolved', icon: X_CIRCLE, tone: 'danger' },
-  { key: 'Unable to Complete Troubleshooting', label: 'Unable to Complete', icon: ALERT, tone: 'warn' },
-  { key: 'Escalation Required', label: 'Escalation Required', icon: INFO, tone: 'neutral' },
-];
-
-/** Resolution validation: the agent says how the guide ended. Resolved records the resolution; anything else leads to a ticket. */
-export function OutcomePanel({
-  outcome,
-  resolutionNotes,
-  onOutcome,
-  onNotes,
-}: {
-  outcome: JourneyOutcome | undefined;
-  resolutionNotes: string;
-  onOutcome: (o: JourneyOutcome) => void;
-  onNotes: (v: string) => void;
-}) {
-  const notesId = useId();
-  return (
-    <Card className="p-5">
-      <SectionTitle title="Resolution" />
-      <div className="mt-3 choice-compact">
-        <ChoiceCards
-          legend="Is the customer's issue resolved?"
-          name="Journey outcome"
-          items={OUTCOME_CARDS.filter((c) => JOURNEY_OUTCOMES.includes(c.key))}
-          value={outcome}
-          onChange={onOutcome}
-        />
-      </div>
-      {outcome === 'Resolved' && (
-        <div className="stack mt-4">
-          <Textarea id={notesId} label="Resolution Details" required value={resolutionNotes} onChange={(e) => onNotes(e.target.value)} />
-        </div>
-      )}
-    </Card>
-  );
-}
+export const ACTION_OUTCOMES: ActionStatus[] = ['Completed', 'Not Applicable', 'Unable to Complete'];

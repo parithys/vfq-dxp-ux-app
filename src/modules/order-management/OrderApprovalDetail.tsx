@@ -35,6 +35,7 @@ import { useSubmitGuard } from '../../hooks/useSubmit';
 import { useEntityOps, useEntityRecords, useKindPending } from '../../services/entityHooks';
 import { getEntity, listEntities } from '../../services/entityOps';
 import { RELEASED_INVENTORY, type ExistingConnection } from '../../engines/kidInUse';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 
 // Same document-icon path CafDocumentUpload.tsx/AdditionalDocumentsUpload.tsx
 // already use for their own file rows - reused here for visual consistency
@@ -608,7 +609,7 @@ function OrderDetailsPanel({ order, lastUpdatedMs, compact = false }: { order: O
             value={planNames.length > 0 ? planNames.map((n, i) => <div key={planIds[i]}>{n} <span className="text-muted">({planIds[i]})</span></div>) : undefined}
           />
           <DetailRow label="KID" value={homeLocation.kid} />
-          <DetailRow label="MSISDN" value={order.msisdn} />
+          <DetailRow label="MSISDN" value={order.msisdn ? toLocalMsisdn(order.msisdn) : order.msisdn} />
           <DetailRow label="SIM Type" value={order.simType} />
           <DetailRow label="SIM Serial" value={order.simSerial} />
           <DetailRow label="Add-Ons" value={addonNames.length > 0 ? addonNames.join(', ') : undefined} />

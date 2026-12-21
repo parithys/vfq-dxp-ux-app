@@ -1,4 +1,5 @@
 import { Button, Icon, str } from '@vfq-it-stack/dxp-ui';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { useState } from 'react';
 import { useNavigate } from '../../../lib/router';
 import type { Customer360Data } from '../../../engines/customer360Engine';
@@ -118,7 +119,7 @@ export function C360OffersLeads({ data }: { data: Customer360Data; services: Cus
     { key: '#', header: '#', render: (_r, i) => i + 1 },
     { key: 'id', header: 'Lead ID', render: (r) => str(r.leadId) ?? DASH },
     { key: 'type', header: 'Lead Type', render: (r) => str(r.serviceNeeded) ?? DASH },
-    { key: 'msisdn', header: 'MSISDN', render: (r) => str(r.mobileNumber) ?? DASH },
+    { key: 'msisdn', header: 'MSISDN', render: (r) => { const n = str(r.mobileNumber); return n ? toLocalMsisdn(n) : DASH; } },
     { key: 'status', header: 'Status', render: (r) => (str(r.status) ? <StatusPill status={String(r.status)} /> : DASH) },
     { key: 'by', header: 'Created By', render: (r) => str(r.ownerId) ?? DASH },
     { key: 'on', header: 'Created On', render: () => <Dv k="leadCreatedOn" /> },

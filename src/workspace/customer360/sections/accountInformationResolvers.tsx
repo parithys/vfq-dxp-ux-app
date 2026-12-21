@@ -1,4 +1,5 @@
 import { isClosedTicket, isTonPending } from '../../../lib/statusTone';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { overallCreditLimitOf } from '../creditLimitView';
 import type { ReactNode } from 'react';
 import { DataTable } from '@vfq-it-stack/dxp-ui';
@@ -40,13 +41,13 @@ export function overdueTicketCount(data: Customer360Data): number {
  * the source JSON. */
 export const accountInformationResolvers: Record<string, Resolver> = {
   'AM name': ({ data }) => data.accounts[0]?.accountManagerName,
-  'AM mobile': ({ data }) => data.accounts[0]?.accountManagerMobile,
+  'AM mobile': ({ data }) => (data.accounts[0]?.accountManagerMobile ? toLocalMsisdn(String(data.accounts[0].accountManagerMobile)) : undefined),
   'AM Email': ({ data }) => data.accounts[0]?.accountManagerEmail,
   // No matching field exists - accounts.json carries a backup-AM NAME
   // (backupAccountManagerName), not an email. Left out of this map
   // entirely so TopicFieldsSection renders the honest "Not available" state.
   'Availability/escalation contact': ({ data }) => data.accounts[0]?.escalationContact,
-  'Primary MSISDN': ({ data }) => data.customer.phone,
+  'Primary MSISDN': ({ data }) => (data.customer.phone ? toLocalMsisdn(data.customer.phone) : data.customer.phone),
   Segment: ({ data }) => data.customer.segment,
   'Service Type Number of Connections (Total Per Account + Total Per Plan Type)': ({ services }) => {
     if (services.length === 0) return undefined;
@@ -180,7 +181,7 @@ export function accountInformationRichFields({
         rowKey={(r) => String(r.simSwapOrderId)}
         emptyMessage="No pending SIM swaps for this customer."
         columns={[
-          { key: 'msisdn', header: 'MSISDN' },
+          { key: 'msisdn', header: 'MSISDN', render: (r) => (r.msisdn ? toLocalMsisdn(String(r.msisdn)) : '-') },
           { key: 'simSwapReason', header: 'Reason' },
           { key: 'status', header: 'Status' },
         ]}

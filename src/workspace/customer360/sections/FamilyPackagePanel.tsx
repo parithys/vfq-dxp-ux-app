@@ -1,4 +1,5 @@
 import { TRASH, IconButton, Button, Badge, Modal } from '@vfq-it-stack/dxp-ui';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from '../../../lib/router';
 import { existingCustomerPath } from '../../../navigation/journeyPaths';
@@ -122,7 +123,7 @@ export function FamilyPackagePanel({ customerId }: { customerId: string; custome
     ...(holders.size > 1 ? [{ key: 'holder', header: 'Holder', render: (l: FamilyLine) => holderName(l) } as GridCol<FamilyLine>] : []),
     // A line on a tier's own plan is shown by the Family Plan it belongs to; the line's catalogue plan name is long and says the same thing.
     { key: 'plan', header: 'Plan', render: (l) => planName(l.tierPlanId ?? l.planId) },
-    { key: 'msisdn', header: 'Number', render: (l) => l.msisdn ?? '-' },
+    { key: 'msisdn', header: 'Number', render: (l) => (l.msisdn ? toLocalMsisdn(l.msisdn) : '-') },
     { key: 'order', header: 'Order', render: (l) => l.orderId },
     {
       key: 'status',

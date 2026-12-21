@@ -64,7 +64,7 @@ export function LeadsSection({ ctx }: { ctx: Ctx }) {
                 { header: '#', render: (_l, i) => i + 1 },
                 { header: 'Lead ID', render: (l) => <button type="button" className="font-bold" onClick={() => setPicked(str(l.leadId))}>{str(l.leadId)}</button> },
                 { header: 'Lead Type', render: (l) => str(l.serviceNeeded) },
-                { header: 'MSISDN / Service', render: (l) => str(l.mobileNumber) || '-' },
+                { header: 'MSISDN / Service', render: (l) => toLocalMsisdn(str(l.mobileNumber)) || '-' },
                 { header: 'Created By', render: (l) => str(l.ownerId) },
                 { header: 'Created On', render: (l) => (l.createdAt ? rowDate(l.createdAt) : l.callbackDate ? dateTime(l.callbackDate).d : '-') },
                 { header: 'Status', render: (l) => <Pill tone={pillFor(str(l.status))}>{str(l.status)}</Pill> },

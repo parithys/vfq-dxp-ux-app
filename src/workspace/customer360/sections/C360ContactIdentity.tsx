@@ -154,7 +154,7 @@ export function C360ContactIdentity({
         <Panel id="c360-contact-information" title={<CardTitle icon={IC.user}>Contact Information</CardTitle>} action={contact ? <Pill tone="green">Primary</Pill> : undefined}>
           <DetailRows
             rows={[
-              { label: 'Primary MSISDN', value: dash(customer.phone) },
+              { label: 'Primary MSISDN', value: dash(customer.phone ? toLocalMsisdn(customer.phone) : customer.phone) },
               { label: 'Secondary MSISDN', value: <Dv k="secondaryMsisdn" /> },
               { label: 'Email', value: dash(customer.email) },
               { label: 'Alternate Email', value: <Dv k="alternateEmail" /> },

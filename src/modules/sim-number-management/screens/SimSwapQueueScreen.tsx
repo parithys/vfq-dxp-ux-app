@@ -10,6 +10,7 @@ import { useAction, useAppSelector } from '../../../stores/hooks';
 import { emptyListMessage, useListFilters } from '../../../workspace/shared/useListFilters';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
 import { listEntities } from '../../../services/entityOps';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface SimSwapOrder {
   simSwapOrderId: string;
@@ -69,7 +70,7 @@ export function SimSwapQueueScreen() {
         <DataTable<SimSwapOrder>
           columns={[
             { key: 'simSwapOrderId', header: 'Order #' },
-            { key: 'msisdn', header: 'MSISDN' },
+            { key: 'msisdn', header: 'MSISDN', render: (r) => toLocalMsisdn(r.msisdn) },
             { key: 'simSwapReason', header: 'Reason' },
             { key: 'status', header: 'Status', render: (r) => <Badge variant="warning">{r.status}</Badge> },
             {
@@ -129,7 +130,7 @@ export function SimSwapQueueScreen() {
       <PageHeader
         title={<>SIM Swap {order.simSwapOrderId}</>}
         badges={<><Badge variant="outlined-red">{order.status}</Badge></>}
-        description={<>MSISDN: {order.msisdn}</>}
+        description={<>MSISDN: {toLocalMsisdn(order.msisdn)}</>}
       />
 
       <dl className="pair-grid text-[length:var(--fs-body)] card p-4 mb-6">

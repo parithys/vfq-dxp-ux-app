@@ -1,3 +1,5 @@
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
+
 /** The labels of a Preview retrieval's audit line (queryFlow/lineDetailsModel.retrievalAuditDetail), in the order it writes them. */
 const AUDIT_LABELS = ['MSISDN', 'Query Type', 'Service Type', 'Rule', 'Status'] as const;
 
@@ -31,5 +33,5 @@ export function compactStepDetail(detail: string | undefined): string | undefine
   const status = (get('Status') ?? '').replace(/\s*\((\d+\/\d+) fields\)/, ' $1');
   const rule = get('Rule');
   const msisdn = get('MSISDN');
-  return [msisdn === 'not selected' ? 'MSISDN not selected' : msisdn, rule && rule !== 'None' ? rule : 'No rule', status].filter(Boolean).join(' · ');
+  return [msisdn === 'not selected' ? 'MSISDN not selected' : msisdn && stripCountryCode(msisdn), rule && rule !== 'None' ? rule : 'No rule', status].filter(Boolean).join(' · ');
 }

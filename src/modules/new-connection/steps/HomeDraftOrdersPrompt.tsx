@@ -10,6 +10,7 @@ import { entityOps, getEntity, listEntities } from '../../../services/entityOps'
 import { formatDateTime } from '../../../lib/format';
 import { applicableHomeDraftOrders, homeResumedDraftValues, type DraftOrderOption, type DraftOrderRecord, type DraftTaskRecord } from '../draftOrders';
 import { DRAFT_CHOICE_KEY } from './DraftOrdersPrompt';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface DraftChoice {
   /** Who the answer was for: the customer record, else the ID number. */
@@ -177,7 +178,7 @@ function DraftOption({ option: o, selected, onSelect, stage, plan }: { option: D
     ['Journey', o.orderType],
     ['Stage', stage],
     ['Plan', plan],
-    ['Number', o.msisdn],
+    ['Number', o.msisdn ? toLocalMsisdn(o.msisdn) : o.msisdn],
     ['Created', o.createdAt ? formatDateTime(o.createdAt) : undefined],
     ['Last Modified', o.modifiedAt ? formatDateTime(o.modifiedAt) : undefined],
   ];

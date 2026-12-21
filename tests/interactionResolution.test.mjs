@@ -34,13 +34,3 @@ test('closing records every entered detail and only the ones filled', () => {
   assert.ok(!('subTopic' in c), 'an empty value is not written');
 });
 
-test('Close Interaction opens the closure form in a side drawer (no pre-filled block) with the mandatory details only (no outcome or auto-closure line)', async () => {
-  const fs = (await import('node:fs'));
-  const f = fs.readFileSync('src/workspace/customer360/queryFlow/CloseInteractionDrawer.tsx', 'utf8');
-  for (const t of ['<Drawer', 'label="Activity Type"', 'label="Channel"', 'label="Topic"', 'label="Sub-Topic"', 'label="Interaction Type"', 'label="Resolution Status"', 'label="Description"', 'label="Comments"']) assert.ok(f.includes(t), t);
-  for (const t of ['Pre-Filled from Account Overview', '<Modal', 'prefill', 'Outcome:', 'Auto-closure', 'autoClosureDays']) assert.ok(!f.includes(t), `no ${t}`);
-  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /setCloseForm\(\{ resolution: resolution \?\? 'Resolved', comments \}\)/);
-  assert.doesNotMatch(card, /prefill=/);
-  assert.match(card, /<EmptyState compact title="No Matches Found"/);
-});

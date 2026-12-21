@@ -119,7 +119,7 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
         <div className="stack">
           <div className="wrap-loose gap-4 items-end">
             <div className="w-full">
-              <Select label="Service" value={identifier} onChange={(e) => setService(e.target.value)} options={services.map((s) => ({ value: s, label: s }))} />
+              <Select label="Service" value={identifier} onChange={(e) => setService(e.target.value)} options={services.map((s) => ({ value: s, label: toLocalMsisdn(s) }))} />
             </div>
             <fieldset className="row">
               <legend className="caption-heading">Systems</legend>
@@ -144,7 +144,7 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
         const pair = bngBeforeAfter([...held, fresh]);
         return (
           <div className="stack">
-            <h3 className="caption-heading">Fetched for {fetched[0].identifier}</h3>
+            <h3 className="caption-heading">Fetched for {toLocalMsisdn(fetched[0].identifier)}</h3>
             <SnapshotCard snap={fresh} bngCompared={!!pair} unsaved />
             {pair && <BngBeforeAfter pair={pair} />}
             <div className="actions-end">

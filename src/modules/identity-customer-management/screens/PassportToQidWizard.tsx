@@ -14,6 +14,7 @@ import { notificationActions } from '../../../stores/notificationSlice';
 import { useAction } from '../../../stores/hooks';
 import { useEntityOps } from '../../../services/entityHooks';
 import { listEntities } from '../../../services/entityOps';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const WIZARD_ID = 'passport-to-qid';
 
@@ -132,7 +133,7 @@ export function PassportToQidWizard() {
           },
         ], {
           'msisdn-passport': [
-            { key: 'msisdn', label: 'MSISDN', type: 'text', value: (v) => v.msisdn },
+            { key: 'msisdn', label: 'MSISDN', type: 'text', value: (v) => (typeof v.msisdn === 'string' ? toLocalMsisdn(v.msisdn) : v.msisdn) },
             { key: 'passport', label: 'Passport Number', type: 'text', sensitive: true, value: (v) => v.passportNumber },
           ],
           'qid-entry': sums.identitySummary('qid'),

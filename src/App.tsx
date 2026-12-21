@@ -9,6 +9,7 @@ import { Sidebar } from './navigation/Sidebar';
 import { Breadcrumbs } from './navigation/Breadcrumbs';
 import { PersonaSwitcher } from './navigation/PersonaSwitcher';
 import { UniversalSearchShortcut } from './navigation/UniversalSearchButton';
+import { UniversalSearchDrawer } from './navigation/UniversalSearchDrawer';
 import { ToastContainer } from './capabilities';
 import { LoginPage } from './auth/LoginPage';
 import { MAIN_ID, useRouteAnnouncer } from './navigation/useRouteAnnouncer';
@@ -102,6 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <UniversalSearchShortcut />
+      <UniversalSearchDrawer />
       <div className="no-print contents">
         <ToastContainer />
       </div>

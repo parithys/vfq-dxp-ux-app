@@ -2,7 +2,7 @@ import { Card } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
 import { parseAuditDetail } from './troubleshootingStepModel';
-import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
+import { stripCountryCode, toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Step {
   at?: string;
@@ -81,12 +81,12 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
                           {rows.map((r) => (
                             <div key={r.label} className="split-top gap-3 py-0.5 caption-secondary">
                               <dt className="text-muted">{r.label}</dt>
-                              <dd className="value-right">{r.value}</dd>
+                              <dd className="value-right">{stripCountryCode(r.value)}</dd>
                             </div>
                           ))}
                         </dl>
                       ) : (
-                        s.detail && <p className="caption-secondary mt-1">{s.detail}</p>
+                        s.detail && <p className="caption-secondary mt-1">{stripCountryCode(s.detail)}</p>
                       )}
                     </details>
                   </li>
@@ -106,7 +106,7 @@ export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
                 {Object.entries(c.fields).map(([k, v]) => (
                   <div key={k} className="split-top gap-4 py-1 row-rule">
                     <dt className="text-muted">{k}</dt>
-                    <dd className="value-right">{v}</dd>
+                    <dd className="value-right">{typeof v === 'string' ? stripCountryCode(v) : v}</dd>
                   </div>
                 ))}
               </dl>

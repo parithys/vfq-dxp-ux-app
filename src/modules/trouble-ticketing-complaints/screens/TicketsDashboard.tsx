@@ -29,6 +29,7 @@ import { useAction, useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { currentAgentId } from '../../../stores/currentAgent';
 import { useEntityError, useEntityOps, useEntityRecords, useKindPending } from '../../../services/entityHooks';
+import { stripCountryCode, toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const CURRENT_AGENT = 'Current Agent';
 const TABLE_VIEW_KEY = 'dxp.ticketTableView';
@@ -604,7 +605,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
           return a ? (
             <span className="stack gap-0.5">
               {a.time && <b>{a.time}</b>}
-              <span>{a.text}</span>
+              <span>{stripCountryCode(a.text)}</span>
             </span>
           ) : null;
         },
@@ -668,7 +669,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
     return a ? (
       <span>
         {a.time && <b>{a.time} </b>}
-        {a.text}
+        {stripCountryCode(a.text)}
       </span>
     ) : null;
   };
@@ -682,7 +683,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
         <span className="wrap-cell">
           {field('Ticket Number', <Link className="link-truncate font-bold" to={`/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications?id=${r.ticketId}`} title={r.ticketId}>{r.ticketId}</Link>)}
           {field('Customer Name', r.customerId ? <Link className="link-truncate" to={`/customer/${r.customerId}`} title={r.customerName}>{r.customerName}</Link> : r.customerName)}
-          {r.numbers?.[0] ? field('MSISDN', r.numbers[0]) : null}
+          {r.numbers?.[0] ? field('MSISDN', toLocalMsisdn(r.numbers[0])) : null}
         </span>
       ),
     },

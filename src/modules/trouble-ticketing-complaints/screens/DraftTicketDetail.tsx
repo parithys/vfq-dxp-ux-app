@@ -8,6 +8,7 @@ import { useEntityOps } from '../../../services/entityHooks';
 import { CREATE_TICKET_PATH, storageKeyOfDraft } from '../../../workspace/support/ticketDraftModel';
 import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
 import { TICKET_VIEW_KEY } from '../ticketDashboardModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const DASHBOARD = '/trouble-ticketing-complaints/tickets-dashboard';
 
@@ -107,7 +108,7 @@ export function DraftTicketDetail({ draft, loading }: { draft?: TicketDraftRecor
           <Row label="Area">{form.area || 'Not set'}</Row>
           <Row label="Sub Area">{form.subArea || 'Not set'}</Row>
           <Row label="Queue">{form.queue || 'Not set'}</Row>
-          <Row label="Service MSISDNs">{draft.msisdns.length ? draft.msisdns.map((m) => <span key={m} className="block">{m}</span>) : 'None'}</Row>
+          <Row label="Service MSISDNs">{draft.msisdns.length ? draft.msisdns.map((m) => <span key={m} className="block">{toLocalMsisdn(m)}</span>) : 'None'}</Row>
         </div>
         <div>
           <span className="eyebrow">Ticket Description</span>

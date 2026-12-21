@@ -4,6 +4,7 @@ import { cartTotals, priceLine } from './prepaidCartModel';
 import type { PriceOptions, PrepaidCheckoutTotals, PrepaidLine, PricingExtra, PricingProduct, PricingRecharge } from './prepaidCartModel';
 import { formatQar } from '../../lib/format';
 import { listEntities } from '../../services/entityOps';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 
 interface PrepaidCheckoutStepProps {
   customerName: string | undefined;
@@ -117,7 +118,7 @@ export function PrepaidCheckoutStep({ customerName, idType, lines, onTotalsCompu
                 <Row key={a.addonDiscountId} label="Add-On" value={`${a.name} - ${qar(a.price)}`} />
               ))}
               {recharge && !existingLine && <Row label="Recharge" value={`${recharge.name} - ${qar(charges.rechargeQar)}`} />}
-              <Row label={existingLine ? 'Line' : 'Number'} value={`${line.msisdn}${charges.numberListQar > 0 ? ' (Star number)' : ''}`} />
+              <Row label={existingLine ? 'Line' : 'Number'} value={`${toLocalMsisdn(line.msisdn)}${charges.numberListQar > 0 ? ' (Star number)' : ''}`} />
               {/* A Star number: its list price, any additional discount the agent gave, and what the customer pays up front (BRSD V0.3 Number and upfront charge details). */}
               {charges.numberListQar > 0 && (
                 <>

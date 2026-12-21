@@ -6,6 +6,7 @@ import { isValidAltPhone } from '../../../components/patterns/guidedContactModel
 import { dateShort, earliestDate, slotLabel, todayIso } from '../../../components/patterns/appointmentModel';
 import { appointmentAt, slotStart } from '../appointmentModel';
 import type { Appointment, WfmAppointmentConfig } from '../appointmentModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const NEW_NUMBER = '__new__';
 
@@ -87,7 +88,7 @@ export function TicketAppointmentDrawer({ ticketId, cfg, current, contacts, open
               required
               value={contactChoice}
               onChange={(e) => setContactChoice(e.target.value)}
-              options={[...contactOptions.map((c) => ({ value: c, label: c })), { value: NEW_NUMBER, label: 'Add a New Number' }]}
+              options={[...contactOptions.map((c) => ({ value: c, label: toLocalMsisdn(c) })), { value: NEW_NUMBER, label: 'Add a New Number' }]}
             />
             {adding && (
               <PhoneNumberInput

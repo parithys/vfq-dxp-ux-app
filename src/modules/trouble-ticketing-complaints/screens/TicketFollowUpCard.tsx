@@ -5,6 +5,7 @@ import { formatDateTime } from '../../../lib/format';
 import { FOLLOW_UP_NOTE_MAX, canChangeFollowUp, followUpState, readFollowUp } from '../followUpModel';
 import type { Ticket } from './ticketDetailModel';
 import { useCanChangeTicket } from './ticketPermissions';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 
 interface Props {
   ticket: Ticket;
@@ -51,7 +52,7 @@ export function TicketFollowUpCard({ ticket, onReschedule, onCancel }: Props) {
         </div>
         <div className="split-nowrap row-rule gap-2 py-2.5">
           <span className="text-muted">Note</span>
-          {f.note ? <span className="text-fg text-right">{f.note}</span> : <span className="text-muted italic">No note.</span>}
+          {f.note ? <span className="text-fg text-right">{stripCountryCode(f.note)}</span> : <span className="text-muted italic">No note.</span>}
         </div>
       </div>
       {/* The actions sit at the foot of the card. */}

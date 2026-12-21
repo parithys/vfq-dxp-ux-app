@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
+import { toLocalMsisdn, stripCountryCode } from '../../components/domain/msisdnPickerModel';
 import { compactStepDetail } from '../../modules/trouble-ticketing-complaints/screens/troubleshootingStepModel';
 import { formatTime } from '../../lib/format';
 import { Badge, Button, Card, Input, Select, Textarea, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
@@ -258,7 +258,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
     'Ticket ID': draftTicketId,
     'Agent ID': currentAgentId(),
     Account: customer.name,
-    MSISDN: msisdns.join(', ') || undefined,
+    MSISDN: stripCountryCode(msisdns.join(', ')) || undefined,
     'Account #': customer.accountId,
     'Ticket Type/ TT Category': [ticketType, ttCategory].filter(Boolean).join(' / ') || undefined,
     Plan: selected.map((l) => l.label).join(', ') || undefined,
@@ -681,7 +681,7 @@ function CreateTicketForm({ rules, fieldsConfig }: { rules: TicketRules; fieldsC
           <dl className="border-t border-border-soft">
             <Fact label="Account Number" value={customer.accountId} />
             <Fact label="Customer ID" value={customer.customerId} />
-            {info('contactDetails') && <Fact label="Contact Number" value={customer.phone} />}
+            {info('contactDetails') && <Fact label="Contact Number" value={customer.phone ? toLocalMsisdn(customer.phone) : undefined} />}
             {info('contactDetails') && <Fact label="Contact Email" value={customer.email} />}
             <Fact label="Customer Type" value={customer.accountType ? customer.accountType.charAt(0) + customer.accountType.slice(1).toLowerCase() : undefined} />
             <Fact label="Service Type" value={serviceType} />

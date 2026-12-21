@@ -142,18 +142,6 @@ test('FR-08: a retrieval is audited with the MSISDN, Query Type, Service Type, r
   assert.match(none, /Status No match/);
 });
 
-test('the Preview carries the Refresh (FR-07) and no-match (FR-06) controls and reports each retrieval (FR-08)', () => {
-  const src = fs.readFileSync('src/workspace/customer360/queryFlow/QueryPreviewModal.tsx', 'utf8');
-  assert.match(src, /Refresh/);
-  assert.match(src, /onRefresh\(\)/);
-  assert.match(src, /noRuleMessage\(/);
-  assert.match(src, /onRetrieval\(/);
-  assert.match(src, /resolvePreviewRule\(catalogue, issue\.category, serviceType\)/);
-  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /getCustomer360\(data\.customer\.customerId\)/);
-  assert.match(card, /onRetrieval=\{logRetrieval\}/);
-});
-
 test('Recent Tickets rows carry only what the ticket\'s record says: subject, queue, priority, dates, SLA state and status', async () => {
   const r = await load('/src/workspace/customer360/queryFlow/recentTicketsModel.ts');
   const tickets = json('public/mock-data/trouble-tickets.json');

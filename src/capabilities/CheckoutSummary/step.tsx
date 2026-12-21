@@ -14,6 +14,7 @@ import type { SimTypeValue } from '../../components/domain/SimTypeStep';
 import type { GuidedContactValue } from '../../components/patterns/guidedContactModel';
 import { formatQar } from '../../lib/format';
 import { type SummaryField, type WizardStep } from '@vfq-it-stack/dxp-ui';
+import { stripCountryCode } from '../../components/domain/msisdnPickerModel';
 
 /**
  * Checkout summary: reads the order's facts from the standard value keys (contact, billingAccount, productId,
@@ -100,7 +101,7 @@ const subscriptionsSummary: SummaryField[] = [
     type: 'text',
     value: (v) => {
       const lines = allLines(v);
-      return lines.length === 0 ? undefined : lines.map((l) => l.msisdn).join(', ');
+      return lines.length === 0 ? undefined : stripCountryCode(lines.map((l) => l.msisdn).join(', '));
     },
   },
 ];

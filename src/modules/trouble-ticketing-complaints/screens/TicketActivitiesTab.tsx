@@ -8,6 +8,7 @@ import { useEntityRecords } from '../../../services/entityHooks';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../../components/primitives/offerCardParts';
 import { activityTimeline, initialsOf, type InteractionRecord, isSystemActor, stepStatusOf, type IntegrationRecord, type RecordTicket, type TimelineItem, type TimelineKind } from '../ticketRecordsModel';
 import type { Activity, CallbackStatus } from './ticketDetailModel';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 
 interface Props {
   ticket: RecordTicket;
@@ -194,7 +195,7 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
                         {it.state && <Badge variant={SMS_BADGE[stepStatusOf(it.state)]}>{stepStatusOf(it.state) === 'Completed' ? 'Sent' : stepStatusOf(it.state)}</Badge>}
                         <time className="caption-secondary ml-auto" dateTime={it.at} title={formatDateTime(it.at)}>{formatTime(it.at)}</time>
                       </div>
-                      <p className="body-text">{it.text}</p>
+                      <p className="body-text">{stripCountryCode(it.text)}</p>
                       <TimelineActions item={it} closeActivity={closeActivity} setCallbackStatusOf={setCallbackStatusOf} onAgain={setAgain} />
                     </div>
                   </li>
@@ -208,7 +209,7 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
         open={!!again}
         onClose={() => setAgain(null)}
         title="Another Callback"
-        subtitle={again?.activity.description}
+        subtitle={again?.activity.description ? stripCountryCode(again.activity.description) : again?.activity.description}
         footer={
           <div className="actions-end">
             <Button variant="secondary" onClick={() => setAgain(null)}>Cancel</Button>

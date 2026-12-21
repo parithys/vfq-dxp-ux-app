@@ -5,6 +5,7 @@ import { customerContextActions } from '../../stores/customerContextSlice';
 import { Badge } from '@vfq-it-stack/dxp-ui';
 import { canViewCustomerSegment } from '../../engines/agentPrivilegeEngine';
 import { useAction, useAppSelector } from '../../stores/hooks';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 
 /** Shortest text a customer search will run on. Shared by the Customer Search page and the Dashboard search. */
 export const MIN_QUERY_LENGTH = 3;
@@ -131,7 +132,7 @@ export function CustomerSearchResults({
                 </div>
                 <div className="caption-secondary">
                   <Highlight text={customer.customerId} query={submitted} /> · {customer.idType} <Highlight text={customer.qid} query={submitted} /> · {customer.segment}
-                  {customer.phone ? <> · <Highlight text={customer.phone} query={submitted} /></> : null}
+                  {customer.phone ? <> · <Highlight text={toLocalMsisdn(customer.phone)} query={toLocalMsisdn(submitted)} /></> : null}
                   {matchedDocumentNumber ? <> · ID document <Highlight text={matchedDocumentNumber} query={submitted} /></> : null}
                 </div>
                 {/* What the query matched where the card does not already show it: the account number, a service ID or the email. */}

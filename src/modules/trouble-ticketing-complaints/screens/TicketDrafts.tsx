@@ -7,6 +7,7 @@ import { notificationActions } from '../../../stores/notificationSlice';
 import { useEntityOps } from '../../../services/entityHooks';
 import { storageKeyOfDraft } from '../../../workspace/support/ticketDraftModel';
 import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 const DETAIL_PATH = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';
 
@@ -76,7 +77,7 @@ export function TicketDrafts({ drafts, loading }: { drafts: TicketDraftRecord[];
             key: 'msisdns',
             header: 'MSISDNs',
             sortable: false,
-            render: (d: TicketDraftRecord) => (d.msisdns.length ? d.msisdns.map((m) => <span key={m} className="block">{m}</span>) : <span className="text-muted">None</span>),
+            render: (d: TicketDraftRecord) => (d.msisdns.length ? d.msisdns.map((m) => <span key={m} className="block">{toLocalMsisdn(m)}</span>) : <span className="text-muted">None</span>),
           },
           { key: 'savedAt', header: 'Last Saved', sortValue: (d: TicketDraftRecord) => d.savedAt, render: (d: TicketDraftRecord) => formatDateTime(d.savedAt) },
         ] as Columns)}

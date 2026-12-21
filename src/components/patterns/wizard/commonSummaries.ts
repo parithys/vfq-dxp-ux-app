@@ -64,7 +64,7 @@ export const planDetailSummary: SummaryField[] = [
 ];
 
 export const numberSummary = (priceKey?: string): SummaryField[] => [
-  { key: 'msisdn', label: 'Mobile Number', type: 'text', value: (v) => at(v, 'msisdn') },
+  { key: 'msisdn', label: 'Mobile Number', type: 'text', value: (v) => { const n = at(v, 'msisdn'); return typeof n === 'string' ? toLocalMsisdn(n) : n; } },
   ...(priceKey ? [{ key: 'price', label: 'Number Price', type: 'text' as const, optional: true, value: (v: Values) => qar(at(v, priceKey)) }] : []),
 ];
 
@@ -90,7 +90,7 @@ export const appointmentSummary: SummaryField[] = [
 ];
 
 export const donorSummary: SummaryField[] = [
-  { key: 'port', label: 'Port-In Number', type: 'text', value: (v) => at(v, 'donorDetails', 'portInNumber') },
+  { key: 'port', label: 'Port-In Number', type: 'text', value: (v) => { const n = at(v, 'donorDetails', 'portInNumber'); return typeof n === 'string' ? toLocalMsisdn(n) : n; } },
   { key: 'donorId', label: 'Donor ID', type: 'text', sensitive: true, value: (v) => at(v, 'donorDetails', 'donorId') },
   { key: 'donorIdType', label: 'Donor ID Type', type: 'text', value: (v) => at(v, 'donorDetails', 'donorIdType') },
   { key: 'donorCustomerType', label: 'Donor Customer Type', type: 'text', value: (v) => at(v, 'donorDetails', 'donorCustomerType') },

@@ -5,6 +5,8 @@ import { newInteractionId } from '../../workspace/customer360/queryFlow/interact
 import { QUERY_SERVICE_TYPES, lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import type {
   ActionRecord,
+  ActionStatus,
+  GuidedAction,
   DecisionOutcome,
   DecisionRule,
   DiagnosticResult,
@@ -21,13 +23,17 @@ import type {
 } from './troubleshootingTypes';
 import { recordCheckResult, type CheckRecords } from './recordChecks';
 
+/** Search terms offered under the search box: each one finds guides (checked against the catalogue by the test). */
+export const SEARCH_EXAMPLES = ['Slow Data Performance', 'Network Coverage', 'Calls', 'Data', 'SMS', 'Roaming', 'Billing', 'SIM', 'USSD'];
+
 /** The records the guide list offers: every record but those a business decision hides in favour of another. Hidden ones still open by link and resume. */
 export const listedGuides = (records: TroubleshootingRecord[]): TroubleshootingRecord[] => records.filter((r) => !r.hiddenFromList);
 
-export const JOURNEY_OUTCOMES: JourneyOutcome[] = ['Resolved', 'Not Resolved', 'Unable to Complete Troubleshooting', 'Escalation Required'];
+/** The outcomes the page offers: Resolved, Create Ticket (stored as Not Resolved) and Awaiting Customer Input. */
+export const JOURNEY_OUTCOMES: JourneyOutcome[] = ['Resolved', 'Not Resolved', 'Awaiting Customer Input'];
 
-/** The outcomes that lead to a ticket; Resolved ends the journey without one. */
-export const needsTicket = (outcome: JourneyOutcome | undefined): boolean => outcome !== undefined && outcome !== 'Resolved';
+/** The outcomes that lead to a ticket. Resolved ends the journey without one, and Awaiting Customer Input leaves it open for the customer's reply. */
+export const needsTicket = (outcome: JourneyOutcome | undefined): boolean => outcome !== undefined && outcome !== 'Resolved' && outcome !== 'Awaiting Customer Input';
 
 export const MANUAL_FALLBACK = 'The system has no record to answer this check: verify it yourself and record what you found below.';
 
@@ -93,6 +99,32 @@ export function impliedServiceType(types: string[], tab: string): string | undef
   const other = tab === 'mobile' ? 'fibre' : 'mobile';
   const only = types.filter((t) => lineFitsServiceType(tab, t) && !lineFitsServiceType(other, t));
   return only.length === 1 ? only[0] : undefined;
+}
+
+/** An outcome offered for a guided action: the wording fits the step, and it records one of the three outcomes (Completed, Not Applicable, Unable to Complete). */
+export interface ActionOutcome {
+  label: string;
+  status: ActionStatus;
+}
+
+const PLAIN_OUTCOMES: ActionOutcome[] = [
+  { label: 'Completed', status: 'Completed' },
+  { label: 'Not Applicable', status: 'Not Applicable' },
+  { label: 'Unable to Complete', status: 'Unable to Complete' },
+];
+
+/** By how the step begins: a check, something asked of the customer, or something done on the device. A step that is none of these keeps the plain three. */
+const OUTCOME_WORDING: { when: RegExp; labels: [string, string, string] }[] = [
+  { when: /^(check|verify|validate|confirm|cross-check|read|query|compare|analy[sz]e|make sure|ensure)\b/i, labels: ['Checked', 'Not Applicable', 'Could Not Check'] },
+  { when: /^(ask|request|advi[cs]e|guide|inform|tell|get)\b/i, labels: ['Customer Confirmed', 'Not Applicable', 'Customer Declined'] },
+  { when: /^(restart|reboot|reset|turn|switch|toggle|disable|enable|clear|uninstall|re-?install|update|try|replicat|test|select|change|set|deactivate|activate|manual|hard|perform|do|click|press|open)/i, labels: ['Done', 'Not Applicable', 'Could Not Do It'] },
+];
+
+export function actionOutcomesFor(actionText: string): ActionOutcome[] {
+  const wording = OUTCOME_WORDING.find((w) => w.when.test(actionText.trim()));
+  if (!wording) return PLAIN_OUTCOMES;
+  const statuses: ActionStatus[] = ['Completed', 'Not Applicable', 'Unable to Complete'];
+  return wording.labels.map((label, i) => ({ label, status: statuses[i] }));
 }
 
 export type ActionOwner = 'Agent' | 'Customer';
@@ -162,20 +194,59 @@ export function alternativeAnswers(question: ProbingQuestion): string[] {
   return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
 }
 
+/**
+ * Answers that fit what a recurring probe is actually about, for the probes the source gives no options for (PROPOSED, not from the workbook: each set is the answers the
+ * probe's own wording names or implies). First match wins; a probe that matches none falls through to the instruction-verb answers and then the plain ones.
+ */
+const TOPIC_ANSWERS: { when: RegExp; answers: string[] }[] = [
+  { when: /signal presence or strength/i, answers: ['No signal', 'Weak signal', 'Fluctuating signal', 'Good signal'] },
+  { when: /how many signal bars/i, answers: ['No bars', '1 bar', '2 bars', '3 bars', '4 bars', '5 bars'] },
+  { when: /one location only or on all locations/i, answers: ['One location only', 'All locations'] },
+  { when: /indoors or outdoors/i, answers: ['Indoors', 'Outdoors', 'Both'] },
+  { when: /all day or just on certain times/i, answers: ['All day', 'Certain times of the day'] },
+  { when: /all numbers or just one number/i, answers: ['All numbers', 'Just one number'] },
+  { when: /^location details/i, answers: ['Home', 'Work', 'Outdoors'] },
+  { when: /able to use .* in this location before/i, answers: ['Yes, it worked before', 'No, never worked here'] },
+  { when: /handset (has been|was) restarted|^phone restart/i, answers: ['Restarted', 'Not restarted'] },
+  { when: /able to receive regular sms/i, answers: ['Can receive SMS', 'Cannot receive SMS'] },
+  { when: /error or confirmation message/i, answers: ['Error message shown', 'Confirmation message shown', 'No message'] },
+  { when: /customer usage \(data\/sms\/calls\)/i, answers: ['Data', 'SMS', 'Calls'] },
+];
+
+/** Answers for a probe worded as an instruction rather than a question: what the agent can report on it. */
+const VERB_ANSWERS: { when: RegExp; answers: string[] }[] = [
+  { when: /^verify\b/i, answers: ['Verified', 'Could not verify'] },
+  { when: /^ask\b/i, answers: ['Customer confirmed', 'Customer did not confirm'] },
+];
+
+export function topicAnswers(question: ProbingQuestion): string[] {
+  const text = question.text.trim();
+  return TOPIC_ANSWERS.find((t) => t.when.test(text))?.answers ?? [];
+}
+
+export function verbAnswers(question: ProbingQuestion): string[] {
+  const text = question.text.trim();
+  return VERB_ANSWERS.find((t) => t.when.test(text))?.answers ?? [];
+}
+
 /** What a question with nothing more specific offers: the plain answers any probe can be given. */
 export const GENERIC_ANSWERS = ['Yes', 'No', 'Not sure'];
 
 /**
  * The predefined answers for a question, never none: the guide's own options; else what the customer's records hold; else the alternatives the question names; else Yes / No / Not sure
- * (for a yes/no question, and as the plain fallback for every other). The agent can always choose Others and type the answer.
+ * (for a yes/no question, and as the plain fallback for every other); before those, the answers a recurring probe's topic implies. The agent can always choose Others and type the answer.
  */
 export function answerOptionsFor(question: ProbingQuestion, ctx: AnswerContext): string[] {
   if (question.options?.length) return question.options;
   const fromRecords = contextualAnswers(question, ctx);
   if (fromRecords.length) return fromRecords;
+  const topical = topicAnswers(question);
+  if (topical.length) return topical;
   const named = alternativeAnswers(question);
   if (named.length) return named;
-  return suggestedAnswers(question).length ? suggestedAnswers(question) : GENERIC_ANSWERS;
+  if (suggestedAnswers(question).length) return suggestedAnswers(question);
+  const verbal = verbAnswers(question);
+  return verbal.length ? verbal : GENERIC_ANSWERS;
 }
 
 export function isAnswered(question: ProbingQuestion, answer: string | undefined): boolean {
@@ -220,7 +291,17 @@ export function probingComplete(questions: ProbingQuestion[], answers: Record<st
   return questions.slice(0, shown).every((q, i) => isAnswered(q, answers[String(i)]));
 }
 
-/** The required troubleshooting is done when the probing is complete and every guided action has its outcome (Unable to Complete with its reason). A ticket waits for this. */
+/**
+ * How many guided actions the conversation has put to the agent: none until the probing is complete, then one at a time - the next appears once the one before has its outcome
+ * (any of the three). Never more than the guide has.
+ */
+export function visibleActionCount(steps: GuidedAction[], actions: Record<string, ActionRecord>, probingDone: boolean): number {
+  if (!probingDone) return 0;
+  const done = steps.findIndex((_, i) => !isActionDone(actions[String(i)]));
+  return done === -1 ? steps.length : done + 1;
+}
+
+/** The required troubleshooting is done when the probing is complete and every guided action has its outcome. A ticket waits for this. */
 export function troubleshootingComplete(record: TroubleshootingRecord, draft: JourneyDraft): boolean {
   const s = record.structured;
   return probingComplete(s.questions, draft.answers, s.decisionRules) && s.steps.every((_, i) => isActionDone(draft.actions[String(i)]));
@@ -235,8 +316,8 @@ export function progressOf(record: TroubleshootingRecord, draft: JourneyDraft): 
   return { done: checksDone + probesDone + actionsDone + outcomeDone, total: s.checks.length + s.questions.length + s.steps.length + 1 };
 }
 
-/** Unable to Complete needs its reason before it counts. */
-export const isActionDone = (a: ActionRecord | undefined): boolean => !!a && (a.status !== 'Unable to Complete' || !!a.reason?.trim());
+/** An action counts once it has an outcome. Completed may carry the agent's result, and Unable to Complete a reason, but neither is required. */
+export const isActionDone = (a: ActionRecord | undefined): boolean => !!a;
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -319,11 +400,21 @@ export function buildEvidence(record: TroubleshootingRecord, draft: JourneyDraft
   };
 }
 
+/**
+ * The Query Service Type that goes with a chosen line: the guide's own Query Service Type (from the Trouble Ticket Guide workbook) when the line can carry it, else the one type only that
+ * kind of line can carry. Neither: none is chosen for the agent.
+ */
+export function serviceTypeForLine(record: TroubleshootingRecord, types: string[], tab: string): string | undefined {
+  const own = record.queryServiceType;
+  if (own && types.includes(own) && lineFitsServiceType(tab, own)) return own;
+  return impliedServiceType(types, tab);
+}
+
 /** `lineTab` (mobile or fibre) is the tab of the chosen `msisdn`, which settles the Query Service Type when only one fits. `runChecks` is false when the customer has lines and none is chosen yet: the System Checks then wait for the Service Selection. */
 export function newDraft(record: TroubleshootingRecord, customerId: string, msisdn: string | undefined, actor: string, now: Date, runChecks = true, lineTab?: string): JourneyDraft {
   const at = now.toISOString();
   const diagnostics = runChecks ? runDiagnostics(record, now) : pendingDiagnostics();
-  const serviceType = msisdn && lineTab ? impliedServiceType(serviceTypesForGuide(record, [{ tab: lineTab }]), lineTab) : undefined;
+  const serviceType = msisdn && lineTab ? serviceTypeForLine(record, serviceTypesForGuide(record, [{ tab: lineTab }]), lineTab) : undefined;
   return {
     recordId: record.id,
     customerId,
@@ -376,11 +467,35 @@ export function diagnosticSummary(run: DiagnosticRun): string {
 
 export const logEvent = (draft: JourneyDraft, entry: TicketActivity): JourneyDraft => ({ ...draft, updatedAt: entry.at, activity: [...draft.activity, entry] });
 
-/** Free-text search over the fields an agent names an issue by, including the guide's own notes. */
+/** Free-text search over the fields an agent names an issue by, including the guide's own notes: the typed phrase must appear as typed (not its words scattered across fields). */
 export function matchesSearch(record: TroubleshootingRecord, query: string): boolean {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().replace(/\s+/g, ' ').toLowerCase();
   if (!q) return true;
-  const hay = [record.id, record.structured.title, record.ticketType, record.issue, record.subIssue, record.area, record.subArea, record.notes, String(record.sourceRow)].join(' ').toLowerCase();
-  return q.split(/\s+/).every((word) => hay.includes(word));
+  const hay = [record.id, record.structured.title, record.ticketType, record.issue, record.subIssue, record.area, record.subArea, record.notes, String(record.sourceRow)].join(' | ').toLowerCase();
+  return hay.replace(/\s+/g, ' ').includes(q);
+}
+
+const squash = (v: string) => v.trim().replace(/\s+/g, ' ');
+
+/**
+ * The guides the guide list's search shows: those whose listed name (`names`: the Issue the list shows for each guide, from its TT Template) contains what was typed, as a phrase and ignoring
+ * case. When some guide's name is exactly what was typed, only those are shown. Nothing else is searched, so a result always shows the keyword in the name the list shows.
+ */
+export function searchGuidesByName<T extends TroubleshootingRecord>(records: T[], names: Map<string, string>, query: string): T[] {
+  const q = squash(query).toLowerCase();
+  if (!q) return records;
+  const nameOf = (r: T) => squash(names.get(r.id) ?? r.structured.title).toLowerCase();
+  const found = records.filter((r) => nameOf(r).includes(q));
+  const exact = found.filter((r) => nameOf(r) === q);
+  return exact.length > 0 ? exact : found;
+}
+
+/** The guides a search shows: those whose Issue is exactly what was typed when there are any, otherwise those containing the phrase. */
+export function searchGuides<T extends TroubleshootingRecord>(records: T[], query: string): T[] {
+  const q = query.trim().replace(/\s+/g, ' ').toLowerCase();
+  const found = records.filter((r) => matchesSearch(r, query));
+  if (!q) return found;
+  const exact = found.filter((r) => [r.subIssue, r.structured.title].some((v) => squash(v).toLowerCase() === q));
+  return exact.length > 0 ? exact : found;
 }
 

@@ -1,4 +1,5 @@
 import { Icon, Button, Badge, DataTable } from '@vfq-it-stack/dxp-ui';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Customer360Data } from '../../../engines/customer360Engine';
@@ -269,7 +270,7 @@ export function QueryPreviewModal({
               <SectionCard key={g.title} icon={g.icon} title={g.title}>
                 <dl>
                   {g.rows.map((r) => (
-                    <FieldRow key={r.label} label={r.label} value={r.value ?? NOT_ON_FILE} muted={r.value === undefined} />
+                    <FieldRow key={r.label} label={r.label} value={r.value === undefined ? NOT_ON_FILE : stripCountryCode(r.value)} muted={r.value === undefined} />
                   ))}
                 </dl>
               </SectionCard>

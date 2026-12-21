@@ -3,6 +3,7 @@ import { Badge, EmptyState, OptionToggle } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import { useEntityRecords } from '../../../services/entityHooks';
 import { workflowLog, type IntegrationRecord, type RecordTicket, type StepStatus } from '../ticketRecordsModel';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 
 interface Props {
   ticket: RecordTicket;
@@ -72,7 +73,7 @@ export function TicketWorkflowTab({ ticket, messages }: Props) {
                     {Object.entries(s.detail).map(([key, value]) => (
                       <div key={key} className="payload-row">
                         <dt>{key}</dt>
-                        <dd>{value === null || value === '' ? '—' : String(value)}</dd>
+                        <dd>{value === null || value === '' ? '—' : stripCountryCode(String(value))}</dd>
                       </div>
                     ))}
                   </dl>

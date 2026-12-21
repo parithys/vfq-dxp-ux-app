@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { toLocalMsisdn, stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 import { DataTable, Badge } from '@vfq-it-stack/dxp-ui';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
@@ -26,7 +27,7 @@ export const contactInformationResolvers: Record<string, Resolver> = {
   },
   'Authorized Mobile': ({ data }) => {
     const mobiles = data.authorisedContacts.map((c) => c.mobile).filter(Boolean);
-    return mobiles.length > 0 ? mobiles.join(', ') : undefined;
+    return mobiles.length > 0 ? stripCountryCode(mobiles.join(', ')) : undefined;
   },
   'QCB Check': ({ data }) => data.deviceInstallments[0]?.qcbCreditCheckStatus as string | undefined,
   'ID Number': ({ data }) => data.contacts[0]?.idNumber as string | undefined,
@@ -43,7 +44,7 @@ export const contactInformationResolvers: Record<string, Resolver> = {
   Email: ({ data }) => data.customer.email,
   'Cross sale offers flag': ({ data }) => (data.crossSalesOffers.length > 0 ? 'Yes' : 'No'),
   DOB: ({ data }) => (data.contacts[0]?.dob as string | undefined) ?? data.customer.dob,
-  'Notification MSISDN': ({ data }) => data.customer.phone,
+  'Notification MSISDN': ({ data }) => (data.customer.phone ? toLocalMsisdn(data.customer.phone) : data.customer.phone),
   'Total Number of Connections': ({ services }) => (services.length > 0 ? String(services.length) : undefined),
   'ID Type': ({ data }) => (data.contacts[0]?.idType as string | undefined) ?? data.customer.idType,
   'Sales enhansment offers': ({ data }) => (data.crossSalesOffers.length > 0 ? `${data.crossSalesOffers.length} offer(s) on file` : undefined),

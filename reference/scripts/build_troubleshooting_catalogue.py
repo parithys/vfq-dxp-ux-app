@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds the Troubleshooting catalogue the app loads from the handoff package in reference/troubleshooting/.
 
+  reference/troubleshooting/Trouble-Ticket-Guide-Data.xlsx    the source workbook (import_troubleshooting_workbook.py turns it into the file below)
   reference/troubleshooting/TROUBLESHOOTING-CATALOGUE.json    404 guide records, raw source fields (authoritative transcription)
   reference/troubleshooting/PROTOTYPE-SAMPLE-CATALOGUE.json   5 records structured by hand in the Version 4 prototype
   reference/troubleshooting/troubleshooting-reviewed-rules.json  probe options, decision rules and diagnostic fixtures for those 5
@@ -33,8 +34,8 @@ SRC = ROOT / 'reference' / 'troubleshooting'
 OUT = ROOT / 'public' / 'config' / 'troubleshooting-catalogue.json'
 REPORT = ROOT / 'reference' / 'outputs' / 'Troubleshooting_Coverage_Report.md'
 
-RAW_FIELDS = ['id', 'sourceRow', 'sourceHeading', 'ticketType', 'generalNotes', 'issue', 'subIssue', 'notes', 'source',
-              'ttCategory', 'area', 'subArea', 'ttTemplate', 'prototypeCoverage', 'ruleReviewStatus']
+RAW_FIELDS = ['id', 'sourceRow', 'ticketType', 'issue', 'subIssue', 'notes', 'source', 'ttCategory', 'area', 'subArea', 'ttTemplate',
+              'queryServiceType', 'summary', 'subSummary', 'prototypeCoverage', 'ruleReviewStatus']
 EXPECTED_RECORDS = 404
 EXPECTED_TYPES = 37
 
@@ -125,7 +126,7 @@ def parse_template(template, fallback_title):
 
 
 def review_notes(record, sections):
-    text = record['notes'] + '\n' + record['ttTemplate'] + '\n' + record['generalNotes']
+    text = record['notes'] + '\n' + record['ttTemplate']
     out = []
     if sections.get('unheadedSteps'):
         out.append('Steps after the Probing list have no heading in the source; read as Troubleshooting Steps.')

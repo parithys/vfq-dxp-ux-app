@@ -5,6 +5,7 @@ import { newMnpFormNumber, normalizePortInNumber } from '../../data/portInRules'
 import { mnpFormMissing, mnpFormSnapshotKey } from './donorModel';
 import type { DonorAttachmentValue, MnpFormInput, MnpFormType } from './donorModel';
 import { useEntityRecords } from '../../services/entityHooks';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 
 interface DonorAttachmentStepProps {
   value: DonorAttachmentValue;
@@ -81,7 +82,7 @@ export function DonorAttachmentStep({ value, onChange, form }: DonorAttachmentSt
         <div className="pair-grid gap-x-6 gap-y-3 pt-3 divider-top">
           <Row label="Customer">{form.customerName}</Row>
           <Row label={form.idType ?? 'ID Number'}>{form.idNumber}</Row>
-          <Row label="Port-In Number">{normalizePortInNumber(d.portInNumber ?? '')}</Row>
+          <Row label="Port-In Number">{toLocalMsisdn(normalizePortInNumber(d.portInNumber ?? '') ?? '')}</Row>
           <Row label="Plan Type">{form.mnpType === 'prepaid' ? 'Prepaid' : 'Postpaid'}</Row>
           <Row label="Donor Customer ID">{d.donorId}</Row>
           <Row label="Donor ID Type">{d.donorIdType}</Row>

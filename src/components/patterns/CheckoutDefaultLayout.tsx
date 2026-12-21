@@ -144,7 +144,7 @@ export function CheckoutDefaultLayout({
         {/* The number now carries everything about it in one place: status
             (Free/Star), its own value, its own discount, and its own
             lock-in - see numberDetail above. */}
-        <Row label="Number" value={msisdn ? `${msisdn} - ${isStarNumber ? 'Star' : 'Free'}` : '-'} detail={numberDetail} />
+        <Row label="Number" value={msisdn ? `${toLocalMsisdn(msisdn)} - ${isStarNumber ? 'Star' : 'Free'}` : '-'} detail={numberDetail} />
         {creditLimitQar !== undefined && <Row agentOnly label="Credit Limit" value={`${formatQar(creditLimitQar)}`} />}
         {/* Bill limit (2026-09-28): the agent's own figure from Plan &
             Add-ons' BillLimitEditor once they have set one, falling back to

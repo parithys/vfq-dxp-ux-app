@@ -1,6 +1,7 @@
 import { sortByBusinessUnit } from './personaOrder';
 import { EmptyState, Icon, Select, Modal, Button, Tooltip, TooltipGroup, useMinWidth, detectDeviceType, BELL_ICON, CHEVRON_DOWN, HELP_CIRCLE, MENU, MOON, SIGN_OUT, SUN, WARNING } from '@vfq-it-stack/dxp-ui';
 import { purgeProtectedDataForRole } from '../engines/roleSwitchPurge';
+import { resetApplication } from './resetApplication';
 import { formatTime } from '../lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '../lib/router';
@@ -198,6 +199,12 @@ export function PersonaSwitcher() {
             Web only (2026-11-17, user decision): a tablet or phone header leaves it out; the Dashboard hero still shows the count.
             This pill is Ticket History's only link, so on a tablet that page is reached by its address alone.
             Below sm (a phone width) the pill is hidden and the count moves into the profile menu (.menu-link-served). */}
+        {/* Clear Cache: starts the demo over - all session and stored context is cleared and the application opens at its landing screen; the agent stays signed in. Before the Customers Served pill. */}
+        <Tooltip content="Clear Cache" placement="bottom">
+          <Button variant="secondary" size="sm" aria-label="Clear Cache: reset the application and keep the current sign-in" onClick={resetApplication}>
+            Clear Cache
+          </Button>
+        </Tooltip>
         {showQnomy && detectDeviceType() !== 'tablet' && (
           <Tooltip content="Customers Served" placement="bottom">
             <Link

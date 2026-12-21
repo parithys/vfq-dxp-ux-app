@@ -9,6 +9,7 @@ import { useEntityRecords } from '../../../services/entityHooks';
 import { getEntity, listEntities } from '../../../services/entityOps';
 import { formatDateTime } from '../../../lib/format';
 import { applicableDraftOrders, resumedDraftValues, type DraftOrderOption, type DraftOrderRecord, type DraftTaskRecord } from '../draftOrders';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 /** The agent's answer, kept in the journey's draft so a reload or a step back never asks again (and never touches a draft). */
 export const DRAFT_CHOICE_KEY = 'draftOrderChoice';
@@ -131,7 +132,7 @@ function DraftOption({ option: o, selected, onSelect, stage, plan }: { option: D
     ['Journey', o.orderType],
     ['Stage', stage],
     ['Plan', plan],
-    ['Number', o.msisdn],
+    ['Number', o.msisdn ? toLocalMsisdn(o.msisdn) : o.msisdn],
     ['Created', o.createdAt ? formatDateTime(o.createdAt) : undefined],
     ['Last Modified', o.modifiedAt ? formatDateTime(o.modifiedAt) : undefined],
   ];

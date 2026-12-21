@@ -1,12 +1,10 @@
 import { useId, useRef } from 'react';
-import { Badge, Button, Card, CHECK, Checkbox, ChoiceCards, Icon, Input, UPLOAD_ICON, Textarea, X_CIRCLE, type ChoiceCard } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, Icon, Input, UPLOAD_ICON, Textarea } from '@vfq-it-stack/dxp-ui';
+import { OptionButtons } from './TroubleshootingSections';
 import type { FieldError } from './troubleshootingEngine';
 import type { TicketField, TroubleshootingRecord } from './troubleshootingTypes';
 
-const YES_NO: ChoiceCard[] = [
-  { key: 'Yes', label: 'Yes', icon: CHECK, tone: 'neutral' },
-  { key: 'No', label: 'No', icon: X_CIRCLE, tone: 'neutral' },
-];
+const YES_NO = ['Yes', 'No'];
 
 function FieldControl({ field, value, error, onChange }: { field: TicketField; value: string; error?: string; onChange: (v: string) => void }) {
   const label = field.label;
@@ -15,8 +13,12 @@ function FieldControl({ field, value, error, onChange }: { field: TicketField; v
       return <Textarea label={label} required={field.required} value={value} error={error} onChange={(e) => onChange(e.target.value)} />;
     case 'yesno':
       return (
-        <div className="choice-compact">
-          <ChoiceCards legend={`${label}${field.required ? ' *' : ''}`} name={label} items={YES_NO} value={value || undefined} onChange={onChange} />
+        <div className="stack gap-2">
+          <p className="text-fg-2 text-[length:var(--fs-label)]">
+            {label}
+            {field.required ? ' *' : ''}
+          </p>
+          <OptionButtons label={label} options={YES_NO} value={value || undefined} onChange={(v) => onChange(v ?? '')} />
           {error && <p className="field-message text-danger">{error}</p>}
         </div>
       );
@@ -52,6 +54,17 @@ function AttachmentField({ field, value, error, onChange }: { field: TicketField
     </div>
   );
 }
+
+/**
+ * The form's sections, by what kind of answer a field takes (the source groups nothing, so nothing is inferred from a field's wording): the short entries in two columns, the Yes / No
+ * questions in two columns, the free-text details and the attachments full width. Within a section the fields keep the source's order.
+ */
+const GROUPS: { title: string; first?: boolean; columns: boolean; has: (f: TicketField) => boolean }[] = [
+  { title: 'Details', first: true, columns: true, has: (f) => f.type === 'text' || f.type === 'date' || f.type === 'datetime-local' },
+  { title: 'Checks', columns: true, has: (f) => f.type === 'yesno' },
+  { title: 'Notes and Comments', columns: false, has: (f) => f.type === 'textarea' },
+  { title: 'Attachments', columns: false, has: (f) => f.type === 'attachment' },
+];
 
 /** The id of the ticket form: its Create Ticket button sits in the page's floating action bar, outside the form, and submits it by this id. */
 export const TICKET_FORM_ID = 'trouble-ticket-form';
@@ -130,9 +143,20 @@ export function TroubleTicketTemplateForm({
           if (confirmed) onSubmit();
         }}
       >
-        {s.fields.map((f) => (
-          <FieldControl key={f.id} field={f} value={values[f.id] ?? ''} error={errorOf(f.id)} onChange={(v) => onChange(f.id, v)} />
-        ))}
+        {GROUPS.map((g) => {
+          const fields = s.fields.filter(g.has);
+          if (fields.length === 0) return null;
+          return (
+            <section key={g.title} aria-label={g.title} className={g.first ? 'stack' : 'stack divider-top pt-4'}>
+              <h3 className="title title-sm">{g.title}</h3>
+              <div className={g.columns ? 'fields-2' : 'stack'}>
+                {fields.map((f) => (
+                  <FieldControl key={f.id} field={f} value={values[f.id] ?? ''} error={errorOf(f.id)} onChange={(v) => onChange(f.id, v)} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
         {s.templateNotes.length > 0 && (
           <ul className="bullet-list caption-muted">
             {s.templateNotes.map((n, i) => (
@@ -140,8 +164,7 @@ export function TroubleTicketTemplateForm({
             ))}
           </ul>
         )}
-        <p className="caption-muted">Fields marked required are those the source template marks MANDATORY.</p>
-        <label className="row-start body-text">
+        <label className="row-start body-text divider-top pt-4">
           <Checkbox checked={confirmed} onCheckedChange={(v) => onConfirm(v === true)} aria-label="Confirm the ticket" />I confirm troubleshooting is complete
           and this issue needs a ticket.
         </label>

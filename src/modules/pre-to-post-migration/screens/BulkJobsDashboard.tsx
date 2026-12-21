@@ -3,6 +3,7 @@ import { formatDateTime } from '../../../lib/format';
 import { Badge, DataTable, ErrorBanner, PageHeader } from '@vfq-it-stack/dxp-ui';
 import { emptyListMessage, useListFilters } from '../../../workspace/shared/useListFilters';
 import { useEntityError, useEntityRecords, useKindPending } from '../../../services/entityHooks';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface BulkJob {
   bulkOrderId: string;
@@ -42,7 +43,7 @@ export function BulkJobsDashboard() {
         columns={[
           { key: 'bulkOrderId', header: 'Job #' },
           { key: 'jobType', header: 'Job Type', render: (r) => r.jobType ?? r.method ?? '-' },
-          { key: 'msisdn', header: 'MSISDN / Reference', render: (r) => r.msisdn ?? r.orderIdReference ?? '-' },
+          { key: 'msisdn', header: 'MSISDN / Reference', render: (r) => (r.msisdn ? toLocalMsisdn(r.msisdn) : r.orderIdReference ?? '-') },
           { key: 'promotionId', header: 'Promotion' },
           { key: 'overallStatus', header: 'Status', render: (r) => <Badge variant={badgeVariantFor(r.overallStatus)}>{r.overallStatus}</Badge> },
           { key: 'updatedAt', header: 'Updated', render: (r) => (r.updatedAt ? formatDateTime(r.updatedAt) : '-') },

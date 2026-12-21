@@ -108,6 +108,15 @@ export function toLocalMsisdn(msisdn: string): string {
   return /^\d{8}$/.test(local) ? local : msisdn;
 }
 
+/**
+ * Every Qatar number inside a piece of display text without its +974 country code: "MSISDN +97455512001 | Rule MAP-01" reads "MSISDN 55512001 | Rule MAP-01". Only a +974 (or
+ * 00974) followed by the eight local digits (spaces or dashes allowed between them) is touched, so an amount, a date or a ticket id is never changed. For text the app
+ * composes (labels, audit lines, toasts); the stored value stays as it is.
+ */
+export function stripCountryCode(text: string): string {
+  return text.replace(/(?:\+|\b00)974[\s-]?(\d{4})[\s-]?(\d{4})(?!\d)/g, '$1$2');
+}
+
 /** How the search box matches a number: All (shown as "All"; value 'any' - no pattern: the number or a value tier), XXYY (repeating pairs), Contains, Starts With, Ends With. */
 export type SearchMode = 'any' | 'price' | 'starts' | 'ends' | 'contains' | 'xxyy';
 

@@ -12,6 +12,7 @@ import {
 } from '../../data/portInRules';
 import type { DonorDetailsValue } from './donorModel';
 import { useEntityRecords } from '../../services/entityHooks';
+import { toLocalMsisdn } from '../domain/msisdnPickerModel';
 
 interface DonorDetailsStepProps {
   value: DonorDetailsValue;
@@ -67,7 +68,7 @@ export function DonorDetailsStep({ value, onChange }: DonorDetailsStepProps) {
           value={number}
           placeholder="66000666"
           error={number ? numberError : undefined}
-          helperText={normalised && !numberError ? `Ported as ${normalised}. This is the number on the order; it cannot be changed in the journey.` : 'The number the customer is bringing to Vodafone.'}
+          helperText={normalised && !numberError ? `Ported as ${toLocalMsisdn(normalised)}. This is the number on the order; it cannot be changed in the journey.` : 'The number the customer is bringing to Vodafone.'}
           onChange={(e) => onChange({ ...value, portInNumber: e.target.value })}
         />
         <Input label="Donor Customer ID" required value={value.donorId ?? ''} helperText="The customer's ID number at the donor operator." onChange={(e) => onChange({ ...value, donorId: e.target.value })} />

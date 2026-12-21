@@ -1,4 +1,5 @@
 import { FilterSelect } from '../sections/C360Kit';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { overallCreditLimitOf } from '../creditLimitView';
 import { useState } from 'react';
 import { Icon, Label, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
@@ -54,7 +55,7 @@ export function UsageSection({ ctx }: { ctx: Ctx }) {
         actions={
           <Label className="usage-chip card">
             Select Connection
-            <FilterSelect captioned label="Select Connection" value={pickedRef} options={services.map((s) => ({ value: s.ref, label: `${s.identifier} (${s.label})` }))} onChange={setPickedRef} />
+            <FilterSelect captioned label="Select Connection" value={pickedRef} options={services.map((s) => ({ value: s.ref, label: `${toLocalMsisdn(s.identifier)} (${s.label})` }))} onChange={setPickedRef} />
             <Pill tone="green">{cur?.status ?? 'Active'}</Pill>
           </Label>
         }

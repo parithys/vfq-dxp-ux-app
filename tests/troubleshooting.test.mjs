@@ -68,7 +68,9 @@ test('the catalogue holds every source record exactly once, matching the handoff
     const r = rec(row.id);
     assert.ok(r, `${row.id} is in the catalogue`);
     assert.equal(r.sourceRow, Number(row.sourceRow), `${row.id} source row`);
-    for (const k of ['ticketType', 'issue', 'subIssue', 'source', 'ttCategory', 'area', 'subArea']) assert.equal(r[k], row[k], `${row.id} ${k}`);
+    // The index predates the workbook import: it keeps stray line breaks and spaces inside a name that the catalogue now has as one line.
+    const one = (v) => v.replace(/\s+/g, ' ').trim();
+    for (const k of ['ticketType', 'issue', 'subIssue', 'source', 'ttCategory', 'area', 'subArea']) assert.equal(one(r[k]), one(row[k]), `${row.id} ${k}`);
   }
 });
 
@@ -106,7 +108,7 @@ test('records sharing a Ticket Type / Issue / Sub-Issue path are all kept, and e
 
 test('raw source fields are preserved alongside the structured reading', () => {
   for (const r of catalogue.records) {
-    for (const k of ['generalNotes', 'notes', 'ttTemplate']) assert.equal(typeof r[k], 'string', `${r.id} ${k}`);
+    for (const k of ['notes', 'ttTemplate', 'queryServiceType', 'summary', 'subSummary']) assert.equal(typeof r[k], 'string', `${r.id} ${k}`);
     assert.ok(['reviewed-sample', 'auto-structured', 'raw-only'].includes(r.structured.structuring), r.id);
   }
 });
@@ -131,6 +133,14 @@ test('every decision rule is a proposed rule with a fallback, pointing at a ques
       if (rule.then.kind === 'focus-step') assert.ok(r.structured.steps[rule.then.step], `${rule.id} step`);
     }
   }
+});
+
+test('the source catalogue is the Trouble Ticket Guide workbook: every row, every column, and a Query Service Type on every guide', () => {
+  execFileSync('python3', ['reference/scripts/import_troubleshooting_workbook.py', '--check'], { cwd: ROOT, stdio: 'pipe' });
+  assert.equal(catalogue.records.length, 404);
+  const types = new Set(['Mobile Complaints', 'Mobile Requests', 'Fixed/5G Complaints', 'Any']);
+  for (const r of catalogue.records) assert.ok(types.has(r.queryServiceType), `${r.id}: ${r.queryServiceType}`);
+  for (const r of catalogue.records) for (const k of ['sourceHeading', 'generalNotes']) assert.ok(!(k in r), `${r.id} still carries ${k}, which the workbook does not have`);
 });
 
 test('the committed catalogue is what the generator produces from the handoff files', () => {
@@ -207,11 +217,12 @@ test('compound answers round-trip, and an answer not among the options is kept a
   assert.equal(engine.isLegacyAnswer(single, 'a phone'), true);
 });
 
-test('an action marked Unable to Complete counts only once it has a reason', () => {
+test('an action counts once it has an outcome; Unable to Complete needs no reason', () => {
   assert.equal(engine.isActionDone({ status: 'Completed' }), true);
   assert.equal(engine.isActionDone({ status: 'Not Applicable' }), true);
-  assert.equal(engine.isActionDone({ status: 'Unable to Complete' }), false);
-  assert.equal(engine.isActionDone({ status: 'Unable to Complete', reason: '  ' }), false);
+  assert.equal(engine.isActionDone({ status: 'Unable to Complete' }), true);
+  assert.equal(engine.isActionDone({ status: 'Unable to Complete', reason: '  ' }), true);
+  assert.equal(engine.isActionDone(undefined), false);
   assert.equal(engine.isActionDone({ status: 'Unable to Complete', reason: 'Customer driving' }), true);
 });
 
@@ -259,29 +270,73 @@ test('a guide starts an interaction: an ACT id on the draft and a record that ca
   assert.equal(row.msisdn, '+97400000000');
 });
 
-test('the snapshot sections follow the service type alone', async () => {
-  const { snapshotSectionKeys } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
-  const all = ['customer', 'tickets', 'account', 'activity', 'limits', 'other', 'network'];
-  assert.deepEqual(snapshotSectionKeys(undefined), all, 'no type chosen: every section, nothing hidden');
-  for (const t of ['Mobile Complaints', 'Mobile Requests', 'Mobile/Fixed/5G Complaints', 'Any']) assert.deepEqual(snapshotSectionKeys(t), all, t);
-  for (const t of ['Fixed/5G Complaints', 'Fixed/5G Request']) assert.deepEqual(snapshotSectionKeys(t), all.filter((k) => k !== 'limits'), t);
+test('the snapshot shows the relevant details and the network details, and Recent Tickets only for a possible duplicate', async () => {
+  const { snapshotSectionKeys, possibleDuplicateTickets } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  assert.deepEqual(snapshotSectionKeys(0), ['network'], 'Relevant Details stay hidden until an MSISDN or a Service Type is selected');
+  assert.deepEqual(snapshotSectionKeys(0, false, true), ['details', 'network']);
+  assert.deepEqual(snapshotSectionKeys(2, false, true), ['details', 'tickets', 'network']);
+  assert.deepEqual(snapshotSectionKeys(0, true, true), ['details', 'checks', 'network'], 'System Checks are part of the snapshot once they have started');
+  assert.deepEqual(snapshotSectionKeys(1, true, true), ['details', 'checks', 'tickets', 'network']);
+  for (const removed of ['customer', 'account', 'activity', 'limits', 'other']) assert.ok(!snapshotSectionKeys(1, true, true).includes(removed), removed);
+  const N = '+97455512001';
+  const tickets = [
+    { ticketId: 'a', queryCategory: 'Network Related', msisdns: [N] },
+    { ticketId: 'b', queryCategory: 'Billing & Payment Related', msisdns: [N] },
+    { ticketId: 'c', queryCategory: 'Network Related', msisdns: ['+97455599999'] },
+    { ticketId: 'd', queryCategory: 'Network Related', serviceDetails: [{ msisdn: '55512001' }] },
+    { ticketId: 'e', queryCategory: 'Network Related' },
+    { ticketId: 'f' },
+  ];
+  assert.deepEqual(possibleDuplicateTickets(tickets, N, 'network related').map((t) => t.ticketId), ['a', 'd'], 'this MSISDN and this category, nothing else (a ticket naming no number is not assumed to be this line)');
+  assert.deepEqual(possibleDuplicateTickets(tickets, N, undefined), [], 'no identified category, no duplicate is called');
+  assert.deepEqual(possibleDuplicateTickets(tickets, undefined, 'Network Related'), [], 'no selected line, no duplicate is called');
+  const all = JSON.parse(fs.readFileSync('public/mock-data/trouble-tickets.json', 'utf8'));
+  const rows = Array.isArray(all) ? all : all.records;
+  const cats = [...new Set(rows.map((t) => t.queryCategory).filter(Boolean))];
+  const named = rows.filter((t) => t.queryCategory && (t.msisdns?.length || t.serviceDetails?.length));
+  let seen = 0;
+  for (const c of cats) {
+    for (const n of new Set(named.filter((t) => t.queryCategory === c).flatMap((t) => t.msisdns ?? []).slice(0, 25))) {
+      const hit = possibleDuplicateTickets(rows, n, c);
+      assert.ok(hit.length > 0 && hit.every((t) => t.queryCategory === c && (t.msisdns ?? []).concat((t.serviceDetails ?? []).map((d) => d.msisdn)).some((m) => m.replace(/\D/g, '').slice(-8) === n.replace(/\D/g, '').slice(-8))), `${c} ${n}`);
+      seen++;
+    }
+  }
+  assert.ok(seen > 0);
 });
 
-test('a guide is linked to a query issue only by its title, and the rule for that issue and the service type picks the snapshot details', async () => {
-  const { queryIssueForGuide } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+test('a guide gets its Query Type from the query issue its Summary and Sub-Summary name, and the Auto-Fetch rule for that Query Type and its Service Type picks the Relevant Details', async () => {
+  const { queryTypeOfGuide } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
   const { groupPreviewRows } = await load('/src/workspace/customer360/queryFlow/previewFieldResolver.ts');
   const { resolvePreviewRule } = await load('/src/workspace/customer360/queryFlow/lineDetailsModel.ts');
   const issues = JSON.parse(fs.readFileSync('public/config/query-issues.json', 'utf8'));
-  const issue = queryIssueForGuide(issues.issues, 'Slow Data Performance');
-  assert.equal(issue?.category, 'Network Related');
-  assert.equal(queryIssueForGuide(issues.issues, 'slow data  performance')?.id, issue.id, 'case and punctuation are ignored');
-  assert.equal(queryIssueForGuide(issues.issues, 'Cannot update Billing Profile'), undefined, 'no title match, no issue: nothing is guessed');
-  const mobile = resolvePreviewRule(issues, issue.category, 'Mobile Complaints');
-  const fixed = resolvePreviewRule(issues, issue.category, 'Fixed/5G Complaints');
-  assert.notDeepEqual(mobile.fields, fixed.fields, 'the same issue calls for different details on different service types');
+  const norm = (v) => (v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Expected, written from the data itself and not from the function: the categories of the issues that carry the guide's Summary + Sub-Summary.
+  let typed = 0;
+  let untyped = 0;
+  for (const r of catalogue.records) {
+    const cats = new Set(issues.issues.filter((i) => r.summary && norm(i.summary) === norm(r.summary) && norm(i.subSummary) === norm(r.subSummary)).map((i) => i.category));
+    const got = queryTypeOfGuide(issues.issues, r);
+    assert.equal(got, cats.size === 1 ? [...cats][0] : undefined, `${r.id}`);
+    if (got) typed++;
+    else untyped++;
+  }
+  assert.equal(typed + untyped, 404, 'conservation: every guide is typed or untyped');
+  assert.ok(typed > 300 && untyped > 0, 'most guides have a Query Type; those without a Summary stay without one');
+  assert.equal(queryTypeOfGuide(issues.issues, { summary: '', subSummary: '' }), undefined, 'no Summary, no Query Type');
+  assert.equal(queryTypeOfGuide(issues.issues, { summary: 'No such summary', subSummary: 'x' }), undefined, 'a Summary no query issue carries is not guessed');
+  const slow = catalogue.records.find((r) => r.structured.title === 'Slow Data Performance');
+  assert.equal(queryTypeOfGuide(issues.issues, slow), 'Network Related');
+  const mobile = resolvePreviewRule(issues, 'Network Related', 'Mobile Complaints');
+  const fixed = resolvePreviewRule(issues, 'Network Related', 'Fixed/5G Complaints');
+  assert.notDeepEqual(mobile.fields, fixed.fields, 'the same Query Type calls for different details on different service types');
   const grouped = groupPreviewRows(fixed.fields.map((label) => ({ label, value: undefined })));
   assert.equal(grouped.flatMap((g) => g.rows).length, fixed.fields.length, 'conservation: every field of the rule is shown once');
   assert.ok(!grouped.some((g) => g.title === 'Limits & Balance'), 'a fixed rule lists no limits');
+});
+
+test('the Auto-Fetch rules the snapshot reads are the rules of Auto-Fetch-Requirements.xlsx', () => {
+  execFileSync('python3', ['reference/scripts/check_autofetch_rules.py'], { cwd: ROOT, stdio: 'pipe' });
 });
 
 test('a Check shows only the part of Customer 360 its step is mapped to, and nothing is mapped to a field that does not exist', async () => {
@@ -348,6 +403,18 @@ test('probing is sequential: each question appears once the one before is answer
   for (const g of catalogue.records.filter((x) => x.structured.questions.length)) assert.equal(engine.visibleQuestionCount(g.structured.questions, {}, g.structured.decisionRules), 1, g.id);
 });
 
+test('guided actions are put one at a time: none before the probing is complete, then the next only once the one before has its outcome', () => {
+  const steps = [{ text: 'a', details: [] }, { text: 'b', details: [] }, { text: 'c', details: [] }];
+  const done = { status: 'Completed' };
+  assert.equal(engine.visibleActionCount(steps, {}, false), 0, 'probing not complete: no action yet');
+  assert.equal(engine.visibleActionCount(steps, {}, true), 1, 'the first action opens the actions');
+  assert.equal(engine.visibleActionCount(steps, { 0: done }, true), 2);
+  assert.equal(engine.visibleActionCount(steps, { 0: { status: 'Unable to Complete' } }, true), 2, 'Unable to Complete records itself and opens the next');
+  assert.equal(engine.visibleActionCount(steps, { 0: { status: 'Unable to Complete', reason: 'no access' } }, true), 2);
+  assert.equal(engine.visibleActionCount(steps, { 0: done, 1: done, 2: done }, true), 3, 'never more than the guide has');
+  assert.equal(engine.visibleActionCount([], {}, true), 0, 'no steps, none shown');
+});
+
 test('guided actions wait for the probing, and a ticket waits for the probing and every action', () => {
   const r = rec('TT-388');
   const q = r.structured.questions, rules = r.structured.decisionRules, steps = r.structured.steps;
@@ -361,7 +428,7 @@ test('guided actions wait for the probing, and a ticket waits for the probing an
   assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: done }), true);
   assert.equal(engine.troubleshootingComplete(r, { ...d, answers: {}, actions: done }), false, 'probing not complete');
   assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: undefined } }), false, 'an action without an outcome');
-  assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: { status: 'Unable to Complete' } } }), false, 'unable to complete needs its reason');
+  assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: { status: 'Unable to Complete' } } }), true, 'unable to complete needs no reason');
   assert.equal(engine.troubleshootingComplete(r, { ...d, answers, actions: { ...done, 3: { status: 'Unable to Complete', reason: 'customer away' } } }), true);
   const bare = catalogue.records.find((x) => !x.structured.questions.length && !x.structured.steps.length);
   if (bare) assert.equal(engine.troubleshootingComplete(bare, engine.newDraft(bare, 'CUST-T', undefined, 'agent', NOW)), true, 'a guide with nothing to do is complete');
@@ -403,9 +470,11 @@ test('every probing question has predefined answers, and Others is how the agent
   assert.ok(total > 600);
 });
 
-test('a ticket is needed for every outcome but Resolved', () => {
+test('a ticket is needed for every outcome but Resolved and Awaiting Customer Input; the page offers exactly those three outcomes', () => {
   assert.equal(engine.needsTicket(undefined), false);
   assert.equal(engine.needsTicket('Resolved'), false);
+  assert.equal(engine.needsTicket('Awaiting Customer Input'), false, 'the interaction stays open for the customer');
+  assert.deepEqual(engine.JOURNEY_OUTCOMES, ['Resolved', 'Not Resolved', 'Awaiting Customer Input']);
   for (const o of ['Not Resolved', 'Unable to Complete Troubleshooting', 'Escalation Required']) assert.equal(engine.needsTicket(o), true, o);
 });
 
@@ -453,6 +522,41 @@ test('search finds records by id, source row, title and words in the notes', () 
   assert.ok(hits('TT-388').includes('TT-388'));
   assert.ok(hits('mobile data').includes('TT-388'));
   assert.deepEqual(hits('zzzz-no-such-thing'), []);
+});
+
+test('search keeps the phrase together, and an exact Issue wins over longer ones containing it', () => {
+  const all = catalogue.records;
+  const issue = all.find((r) => all.some((o) => o !== r && o.subIssue.toLowerCase().includes(r.subIssue.toLowerCase()) && o.subIssue !== r.subIssue));
+  assert.ok(issue, 'the catalogue has an Issue contained in a longer one');
+  const shown = engine.searchGuides(all, issue.subIssue);
+  assert.ok(shown.length > 0 && shown.every((r) => r.subIssue.toLowerCase() === issue.subIssue.toLowerCase()), 'only exact Issues');
+  assert.ok(all.filter((r) => engine.matchesSearch(r, issue.subIssue)).length > shown.length, 'longer matches exist and are dropped');
+  assert.equal(engine.searchGuides(all, '').length, all.length);
+  const words = issue.subIssue.split(' ').reverse().join(' ');
+  assert.ok(engine.searchGuides(all, words).every((r) => engine.matchesSearch(r, words)), 'reordered words are not matched unless the phrase is present');
+});
+
+test('every search example under the guide search finds guides', async () => {
+  const { SEARCH_EXAMPLES } = engine;
+  const listed = engine.listedGuides(catalogue.records);
+  const names = new Map(listed.map((r) => [r.id, r.structured.title]));
+  assert.ok(SEARCH_EXAMPLES.length > 0);
+  for (const e of SEARCH_EXAMPLES) assert.ok(engine.searchGuidesByName(listed, names, e).length > 0, `"${e}" finds no guide`);
+});
+
+test('the list search finds only guides whose Issue (the TT Template title the list shows) contains the keyword, and an exact Issue wins', () => {
+  const listed = engine.listedGuides(catalogue.records);
+  const names = new Map(listed.map((r) => [r.id, r.structured.title]));
+  const norm = (v) => v.replace(/\s+/g, ' ').trim().toLowerCase();
+  for (const q of ['sms', 'DATA', 'roaming', 'billing', 'sim', 'ussd', 'no such words']) {
+    const hits = engine.searchGuidesByName(listed, names, q);
+    for (const r of hits) assert.ok(norm(names.get(r.id)).includes(norm(q)), `${q}: ${names.get(r.id)}`);
+    const contain = listed.filter((r) => norm(names.get(r.id)).includes(norm(q)));
+    assert.ok(hits.length <= contain.length && (hits.length === contain.length || hits.every((r) => norm(names.get(r.id)) === norm(q))), `${q}: nothing is dropped except for an exact Query Issue`);
+  }
+  assert.equal(engine.searchGuidesByName(listed, names, '  ').length, listed.length, 'no keyword, every guide');
+  const one = listed[0];
+  assert.deepEqual(engine.searchGuidesByName(listed, names, names.get(one.id).toUpperCase()).map((r) => names.get(r.id).toLowerCase()), [names.get(one.id).toLowerCase()].flatMap((n) => listed.filter((r) => names.get(r.id).toLowerCase() === n).map((r) => n)), 'case is ignored');
 });
 
 test('toWorkflow lists checks, probes, actions, resolution and ticket nodes in source order', () => {
@@ -522,5 +626,120 @@ test('no email address is published in the troubleshooting source, catalogue or 
   for (const f of files) {
     const hit = fs.readFileSync(path.join(ROOT, f), 'utf8').match(email);
     assert.equal(hit, null, `${f} carries an email address: ${hit?.[0]}`);
+  }
+});
+
+
+test('Customer 360 "How can we help today?" finds issues with the guide search and runs the chosen guide through the one GuideRunner', () => {
+  const card = fs.readFileSync(path.join(ROOT, 'src/workspace/customer360/queryFlow/QueryFlowCard.tsx'), 'utf8');
+  const page = fs.readFileSync(path.join(ROOT, 'src/modules/trouble-tickets/TroubleTicketWorkflowPage.tsx'), 'utf8');
+  assert.match(card, /searchGuidesByName\(/, 'the guide list\'s own search');
+  assert.match(card, /SEARCH_EXAMPLES/, 'the guide list\'s own examples');
+  assert.match(card, /aria-label="Matching issues"/, 'results stay in the Matching issues container');
+  assert.match(card, /Pages, Sections & Fields/, 'the Pages, Sections & Fields container stays');
+  assert.match(card, /<GuideRunner/, 'the chosen issue opens the guide');
+  assert.match(page, /<GuideRunner/, 'the Troubleshoot Issue page runs guides through the same component');
+  assert.doesNotMatch(card, /QueryPreviewModal|QueryCategoriesDrawer|CloseInteractionDrawer/, 'the earlier issue-selection flow is not mixed in');
+});
+
+test('a recurring probe with no source options offers answers that fit its topic, never the plain Yes / No / Not sure', () => {
+  const ctx = { msisdns: [], billingProfiles: [] };
+  const ask = (text) => engine.answerOptionsFor({ text, details: [] }, ctx);
+  assert.deepEqual(ask('Signal Presence or Strength'), ['No signal', 'Weak signal', 'Fluctuating signal', 'Good signal']);
+  assert.deepEqual(ask('Is it happening indoors or outdoors?'), ['Indoors', 'Outdoors', 'Both']);
+  assert.deepEqual(ask('Ask the customer how many signal bars do you see?').length, 6);
+  assert.deepEqual(ask('Verify the last recharge.'), ['Verified', 'Could not verify']);
+  assert.deepEqual(ask('Does the customer see the message?'), ['Yes', 'No', 'Not sure'], 'a real yes/no question keeps its plain answers');
+  // Every distinct probe of the catalogue still has answers, and the topical ones are never the plain set.
+  const texts = new Set(catalogue.records.flatMap((r) => r.structured.questions.filter((q) => !q.options && !q.parts).map((q) => q.text)));
+  for (const t of texts) assert.ok(ask(t).length > 0, t);
+  const topical = [...texts].filter((t) => engine.topicAnswers({ text: t, details: [] }).length > 0);
+  assert.ok(topical.length >= 10, 'the topic table covers the recurring probes');
+  for (const t of topical) assert.notDeepEqual(ask(t), ['Yes', 'No', 'Not sure'], t);
+});
+
+test('a guide reads as headed sections; nothing in its notes is lost or invented', async () => {
+  const doc = await load('/src/modules/trouble-tickets/guideDocumentModel.ts');
+  const s = doc.parseGuideDocument('Notes\nSomething first\nSystem Checks:\n1. Check A\n\nProbing\n1. Ask B\nTroubleshooting Steps:\n1. Do C');
+  assert.deepEqual(s.map((x) => x.heading), ['Notes', 'System Checks', 'Probing', 'Troubleshooting Steps']);
+  assert.deepEqual(s[1].lines, ['1. Check A']);
+  assert.deepEqual(doc.parseGuideDocument('Plain text only').map((x) => x.heading), ['Guide'], 'no heading: one section');
+  assert.deepEqual(doc.parseGuideDocument('   \n'), []);
+  // Conservation over the whole catalogue: every non-blank, non-heading line of every guide's notes lands in exactly one section.
+  for (const r of catalogue.records) {
+    const lines = r.notes.split('\n').map((l) => l.trim()).filter(Boolean);
+    const kept = doc.parseGuideDocument(r.notes).reduce((n, x) => n + x.lines.length, 0);
+    assert.ok(kept <= lines.length && kept >= lines.length - 12, `${r.id}: ${kept} of ${lines.length}`);
+  }
+});
+
+test('the guide drawer searches every page by all the words typed, and opens at the guide most like the current one', async () => {
+  const doc = await load('/src/modules/trouble-tickets/guideDocumentModel.ts');
+  const ofType = catalogue.records.filter((r) => r.ticketType === 'Voice/SMS/Data');
+  assert.ok(ofType.length > 3);
+  const hits = doc.searchGuideDocuments(ofType, 'airplane mode');
+  assert.ok(hits.length > 0, 'a keyword in the notes is found');
+  for (const h of hits) {
+    const g = ofType.find((x) => x.id === h.guideId);
+    const sec = doc.troubleshootingSections(g.notes)[h.section];
+    const text = `${sec.heading} ${sec.lines.join(' ')}`.toLowerCase();
+    assert.ok(text.includes('airplane') && text.includes('mode'), `${h.guideId}: every word is in the section it points to`);
+  }
+  assert.deepEqual(doc.searchGuideDocuments(ofType, '   '), []);
+  assert.deepEqual(doc.searchGuideDocuments(ofType, 'zzzznotaword'), []);
+  const current = ofType.find((r) => r.id === 'TT-393');
+  assert.equal(doc.relevantGuide(ofType, current)?.id, 'TT-393', 'a guide is most like itself');
+  assert.equal(doc.relevantGuide([], current), undefined);
+});
+
+test('a guide section reads as steps with their sub-points, and no line of it is dropped', async () => {
+  const doc = await load('/src/modules/trouble-tickets/guideDocumentModel.ts');
+  const blocks = doc.formatSection(['Local Calls', '1. Check A.', '2. Check B', '- If on, remove it.', '- Otherwise go on.', '3. Raise TT.', 'International Calls', '1. Check C.']);
+  assert.deepEqual(blocks.map((b) => b.kind), ['heading', 'steps', 'heading', 'steps']);
+  assert.deepEqual(blocks[1].items.map((i) => i.n), [1, 2, 3]);
+  assert.deepEqual(blocks[1].items[1].subs, ['If on, remove it.', 'Otherwise go on.']);
+  // Over the whole catalogue: every line of every section comes out exactly once (as a heading, a text, a step or a sub-point).
+  for (const r of catalogue.records) {
+    for (const s of doc.parseGuideDocument(r.notes)) {
+      const out = doc.formatSection(s.lines).reduce((n, b) => n + (b.kind === 'steps' ? b.items.reduce((m, i) => m + 1 + i.subs.length, 0) : 1), 0);
+      assert.equal(out, s.lines.length, `${r.id} / ${s.heading}`);
+    }
+  }
+});
+
+test('the guide drawer opens at the section most like the question, and at none when nothing is shared', async () => {
+  const doc = await load('/src/modules/trouble-tickets/guideDocumentModel.ts');
+  const ofType = catalogue.records.filter((r) => r.ticketType === 'WIFI/MIFI/MBB/GigaHome 4G');
+  const hit = doc.relevantSection(ofType, 'Verify location of the customer when trying to make the call');
+  assert.ok(hit, 'a shared word is found');
+  const g = ofType.find((x) => x.id === hit.guideId);
+  const text = `${doc.troubleshootingSections(g.notes)[hit.section].lines.join(' ')}`.toLowerCase();
+  assert.ok(text.includes('location') || text.includes('customer') || text.includes('call'));
+  assert.equal(doc.relevantSection(ofType, 'zzzz qqqq'), undefined);
+  assert.equal(doc.relevantSection(ofType, ''), undefined);
+});
+
+test('the guide drawer shows only the Troubleshooting Steps of a guide', async () => {
+  const doc = await load('/src/modules/trouble-tickets/guideDocumentModel.ts');
+  const s = doc.troubleshootingSections('Notes\nA\nProbing\n1. Q\nTroubleshooting Steps:\n1. Do C\nProbing/Troubleshooting Steps\n1. Do D');
+  assert.deepEqual(s.map((x) => x.heading), ['Troubleshooting Steps', 'Probing/Troubleshooting Steps']);
+  assert.deepEqual(doc.troubleshootingSections('Notes\nOnly notes'), []);
+  const hits = doc.searchGuideDocuments(catalogue.records.slice(0, 80), 'recent order');
+  for (const h of hits) assert.match(h.heading, /troubleshooting/i, `${h.guideId}: a hit is always a Troubleshooting section`);
+});
+
+test('the outcomes offered for a guided action are worded for the step and always record one of the three outcomes', () => {
+  const plain = ['Completed', 'Not Applicable', 'Unable to Complete'];
+  const statuses = (t) => engine.actionOutcomesFor(t).map((o) => o.status);
+  assert.deepEqual(engine.actionOutcomesFor('Check RTB if the customer has enough balance.').map((o) => o.label), ['Checked', 'Not Applicable', 'Could Not Check']);
+  assert.deepEqual(engine.actionOutcomesFor('Ask the customer to try another handset.').map((o) => o.label), ['Customer Confirmed', 'Not Applicable', 'Customer Declined']);
+  assert.deepEqual(engine.actionOutcomesFor('Restart handset').map((o) => o.label), ['Done', 'Not Applicable', 'Could Not Do It']);
+  assert.deepEqual(engine.actionOutcomesFor('Raise TT.').map((o) => o.label), plain, 'a step that fits no wording keeps the plain three');
+  // Over every action of the catalogue: three outcomes, in the order Completed / Not Applicable / Unable to Complete, each labelled in Title Case.
+  for (const r of catalogue.records) {
+    for (const st of r.structured.steps) {
+      assert.deepEqual(statuses(st.text), plain, st.text);
+      for (const o of engine.actionOutcomesFor(st.text)) assert.match(o.label, /^[A-Z][A-Za-z]*( (to|[A-Z][A-Za-z]*))*$/, o.label);
+    }
   }
 });

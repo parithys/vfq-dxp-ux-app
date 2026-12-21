@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { Badge, Button, CHEVRON_LEFT, DateInput, EmptyState, EntityMissing, Icon, Input, PageHeader, Select, Tooltip } from '@vfq-it-stack/dxp-ui';
 import { useCustomerCreditBreakdown } from './useCreditLimitBreakdown';
 import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCustomerNotice';
@@ -169,7 +170,7 @@ export function BillingProfileDetails({
           <EditableField first canEdit={canEdit} onEdit={() => openEdit('contact')}>
             <div className="fields-sm">
               <Field label="Billing Contact" value={profile.billingContactName} />
-              <Field label="Phone" value={profile.billingContactPhone} />
+              <Field label="Phone" value={profile.billingContactPhone ? toLocalMsisdn(profile.billingContactPhone) : profile.billingContactPhone} />
               <Field label="Email" value={profile.billingContactEmail} />
             </div>
           </EditableField>

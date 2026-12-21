@@ -1,4 +1,5 @@
 import { isBusinessSegment } from '../../../engines/businessSegment';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { Button, IC_ARROW_RIGHT, Icon, strOrEmpty as str } from '@vfq-it-stack/dxp-ui';
 import { useState } from 'react';
 import { accountInformationResolvers } from '../sections/accountInformationResolvers';
@@ -51,7 +52,7 @@ export function AccountSection({ ctx }: { ctx: Ctx }) {
             </div>
             <div>
               <Label>Primary MSISDN</Label>
-              <Value>{str(r('Primary MSISDN'))}</Value>
+              <Value>{toLocalMsisdn(str(r('Primary MSISDN')))}</Value>
             </div>
             <div>
               <Label>Segment</Label>
@@ -113,7 +114,7 @@ export function AccountSection({ ctx }: { ctx: Ctx }) {
                   {k.mobile && (
                     <div className="text-secondary inline-flex items-center gap-2">
                       <Icon path={ICON.phone} className="icon-xs " />
-                      {k.mobile}
+                      {toLocalMsisdn(k.mobile)}
                     </div>
                   )}
                   {k.email && (

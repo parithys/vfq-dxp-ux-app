@@ -4,6 +4,7 @@ import { Button, Card, DOC, Icon, TabStrip } from '@vfq-it-stack/dxp-ui';
 import { AttachmentPreview } from './AttachmentPreview';
 import { attachmentShape } from './attachmentModel';
 import type { OrderAttachment } from './attachmentModel';
+import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 
 /** The order facts the entered-details check reads. */
 export interface CompareOrder {
@@ -44,7 +45,7 @@ function enteredDetailsFor(doc: OrderAttachment, order: CompareOrder): { label: 
       { label: 'Customer', value: order.customerName },
       { label: 'ID Number', value: order.idNumber },
       { label: 'Order', value: order.orderId },
-      { label: 'MSISDN', value: order.msisdn },
+      { label: 'MSISDN', value: order.msisdn ? toLocalMsisdn(order.msisdn) : order.msisdn },
     ];
   }
   return [

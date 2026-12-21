@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Badge, type DeviceType } from '@vfq-it-stack/dxp-ui';
 import { SimSerialScanner } from './SimSerialScanner';
 import { issueEsimProfile } from './esimProfile';
+import { toLocalMsisdn } from './msisdnPickerModel';
 
 export type SimType = 'Physical' | 'eSIM';
 
@@ -120,7 +121,7 @@ export function SimTypeStep({ value, customerEmail, onChange, device, prePaired,
             <div className="flex justify-between gap-3">
               <dt className="text-fg">Mobile Number</dt>
               {/* Read-only: the number is the one already on the SIM and cannot be edited here. */}
-              <dd className="text-fg font-medium">{value.prePairedMsisdn ?? '-'}</dd>
+              <dd className="text-fg font-medium">{value.prePairedMsisdn ? toLocalMsisdn(value.prePairedMsisdn) : '-'}</dd>
             </div>
             {extraRows?.map(([rowLabel, rowValue]) => (
               <div key={rowLabel} className="flex justify-between gap-3">

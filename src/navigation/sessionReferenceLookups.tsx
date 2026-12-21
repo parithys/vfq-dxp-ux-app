@@ -7,6 +7,7 @@ import { type AccountRecord, type CustomerRecord } from '../engines/customer360E
 import { groupServicesByCategory, listCustomerServices, type ServiceSources } from '../engines/customerServicesEngine';
 import type { ToastBrand, ToastKind, ToastOptions, ToastRow, ToastServiceLink } from '../stores/notificationSlice';
 import { listEntities } from '../services/entityOps';
+import { toLocalMsisdn } from '../components/domain/msisdnPickerModel';
 
 export interface QTicketRecord {
   qTicketId: string;
@@ -287,7 +288,7 @@ function ticketToastRows(
     },
     {
       label: 'Mobile Number',
-      value: mobile ?? 'Not captured',
+      value: mobile ? toLocalMsisdn(mobile) : 'Not captured',
       // The relationship on THIS number, in brackets beneath it (2026-09-25).
       // Absent rather than guessed for a competitor's customer and for a
       // Vodafone customer with no active line - neither has a prepaid or

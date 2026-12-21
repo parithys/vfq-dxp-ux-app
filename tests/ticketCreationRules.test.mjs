@@ -108,7 +108,7 @@ test('a ticket created from a query shows every field Create Ticket captured; on
   const rows = Object.fromEntries(d.ticketInformationRows(created).map((r) => [r.label, r.value]));
   assert.deepEqual(rows, { 'Ticket Type': 'Complaint', 'Service Type': 'Mobile Complaints', Source: 'Customer', 'TT Category': 'Complaints', Area: 'Roaming', 'Sub Area': 'Data', Severity: 'Critical',
     'Query Category': 'Service Related', 'Query Issue': 'Roaming Data', 'Interaction Type': 'Complaints', Topic: 'Roaming', 'Sub-Topic': 'Roaming Data', 'Linked Activity': 'ACT-1',
-    'Service MSISDNs': '+97455513048, +97455520041', 'Created By': 'USR-1101', 'Ticket Description': 'Line 1\nLine 2' });
+    'Service MSISDNs': '55513048, 55520041', 'Created By': 'USR-1101', 'Ticket Description': 'Line 1\nLine 2' });
   const partial = d.ticketInformationRows({ ...created, source: undefined, msisdns: [], description: '  ' });
   assert.equal(partial.find((r) => r.label === 'Source').value, '-');
   assert.equal(partial.find((r) => r.label === 'Service MSISDNs').value, '-');
@@ -407,14 +407,6 @@ test('the Select MSISDNs drawer lists the primary line first; Service Details li
   assert.doesNotMatch(page, /Copied on submit/);
 });
 
-test('the Query flow cards are compact, and a Query Service Type never breaks onto two lines', () => {
-  const card = fs.readFileSync('src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'utf8');
-  assert.match(card, /option-card-row option-card-row-compact option-card-scroll/);
-  assert.match(card, /option-card option-card-center option-card-inline px-5 py-2\.5 \$\{selected/, 'the same height as the Query Service Type cards, the tag beside the number');
-  assert.match(card, /option-card-row option-card-row-compact">\s*\{offeredTypes\.map/, 'the Query Service Type cards use the same row, so the same spacing');
-  assert.match(card, /option-card option-card-center option-card-inline px-5 py-2\.5 \$\{selected \? CARD_SELECTED : CARD_IDLE\}`\}>\s*\{selected && <SelectedTick \/>\}\s*<span className="body-text font-semibold">\{t\}/);
-});
-
 test('Create Ticket: the query\'s details are a collapsed disclosure, and the multiline issue field is the Actual Issue', () => {
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
   assert.match(page, /<details className="ticket-disclosure">\s*<summary>Interaction &amp; Network Details<\/summary>\s*<dl className="ticket-strip">/, 'closed until opened (no open attribute)');
@@ -443,16 +435,6 @@ test('the MSISDN drawer has a Cancel that puts the selection back as it was when
   assert.match(d, /onClose=\{cancel\}/, 'closing it with the X or Escape is a cancel too');
   const page = fs.readFileSync('src/workspace/support/CreateTicketPage.tsx', 'utf8');
   assert.match(page, /onRestore=\{\(r\) => \{ setRefs\(r\); stamp\(\); \}\}/);
-});
-
-test('numbers are shown without the +974 prefix wherever one is chosen, and stored in full', () => {
-  for (const f of ['src/workspace/customer360/queryFlow/QueryFlowCard.tsx', 'src/workspace/support/SelectMsisdnsDrawer.tsx', 'src/modules/trouble-ticketing-complaints/screens/SelectRecipientsDrawer.tsx', 'src/components/patterns/LineSelectionStep.tsx']) {
-    const src = fs.readFileSync(f, 'utf8');
-    assert.match(src, /toLocalMsisdn\(l(ine)?\.identifier\)/, f);
-    assert.doesNotMatch(src, />\{l(ine)?\.identifier\}</, `${f} shows the raw number nowhere`);
-  }
-  // Searching still finds a number by either form.
-  assert.match(fs.readFileSync('src/workspace/support/SelectMsisdnsDrawer.tsx', 'utf8'), /\$\{l\.identifier\} \$\{toLocalMsisdn\(l\.identifier\)\} \$\{l\.label\}/);
 });
 
 test('network details as snapshots: the first fetch of a service is the baseline, later ones are comparisons, and the BNG state is compared before / after', async () => {

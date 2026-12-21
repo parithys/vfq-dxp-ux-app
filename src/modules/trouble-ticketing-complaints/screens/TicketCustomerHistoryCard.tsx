@@ -6,6 +6,7 @@ import { useNavigate } from '../../../lib/router';
 import { useEntityRecords } from '../../../services/entityHooks';
 import { otherTicketsOfNumbers } from './ticketHistoryModel';
 import type { Ticket } from './ticketDetailModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Props {
   ticket: Ticket;
@@ -28,7 +29,7 @@ export function TicketCustomerHistoryCard({ ticket }: Props) {
   return (
     <Card className="p-5" aria-label="Other tickets for this number">
       <h2 className="title title-md">Other Tickets ({others.length})</h2>
-      {numbers.length > 0 && <p className="caption-secondary mb-3">For {numbers[0]}{others.length > MAX_SHOWN ? ` · The ${MAX_SHOWN} most recent` : ''}</p>}
+      {numbers.length > 0 && <p className="caption-secondary mb-3">For {toLocalMsisdn(numbers[0])}{others.length > MAX_SHOWN ? ` · The ${MAX_SHOWN} most recent` : ''}</p>}
       {others.length === 0 ? (
         <p className="muted-body">No other tickets for this number.</p>
       ) : (

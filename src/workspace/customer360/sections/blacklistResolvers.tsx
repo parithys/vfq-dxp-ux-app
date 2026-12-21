@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 import { Badge } from '@vfq-it-stack/dxp-ui';
 import { computeBillingSummary, type Customer360Data } from '../../../engines/customer360Engine';
 import { formatAmountAny } from '../../../lib/format';
@@ -39,6 +40,6 @@ export const blacklistResolvers: Record<string, Resolver> = {
     const msisdns = Array.from(
       new Set([data.customer.phone, ...data.contacts.map((c) => c.cellNumber as string | undefined)].filter(Boolean))
     ) as string[];
-    return msisdns.length > 0 ? msisdns.join(', ') : undefined;
+    return msisdns.length > 0 ? stripCountryCode(msisdns.join(', ')) : undefined;
   },
 };

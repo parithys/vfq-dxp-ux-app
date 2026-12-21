@@ -84,9 +84,7 @@ export interface StructuredGuide {
 export interface TroubleshootingRecord {
   id: string;
   sourceRow: number;
-  sourceHeading: string;
   ticketType: string;
-  generalNotes: string;
   issue: string;
   subIssue: string;
   notes: string;
@@ -95,6 +93,10 @@ export interface TroubleshootingRecord {
   area: string;
   subArea: string;
   ttTemplate: string;
+  /** The workbook's Query Service Type for this guide (Mobile Complaints, Mobile Requests, Fixed/5G Complaints or Any), and its Summary and Sub-Summary (blank where the workbook has none). */
+  queryServiceType: string;
+  summary: string;
+  subSummary: string;
   prototypeCoverage: string;
   ruleReviewStatus: string;
   /** How many records share this record's Ticket Type / Issue / Sub-Issue (1 = unique). */
@@ -163,7 +165,8 @@ export interface ActionRecord {
   reason?: string;
 }
 
-export type JourneyOutcome = 'Resolved' | 'Not Resolved' | 'Unable to Complete Troubleshooting' | 'Escalation Required';
+/** How a guide ended. Unable to Complete Troubleshooting and Escalation Required are no longer offered; drafts that already carry them still read and still lead to a ticket. */
+export type JourneyOutcome = 'Resolved' | 'Not Resolved' | 'Awaiting Customer Input' | 'Unable to Complete Troubleshooting' | 'Escalation Required';
 
 export interface TicketActivity {
   at: string;

@@ -19,6 +19,7 @@ import {
   type FixedDevice,
 } from './fixedActivationModel';
 import { Button, CHEVRON_RIGHT, Icon, type SummaryField, type WizardStep } from '@vfq-it-stack/dxp-ui';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 type Values = Record<string, unknown>;
 const at = (v: Values, ...path: string[]): unknown => path.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Values)[k] : undefined), v);
@@ -77,7 +78,7 @@ export function fixedNumberStep(): WizardStep {
     key: 'number',
     label: NUMBER_SELECTION_LABEL,
     summary: [
-      { key: 'msisdn', label: 'Fixed Line Number', type: 'text', value: (v) => at(v, 'msisdn') },
+      { key: 'msisdn', label: 'Fixed Line Number', type: 'text', value: (v) => { const m = at(v, 'msisdn'); return typeof m === 'string' ? toLocalMsisdn(m) : m; } },
       { key: 'devices', label: 'Devices', type: 'text', optional: true, value: (v) => ((at(v, 'devices') as FixedDevice[] | undefined) ?? []).map((d) => d.name).join(', ') || undefined },
     ],
     render: ({ values, setValue, goNext }) => <NumberDevicesStep values={values} setValue={setValue} goNext={goNext} />,
@@ -100,7 +101,7 @@ export const homeOrderDetailRows = (values: Values): { label: string; value: str
   const rows: [string, string | undefined][] = [
     ['Customer ID', [contact?.idType, contact?.idNumber].filter(Boolean).join(' ') || undefined],
     ['Service Type', serviceTypeLabel(serviceTypeOfOrder(values))],
-    ['Fixed Line Number (FLN)', typeof values.msisdn === 'string' && values.msisdn ? values.msisdn : undefined],
+    ['Fixed Line Number (FLN)', typeof values.msisdn === 'string' && values.msisdn ? toLocalMsisdn(values.msisdn) : undefined],
     ['Activation Mode', serviceTypeOfOrder(values) ? mode : undefined],
     ['Installation Address', billingAddressLine(values.address as BillingAddressFields | undefined)],
     ['Building', rfs?.buildingName],

@@ -395,7 +395,7 @@ export function C360ProductsServices({
                               customerId={data.customer.customerId}
                               customerName={data.customer.name ?? data.customer.customerId}
                               installedAssetId={String(sel.asset.installedAssetId)}
-                              serviceLabel={selected.identifier}
+                              serviceLabel={toLocalMsisdn(selected.identifier)}
                               value={ussdPush[String(sel.asset.installedAssetId)] ?? str(sel.asset.ussdPushPreference)}
                               onSaved={(v) => setUssdPush((prev) => ({ ...prev, [String(sel.asset?.installedAssetId)]: v }))}
                             />

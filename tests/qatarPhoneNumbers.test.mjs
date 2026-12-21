@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { close } from './harness.mjs';
+import { close, load } from './harness.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LANDLINE_FIELDS = new Set(['workPhone', 'voipNumber']);
@@ -59,4 +59,14 @@ test('the mobile and landline rules are exact complements on the 8-digit space',
     assert.equal(isQatarMobileLocalNumber(bad), false, bad);
     assert.equal(isQatarLandlineLocalNumber(bad), false, bad);
   }
+});
+
+test('stripCountryCode removes +974 from every Qatar number in a text and leaves everything else alone', async () => {
+  const { stripCountryCode, toLocalMsisdn } = await load('/src/components/domain/msisdnPickerModel.ts');
+  assert.equal(stripCountryCode('+97455512001'), '55512001');
+  assert.equal(stripCountryCode('MSISDN +97455512001 | Query Type X | Rule MAP-01'), 'MSISDN 55512001 | Query Type X | Rule MAP-01');
+  assert.equal(stripCountryCode('+974 5551 2001, +974-3300-1122 and 00974 55512001'), '55512001, 33001122 and 55512001');
+  for (const keep of ['QR 974.50', '5551 2001', '55512001', '+97455512', '+9745551200123', '1-SR-4471605', '2026-12-04 09:74']) assert.equal(stripCountryCode(keep), keep, keep);
+  assert.equal(stripCountryCode(''), '');
+  assert.equal(toLocalMsisdn('+97455512001'), stripCountryCode('+97455512001'), 'agrees with toLocalMsisdn on a number');
 });

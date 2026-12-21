@@ -257,7 +257,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
             <div className="stack gap-3">
               <p className="row gap-2 caption-secondary">
                 <Icon path={USERS} className="icon-sm" />
-                {to.length > 0 ? `Sending to: ${to.map((c) => `${c.label} (${c.phone})`).join(', ')}` : 'Choose a recipient to send to.'}
+                {to.length > 0 ? `Sending to: ${to.map((c) => `${c.label} (${toLocalMsisdn(c.phone)})`).join(', ')}` : 'Choose a recipient to send to.'}
               </p>
               <div className="stack gap-1">
                 <span className="text-fg font-medium">{selected.keyword}</span>

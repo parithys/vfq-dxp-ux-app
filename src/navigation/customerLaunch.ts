@@ -1,6 +1,7 @@
 import type { CustomerService } from '../engines/customerServicesEngine';
 import type { NavItem } from './navManifest';
 import { existingCustomerPath, existingHomeCustomerPath } from './journeyPaths';
+import { stripCountryCode } from '../components/domain/msisdnPickerModel';
 
 // What the Mobile / Fibre & Home menus mean when they are launched FROM a customer (the Customer 360 Actions
 // menu and the per-service row menu): which actions apply to what the customer holds, and where each one goes.
@@ -56,7 +57,7 @@ export function launchFor(customerId: string, customerName: string | undefined, 
     customerId,
     customerName,
     serviceRef: service?.ref,
-    serviceLabel: service ? `${service.label} (${service.identifier})` : undefined,
+    serviceLabel: service ? stripCountryCode(`${service.label} (${service.identifier})`) : undefined,
     serviceTab: service?.tab,
     msisdn: service && serviceKind(service) === 'mobile' ? service.identifier : fallbackMsisdn,
   };

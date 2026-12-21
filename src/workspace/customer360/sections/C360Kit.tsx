@@ -259,12 +259,13 @@ export function GridTable<T>({
 }
 
 /** Customer 360's search box: the shared SearchField with the kit's layout (grows to fill the filter row). */
-export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+export function SearchBox({ value, onChange, onSubmit, placeholder }: { value: string; onChange: (v: string) => void; /** Enter: search for what is typed (omitted: the search follows each keystroke). */ onSubmit?: (v: string) => void; placeholder: string }) {
   return (
     <SearchField
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onClear={() => onChange('')}
+      onKeyDown={onSubmit ? (e) => { if (e.key === 'Enter') onSubmit(value); } : undefined}
       placeholder={placeholder}
       aria-label={placeholder}
       wrapperClassName="flex-1 min-w-48"

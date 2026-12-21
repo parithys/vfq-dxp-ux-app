@@ -1,4 +1,5 @@
 import { defaultCreditLimitForSegment } from '../../../engines/hrnConfiguration';
+import { toLocalMsisdn, stripCountryCode } from '../../../components/domain/msisdnPickerModel';
 import { creditSegmentOf, customerCategoryOf } from '../../../engines/creditLimit';
 import { creditBreakdownOf } from '../creditLimitView';
 import { canChangePrimaryContact, contactName, primaryContactOf } from '../primaryContactModel';
@@ -257,9 +258,9 @@ export function C360AccountInformation({
               <Field label="Default" value={qar(limits.default)} />
               <Field label="Credit Control Team" value={limits.creditControl === null ? '-' : qar(limits.creditControl)} />
               <Field label="Credit Limit Increased Due to Deposit" value={limits.depositIncrease ? qar(limits.depositIncrease) : '-'} />
-              <Field label="Primary MSISDN" value={data.customer.phone} />
+              <Field label="Primary MSISDN" value={data.customer.phone ? toLocalMsisdn(data.customer.phone) : data.customer.phone} />
               <Field label="Account Manager Name" requirement="AM name" value={account?.accountManagerName} />
-              <Field label="Account Manager Mobile" requirement="AM mobile" value={account?.accountManagerMobile} />
+              <Field label="Account Manager Mobile" requirement="AM mobile" value={account?.accountManagerMobile ? toLocalMsisdn(String(account.accountManagerMobile)) : account?.accountManagerMobile} />
               <Field label="Account Manager Email" requirement="AM Email" value={account?.accountManagerEmail} />
               <Field label="Account Status" value={account?.status ? <Pill tone={toneFor(account.status)}>{account.status}</Pill> : undefined} />
               <Field label="Customer Since" value={<Dv k="customerSince" />} />
@@ -383,7 +384,7 @@ export function C360AccountInformation({
                     <IconTile icon={IC.user} tone={i === 0 ? 'blue' : i === 1 ? 'red' : 'purple'} size="sm" />
                     <div className="min-w-0 flex-1">
                       <div className="title title-sm font-semibold break-words">{c.name}</div>
-                      <div className="caption-secondary break-words">{c.sub}</div>
+                      <div className="caption-secondary break-words">{stripCountryCode(c.sub)}</div>
                     </div>
                     {c.badge && <Pill tone="blue">{c.badge}</Pill>}
                     <Icon path={IC.chevRight} className="icon-sm text-fg" />
@@ -408,7 +409,7 @@ export function C360AccountInformation({
                         <span className="text-fg-2 w-24 shrink-0">{[date, time].filter(Boolean).join(' ') || '-'}</span>
                         <IconTile icon={m.icon} tone={m.tone} size="sm" />
                         <span className="body-text flex-1 min-w-0 break-words">{topic}</span>
-                        <span className="body-text shrink-0 max-w-32 truncate">{str(a.orderId) ?? str(a.msisdn) ?? str(a.status) ?? '-'}</span>
+                        <span className="body-text shrink-0 max-w-32 truncate">{str(a.orderId) ?? (str(a.msisdn) ? toLocalMsisdn(String(str(a.msisdn))) : undefined) ?? str(a.status) ?? '-'}</span>
                         <Icon path={IC.chevRight} className="icon-sm text-fg" />
                       </button>
                     </li>

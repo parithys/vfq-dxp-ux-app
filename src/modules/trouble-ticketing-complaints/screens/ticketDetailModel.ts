@@ -2,6 +2,7 @@ import type { FollowUp } from '../followUpModel';
 import { isOffered, type PendingState, type TicketLink } from '../ticketLifecycle';
 import type { Appointment } from '../appointmentModel';
 import type { NetworkCapture } from '../networkDetailsModel';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface PublicNote {
   author: string;
@@ -153,7 +154,7 @@ export function ticketInformationRows(t: Ticket): { label: string; value: string
     ['Topic', t.topic],
     ['Sub-Topic', t.subTopic],
     ['Linked Activity', t.interactionId],
-    ['Service MSISDNs', t.msisdns?.join(', ')],
+    ['Service MSISDNs', t.msisdns?.map(toLocalMsisdn).join(', ')],
     ['Created By', t.createdBy],
     ['Ticket Description', t.description],
   ];

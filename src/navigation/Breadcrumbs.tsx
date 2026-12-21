@@ -27,6 +27,8 @@ export function Breadcrumbs() {
   // newer primary workspace shell, built after routes.json's module catalogue),
   // so it needs its own crumb rather than falling through to a bare "Dashboard".
   const isCustomer360 = moduleSlug === 'customer' && Boolean(screenSlug);
+  // The ticket step of a guide run for a customer is part of that customer's Customer 360: its trail runs through the customer.
+  const ticketCustomerId = moduleSlug === 'trouble-tickets' ? new URLSearchParams(location.search).get('customerId') : null;
   // Nav manifest destinations (/products, /products/mobile, /customers,
   // /operations, /leads) are likewise not module slugs, so without this they
   // rendered a bare "Dashboard" crumb. Mirrors the isCustomer360 branch.
@@ -117,6 +119,20 @@ export function Breadcrumbs() {
         <>
           <Crumb />
           <span className="text-fg font-medium">{screenDisplayName(route.screenName)}</span>
+        </>
+      )}
+      {ticketCustomerId && (
+        <>
+          <Crumb />
+          <Link to="/customer-search" className="link-quiet">
+            Customers
+          </Link>
+          <Crumb />
+          <Link to={`/customer/${ticketCustomerId}`} className="link-quiet">
+            {activeCustomerName ?? 'Customer 360'}
+          </Link>
+          <Crumb />
+          <span className="text-fg font-medium">Create Ticket</span>
         </>
       )}
       {isCustomer360 && (

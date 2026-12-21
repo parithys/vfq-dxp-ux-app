@@ -1,4 +1,5 @@
 import { badgeVariantFor } from '../../../lib/statusTone';
+import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 import { emptyListMessage, recordText, recordValue, useListFilters } from '../../shared/useListFilters';
 import { useNavigate } from '../../../lib/router';
 import { DataTable, Badge } from '@vfq-it-stack/dxp-ui';
@@ -31,7 +32,7 @@ export function OrdersSection({ data }: { data: Customer360Data }) {
       columns={[
         { key: 'orderId', header: 'Order #' },
         { key: 'orderType', header: 'Type' },
-        { key: 'msisdn', header: 'MSISDN' },
+        { key: 'msisdn', header: 'MSISDN', render: (r) => (r.msisdn ? toLocalMsisdn(String(r.msisdn)) : '-') },
         { key: 'totalQAR', header: 'Total (QAR)' },
         {
           key: 'status',

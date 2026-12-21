@@ -1,29 +1,45 @@
-// Which sections of the Customer Snapshot a Query Service Type calls for. The snapshot is built from the customer's own records for every customer; the service type
-// alone decides which of its sections are shown. Nothing else (no interaction, no issue) is read.
-import { lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
+// What the Customer Snapshot of a guide shows. The details come from the Auto-Fetch Requirements rule for the guide's Query Type and Service Type, and nothing else: no generic customer, account, activity or limits sections. System Checks sit here once they have started; Recent Tickets appears only for a possible duplicate; Network Details is always there.
+import { sameNumber } from '../../workspace/support/createTicketModel';
 import type { QueryIssue } from '../../workspace/customer360/queryFlow/queryFlowModel';
 
-export type SnapshotSectionKey = 'customer' | 'tickets' | 'account' | 'activity' | 'limits' | 'other' | 'network';
-
-/** The sections every service type shows: who the customer is, the line's recent tickets and activity, its account and plan, and its other details. */
-const COMMON: SnapshotSectionKey[] = ['customer', 'tickets', 'account', 'activity', 'other', 'network'];
-
-/**
- * With no service type chosen yet every section is shown (unknown stays unknown). A type that only fixed / 5G lines carry has no credit limit or balance to show, so
- * Limits & Balance is left out; a mobile type, or one that covers both kinds of line, shows it.
- */
-export function snapshotSectionKeys(serviceType: string | undefined): SnapshotSectionKey[] {
-  const fixedOnly = !!serviceType && lineFitsServiceType('fibre', serviceType) && !lineFitsServiceType('mobile', serviceType);
-  return fixedOnly ? COMMON : ['customer', 'tickets', 'account', 'activity', 'limits', 'other', 'network'];
-}
+export type SnapshotSectionKey = 'details' | 'checks' | 'tickets' | 'network';
 
 const norm = (v: string | undefined) => (v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /**
- * The query issue a guide is for: the one whose name is the guide's title (ignoring case and punctuation). No match, or several issues with that name that disagree
- * on their category, is no issue: the guide is not linked to a query category by anything else, so nothing is guessed.
+ * The Query Type (the Auto-Fetch workbook's name for a query issue's category) of a guide: the category of the query issue the guide's own Summary and Sub-Summary name (the
+ * Trouble Ticket Guide workbook carries both for each guide, and the Ticket Categorization workbook carries them for each query issue). A guide with no Summary, or whose
+ * Summary and Sub-Summary name no query issue or issues of different categories, has no Query Type: nothing is guessed from its title or Ticket Type.
  */
-export function queryIssueForGuide(issues: QueryIssue[], guideTitle: string): QueryIssue | undefined {
-  const same = issues.filter((i) => norm(i.name) === norm(guideTitle));
-  return same.length > 0 && same.every((i) => i.category === same[0].category) ? same[0] : undefined;
+export function queryTypeOfGuide(issues: QueryIssue[], guide: { summary: string; subSummary: string }): string | undefined {
+  const summary = norm(guide.summary);
+  if (!summary) return undefined;
+  const categories = new Set(issues.filter((i) => norm(i.summary) === summary && norm(i.subSummary) === norm(guide.subSummary)).map((i) => i.category));
+  const only = categories.size === 1 ? [...categories][0] : undefined;
+  return only || undefined;
+}
+
+/** The numbers a ticket names: its own MSISDNs, else its service details. A ticket that names none belongs to no line (it is not assumed to be the customer's number). */
+const ticketNumbers = (t: { msisdns?: string[]; serviceDetails?: { msisdn: string }[] }): string[] =>
+  (t.msisdns?.length ? t.msisdns : (t.serviceDetails ?? []).map((s) => s.msisdn)).filter(Boolean);
+
+/**
+ * The tickets that may be a duplicate of this issue: those that name the selected MSISDN AND were raised under the same Query Category. With no selected line, or no
+ * identified category, nothing can be called a duplicate, so none is returned (unknown stays unknown).
+ */
+export function possibleDuplicateTickets<T extends { queryCategory?: unknown; msisdns?: string[]; serviceDetails?: { msisdn: string }[] }>(
+  tickets: T[],
+  msisdn: string | undefined,
+  queryCategory: string | undefined,
+): T[] {
+  if (!msisdn || !queryCategory) return [];
+  return tickets.filter((t) => norm(String(t.queryCategory ?? '')) === norm(queryCategory) && ticketNumbers(t).some((n) => sameNumber(n, msisdn)));
+}
+
+/**
+ * The sections shown, in order: the Relevant Details only once the agent has selected an MSISDN or a Service Type, the System Checks once they have started, the possible
+ * duplicates only when there are any, and the network details.
+ */
+export function snapshotSectionKeys(duplicateCount: number, hasChecks = false, hasSelection = false): SnapshotSectionKey[] {
+  return [...(hasSelection ? (['details'] as const) : []), ...(hasChecks ? (['checks'] as const) : []), ...(duplicateCount > 0 ? (['tickets'] as const) : []), 'network'];
 }

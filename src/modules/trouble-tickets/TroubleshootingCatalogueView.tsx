@@ -3,14 +3,17 @@ import { Button, CHEVRON_RIGHT, DataTable, HISTORY, Icon, SearchField, Select } 
 import { IconTile } from '../../workspace/customer360/sections/C360Kit';
 import { Drawer } from '../../capabilities';
 import { formatDateTime } from '../../lib/format';
-import { listedGuides, matchesSearch } from './troubleshootingEngine';
+import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { SEARCH_EXAMPLES, listedGuides, searchGuidesByName } from './troubleshootingEngine';
 import type { JourneyDraft, TroubleshootingCatalogue, TroubleshootingRecord } from './troubleshootingTypes';
 
+/** The Query Category and Issue filters are left out of the list for now (demo); set to true to bring them back. */
+const SHOW_FILTERS = false;
 const ALL = '';
 const options = (values: string[], allLabel: string) => [{ value: ALL, label: allLabel }, ...values.map((v) => ({ value: v, label: v }))];
 const uniq = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
-/** Find a guide: one search, Ticket Type / Issue / Sub-Issue filters, the customer's drafts to resume and their recent guides. */
+/** Find a guide: one search, Query Category / Issue filters, the customer's drafts to resume and their recent guides. */
 export function TroubleshootingCatalogueView({
   catalogue,
   drafts,
@@ -22,23 +25,31 @@ export function TroubleshootingCatalogueView({
   initialTicketType?: string;
   onStart: (recordId: string) => void;
 }) {
+  // What is typed, and what was searched for (Enter or an example): the results follow the search, not each keystroke, and show only once there is one.
   const [query, setQuery] = useState('');
+  const [searched, setSearched] = useState('');
   const [ticketType, setTicketType] = useState(initialTicketType ?? ALL);
-  const [issue, setIssue] = useState(ALL);
   const [subIssue, setSubIssue] = useState(ALL);
   // The list leaves out records a business decision hides; a saved draft of one still resumes (byId covers every record).
   const records = useMemo(() => listedGuides(catalogue.records), [catalogue.records]);
+  // The list names a guide by its Issue - the `Issue:` line of its TT Template - so that is what a search looks in.
+  const issues = useMemo(() => new Map(records.map((r) => [r.id, r.structured.title])), [records]);
+  // The Service Type is the workbook's Query Service Type for the guide ('Any' reads Others, as it does everywhere else in the app).
+  const serviceTypeOf = (r: TroubleshootingRecord): string | undefined => (r.queryServiceType ? serviceTypeLabel(r.queryServiceType) : undefined);
   const [resumeOpen, setResumeOpen] = useState(false);
   const byId = useMemo(() => new Map(catalogue.records.map((r) => [r.id, r])), [catalogue.records]);
 
   const inType = records.filter((r) => !ticketType || r.ticketType === ticketType);
-  const inIssue = inType.filter((r) => !issue || r.issue === issue);
-  const rows = inIssue.filter((r) => (!subIssue || r.subIssue === subIssue) && matchesSearch(r, query));
+  const rows = searchGuidesByName(inType.filter((r) => !subIssue || r.subIssue === subIssue), issues, searched);
 
+  const search = (text: string) => {
+    setQuery(text);
+    setSearched(text.trim());
+  };
   const clear = () => {
     setQuery('');
+    setSearched('');
     setTicketType(ALL);
-    setIssue(ALL);
     setSubIssue(ALL);
   };
 
@@ -74,14 +85,8 @@ export function TroubleshootingCatalogueView({
           <div className="split-top gap-4">
             <div>
               <h2 className="hero-heading">Find a Troubleshooting Guide</h2>
-              <span className="caption-on-dark">
-                {rows.length} of {records.length} guides · {catalogue.ticketTypes.length} ticket types
-              </span>
             </div>
             <div className="cluster shrink-0 gap-2">
-              <button type="button" className="on-dark-chip-btn" onClick={clear}>
-                Reset Filters
-              </button>
               <button type="button" className="row gap-2 on-dark-chip-btn" aria-haspopup="dialog" onClick={() => setResumeOpen(true)}>
                 <Icon path={HISTORY} className="icon-sm" />
                 Resume Guide{drafts.length > 0 ? ` (${drafts.length})` : ''}
@@ -93,102 +98,87 @@ export function TroubleshootingCatalogueView({
             placeholder="Search by issue or keyword"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery('')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') search(query);
+            }}
+            onClear={() => search('')}
           />
-          <div className="fields-3 on-dark-fields">
-            <Select
-              label="Ticket Type"
-              searchable
-              value={ticketType}
-              options={options(
-                catalogue.ticketTypes.map((t) => t.ticketType),
-                'All ticket types',
-              )}
-              onChange={(e) => {
-                setTicketType(e.target.value);
-                setIssue(ALL);
-                setSubIssue(ALL);
-              }}
-            />
-            <Select
-              label="Issue"
-              searchable
-              value={issue}
-              options={options(uniq(inType.map((r) => r.issue)), 'All issues')}
-              onChange={(e) => {
-                setIssue(e.target.value);
-                setSubIssue(ALL);
-              }}
-            />
-            <Select
-              label="Sub-Issue"
-              searchable
-              value={subIssue}
-              options={options(uniq(inIssue.map((r) => r.subIssue)), 'All sub-issues')}
-              onChange={(e) => setSubIssue(e.target.value)}
-            />
+          <div className="cluster gap-2 text-[length:var(--fs-caption)]">
+            <span className="text-on-dark-2">Examples:</span>
+            {SEARCH_EXAMPLES.map((e) => (
+              <button key={e} type="button" onClick={() => search(e)} className="on-dark-pill-btn">
+                {e}
+              </button>
+            ))}
           </div>
+          {SHOW_FILTERS && (
+            <div className="fields-2 on-dark-fields">
+              <Select
+                label="Query Category"
+                searchable
+                value={ticketType}
+                options={options(
+                  catalogue.ticketTypes.map((t) => t.ticketType),
+                  'All query categories',
+                )}
+                onChange={(e) => {
+                  setTicketType(e.target.value);
+                  setSubIssue(ALL);
+                }}
+              />
+              <Select
+                label="Issue"
+                searchable
+                value={subIssue}
+                options={options(uniq(inType.map((r) => r.subIssue)), 'All issues')}
+                onChange={(e) => setSubIssue(e.target.value)}
+              />
+            </div>
+          )}
         </div>
       </section>
 
-      <DataTable<TroubleshootingRecord>
-        rows={rows}
-        rowKey={(r) => r.id}
-        pageSize={20}
-        dense
-        emptyMessage="No guide matches the search and filters."
-        emptyAction={
-          <Button variant="secondary" onClick={clear}>
-            Reset Filters
-          </Button>
-        }
-        columns={[
-          {
-            key: 'guide',
-            header: 'Guide',
-            sortable: true,
-            sortValue: (r) => r.structured.title.toLowerCase(),
-            render: (r) => (
-              <Button variant="link" className="link font-semibold text-left" onClick={() => onStart(r.id)}>
-                {r.structured.title}
-              </Button>
-            ),
-          },
-          {
-            key: 'ticketType',
-            header: 'Ticket Type',
-            sortable: true,
-            sortValue: (r) => r.ticketType.toLowerCase(),
-            render: (r) => <span className="caption-secondary">{r.ticketType}</span>,
-          },
-          {
-            key: 'issue',
-            header: 'Issue',
-            sortable: true,
-            sortValue: (r) => r.issue.toLowerCase(),
-            render: (r) => <span className="caption-secondary">{r.issue}</span>,
-          },
-          {
-            key: 'work',
-            header: 'Probing # / Actions #',
-            sortable: true,
-            sortValue: (r) => r.structured.questions.length * 1000 + r.structured.steps.length,
-            cellClassName: 'text-center',
-            render: (r) => (
-              <span className="caption-secondary" aria-label={`${r.structured.questions.length} probing questions, ${r.structured.steps.length} guided actions`}>
-                {r.structured.questions.length} / {r.structured.steps.length}
-              </span>
-            ),
-          },
-          {
-            key: 'subIssue',
-            header: 'Sub-Issue',
-            sortable: true,
-            sortValue: (r) => r.subIssue.toLowerCase(),
-            render: (r) => <span className="caption-secondary">{r.subIssue}</span>,
-          },
-        ]}
-      />
+      {searched && (
+        <DataTable<TroubleshootingRecord>
+          rows={rows}
+          rowKey={(r) => r.id}
+          pageSize={20}
+          dense
+          emptyMessage="No guide matches the search and filters."
+          emptyAction={
+            <Button variant="secondary" onClick={clear}>
+              Reset Filters
+            </Button>
+          }
+          columns={[
+            {
+              key: 'issue',
+              header: 'Issue',
+              sortable: true,
+              sortValue: (r) => r.structured.title.toLowerCase(),
+              render: (r) => (
+                <Button variant="link" className="link font-semibold text-left" onClick={() => onStart(r.id)}>
+                  {r.structured.title}
+                </Button>
+              ),
+            },
+            {
+              key: 'ticketType',
+              header: 'Ticket Type',
+              sortable: true,
+              sortValue: (r) => r.ticketType.toLowerCase(),
+              render: (r) => <span className="body-text">{r.ticketType}</span>,
+            },
+            {
+              key: 'serviceType',
+              header: 'Service Type',
+              sortable: true,
+              sortValue: (r) => (serviceTypeOf(r) ?? '').toLowerCase(),
+              render: (r) => <span className="body-text">{serviceTypeOf(r) ?? '—'}</span>,
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
