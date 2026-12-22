@@ -53,7 +53,7 @@ type RequiredField = (typeof REQUIRED)[number];
 function FormSection({ title, bodyClass = 'fields-2', fill = '', children }: { title: string; bodyClass?: string; fill?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section className={`card ${fill}`} aria-labelledby={id}>
+    <section className={`card form-section ${fill}`} aria-labelledby={id}>
       <div className={`divider-bottom snapshot-system-head form-section-head ${fill}`}>
         <h3 id={id} className="title title-sm">{title}</h3>
       </div>

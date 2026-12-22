@@ -3440,6 +3440,10 @@
   .drawer-canvas {
     @apply -mx-6 -my-6 min-h-full bg-bg px-4 py-4;
   }
+  /* The card's corners match the form fields inside it. */
+  .form-section {
+    border-radius: var(--radius-button);
+  }
   /* The heading band is the Customer Snapshot's system card's (.snapshot-system-head); it rounds its own top, as the card cannot clip the lists that open from its fields. */
   .form-section-head {
     @apply rounded-t-[inherit];
