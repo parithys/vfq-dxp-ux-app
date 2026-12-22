@@ -303,6 +303,16 @@ const flat = (o: Record<string, unknown> | undefined, prefix: string): Record<st
 
 const DUPLICATE_FIELD_LABEL: Record<string, string> = { msisdn: 'MSISDN', serviceType: 'Service Type', area: 'Area' };
 
+/** The steps a ticket that has not been submitted will go through: the same ones a new ticket's log has, none of them started. */
+export function preSubmissionLog(ticket: Omit<RecordTicket, 'createdAt' | 'slaDueAt'>): WorkflowStep[] {
+  const now = Date.now();
+  const at = new Date(now).toISOString();
+  return workflowLog({ ...ticket, createdAt: at, slaDueAt: new Date(now + 3600000).toISOString() }, [], now).map(({ id, layer, name, system }) => ({ id, layer, name, system, status: 'Pending', detail: { state: 'Starts once the ticket is submitted' } }));
+}
+
+/** The stage the ticket is at: the first process step still to come. A timer or a pending call is not a stage, and a finished ticket is at none. */
+export const currentStepId = (steps: WorkflowStep[]): string | undefined => steps.find((s) => s.layer === 'Process' && s.status === 'Pending')?.id;
+
 /** The ticket's execution steps in the order they ran; a step still to come (no time yet) is last. */
 export function workflowLog(ticket: RecordTicket, messages: IntegrationRecord[], now: number, nameOf: (id: string) => string = (id) => id): WorkflowStep[] {
   const steps: WorkflowStep[] = [];

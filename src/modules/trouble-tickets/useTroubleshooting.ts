@@ -59,21 +59,6 @@ export function useNetworkCategories(): string[] | undefined {
   return categories;
 }
 
-let promptsLoad: Promise<Record<string, string> | undefined> | undefined;
-
-/** How the agent asks the customer, by the question's or action's text (public/config/troubleshooting-ask-prompts.json: the reviewed prompts, over the drafts still awaiting review), loaded once; undefined until it arrives or if it cannot be read. */
-export function useAskPrompts(): Record<string, string> | undefined {
-  const [prompts, setPrompts] = useState<Record<string, string> | undefined>();
-  useEffect(() => {
-    promptsLoad ??= loadConfigFile<{ prompts?: Record<string, string>; drafts?: Record<string, string> }>('troubleshooting-ask-prompts.json').then((f) => ({ ...f.drafts, ...f.prompts }), () => undefined);
-    let cancelled = false;
-    void promptsLoad.then((p) => !cancelled && setPrompts(p));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return prompts;
-}
 
 /** Drafts and finished guides, read from browser storage once and written back on every change. */
 export function useTroubleshootingState() {

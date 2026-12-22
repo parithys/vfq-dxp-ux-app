@@ -27,6 +27,10 @@ interface Props {
   setCancelOpen: (v: boolean) => void;
   setReopenOpen: (v: boolean) => void;
   assignToMe: () => void;
+  /** The assignment is being saved: the button says so and cannot be pressed again. */
+  assigning?: boolean;
+  /** Re-fetches the network details of one of the ticket's services (in the Network Details card). Absent: not offered here. */
+  refetchNetwork?: () => void;
   reassignQueueSubmit: () => void;
   /** WF-04: the owner starts work on an Assigned ticket. */
   startInvestigation: () => void;
@@ -59,7 +63,7 @@ interface Props {
 export function TicketActionsCard({
   ticket, terminal, pendingApproval, canResolve, canReassignQueue, openActivities, withinReopenWindow, reopenWindowDays,
   reassignQueue, setReassignQueue, setEscalateOpen, setResolveOpen, setRetentionCloseOpen, setCancelOpen, setReopenOpen,
-  assignToMe, reassignQueueSubmit, startInvestigation, openValidate, openReturnToWork, openPending, openResume, openPriority, openLink, closeTicket, openSms, openApproval, canDecide, openFollowUp, sendToApproval, bare = false,
+  assignToMe, assigning = false, refetchNetwork, reassignQueueSubmit, startInvestigation, openValidate, openReturnToWork, openPending, openResume, openPriority, openLink, closeTicket, openSms, openApproval, canDecide, openFollowUp, sendToApproval, bare = false,
 }: Props) {
   const canAct = useCanChangeTicket();
   if (!canAct) {
@@ -80,7 +84,8 @@ export function TicketActionsCard({
     <Button key={String(label)} variant={primary ? 'default' : 'secondary'} size="sm" onClick={onClick} disabled={disabled}>{label}</Button>
   );
   const open = !terminal && !pendingApproval;
-  if (!ticket.assignedTo && open) add('assign', 1, true, (p) => btn('Assign to Me', assignToMe, p));
+  if (!ticket.assignedTo && open) add('assign', 1, true, (p) => btn(assigning ? 'Assigning…' : 'Assign to Me', assignToMe, p, assigning));
+  if (refetchNetwork && !terminal) add('network', 2, false, (p) => btn('Re-fetch Network', refetchNetwork, p));
   if (isOffered(ticket, 'start-investigation') && ticket.assignedTo === CURRENT_AGENT) add('investigate', 1, true, (p) => btn('Start Investigation', startInvestigation, p));
   if (isOffered(ticket, 'resume')) add('resume', 2, true, (p) => btn(`Resume (${ticket.pending?.kind})`, openResume, p));
   if (isOffered(ticket, 'request-information')) add('request-information', 8, false, (p) => btn('Request Information', () => openPending('request'), p));

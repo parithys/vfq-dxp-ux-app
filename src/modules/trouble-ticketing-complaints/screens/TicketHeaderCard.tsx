@@ -3,6 +3,7 @@ import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
 import { Badge, CHECK_CIRCLE, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
 import type { ReactNode } from 'react';
+import { NOT_AVAILABLE } from './ticketDetailModel';
 import type { Ticket } from './ticketDetailModel';
 import { surveyOf } from '../ticketDashboardModel';
 
@@ -11,6 +12,8 @@ interface Props {
   ragVariant: 'filled-neutral' | 'danger' | 'warning' | 'success';
   ragLabel: string;
   slaMessage: string | undefined;
+  /** The management facts of a submitted ticket (priority, severity, team, owner, when and how it was opened) in place of the customer and queue ones, which then have their own cards. */
+  management?: boolean;
   /** What sits under the facts, on a rule of its own (the ticket's action buttons). */
   footer?: ReactNode;
 }
@@ -25,7 +28,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, footer }: Props) {
+export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, management = false, footer }: Props) {
   // Read from the ticket on every render, so a rating that arrives later shows without reloading.
   const survey = surveyOf(ticket);
   return (
@@ -48,14 +51,30 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, foo
         <Badge variant={ragVariant}>
           <Icon path={CHECK_CIRCLE} className="icon-xs" /> SLA: {ragLabel}
         </Badge>
-        <Badge variant="outlined-red">
-          <Icon path={USERS} className="icon-xs" /> {ticket.queue}
-        </Badge>
+        {!management && (
+          <Badge variant="outlined-red">
+            <Icon path={USERS} className="icon-xs" /> {ticket.queue}
+          </Badge>
+        )}
       </div>
       <div className="detail-grid text-[length:var(--fs-body)]">
-      <Fact label="Customer"><Link to={`/customer/${ticket.customerId}`} className="link focus-ring" aria-label={`Open customer ${ticket.customerId}`}>{ticket.customerId}</Link></Fact>
-      <Fact label="Queue">{ticket.category}{ticket.area ? ` - ${ticket.area}` : ''}</Fact>
-      <Fact label="Assigned To">{ticket.assignedTo ?? 'Unassigned'}</Fact>
+      {management ? (
+        <>
+          <Fact label="Priority">{ticket.priority || NOT_AVAILABLE}</Fact>
+          <Fact label="Severity">{ticket.severity || NOT_AVAILABLE}</Fact>
+          <Fact label="Assigned Team">{ticket.queue || NOT_AVAILABLE}</Fact>
+          <Fact label="Current Owner">{ticket.assignedTo ?? 'Unassigned'}</Fact>
+          <Fact label="Date Opened">{ticket.createdAt ? formatDateTime(ticket.createdAt) : NOT_AVAILABLE}</Fact>
+          <Fact label="Source">{ticket.source || NOT_AVAILABLE}</Fact>
+          <Fact label="Service Type">{ticket.category || NOT_AVAILABLE}</Fact>
+        </>
+      ) : (
+        <>
+          <Fact label="Customer"><Link to={`/customer/${ticket.customerId}`} className="link focus-ring" aria-label={`Open customer ${ticket.customerId}`}>{ticket.customerId}</Link></Fact>
+          <Fact label="Queue">{ticket.category}{ticket.area ? ` - ${ticket.area}` : ''}</Fact>
+          <Fact label="Assigned To">{ticket.assignedTo ?? 'Unassigned'}</Fact>
+        </>
+      )}
       <Fact label="SLA / RAG">{slaMessage}</Fact>
       </div>
       {footer && <div className="card-foot">{footer}</div>}

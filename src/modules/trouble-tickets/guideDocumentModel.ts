@@ -1,37 +1,16 @@
 import type { TroubleshootingRecord } from './troubleshootingTypes';
 
-/** One headed part of a guide's source document (its notes): System Checks, Probing, Troubleshooting Steps and so on. */
+/** One headed part of a guide, as the drawer shows it. */
 export interface DocSection {
   heading: string;
   lines: string[];
 }
 
-/** The headings the source notes use to start a part (with or without a trailing colon). */
-const HEADING = /^(notes|system checks?|system validation|open ui mandatory checks|probing(\s*(\/|and)\s*(mandatory checks|troubleshooting( steps)?))?|probing (questions|\/ mandatory checks)|probing\/mandatory checks|troubleshooting( steps)?)\s*:?$/i;
-
-/** A guide's notes as headed sections. Text before the first heading is the "Guide" section; a document with no heading is one section. Blank lines are dropped. */
-export function parseGuideDocument(notes: string): DocSection[] {
-  const sections: DocSection[] = [];
-  let current: DocSection | undefined;
-  for (const raw of (notes ?? '').split('\n')) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (HEADING.test(line)) {
-      current = { heading: line.replace(/\s*:$/, ''), lines: [] };
-      sections.push(current);
-      continue;
-    }
-    if (!current) {
-      current = { heading: 'Guide', lines: [] };
-      sections.push(current);
-    }
-    current.lines.push(line);
-  }
-  return sections.filter((s) => s.lines.length > 0);
+/** The Troubleshooting Steps of a guide: the workbook's column of that name, line by line. The drawer shows nothing else of the guide. */
+export function troubleshootingSections(steps: string): DocSection[] {
+  const lines = steps.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.length > 0 ? [{ heading: 'Troubleshooting Steps', lines }] : [];
 }
-
-/** The Troubleshooting Steps of a guide: its sections headed "Troubleshooting ..." (also "Probing/Troubleshooting Steps"). The drawer shows nothing else of the document. */
-export const troubleshootingSections = (notes: string): DocSection[] => parseGuideDocument(notes).filter((s) => /troubleshooting/i.test(s.heading));
 
 export interface DocHit {
   guideId: string;
@@ -52,7 +31,7 @@ export function searchGuideDocuments(guides: TroubleshootingRecord[], query: str
   if (terms.length === 0) return [];
   const hits: DocHit[] = [];
   for (const g of guides) {
-    troubleshootingSections(g.notes).forEach((s, section) => {
+    troubleshootingSections(g.troubleshootingSteps).forEach((s, section) => {
       const text = `${s.heading}\n${s.lines.join('\n')}`.toLowerCase();
       if (!terms.every((t) => text.includes(t))) return;
       const line = s.lines.find((l) => terms.some((t) => l.toLowerCase().includes(t))) ?? s.lines[0];
@@ -90,7 +69,7 @@ export function relevantSection(guides: TroubleshootingRecord[], topic: string):
   let best: { guideId: string; section: number } | undefined;
   let bestScore = 0;
   for (const g of guides) {
-    troubleshootingSections(g.notes).forEach((s, section) => {
+    troubleshootingSections(g.troubleshootingSteps).forEach((s, section) => {
       const have = significant(`${s.heading} ${s.lines.join(' ')}`);
       const score = [...want].filter((w) => have.has(w)).length;
       if (score > bestScore) {

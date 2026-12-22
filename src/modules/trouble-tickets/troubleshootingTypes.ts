@@ -2,8 +2,8 @@
 // into public/config/troubleshooting-catalogue.json: the raw source fields of every guide record (authoritative), plus a structured
 // reading aid. Nothing here is an approved business rule; see reference/outputs/Troubleshooting_Coverage_Report.md.
 
-/** How far a record's source has been structured: by hand in the prototype, mechanically from its headings, or not at all. */
-export type Structuring = 'reviewed-sample' | 'auto-structured' | 'raw-only';
+/** Whether the workbook gives a record a ticket form (auto-structured) or has no TT Template for it (raw-only). */
+export type Structuring = 'auto-structured' | 'raw-only';
 
 export interface SourceItem {
   text: string;
@@ -68,15 +68,14 @@ export interface DiagnosticFixtureRow {
 export interface StructuredGuide {
   structuring: Structuring;
   title: string;
-  guidance: SourceItem[];
   checks: DiagnosticCheck[];
   questions: ProbingQuestion[];
   steps: GuidedAction[];
-  escalation: string | null;
   fields: TicketField[];
   templateNotes: string[];
   decisionRules: DecisionRule[];
-  diagnosticFixture: DiagnosticFixtureRow[] | null;
+  /** A simulated result for each check that has one, in the order of `checks`; null for a check without one. */
+  diagnosticFixture: (DiagnosticFixtureRow | null)[] | null;
   reviewNotes: string[];
 }
 
@@ -87,7 +86,10 @@ export interface TroubleshootingRecord {
   ticketType: string;
   issue: string;
   subIssue: string;
-  notes: string;
+  /** The workbook's System Checks, Probing Questions and Troubleshooting Steps cells as written; `structured` holds the same lines as lists. */
+  systemChecks: string;
+  probingQuestions: string;
+  troubleshootingSteps: string;
   source: string;
   ttCategory: string;
   area: string;
@@ -176,6 +178,16 @@ export interface TicketActivity {
   value?: string;
 }
 
+/** What the agent has entered on the ticket creation screen, kept with the guide's draft until the ticket is submitted. */
+export interface TicketFormDraft {
+  /** The numbers added to the interaction's own. */
+  msisdns?: string[];
+  description?: string;
+  language?: string;
+  serviceLocation?: string;
+  attachments?: { name: string; size: number; uploadedAt: string; fileId?: string; scan?: 'Passed' }[];
+}
+
 /** A guide in progress for one customer, kept in browser storage until it ends. */
 export interface JourneyDraft {
   recordId: string;
@@ -194,6 +206,7 @@ export interface JourneyDraft {
   outcome?: JourneyOutcome;
   resolutionNotes?: string;
   fields: Record<string, string>;
+  ticketForm?: TicketFormDraft;
   activity: TicketActivity[];
 }
 

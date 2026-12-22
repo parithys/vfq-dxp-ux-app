@@ -16,6 +16,9 @@ import { TicketDetailsTab } from './TicketDetailsTab';
 import { TicketActivitiesTab } from './TicketActivitiesTab';
 import { TicketAttachmentsTab } from './TicketAttachmentsTab';
 import { TicketNetworkDetailsTab } from './TicketNetworkDetailsTab';
+import type { NetworkDetailsHandle } from './TicketNetworkDetailsTab';
+import { TicketCustomerCard } from './TicketCustomerCard';
+import { businessUnitOf } from '../ticketDashboardModel';
 import { TicketAuditTab } from './TicketAuditTab';
 import { TicketWorkflowTab } from './TicketWorkflowTab';
 import { TicketFollowUpCard } from './TicketFollowUpCard';
@@ -37,10 +40,10 @@ import { TICKET_APPROVAL_ELIGIBLE_JOB_TITLES } from '../../../data/reference/tic
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { DraftTicketDetail } from './DraftTicketDetail';
 import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
-import { useEntityRecords, useKindPending } from '../../../services/entityHooks';
+import { useEntityError, useEntityRecords, useKindPending, useReloadEntities } from '../../../services/entityHooks';
 
 // SCR-029 (Ticket detail: public notes / bell icon notifications) + SCR-210
 // (Ticket Homepage: fields filled by which role is responsible, internal
@@ -68,6 +71,10 @@ function TicketDetailBody() {
   const { ticket, updateRecord, activePersonaId, noteText, setNoteText, auditRecords, ticketMessages } = s;
   const { guard } = useSubmitGuard();
   const ticketsPending = useKindPending('trouble-tickets');
+  const ticketsError = useEntityError('trouble-tickets');
+  const reload = useReloadEntities();
+  const network = useRef<NetworkDetailsHandle>(null);
+  const [assigning, setAssigning] = useState(false);
   const restricted = useRestrictedCustomers();
   const navigate = useNavigate();
   // The tabbed card holds Activities, Attachments, Communication, Audit Trail and Workflow Log; Details is a card of its own above it.
@@ -87,7 +94,7 @@ function TicketDetailBody() {
   const customerRecords = useEntityRecords('customers');
   const accountNumbers = useCustomerMobileNumbers(ticket?.customerId ?? '');
   if (!ticket) {
-    return <EntityMissing what="ticket" loading={ticketsPending} backTo="/trouble-ticketing-complaints/tickets-dashboard" backLabel="Back to tickets" />;
+    return <EntityMissing what="ticket" loading={ticketsPending} error={!!ticketsError} onRetry={() => void reload('trouble-tickets')} backTo="/trouble-ticketing-complaints/tickets-dashboard" backLabel="Back to tickets" />;
   }
   // The customer is in a protected segment this role may not see: the record is not drawn at all - only the restriction (and nothing until the
   // customers are known).
@@ -116,7 +123,10 @@ function TicketDetailBody() {
   const canReassignQueue = canReassignTicketQueue(activePersonaId);
 
   // The numbers a technician can call: the customer's own, then the numbers the ticket is on.
-  const customerPhone = ((customerRecords ?? []) as unknown as { customerId: string; phone?: string }[]).find((c) => c.customerId === ticket.customerId)?.phone;
+  const customer = ((customerRecords ?? []) as unknown as { customerId: string; name?: string; phone?: string; segment?: string }[]).find((c) => c.customerId === ticket.customerId);
+  const customerPhone = customer?.phone;
+  // The post-creation layout is for the consumer business; an enterprise (EBU) ticket keeps its own.
+  const ebu = businessUnitOf(customer?.segment) === 'EBU';
   const appointmentContacts = [...new Set([customerPhone, ...(ticket.msisdns ?? []), ...accountNumbers].filter((n): n is string => !!n))];
   const notes = ticket.publicNotes ?? [];
   const activities = ticket.activities ?? [];
@@ -139,17 +149,24 @@ function TicketDetailBody() {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
     escalate, resolve, startInvestigation, returnToWork, validateResolution, setPending, resume, changePriority, linkDuplicate, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
     bookAppointment, rescheduleAppointment, cancelAppointment, refreshAppointment, associateActivity, sendToApproval,
-  } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard });
+  } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard });
+  const takeOwnership = async () => {
+    setAssigning(true);
+    await assignToMe();
+    setAssigning(false);
+  };
 
   return (
     <div className="p-8 w-full">
       <div className="split-pane">
-        <div className="split-pane-main">
+        {/* Held to the page's width on a phone, where a wide table would otherwise stretch every card. */}
+        <div className={ebu ? 'split-pane-main' : 'split-pane-main w-full'}>
           <TicketHeaderCard
             ticket={ticket}
             ragVariant={ragVariant}
             ragLabel={ragLabel}
             slaMessage={slaRule.message}
+            management={!ebu}
             footer={
               <TicketActionsCard
                 bare
@@ -173,7 +190,9 @@ function TicketDetailBody() {
                 setRetentionCloseOpen={s.setRetentionCloseOpen}
                 setCancelOpen={s.setCancelOpen}
                 setReopenOpen={s.setReopenOpen}
-                assignToMe={assignToMe}
+                assignToMe={() => void takeOwnership()}
+                assigning={assigning}
+                refetchNetwork={ebu ? undefined : () => network.current?.refetch()}
                 reassignQueueSubmit={reassignQueueSubmit}
                 startInvestigation={startInvestigation}
                 openValidate={() => setValidateOpen(true)}
@@ -187,12 +206,23 @@ function TicketDetailBody() {
             }
           />
 
-          <TicketOverviewCard ticket={ticket} />
+          {ebu ? (
+            <TicketOverviewCard ticket={ticket} />
+          ) : (
+            <>
+              {/* The same component the ticket creation screen shows, now with what has actually happened. */}
+              <Card className="ticket-section p-5" aria-label="Ticket Lifecycle">
+                <h2 className="title title-md">Ticket Lifecycle</h2>
+                <TicketWorkflowTab ticket={ticket} messages={ticketMessages} showCurrent />
+              </Card>
+              <TicketCustomerCard ticket={ticket} customerName={customer?.name} />
+            </>
+          )}
 
           {/* Details: a container of its own, always shown. */}
-          <Card className="p-5" aria-label="Details">
-            <h2 className="title title-md mb-3">Details</h2>
-            <TicketDetailsTab ticket={ticket} updateRecord={updateRecord} />
+          <Card className="p-5" aria-label={ebu ? 'Details' : 'Issue details'}>
+            <h2 className="title title-md mb-3">{ebu ? 'Details' : 'Issue Details'}</h2>
+            <TicketDetailsTab ticket={ticket} issueFirst={!ebu} updateRecord={updateRecord} />
           </Card>
 
           {/* The ticket's records, one tab each. */}
@@ -206,7 +236,7 @@ function TicketDetailBody() {
                   label: 'Activities',
                   content: <TicketActivitiesTab ticket={ticket} messages={ticketMessages} activities={activities} addNote={addNote} closeActivity={closeActivity} associateActivity={associateActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
-                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} attach={attach} remove={removeAttachment} /> },
+                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} readOnly={!ebu && !canChange} attach={attach} remove={removeAttachment} /> },
                 {
                   key: 'communication',
                   label: 'Communication',
@@ -238,10 +268,10 @@ function TicketDetailBody() {
           {/* Network Details is a container of its own in this column, not a tab of the main card. */}
           <Card className="p-5" aria-label="Network details">
             <h2 className="title title-md mb-3">Network Details</h2>
-            <TicketNetworkDetailsTab ticket={ticket} terminal={terminal} save={saveNetworkDetails} />
+            <TicketNetworkDetailsTab key={ticket.ticketId} ref={network} ticket={ticket} terminal={terminal || (!ebu && !canChange)} save={saveNetworkDetails} fetchLabel={ebu ? undefined : 'Re-fetch Network'} />
           </Card>
 
-          <TicketInteractionCard ticket={ticket} />
+          <TicketInteractionCard ticket={ticket} showGuide={!ebu} />
 
           <TicketLinksCard ticket={ticket} />
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { issueNameOf } from './troubleshootingEngine';
 import { Button, CHEVRON_LEFT, CHEVRON_RIGHT, Icon, SearchField } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../capabilities';
 import { chunkSection, formatSection, troubleshootingSections, relevantChunk, relevantGuide, relevantSection, searchGuideDocuments } from './guideDocumentModel';
@@ -9,8 +10,8 @@ import type { TroubleshootingRecord } from './troubleshootingTypes';
  * and the guide's draft and place stay as they are. It opens at the guide most like the current one, searches every page of the document by keyword, lists the matching sections to go
  * straight to, and lets the agent move page by page (prev / next, or from the list of guides) and section by section without closing it.
  */
-/** A guide's name: its title, or - where the source's title is "N/A" - its Issue. */
-const nameOf = (g: TroubleshootingRecord): string => (g.structured.title && g.structured.title.trim().toUpperCase() !== 'N/A' ? g.structured.title : g.issue);
+/** A guide's name: its issue, the workbook's Sub-Issue (see issueNameOf). */
+const nameOf = (g: TroubleshootingRecord): string => issueNameOf(g);
 
 export function GuideDocumentDrawer({
   ticketType,
@@ -43,7 +44,7 @@ export function GuideDocumentDrawer({
 
   const index = Math.max(0, pages.findIndex((g) => g.id === pageId));
   const page = pages[index];
-  const doc = useMemo(() => (page ? troubleshootingSections(page.notes) : []), [page]);
+  const doc = useMemo(() => (page ? troubleshootingSections(page.troubleshootingSteps) : []), [page]);
   const shown = doc[Math.min(section, doc.length - 1)];
   const chunks = useMemo(() => (shown ? chunkSection(shown.lines) : []), [shown]);
   // Only the part of the section most like the question is shown, unless the agent asks for the whole section (or nothing in it is like the question).

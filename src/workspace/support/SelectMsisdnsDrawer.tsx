@@ -20,6 +20,7 @@ export function SelectMsisdnsDrawer({
   onBulk,
   onAddBulk,
   onRestore,
+  lockedRef,
 }: {
   open: boolean;
   onClose: () => void;
@@ -34,6 +35,8 @@ export function SelectMsisdnsDrawer({
   onAddBulk: () => void;
   /** Cancel: put the selection back as it was when the drawer opened. */
   onRestore: (refs: string[]) => void;
+  /** The line that must stay on the ticket (the interaction's own): shown ticked and not changeable. */
+  lockedRef?: string;
 }) {
   const [term, setTerm] = useState('');
   // The selection as it stood when the drawer opened, which Cancel goes back to (the page's list changes as each number is ticked).
@@ -96,7 +99,7 @@ export function SelectMsisdnsDrawer({
             return (
               <li key={l.ref} className="row-rule">
                 <label htmlFor={`tt-drawer-line-${l.ref}`} className="row gap-3 px-4 py-3 select-row">
-                  <Checkbox id={`tt-drawer-line-${l.ref}`} aria-label={`Select ${toLocalMsisdn(l.identifier)}`} checked={on} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
+                  <Checkbox id={`tt-drawer-line-${l.ref}`} aria-label={`Select ${toLocalMsisdn(l.identifier)}`} checked={on} disabled={l.ref === lockedRef} onCheckedChange={(c) => onToggle(l.ref, c === true)} />
                   <span className="fill-start">
                     <span className="block font-semibold">{toLocalMsisdn(l.identifier)}</span>
                     <span className="block caption-secondary">{l.label}</span>

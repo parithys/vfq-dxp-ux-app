@@ -1,7 +1,7 @@
 import { Card } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
-import { parseAuditDetail } from './troubleshootingStepModel';
+import { evidenceSteps, parseAuditDetail } from './troubleshootingStepModel';
 import { stripCountryCode, toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Step {
@@ -26,9 +26,9 @@ interface Cpe {
  * What came from the interaction the ticket was raised on: the troubleshooting steps, what the external systems (AM, BNG, IN ...) returned, and the
  * service and CPE details. Each part shows only when the ticket carries it - a ticket raised without it (or against a duplicate) simply has none.
  */
-export function TicketInteractionCard({ ticket }: { ticket: Ticket }) {
+export function TicketInteractionCard({ ticket, showGuide = false }: { ticket: Ticket; showGuide?: boolean }) {
   const t = ticket as unknown as { troubleshootingSteps?: Step[]; externalSystemDetails?: Capture[]; cpeDetails?: Cpe[]; serviceDetails?: { msisdn: string; plan?: string }[] };
-  const steps = t.troubleshootingSteps ?? [];
+  const steps: Step[] = [...(t.troubleshootingSteps ?? []), ...(showGuide ? evidenceSteps(ticket.troubleshooting) : [])];
   const external = t.externalSystemDetails ?? [];
   const cpe = t.cpeDetails ?? [];
   const services = t.serviceDetails ?? [];

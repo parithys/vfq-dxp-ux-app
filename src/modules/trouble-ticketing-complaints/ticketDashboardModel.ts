@@ -439,10 +439,10 @@ export function nextCallback(t: { activities?: { callback?: { at: string; status
 export const activationLabel = (days: number | null | undefined): string => (days === null || days === undefined ? '' : days <= 7 ? `NEW · Day ${days}` : `Day ${days}`);
 
 /** The business unit a segment belongs to: Enterprise is EBU, the consumer segments are CBU; any other segment (Royal, Safwa...) is shown as it is. */
-const unitOf = (segment?: string | null): string | undefined => (!segment ? undefined : /^Enterprise/.test(segment) ? 'EBU' : /^Consumer/.test(segment) ? 'CBU' : segment);
+export const businessUnitOf = (segment?: string | null): string | undefined => (!segment ? undefined : /^Enterprise/.test(segment) ? 'EBU' : /^Consumer/.test(segment) ? 'CBU' : segment);
 
 /** The customer's segment as the table shows it: "CBU · Qatari" or "EBU · Large" (business unit, then the sub-type, else the nationality), whichever the records hold. */
-export const segmentLabel = (segment?: string | null, nationality?: string | null, subType?: string | null): string => [unitOf(segment), subType || nationality].filter(Boolean).join(' · ');
+export const segmentLabel = (segment?: string | null, nationality?: string | null, subType?: string | null): string => [businessUnitOf(segment), subType || nationality].filter(Boolean).join(' · ');
 
 // ---- The SLA cell: SLA duration, issue age, time remaining or exceeded ----
 

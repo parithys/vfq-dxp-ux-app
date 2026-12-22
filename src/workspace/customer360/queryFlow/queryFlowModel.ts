@@ -71,12 +71,14 @@ export const QUERY_SERVICE_TYPES = [
 ] as const;
 
 let loaded: Promise<QueryIssueCatalogue | undefined> | undefined;
+/** The categorization workbook, read once; undefined when it could not be loaded. */
+export const loadQueryIssueCatalogue = (): Promise<QueryIssueCatalogue | undefined> => (loaded ??= loadConfigFile<QueryIssueCatalogue>('query-issues.json').catch(() => undefined));
+
 export function useQueryIssueCatalogue(): QueryIssueCatalogue | undefined {
   const [cat, setCat] = useState<QueryIssueCatalogue | undefined>();
   useEffect(() => {
-    loaded ??= loadConfigFile<QueryIssueCatalogue>('query-issues.json').catch(() => undefined);
     let cancelled = false;
-    void loaded.then((c) => !cancelled && setCat(c));
+    void loadQueryIssueCatalogue().then((c) => !cancelled && setCat(c));
     return () => {
       cancelled = true;
     };

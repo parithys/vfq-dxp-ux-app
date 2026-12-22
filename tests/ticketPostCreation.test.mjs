@@ -1,0 +1,125 @@
+// The submitted ticket's page (CBU): what it shows of the ticket, taking ownership, and re-fetching the network details. The actions are run for real against recorded writes; expectations are written
+// from the requirement, not from the code.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { boot, load, close } from './harness.mjs';
+
+let model, steps, records, actions, dash;
+before(async () => {
+  await boot();
+  const D = '/src/modules/trouble-ticketing-complaints/';
+  [model, steps, records, actions, dash] = await Promise.all([load(`${D}screens/ticketDetailModel.ts`), load(`${D}screens/troubleshootingStepModel.ts`), load(`${D}ticketRecordsModel.ts`), load(`${D}screens/ticketDetailActions.ts`), load(`${D}ticketDashboardModel.ts`)]);
+});
+after(close);
+
+const read = (f) => fs.readFileSync(`src/modules/trouble-ticketing-complaints/screens/${f}`, 'utf8');
+const base = { ticketId: 'TT-1', customerId: 'C-1', status: 'Not Solved', category: 'Mobile Complaints', queue: 'Complaints Team', priority: '3-Medium', assignedTo: null, createdAt: '2026-12-22T08:00:00Z' };
+
+/** The page's actions over recorded writes; `fail` makes the ticket update fail as a back end would. */
+function run(ticket, { canChange = true, fail = false } = {}) {
+  const updates = [], created = [], toasts = [], results = [];
+  let busy = false;
+  const s = {
+    updateRecord: async (_k, _f, id, patch) => { if (fail) throw new Error('down'); await new Promise((r) => setTimeout(r, 5)); updates.push([id, patch]); },
+    createRecord: async (kind, rec) => { created.push([kind, rec]); },
+    pushToast: (tone, text) => toasts.push([tone, text]),
+  };
+  const guard = async (fn) => { if (busy) return false; busy = true; try { await fn(); return true; } catch { toasts.push(['error', 'failed']); return false; } finally { busy = false; } };
+  const a = actions.createTicketActions({ ticket, s, notes: [], activities: [], attachments: [], openActivities: [], terminal: false, withinReopenWindow: false, canChange, guard });
+  return { a, updates, created, toasts, results };
+}
+
+test('the classification shown is the submitted one; a value the ticket does not hold says so', () => {
+  const t = { ...base, actualIssue: 'Cannot make calls while roaming.', ttCategory: 'Complaint', area: 'Roaming - Calls', subArea: 'Calls' };
+  const map = (x) => Object.fromEntries(model.issueClassificationRows(x).map((r) => [r.label, r.value]));
+  assert.deepEqual(map(t), { 'Actual Issue': 'Cannot make calls while roaming.', 'TT Category': 'Complaint', Area: 'Roaming', 'Sub-Area': 'Calls' });
+  assert.deepEqual(map(base), { 'Actual Issue': 'Not Available', 'TT Category': 'Not Available', Area: 'Not Available', 'Sub-Area': 'Not Available' });
+});
+
+test('nothing leaves the page: each row the Issue Details omit is in the header, the customer card or the classification', () => {
+  const header = read('TicketHeaderCard.tsx'), card = read('TicketCustomerCard.tsx');
+  const where = { 'Service Type': header, Source: header, Severity: header, 'Service MSISDNs': card };
+  const inClassification = ['TT Category', 'Area', 'Sub Area'];
+  for (const label of model.SHOWN_ELSEWHERE) {
+    if (inClassification.includes(label)) continue;
+    assert.ok(where[label], label);
+    assert.match(where[label], label === 'Service MSISDNs' ? /aria-label="Ticket MSISDNs"/ : new RegExp(`<Fact label="${label}">`), label);
+  }
+  for (const label of ['Priority', 'Severity', 'Assigned Team', 'Current Owner', 'Date Opened', 'Source']) assert.match(header, new RegExp(`<Fact label="${label}">`), label);
+});
+
+test('the guide\'s checks, answers and actions are listed as recorded, in order; a check that never ran is not', () => {
+  const e = { diagnostics: { results: [{ check: 'Barring', result: 'None', status: 'Pass' }, { check: 'Outage', result: '', status: 'Manual check' }, { check: 'Balance', result: '', status: 'Checking' }] }, probes: [{ question: 'Correct SIM?', answer: 'Yes' }], actions: [{ action: 'Restart', status: 'Completed' }, { action: 'Latch', status: 'Unable to Complete', reason: 'No signal' }] };
+  assert.deepEqual(steps.evidenceSteps(e), [
+    { step: 'Barring', detail: 'Pass: None' }, { step: 'Outage', detail: 'Manual check' }, { step: 'Correct SIM?', detail: 'Answer: Yes' }, { step: 'Restart', detail: 'Completed' }, { step: 'Latch', detail: 'Unable to Complete: No signal' },
+  ]);
+  assert.deepEqual(steps.evidenceSteps(undefined), []);
+});
+
+test('the current stage: waiting for an owner, then resolution once owned, none when finished; nothing to come is Completed', () => {
+  const now = Date.parse('2026-12-22T09:00:00Z');
+  const log = (over) => records.workflowLog({ ...base, slaDueAt: '2026-12-23T08:00:00Z', ...over }, [], now);
+  assert.equal(records.currentStepId(log({})), 'assign');
+  assert.equal(records.currentStepId(log({ status: 'Assigned', assignedTo: 'X', assignedAt: '2026-12-22T08:30:00Z' })), 'end');
+  assert.equal(records.currentStepId(log({ status: 'Closed', assignedTo: 'X', assignedAt: '2026-12-22T08:30:00Z', closedAt: '2026-12-22T08:50:00Z' })), undefined);
+  assert.equal(records.currentStepId(log({ status: 'Cancelled' })), undefined);
+  for (const s of log({}).filter((x) => !x.at)) assert.equal(s.status, 'Pending', s.name);
+});
+
+test('the current stage over every seeded ticket: an open one is at exactly one stage, a finished one at none', () => {
+  const all = JSON.parse(fs.readFileSync('public/mock-data/trouble-tickets.json', 'utf8'));
+  const now = Date.parse('2026-12-22T09:00:00Z');
+  for (const t of all) {
+    const id = records.currentStepId(records.workflowLog(t, [], now));
+    if (t.status === 'Closed' || t.status === 'Cancelled') assert.equal(id, undefined, t.ticketId);
+    else assert.ok(id, t.ticketId);
+  }
+});
+
+test('Assign to Me: the owner and status change, and the change is on the history and the audit trail', async () => {
+  const { a, updates, created, toasts } = run(base);
+  assert.equal(await a.assignToMe(), true);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0][1].assignedTo, 'Current Agent');
+  assert.equal(updates[0][1].status, 'Assigned');
+  assert.ok(updates[0][1].assignedAt);
+  assert.match(updates[0][1].activities.at(-1).description, /assigned to Current Agent/);
+  assert.deepEqual(created.filter(([k]) => k === 'audit-trail').map(([, x]) => x.fieldModified), ['Assignment', 'Status']);
+  assert.equal(toasts.at(-1)[0], 'success');
+});
+
+test('Assign to Me: a role that may not change the ticket, a finished ticket and a failed call leave the owner alone; two clicks are one request', async () => {
+  for (const [ticket, opts] of [[base, { canChange: false }], [{ ...base, status: 'Closed' }, {}], [base, { fail: true }]]) {
+    const r = run(ticket, opts);
+    await r.a.assignToMe();
+    assert.equal(r.updates.length, 0);
+    assert.equal(r.created.length, 0);
+    assert.deepEqual(r.toasts.map(([tone]) => tone), ['error']);
+  }
+  const r = run(base);
+  await Promise.all([r.a.assignToMe(), r.a.assignToMe()]);
+  assert.equal(r.updates.length, 1);
+});
+
+test('re-fetched network details are added to the saved ones, never over them; a failed save says so', async () => {
+  const cap = (retrievedAt) => ({ system: 'IN', identifier: '+97455512001', retrievedAt, mode: 'Manual', fields: {} });
+  const held = { ...base, networkDetails: [cap('2026-12-22T08:10:00Z')] };
+  const r = run(held);
+  await r.a.saveNetworkDetails([cap('2026-12-22T09:00:00Z')]);
+  assert.deepEqual(r.updates[0][1].networkDetails.map((c) => c.retrievedAt), ['2026-12-22T08:10:00Z', '2026-12-22T09:00:00Z']);
+  assert.equal(await run(held, { fail: true }).a.saveNetworkDetails([cap('2026-12-22T09:00:00Z')]), false);
+  const tab = read('TicketNetworkDetailsTab.tsx');
+  assert.match(tab, /services\.length === 1 \? services\[0\] : ''/, 'with several numbers none is chosen for the agent');
+  assert.match(tab, /\(await save\(fetched\)\) !== false\) setFetched\(null\)/, 'an unsaved fetch is kept when the save fails');
+  assert.match(tab, /listEntities<ExternalSystemRecord>\('external-system-data', \{ fresh: true \}\)/);
+});
+
+test('EBU tickets keep their own layout; every approved tab stays, in order', () => {
+  assert.deepEqual(['Enterprise (EBU)', 'Consumer', 'Consumer (HRN)', undefined].map(dash.businessUnitOf), ['EBU', 'CBU', 'CBU', undefined]);
+  const page = read('TicketDetail.tsx');
+  assert.match(page, /\{ebu \? \(\s*<TicketOverviewCard ticket=\{ticket\} \/>/);
+  assert.match(page, /management=\{!ebu\}/);
+  assert.match(page, /refetchNetwork=\{ebu \? undefined :/);
+  assert.deepEqual([...page.matchAll(/^\s+(?:\{ )?key: '[a-z]+',\s*label: '([^']+)'/gm)].map((x) => x[1]), ['Activities', 'Attachments', 'Communication', 'Audit Trail', 'Workflow Log']);
+});

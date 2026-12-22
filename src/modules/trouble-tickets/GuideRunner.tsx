@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Card, ErrorBanner, Spinner } from '@vfq-it-stack/dxp-ui';
-import { Link } from '../../lib/router';
+import { Link, useNavigate } from '../../lib/router';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { canSeeCtiReferenceNumber } from '../../engines/agentPrivilegeEngine';
 import { presentMsisdn, type CtiCallRecord } from '../../engines/presentMsisdn';
@@ -56,6 +56,7 @@ export function GuideRunner({
 }) {
   const { catalogue, failed, retry } = useTroubleshootingCatalogue();
   const { state, putDraft, finish } = store;
+  const navigate = useNavigate();
   const context = useCustomerContext(customerId);
   const [finished, setFinished] = useState<JourneyHistoryEntry>();
 
@@ -130,6 +131,8 @@ export function GuideRunner({
         onFinish={(entry) => {
           finish(entry);
           setFinished(entry);
+          // A ticket that was raised opens; the outcome card stays only for a guide that ended without one.
+          if (entry.ticketId) navigate(`${TICKET_DETAIL_PATH}?id=${encodeURIComponent(entry.ticketId)}`);
         }}
         onBack={onBack}
         onTicketType={onTicketType}

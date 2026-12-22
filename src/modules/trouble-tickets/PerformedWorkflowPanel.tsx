@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { Card, Icon } from '@vfq-it-stack/dxp-ui';
 import { IC } from '../../workspace/customer360/sections/c360KitModel';
 import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
-import { isActionDone, isAnswered, splitParts, visibleQuestionCount } from './troubleshootingEngine';
+import { isActionDone, isAnswered, issueNameOf, splitParts, visibleQuestionCount } from './troubleshootingEngine';
 import type { JourneyDraft, TroubleshootingRecord } from './troubleshootingTypes';
 
 function Section({ title, icon, children }: { title: string; icon: string; children: ReactNode }) {
@@ -69,9 +68,9 @@ export function PerformedWorkflowPanel({ record, draft, accountNumber }: { recor
           <Section title="Issue Identification" icon={IC.clipboard}>
             <Rows
               rows={[
-                { label: 'Issue', value: s.title },
+                { label: 'Issue', value: issueNameOf(record) },
                 { label: 'Ticket Type', value: record.ticketType },
-                { label: 'Sub-Issue', value: record.subIssue },
+                { label: 'Issue Group', value: record.issue },
                 { label: 'TT Category', value: record.ttCategory },
                 { label: 'Area', value: [record.area, record.subArea].filter(Boolean).join(' / ') },
                 { label: 'Interaction ID', value: draft.interactionId },
@@ -82,7 +81,7 @@ export function PerformedWorkflowPanel({ record, draft, accountNumber }: { recor
             <Section title="Service Selection" icon={IC.phone}>
               <Rows
                 rows={[
-                  { label: 'Service Type', value: draft.serviceType ? serviceTypeLabel(draft.serviceType) : undefined },
+                  { label: 'Service Type', value: draft.serviceType },
                   { label: 'MSISDN', value: draft.msisdn ? toLocalMsisdn(draft.msisdn) : undefined },
                   { label: 'Account', value: accountNumber },
                 ].filter((r) => r.value)}

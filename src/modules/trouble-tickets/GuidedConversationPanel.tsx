@@ -8,24 +8,6 @@ import { actionOutcomesFor, answerOptionsFor, isActionDone, isAnswered, joinPart
 import type { AnswerContext } from './troubleshootingEngine';
 import type { ActionRecord, ActionStatus, DecisionOutcome, DecisionRule, GuidedAction, ProbingQuestion } from './troubleshootingTypes';
 
-/** What the agent records once a "Verify ..." probe is Verified: the probe's subject, as a field label ("Verify balance before credit was missing." -> "Balance before credit was missing"). */
-const verifiedLabel = (text: string): string => {
-  const rest = text.trim().replace(/^verify\s+/i, '').replace(/[.:\s]+$/, '');
-  const subject = /^if\s/i.test(rest) ? `whether ${rest.slice(3)}` : rest;
-  return subject.charAt(0).toUpperCase() + subject.slice(1);
-};
-
-/**
- * A probing question that has a "how to ask" prompt starting "Ask the customer ..." is shown the way the agent says it: tagged "Ask the customer", what to ask in bold
- * ("whether data is slow or not working at all" -> "Whether data is slow or not working at all?"), then the source's own question in plain text. Any other prompt, or none, leaves the question as it is.
- */
-const askedAs = (prompt: string | undefined): string | undefined => {
-  const rest = prompt?.match(/^Ask the customer\s+(.+?)\.?$/i)?.[1];
-  if (!rest) return undefined;
-  const sentence = rest.charAt(0).toUpperCase() + rest.slice(1);
-  return /^(whether|what|which|when|how|if|where|who|why)\b/i.test(rest) ? `${sentence}?` : `${sentence}.`;
-};
-
 /** What a question asks the customer for, and an example of the answer: the composer's placeholder is worded for the question on screen. First match wins; none leaves the generic wording. */
 const ANSWER_HINTS: { when: RegExp; what: string; example: string }[] = [
   { when: /error|announcement|message/i, what: 'the message', example: 'Service unavailable' },
@@ -70,7 +52,6 @@ export function GuidedConversationPanel({
   onRedirect,
   onCheck,
   ownerOf,
-  askOf,
 }: {
   questions: ProbingQuestion[];
   steps: GuidedAction[];
@@ -92,8 +73,6 @@ export function GuidedConversationPanel({
   onCheck: (index: number) => void;
   /** Who performs the action, when that is on record (an action with none is shown as the Agent's): the Check is for the agent's actions. */
   ownerOf: (actionText: string) => 'Agent' | 'Customer' | undefined;
-  /** How to ask the customer (or what to do) for a question or action, when that is on record; none is shown otherwise. */
-  askOf: (text: string) => string | undefined;
 }) {
   // The question whose Others opened the account's MSISDN drawer.
   const [pickingFor, setPickingFor] = useState<number | undefined>();
@@ -101,10 +80,8 @@ export function GuidedConversationPanel({
   const [editing, setEditing] = useState<number | undefined>();
   // What the agent is typing in the composer.
   const [text, setText] = useState('');
-  // A "Verify ..." probe answered Verified waits for what was verified: the question it asks, kept only while nothing else has been answered or undone.
-  // A guided action marked Completed waits for its result, on the same terms.
+  // A guided action marked Completed waits for its result, kept only while nothing else has been answered or undone.
   const [completing, setCompleting] = useState<{ index: number; at: string } | undefined>();
-  const [verifying, setVerifying] = useState<{ index: number; at: string } | undefined>();
   const shownQuestions = visibleQuestionCount(questions, answers, rules);
   // A question that asks for an MSISDN starts with the number the customer is on, when it is one of the answers offered (a number not on the account is not selected for the agent).
   // Once per question: if the agent changes or clears it, it is theirs.
@@ -236,24 +213,11 @@ export function GuidedConversationPanel({
         };
       }
       const options = answerOptionsFor(q, context);
-      const verifyLabel = /^verify\b/i.test(q.text.trim()) ? verifiedLabel(q.text) : undefined;
-      // Verified opens the question to answer (the field takes the subject); Could not verify records itself.
-      if (verifyLabel && verifying?.index === qi && verifying.at === progress)
-        return {
-          label: verifyLabel,
-          selected: 'Verified',
-          placeholder: answerPlaceholder(verifyLabel),
-          suggestions: options,
-          // Verified again takes it back to the plain choice.
-          suggest: (o) => (o === 'Verified' ? setVerifying(undefined) : send(qi, o)),
-          submit: (v) => send(qi, v.trim().replace(/;/g, ',')),
-        };
       return {
         selected: editing === qi ? answers[String(qi)] : undefined,
         placeholder: answerPlaceholder(q.text),
         suggestions: options,
-        submit: (v) => (verifyLabel && v.trim().toLowerCase() === 'verified' ? setVerifying({ index: qi, at: progress }) : send(qi, v.trim().replace(/;/g, ','))),
-        suggest: verifyLabel ? (o) => (o === 'Verified' ? setVerifying({ index: qi, at: progress }) : send(qi, o)) : undefined,
+        submit: (v) => send(qi, v.trim().replace(/;/g, ',')),
         others: asksForMsisdn(q) ? () => setPickingFor(qi) : undefined,
       };
     }
@@ -305,22 +269,11 @@ export function GuidedConversationPanel({
         {questions.slice(0, shownQuestions).map((q, i) => {
           const answer = answers[String(i)];
           const finished = isAnswered(q, answer);
-          const asked = askedAs(askOf(q.text));
           return (
             <div key={`q${i}`} className="stack gap-2">
               {turn(
                 <div className="stack gap-3">
-                  {asked ? (
-                    <>
-                      <p className="body-text">{asked}</p>
-                      <p className="body-text convo-plain">{q.text}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="body-text">{q.text}</p>
-                      {askOf(q.text) && <p className="caption-secondary">{askOf(q.text)}</p>}
-                    </>
-                  )}
+                  <p className="body-text">{q.text}</p>
                   {q.details.length > 0 && <SourceDetails details={q.details} />}
                   {q.parts && !finished && (
                     <div className="stack gap-3">
@@ -350,7 +303,7 @@ export function GuidedConversationPanel({
                   )}
                 </div>,
                 undefined,
-                { label: asked ? 'Ask the customer' : 'Customer Probing', step: i + 1 },
+                { label: 'Customer Probing', step: i + 1 },
               )}
               {finished && reply(`q${i}`, q.parts ? splitParts(q, answer).join(' · ') : (answer as string))}
             </div>
@@ -396,7 +349,6 @@ export function GuidedConversationPanel({
                       </Button>
                     )}
                   </div>
-                  {askOf(st.text) && <p className="caption-secondary">{askOf(st.text)}</p>}
                   {hint && <p className="caption-secondary">{hint}</p>}
                   {st.details.length > 0 && <SourceDetails details={st.details} />}
                 </div>,

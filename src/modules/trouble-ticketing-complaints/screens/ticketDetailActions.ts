@@ -1,7 +1,5 @@
 import { forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
-import { loadConfigFile } from '../../../engines/configEngine';
-import { notificationFor } from '../notificationConfigModel';
-import type { NotificationConfig } from '../notificationConfigModel';
+import { notificationRecord } from '../notificationRecord';
 import { checkTransition, type LifecycleAction, type LifecycleInput, type PendingKind, type TicketLink } from '../ticketLifecycle';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
 import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
@@ -26,13 +24,15 @@ interface TicketActionsInput {
   openActivities: Activity[];
   terminal: boolean;
   withinReopenWindow: boolean;
+  /** Whether the signed-in role may change the ticket: taking ownership checks it, not only the button. */
+  canChange: boolean;
   /** From useSubmitGuard(): one action at a time, a failure becomes a toast, never a silent no-op or an unhandled rejection. */
   guard: (action: () => Promise<unknown> | unknown) => Promise<boolean>;
 }
 
 // Action handlers for TicketDetail (plain closures, not hooks - called after
 // the "no ticket" early return, exactly as they were declared inline).
-export function createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, guard }: TicketActionsInput) {
+export function createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard }: TicketActionsInput) {
   const {
     updateRecord, createRecord, pushToast,
     noteText, setNoteText,
@@ -72,23 +72,8 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     { type, description, createdAt: new Date().toISOString(), createdBy: CURRENT_AGENT, open },
   ];
 
-  // A notification is written as a record (real delivery is not built); the event it belongs to says, from notification-config.json, which channels and audiences it is for.
   const notify = async (smsText: string, eventKey?: string) => {
-    const rule = eventKey ? await loadConfigFile<NotificationConfig>('notification-config.json').then((c) => notificationFor(c, eventKey), () => undefined) : undefined;
-    await createRecord('osb-notifications', {
-      ...(rule ? { event: rule.key, channels: rule.channels, audiences: rule.audiences } : {}),
-      messageId: `MSG-TT-${Date.now().toString().slice(-6)}`,
-      orderId: ticket.ticketId,
-      dbTimestamp: new Date().toISOString(),
-      server: 'OSB-PRD-NODE1',
-      state: 'COMPLETED',
-      node: 'Node1',
-      pipeline: 'PS_VFQA_Communication_Pipeline',
-      stage: 'SendSMS',
-      inboundService: 'PS_VFQA_Communication',
-      operation: 'CreateCommunication',
-      smsText,
-    });
+    await createRecord('osb-notifications', await notificationRecord(ticket.ticketId, smsText, eventKey));
   };
 
   // The Notes card passes nothing (it reads its own field); the Activities tab's Add Note passes the text it holds.
@@ -167,6 +152,10 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // MPRA_001_ASG-06/07: self-assignment sets Status AND Sub-Status to
   // "Assigned" per the source's own single-status-field model.
   const assignToMe = async () => {
+    if (!canChange) {
+      pushToast('error', 'Your role cannot take ownership of this ticket.');
+      return;
+    }
     const to = gate('assign');
     if (!to) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {

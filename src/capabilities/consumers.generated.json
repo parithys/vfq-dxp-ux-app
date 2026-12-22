@@ -16,6 +16,7 @@
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360",
         "workspace/support"
@@ -40,6 +41,7 @@
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -93,6 +95,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -111,6 +114,7 @@
         "modules/new-connection",
         "modules/order-management",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -182,6 +186,7 @@
         "modules/new-connection",
         "modules/order-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -213,6 +218,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -234,6 +240,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -300,6 +307,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -315,6 +323,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -370,6 +379,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],
@@ -423,6 +433,7 @@
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360",
         "workspace/support"
@@ -448,6 +459,7 @@
         "modules/pre-to-post-migration",
         "modules/sim-number-management",
         "modules/trouble-ticketing-complaints",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360",
         "workspace/support"
@@ -464,6 +476,7 @@
         "modules/mobile-service-changes",
         "modules/new-connection",
         "modules/pre-to-post-migration",
+        "modules/trouble-tickets",
         "workspace/administration",
         "workspace/customer360"
       ],

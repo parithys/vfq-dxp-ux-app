@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Card } from '@vfq-it-stack/dxp-ui';
-import { useSubmit } from '../../hooks/useSubmit';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { useAppSelector } from '../../stores/hooks';
 import { canSeeCtiReferenceNumber } from '../../engines/agentPrivilegeEngine';
 import { presentMsisdn, type CtiCallRecord } from '../../engines/presentMsisdn';
 import { SHOW_DEMO_CONTENT } from '../../data/synthetic/syntheticMarker';
-import { useAction } from '../../stores/hooks';
-import { notificationActions } from '../../stores/notificationSlice';
 import { currentAgentId } from '../../stores/currentAgent';
-import { DEFAULT_QUEUE, buildNewTicketRecord, derivePriorityFromSegment, slaTargetHours } from '../../data/reference/ticketReferenceData';
 import {
-  actionSummary,
   applyDecisionRules,
   buildEvidence,
   diagnosticSummary,
   logEvent,
   needsTicket,
-  prefillFields,
-  renderTemplate,
   checksPending,
   pendingDiagnostics,
   actionOwnerOf,
@@ -26,9 +19,8 @@ import {
   troubleshootingComplete,
   serviceTypesForGuide,
   runDiagnostics,
-  validateTicketFields,
   changeAnswer,
-  type FieldError,
+  issueNameOf,
 } from './troubleshootingEngine';
 import { classificationChoices, interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
 import { queryAreaOfGuide, queryTypeOfGuide } from './customerSnapshotModel';
@@ -42,11 +34,10 @@ import { TROUBLE_TICKET_WORKFLOW_PATH } from './troubleTicketRoutes';
 import { GuideDocumentDrawer } from './GuideDocumentDrawer';
 import { ServiceSelectionPanel } from './TroubleshootingSections';
 import { GuidedConversationPanel } from './GuidedConversationPanel';
-import { PerformedWorkflowPanel } from './PerformedWorkflowPanel';
 import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloatingBar';
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
-import { TICKET_FORM_ID, TroubleTicketTemplateForm } from './TroubleTicketTemplateForm';
-import { useActionOwners, useAskPrompts, type CustomerContext } from './useTroubleshooting';
+import { TicketCreationStep } from './TicketCreationStep';
+import { useActionOwners, type CustomerContext } from './useTroubleshooting';
 import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, JourneyOutcome, TroubleshootingRecord } from './troubleshootingTypes';
 
 const CHECK_DELAY_MS = 600;
@@ -56,7 +47,7 @@ export type WorkspaceStep = 'guide' | 'ticket';
 
 /**
  * The guide workspace: customer context, the guide's source, Service Selection, System Checks, Customer Probing, Guided Actions and the outcome on the guide screen; the
- * ticket from the guide's template on its own next screen. The page's floating action bar carries each screen's next action.
+ * ticket creation screen (TicketCreationStep) next. The page's floating action bar carries each screen's next action.
  */
 export function TroubleshootingWorkspace({
   record,
@@ -93,7 +84,6 @@ export function TroubleshootingWorkspace({
   const actor = currentAgentId();
   const now = () => new Date().toISOString();
   const [, setRunning] = useState(false);
-  const [errors, setErrors] = useState<FieldError[]>([]);
   // The Customer Snapshot column can be folded to a slim strip in the same row: the guide then takes the rest of the width (60:40 when it is open).
   const [snapshotOpen, setSnapshotOpen] = useState(true);
   const serviceSelectionDone = !!draft.msisdn || !!draft.serviceType || !checksPending(draft.diagnostics);
@@ -102,8 +92,6 @@ export function TroubleshootingWorkspace({
   const [redirectType, setRedirectType] = useState<string | undefined>();
   // The system check whose link opened the customer information in a side drawer.
   const [accountCheck, setAccountCheck] = useState<number | undefined>();
-  // The agent's "troubleshooting is complete" confirmation: ticked in the form, it enables Create Ticket in the floating action bar.
-  const [ticketConfirmed, setTicketConfirmed] = useState(false);
   // The Resolved button opens the resolution details to confirm.
   const [resolving, setResolving] = useState(false);
   const ticketForm = needsTicket(draft.outcome);
@@ -135,7 +123,6 @@ export function TroubleshootingWorkspace({
   const presentNumber = present?.msisdn ?? (SHOW_DEMO_CONTENT ? context.data?.customer.phone : undefined);
 
   const owners = useActionOwners();
-  const prompts = useAskPrompts();
   // What the customer's records offer as answers to a probing question about their numbers or billing profiles.
   const answerContext = {
     msisdns: context.lines.filter((l) => l.tab === 'mobile').map((l) => toLocalMsisdn(l.identifier)),
@@ -152,11 +139,6 @@ export function TroubleshootingWorkspace({
   const focus = new Map(rules.flatMap((r) => (r.outcome.kind === 'focus-step' ? [[r.outcome.step, r.outcome.text] as const] : [])));
   // A ticket waits for the required troubleshooting: the probing complete and every guided action given its outcome.
   const troubleshootingDone = troubleshootingComplete(record, draft);
-
-  // Fields the agent already has are filled in the first time the ticket form appears; what the agent typed is never overwritten.
-  const summary = actionSummary(record, draft);
-  const prefill = prefillFields(s.fields, { customerName: customer?.name, msisdn: draft.msisdn, accountNumber: context.accountNumber, serviceType: draft.serviceType }, summary);
-  const values = { ...prefill, ...draft.fields };
 
   const update = (patch: Partial<JourneyDraft>, event?: { event: string; previous?: string; value?: string }) => {
     const next = { ...draft, ...patch, updatedAt: now() };
@@ -285,6 +267,7 @@ export function TroubleshootingWorkspace({
   const guideKey = { summary: record.summary ?? '', subSummary: record.subSummary ?? '' };
   const guideCategory = issueCatalogue ? queryTypeOfGuide(issueCatalogue.issues, guideKey) : undefined;
   const guideArea = issueCatalogue ? queryAreaOfGuide(issueCatalogue.issues, guideKey) : undefined;
+  const savedNetworkDetails = Array.isArray(activity?.externalSystemDetails) ? (activity.externalSystemDetails as unknown[]) : [];
   const facts: InteractionFacts = {
     activityNumber: draft.interactionId,
     transactionDate: text(activity?.transactionDate) || undefined,
@@ -295,23 +278,22 @@ export function TroubleshootingWorkspace({
     // The Query Category and Area of the query issue the guide belongs to (unknown stays blank).
     category: guideCategory,
     area: guideArea,
+    ticketNumber: text(activity?.ticketId) || text(activity?.linkedTicketId) || undefined,
   };
   const closeInitial: CloseInteractionDetails = {
     resolution: 'Resolved',
-    activityType: text(activity?.activityType) || text(activity?.type) || (closureConfig?.activityTypes.length === 1 ? closureConfig.activityTypes[0] : ''),
     channel: text(activity?.channel),
     contactRole: text(activity?.contactRole),
     language: text(activity?.language) || closureConfig?.defaultLanguage || '',
     // The Topic and Sub-Topic are the guide's Summary and Sub-Summary (the query issue's), as the interaction is classified elsewhere.
     topic: meaningful(record.summary) ?? text(activity?.topic),
     subTopic: meaningful(record.subSummary) ?? text(activity?.subTopic),
-    interactionType: text(activity?.interactionType),
     description: '',
     comments: '',
   };
   const closeIssues = issueCatalogue?.issues ?? [];
-  const interactionTypes = [...new Set(closeIssues.map((i) => meaningful(i.ticketCategory)).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
 
+  const { updateRecord } = useEntityOps();
   const confirmResolved = async (d: CloseInteractionDetails) => {
     const at = now();
     const final = logEvent({ ...draft, resolutionNotes: d.description.trim(), updatedAt: at }, { at, actor, event: 'Issue resolved', value: d.description.trim() });
@@ -323,7 +305,7 @@ export function TroubleshootingWorkspace({
     onFinish({
       id: `TS-${Date.now()}`,
       recordId: record.id,
-      title: s.title,
+      title: issueNameOf(record),
       customerId: draft.customerId,
       msisdn: draft.msisdn,
       outcome: 'Resolved',
@@ -332,69 +314,6 @@ export function TroubleshootingWorkspace({
       evidence: buildEvidence(record, final),
     });
   };
-
-  const { createRecord, updateRecord } = useEntityOps();
-  const existingTickets = useEntityRecords('trouble-tickets');
-  const pushToast = useAction(notificationActions.pushToast);
-  const { run: createTicket, pending: creating } = useSubmit(async () => {
-    if (!troubleshootingDone) return;
-    const errs = validateTicketFields(s.fields, values);
-    setErrors(errs);
-    if (errs.length) return;
-    const taken = new Set((existingTickets ?? []).map((t) => String(t.ticketId)));
-    let n = Date.now();
-    while (taken.has(`TT-${String(n).slice(-6)}`)) n += 1;
-    const ticketId = `TT-${String(n).slice(-6)}`;
-    const at = now();
-    const outcome = draft.outcome ?? 'Not Resolved';
-    const finalDraft = logEvent({ ...draft, fields: values }, { at, actor, event: 'Ticket created', value: ticketId });
-    const base = buildNewTicketRecord({
-      ticketId,
-      customerId: draft.customerId,
-      issueType: record.ttCategory,
-      area: record.area,
-      template: s.title,
-      templateContent: renderTemplate(s.title, s.fields, values),
-      queue: DEFAULT_QUEUE,
-      priority: derivePriorityFromSegment(customer?.segment),
-      slaTargetHours: slaTargetHours(customer?.nationality),
-      createdBy: actor,
-    });
-    await createRecord('trouble-tickets', {
-      ...base,
-      ...(draft.interactionId ? { interactionId: draft.interactionId } : {}),
-      msisdns: draft.msisdn ? [draft.msisdn] : [],
-      ...(draft.serviceType ? { serviceType: draft.serviceType } : {}),
-      source: record.source,
-      ttCategory: record.ttCategory,
-      subArea: record.subArea,
-      activities: [
-        ...(base.activities as unknown[]),
-        {
-          type: 'Auto',
-          description: `Raised from troubleshooting guide ${record.id} (source row ${record.sourceRow}): ${outcome}.`,
-          createdAt: at,
-          createdBy: 'System',
-          open: false,
-        },
-      ],
-      troubleshooting: buildEvidence(record, finalDraft),
-    });
-    if (draft.interactionId) await updateRecord('customer-activities', 'activityNumber', draft.interactionId, { ...interactionClosure('Unresolved', ''), ticketId, linkedTicketId: ticketId });
-    onDraft(finalDraft);
-    const entry: JourneyHistoryEntry = {
-      id: `TS-${n}`,
-      recordId: record.id,
-      title: s.title,
-      customerId: draft.customerId,
-      msisdn: draft.msisdn,
-      outcome,
-      at,
-      ticketId,
-    };
-    onFinish(entry);
-    pushToast('success', `Ticket ${ticketId} created from ${record.id}.`);
-  });
 
   return (
     <div className="stack">
@@ -419,9 +338,9 @@ export function TroubleshootingWorkspace({
                 ) : (
                   record.ticketType
                 )}{' '}
-                {'>'} {record.subIssue}
+                {'>'} {record.issue}
               </p>
-              <h2 className="title title-md mt-1">{s.title}</h2>
+              <h2 className="title title-md mt-1">{issueNameOf(record)}</h2>
             </div>
             <div className="stack stack-end gap-1">
               {draft.interactionId && (
@@ -432,6 +351,26 @@ export function TroubleshootingWorkspace({
               <Badge variant="success">Draft Saved</Badge>
             </div>
           </div>
+          {/* What the workbook (Synthetic_Trouble_Ticket_Guide_Data.xlsx) records for the issue chosen, filled in as the guide opens. */}
+          <dl className="fields fields-3 caption-secondary mt-4" aria-label="Issue details">
+            {[
+              ['Ticket Type', record.ticketType],
+              ['Issue', issueNameOf(record)],
+              ['Issue Group', record.issue],
+              ['Service Type', record.queryServiceType || undefined],
+              ['TT Category', record.ttCategory],
+              ['Area', record.area],
+              ['Sub-Area', record.subArea],
+              ['Summary', record.summary],
+              ['Sub-Summary', record.subSummary],
+              ['Source', record.source],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd className="text-fg">{meaningful(value)?.trim() || '—'}</dd>
+              </div>
+            ))}
+          </dl>
           <ServiceSelectionPanel
             msisdn={draft.msisdn}
             msisdns={offeredLines.map((l) => l.identifier)}
@@ -445,8 +384,10 @@ export function TroubleshootingWorkspace({
         </Card>
       )}
 
-      <div className={snapshotOpen || step === 'ticket' ? 'split-pane split-pane-60-40' : 'split-pane split-pane-60-40 split-pane-collapsed'}>
-        {step === 'guide' ? (
+      {step === 'ticket' ? (
+        <TicketCreationStep record={record} draft={draft} context={context} networkDetails={savedNetworkDetails} onDraft={onDraft} onFinish={onFinish} />
+      ) : (
+      <div className={snapshotOpen ? 'split-pane split-pane-60-40' : 'split-pane split-pane-60-40 split-pane-collapsed'}>
           <div className="split-pane-main">
             {/* The guide unfolds in order: the System Checks (in the Customer Snapshot) once a service is selected, then - when the checks have run - Customer Probing, Guided Actions and the Resolution. */}
             {!checksPending(draft.diagnostics) && (
@@ -468,48 +409,13 @@ export function TroubleshootingWorkspace({
                   onRedirect={setRedirectType}
                   onCheck={checkAccount}
                   ownerOf={(text: string) => actionOwnerOf(owners, record.id, text)}
-                  askOf={(text: string) => prompts?.[text.trim()]}
                 />
               </>
             )}
           </div>
-        ) : (
-          <div className="split-pane-main">
-            <Card className="p-5">
-              <div className="split-top gap-4">
-                <div>
-                  <h2 className="title title-md">{s.title}</h2>
-                  <p className="caption-secondary mt-1">
-                    {record.ticketType} {'>'} {record.subIssue}
-                  </p>
-                  {draft.interactionId && (
-                    <p className="caption-secondary mt-1">
-                      Interaction ID: <b className="text-fg">{draft.interactionId}</b>
-                    </p>
-                  )}
-                </div>
-                <Badge variant="success">Draft Saved</Badge>
-              </div>
-            </Card>
-            <TroubleTicketTemplateForm
-              record={record}
-              values={values}
-              errors={errors}
-              confirmed={ticketConfirmed}
-              onConfirm={setTicketConfirmed}
-              onChange={(id, v) => {
-                update({ fields: { ...values, [id]: v } });
-                if (errors.length) setErrors(validateTicketFields(s.fields, { ...values, [id]: v }));
-              }}
-              onSubmit={() => void createTicket()}
-            />
-          </div>
-        )}
-        {/* The right-hand column: on the guide the customer snapshot (details, checks, tickets, network); on the ticket screen the workflow performed to get there. */}
+        {/* The right-hand column: the customer snapshot (details, checks, tickets, network). */}
         {/* The Customer Snapshot stays hidden until Service Selection is done: an MSISDN or a Service Type chosen, or the checks started (a customer with no line has nothing to choose). The guide takes the full width meanwhile. */}
-        {step === 'ticket' ? (
-          <PerformedWorkflowPanel record={record} draft={draft} accountNumber={context.accountNumber} />
-        ) : serviceSelectionDone ? (
+        {serviceSelectionDone ? (
         <CustomerSnapshotPanel
           open={snapshotOpen}
           onToggle={() => setSnapshotOpen((o) => !o)}
@@ -520,10 +426,12 @@ export function TroubleshootingWorkspace({
           customerId={draft.customerId}
           initial={context.data}
           msisdn={draft.msisdn}
+          interactionId={draft.interactionId}
           onViewTickets={onViewTickets}
         />
         ) : null}
       </div>
+      )}
 
       {redirectType && <GuideDocumentDrawer ticketType={redirectType} guides={guides} current={record} topic={redirectTopic} onOpen={(id) => window.open(`${TROUBLE_TICKET_WORKFLOW_PATH}?customerId=${encodeURIComponent(draft.customerId)}&guide=${encodeURIComponent(id)}`, '_blank', 'noopener')} onClose={() => setRedirectType(undefined)} />}
       {accountCheck !== undefined && context.data && (
@@ -544,35 +452,21 @@ export function TroubleshootingWorkspace({
       {resolving && (
         <CloseInteractionDrawer
           open
-          title={s.title}
+          title={issueNameOf(record)}
           initial={closeInitial}
           facts={facts}
-          activityTypes={closureConfig?.activityTypes ?? []}
           channels={closureConfig?.channels ?? []}
           contactRoles={closureConfig?.contactRoles ?? []}
           languages={closureConfig?.languages ?? []}
           resolutions={['Resolved']}
           topics={classificationChoices(closeIssues, undefined).topics}
           subTopicsOf={(topic) => classificationChoices(closeIssues, topic).subTopics}
-          interactionTypes={interactionTypes}
           onClose={() => setResolving(false)}
           onSubmit={async (d) => {
             setResolving(false);
             await confirmResolved(d);
           }}
         />
-      )}
-      {step === 'ticket' && s.fields.length > 0 && (
-        <PageFloatingBar>
-          {!troubleshootingDone && (
-            <span className="caption-secondary mr-auto" role="status">
-              Complete Customer Probing and every Guided Action to create the ticket.
-            </span>
-          )}
-          <Button type="submit" form={TICKET_FORM_ID} disabled={!troubleshootingDone || !ticketConfirmed || creating}>
-            {creating ? 'Creating…' : 'Create Ticket'}
-          </Button>
-        </PageFloatingBar>
       )}
       {/* The action bar is fixed to the bottom of the page: this keeps the last of the page's content clear of it. */}
       <div className="floating-bar-gap" aria-hidden="true" />

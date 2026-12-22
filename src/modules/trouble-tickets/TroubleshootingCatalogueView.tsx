@@ -3,8 +3,7 @@ import { Button, CHEVRON_RIGHT, DataTable, HISTORY, Icon, SearchField, Select } 
 import { IconTile } from '../../workspace/customer360/sections/C360Kit';
 import { Drawer } from '../../capabilities';
 import { formatDateTime } from '../../lib/format';
-import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
-import { SEARCH_EXAMPLES, listedGuides, searchGuidesByName } from './troubleshootingEngine';
+import { SEARCH_EXAMPLES, issueNameOf, listedGuides, searchGuidesByIssue } from './troubleshootingEngine';
 import type { JourneyDraft, TroubleshootingCatalogue, TroubleshootingRecord } from './troubleshootingTypes';
 
 /** The Query Category and Issue filters are left out of the list for now (demo); set to true to bring them back. */
@@ -32,15 +31,13 @@ export function TroubleshootingCatalogueView({
   const [subIssue, setSubIssue] = useState(ALL);
   // The list leaves out records a business decision hides; a saved draft of one still resumes (byId covers every record).
   const records = useMemo(() => listedGuides(catalogue.records), [catalogue.records]);
-  // The list names a guide by its Issue - the `Issue:` line of its TT Template - so that is what a search looks in.
-  const issues = useMemo(() => new Map(records.map((r) => [r.id, r.structured.title])), [records]);
   // The Service Type is the workbook's Query Service Type for the guide ('Any' reads Others, as it does everywhere else in the app).
-  const serviceTypeOf = (r: TroubleshootingRecord): string | undefined => (r.queryServiceType ? serviceTypeLabel(r.queryServiceType) : undefined);
+  const serviceTypeOf = (r: TroubleshootingRecord): string | undefined => r.queryServiceType || undefined;
   const [resumeOpen, setResumeOpen] = useState(false);
   const byId = useMemo(() => new Map(catalogue.records.map((r) => [r.id, r])), [catalogue.records]);
 
   const inType = records.filter((r) => !ticketType || r.ticketType === ticketType);
-  const rows = searchGuidesByName(inType.filter((r) => !subIssue || r.subIssue === subIssue), issues, searched);
+  const rows = searchGuidesByIssue(inType.filter((r) => !subIssue || issueNameOf(r) === subIssue), searched);
 
   const search = (text: string) => {
     setQuery(text);
@@ -67,7 +64,7 @@ export function TroubleshootingCatalogueView({
                   <button type="button" className="issue-result focus-ring" onClick={() => onStart(d.recordId)}>
                     <IconTile icon={HISTORY} tone="blue" size="lg" />
                     <span className="issue-result-text">
-                      <span className="body-text font-semibold">{record?.structured.title ?? d.recordId}</span>
+                      <span className="body-text font-semibold">{record ? issueNameOf(record) : d.recordId}</span>
                       <span className="caption-secondary truncate">{record ? `${record.ticketType} / ${record.issue}` : 'Guide no longer in the catalogue'}</span>
                       <span className="caption-secondary">Last saved {formatDateTime(d.updatedAt)}</span>
                     </span>
@@ -130,7 +127,7 @@ export function TroubleshootingCatalogueView({
                 label="Issue"
                 searchable
                 value={subIssue}
-                options={options(uniq(inType.map((r) => r.subIssue)), 'All issues')}
+                options={options(uniq(inType.map((r) => issueNameOf(r))), 'All issues')}
                 onChange={(e) => setSubIssue(e.target.value)}
               />
             </div>
@@ -155,10 +152,10 @@ export function TroubleshootingCatalogueView({
               key: 'issue',
               header: 'Issue',
               sortable: true,
-              sortValue: (r) => r.structured.title.toLowerCase(),
+              sortValue: (r) => issueNameOf(r).toLowerCase(),
               render: (r) => (
                 <Button variant="link" className="link font-semibold text-left" onClick={() => onStart(r.id)}>
-                  {r.structured.title}
+                  {issueNameOf(r)}
                 </Button>
               ),
             },

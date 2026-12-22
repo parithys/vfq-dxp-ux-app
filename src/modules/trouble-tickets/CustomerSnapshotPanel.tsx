@@ -10,15 +10,16 @@ import { badgeVariantFor } from '../../lib/statusTone';
 import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { possibleDuplicateTickets, queryTypeOfGuide, showsNetworkDetails, snapshotSectionKeys, ticketModifiedAt, recentTicketsOfLine, RECENT_TICKET_LIMIT } from './customerSnapshotModel';
 import { useNetworkCategories } from './useTroubleshooting';
-import { useQueryIssueCatalogue, serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { useQueryIssueCatalogue } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { lineDetailsOf, resolvePreviewRule } from '../../workspace/customer360/queryFlow/lineDetailsModel';
 import type { LineDetails } from '../../workspace/customer360/queryFlow/lineDetailsModel';
 import { makePreviewResolver } from '../../workspace/customer360/queryFlow/previewFieldResolver';
 import { useActiveServices } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
-import { useEntityRecords, useReloadEntities } from '../../services/entityHooks';
+import { useEntityOps, useEntityRecords, useReloadEntities } from '../../services/entityHooks';
 import type { EntityKind } from '../../services/types';
+import { useSubmit } from '../../hooks/useSubmit';
 import { useTicketRules } from '../../workspace/support/ticketRules';
-import { fetchCaptures } from '../trouble-ticketing-complaints/networkDetailsModel';
+import { fetchCaptures, keepWithEarlier } from '../trouble-ticketing-complaints/networkDetailsModel';
 import type { ExternalSystemRecord, NetworkCapture } from '../trouble-ticketing-complaints/networkDetailsModel';
 
 type Rec = Record<string, unknown>;
@@ -102,6 +103,7 @@ export function CustomerSnapshotPanel({
   customerId,
   initial,
   msisdn,
+  interactionId,
   onViewTickets,
   open,
   onToggle,
@@ -116,6 +118,8 @@ export function CustomerSnapshotPanel({
   customerId: string;
   initial: Customer360Data | undefined;
   msisdn: string | undefined;
+  /** The interaction the troubleshooting belongs to: what the agent saves from the Network Details is kept on it. */
+  interactionId?: string;
   /** Opens the customer's Tickets & Support tab (all their tickets), when the host has one; without it no View All is offered. */
   onViewTickets?: () => void;
   /** Open: the full snapshot. Folded: a slim strip in the same row with only the button that opens it, and the guide takes the width. */
@@ -136,10 +140,11 @@ export function CustomerSnapshotPanel({
   const rules = useTicketRules();
   const systems = rules?.externalSystems ?? [];
   const [records, setRecords] = useState<ExternalSystemRecord[]>([]);
-  const [fetchedFor, setFetchedFor] = useState<{ msisdn: string; captures: NetworkCapture[] } | null>(null);
+  const [fetchedFor, setFetchedFor] = useState<{ msisdn: string; captures: NetworkCapture[]; saved: boolean } | null>(null);
   // A fetch belongs to the line it was made for: choosing another line shows none.
   const fetched = fetchedFor && fetchedFor.msisdn === msisdn ? fetchedFor.captures : null;
-  const setFetched = (captures: NetworkCapture[] | null) => setFetchedFor(captures && msisdn ? { msisdn, captures } : null);
+  const fetchSaved = !!fetchedFor && fetchedFor.msisdn === msisdn && fetchedFor.saved;
+  const setFetched = (captures: NetworkCapture[] | null) => setFetchedFor(captures && msisdn ? { msisdn, captures, saved: false } : null);
   useEffect(() => {
     void listEntities<ExternalSystemRecord>('external-system-data').then(setRecords);
   }, []);
@@ -184,6 +189,15 @@ export function CustomerSnapshotPanel({
   const shown = SECTIONS.filter((sec) => shownKeys.includes(sec.key));
   const allOpen = shownKeys.every((k) => !folded[k]);
 
+  // What was fetched is shown first, and the agent decides: Save keeps it on the interaction (every saved fetch stays, the earlier ones too), Discard drops it.
+  const { updateRecord } = useEntityOps();
+  const activities = useEntityRecords<{ activityNumber?: string; externalSystemDetails?: NetworkCapture[] }>('customer-activities');
+  const { run: saveFetched, pending: savingFetched } = useSubmit(async () => {
+    if (!interactionId || !fetched) return;
+    const earlier = activities?.find((a) => a.activityNumber === interactionId)?.externalSystemDetails;
+    await updateRecord('customer-activities', 'activityNumber', interactionId, { externalSystemDetails: keepWithEarlier(earlier, fetched) });
+    setFetchedFor((f) => (f ? { ...f, saved: true } : f));
+  });
   const reload = useReloadEntities();
   const refresh = async () => {
     setRefreshing(true);
@@ -280,7 +294,7 @@ export function CustomerSnapshotPanel({
                       ? 'This issue has no Query Type in the guide data, so no Relevant Details apply.'
                       : !serviceType
                         ? 'This issue has no Service Type in the guide data, so no Relevant Details apply.'
-                        : `No Relevant Details are defined for ${category} with ${serviceTypeLabel(serviceType)}.`}
+                        : `No Relevant Details are defined for ${category} with ${serviceType}.`}
                   </p>
                 )}
                 {ruleRows && <Rows rows={ruleRows} />}
@@ -365,6 +379,23 @@ export function CustomerSnapshotPanel({
                       )}
                     </div>
                   ))}
+                  {fetchSaved ? (
+                    <p className="caption-muted" role="status">
+                      Saved to this interaction.
+                    </p>
+                  ) : (
+                    <div className="stack gap-2">
+                      <p className="caption-muted">Not saved yet. Save keeps these details on the interaction; Discard drops them.</p>
+                      <div className="actions-end">
+                        <Button variant="secondary" size="sm" disabled={savingFetched} onClick={() => setFetchedFor(null)}>
+                          Discard
+                        </Button>
+                        <Button size="sm" disabled={savingFetched || !interactionId} onClick={() => void saveFetched()}>
+                          {savingFetched ? 'Saving…' : 'Save'}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
               </>,

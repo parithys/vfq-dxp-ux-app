@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useImperativeHandle, useMemo, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { Badge, Button, Checkbox, EmptyState, Select } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import { listEntities } from '../../../services/entityOps';
+import { useSubmit } from '../../../hooks/useSubmit';
 import { useEntityRecords } from '../../../services/entityHooks';
 import { useTicketRules } from '../../../workspace/support/ticketRules';
 import { bngBeforeAfter, fetchCaptures, groupByService, snapshotsOf, ticketServiceIdentifiers } from '../networkDetailsModel';
@@ -12,7 +14,15 @@ import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 interface Props {
   ticket: Ticket;
   terminal: boolean;
+  /** Resolves to false when nothing was saved: what was fetched then stays, to be saved again. */
   save: (captures: NetworkCapture[]) => Promise<unknown> | void;
+  fetchLabel?: string;
+  ref?: Ref<NetworkDetailsHandle>;
+}
+
+export interface NetworkDetailsHandle {
+  /** Brings the card into view and fetches for the ticket's service; with several, the agent chooses which first. */
+  refetch: () => void;
 }
 
 /** What one system returned: its name and the fields, or that it returned nothing (unknown stays empty). */
@@ -81,7 +91,7 @@ function BngBeforeAfter({ pair }: { pair: NonNullable<ReturnType<typeof bngBefor
 
 // BRSD TT-001-VEW-02 / CRE-09: fetch the network details of one of the ticket's services from the systems (AM, BNG, IN ...), see what came back, choose to
 // save it or not, and keep every saved fetch against the ticket - a new fetch never replaces an earlier one.
-export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
+export function TicketNetworkDetailsTab({ ticket, terminal, save, fetchLabel = 'Fetch Network Details', ref }: Props) {
   const rules = useTicketRules();
   const systems = rules?.externalSystems ?? [];
   const customers = (useEntityRecords('customers') ?? []) as unknown as { customerId: string; phone?: string }[];
@@ -91,35 +101,56 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
   const [chosen, setChosen] = useState<string[] | null>(null);
   const [fetched, setFetched] = useState<NetworkCapture[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [records, setRecords] = useState<ExternalSystemRecord[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [askService, setAskService] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    listEntities<ExternalSystemRecord>('external-system-data').then(setRecords);
-  }, []);
-
-  const identifier = service || services[0] || '';
+  // With several services none is chosen for the agent.
+  const identifier = service || (services.length === 1 ? services[0] : '');
   const picked = chosen ?? systems;
   const toggle = (s: string) => setChosen(picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s]);
+  const hasInteractionDetails = ((ticket as { externalSystemDetails?: unknown[] }).externalSystemDetails ?? []).length > 0;
   const groups = groupByService(ticket.networkDetails ?? []);
+
+  // The systems are read again on every fetch. One that fails leaves what is on screen and what is saved as they were.
+  const { run: runFetch, pending: fetching } = useSubmit(async () => {
+    const records = await listEntities<ExternalSystemRecord>('external-system-data', { fresh: true });
+    setFetched(fetchCaptures(records, identifier, picked));
+  }, 'The network details could not be fetched. Please try again.');
+  const fetchNow = async () => {
+    setFailed(false);
+    setFailed(!(await runFetch()));
+  };
+  useImperativeHandle(ref, () => ({
+    refetch: () => {
+      root.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (fetching) return;
+      if (identifier && picked.length > 0) {
+        void fetchNow();
+        return;
+      }
+      setAskService(true);
+      root.current?.querySelector<HTMLElement>('[role="combobox"], input')?.focus({ preventScroll: true });
+    },
+  }));
 
   const keep = async () => {
     if (!fetched) return;
     setBusy(true);
     try {
-      await save(fetched);
-      setFetched(null);
+      if ((await save(fetched)) !== false) setFetched(null);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="stack">
+    <div className="stack" ref={root}>
       {!terminal && (
         <div className="stack">
           <div className="wrap-loose gap-4 items-end">
             <div className="w-full">
-              <Select label="Service" value={identifier} onChange={(e) => setService(e.target.value)} options={services.map((s) => ({ value: s, label: toLocalMsisdn(s) }))} />
+              <Select label="Service" placeholder="Choose the MSISDN" error={askService && !identifier && services.length > 0 ? 'Choose the MSISDN to fetch for.' : undefined} value={identifier} onChange={(e) => setService(e.target.value)} options={services.map((s) => ({ value: s, label: toLocalMsisdn(s) }))} />
             </div>
             <fieldset className="row">
               <legend className="caption-heading">Systems</legend>
@@ -130,12 +161,17 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
                 </label>
               ))}
             </fieldset>
-            <Button variant="secondary" onClick={() => setFetched(fetchCaptures(records, identifier, picked))} disabled={!identifier || picked.length === 0}>
-              Fetch Network Details
+            <Button variant="secondary" onClick={() => void fetchNow()} disabled={fetching || !identifier || picked.length === 0}>
+              {fetching ? 'Fetching…' : fetchLabel}
             </Button>
           </div>
           {services.length === 0 && <p className="text-secondary">This ticket has no service to fetch details for.</p>}
         </div>
+      )}
+      {failed && (
+        <p role="alert" className="notice-danger p-3">
+          The network details could not be fetched. Nothing on the ticket was changed: you can try again.
+        </p>
       )}
       {fetched && fetched.length > 0 && (() => {
         // The fetch is judged against what the ticket already holds for the service: with none, it becomes the baseline.
@@ -154,7 +190,7 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save }: Props) {
           </div>
         );
       })()}
-      {groups.length === 0 && !fetched && <EmptyState compact message="No network details saved on this ticket yet." />}
+      {groups.length === 0 && !fetched && <EmptyState compact message={hasInteractionDetails ? 'Nothing re-fetched yet. What was captured before the ticket is under Interaction Details.' : 'No network details saved on this ticket yet.'} />}
       {groups.map((g) => {
         const snaps = snapshotsOf(g.captures);
         const pair = bngBeforeAfter(snaps);

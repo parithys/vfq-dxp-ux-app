@@ -3,7 +3,9 @@
 // is unreadable, the journey carries on in memory and the screen says so.
 import type { JourneyDraft, JourneyHistoryEntry } from './troubleshootingTypes';
 
-export const STORAGE_KEY = 'vfq-troubleshooting-v1';
+export const STORAGE_KEY = 'vfq-troubleshooting-v2';
+/** Where guides were kept before the questions and steps came from the workbook's own columns. A draft holds its answers by position, so an old one would put them under other questions: only the finished guides are carried over. */
+export const PREVIOUS_STORAGE_KEY = 'vfq-troubleshooting-v1';
 
 export interface TroubleshootingState {
   version: 1;
@@ -27,13 +29,22 @@ function isValid(value: unknown): value is TroubleshootingState {
   return v.version === 1 && !!v.drafts && typeof v.drafts === 'object' && Array.isArray(v.history);
 }
 
+function previousHistory(storage: Storage): JourneyHistoryEntry[] {
+  try {
+    const old: unknown = JSON.parse(storage.getItem(PREVIOUS_STORAGE_KEY) ?? 'null');
+    return isValid(old) ? old.history : [];
+  } catch {
+    return [];
+  }
+}
+
 export function loadState(storage: Storage | undefined = globalThis.localStorage): { state: TroubleshootingState; health: StorageHealth } {
   try {
     if (!storage) throw new Error('no storage');
     const raw = storage.getItem(STORAGE_KEY);
     if (raw === null) {
       health = 'ok';
-      return { state: (memory = empty()), health };
+      return { state: (memory = { ...empty(), history: previousHistory(storage) }), health };
     }
     const parsed: unknown = JSON.parse(raw);
     if (isValid(parsed)) {

@@ -253,14 +253,19 @@ export function classificationOptions(issues: ClassifiedIssue[], area: string | 
   };
 }
 
+/** The severity every issue in an Area and Sub Area carries, when they all agree; otherwise nothing (unknown stays unknown). */
+export function severityOfArea(issues: ClassifiedIssue[], area: string | undefined, subArea: string | undefined): string | undefined {
+  const sev = uniq(issues.filter((i) => present(i.area) === area && present(i.subArea) === subArea).map((i) => present(i.severity)));
+  return sev.length === 1 ? sev[0] : undefined;
+}
+
 /**
  * CRE-08: severity from the severity matrix, which the workbook holds per issue (with its Area and Sub Area). Unchanged Area / Sub Area: the issue's own
  * severity. Changed by the agent: the severity every issue in that Area and Sub Area carries, when they all agree; otherwise nothing is derived (unknown stays unknown).
  */
 export function severityFor(issues: ClassifiedIssue[], issue: ClassifiedIssue, area: string | undefined, subArea: string | undefined): string | undefined {
   if (area === present(issue.area) && subArea === present(issue.subArea)) return present(issue.severity);
-  const sev = uniq(issues.filter((i) => present(i.area) === area && present(i.subArea) === subArea).map((i) => present(i.severity)));
-  return sev.length === 1 ? sev[0] : undefined;
+  return severityOfArea(issues, area, subArea);
 }
 
 export interface AttachmentMeta {

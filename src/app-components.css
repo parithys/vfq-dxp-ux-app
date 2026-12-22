@@ -198,6 +198,29 @@
   /* ------------------------------------------- Header bar, menus and popovers */
   .header-bar {
     @apply relative z-[var(--z-header)] grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(8rem,28rem)_minmax(max-content,1fr)_auto] items-center gap-3 h-16 px-4 border-b border-[var(--nav-border)] bg-header-glass backdrop-blur;
+    /* The bar's own width, not the window's, decides what fits: a pinned side navigation takes about 280px of the window. */
+    container: header / inline-size;
+  }
+  /* The profile chip's name and team, and the Clear Cache button: each shows only when the bar has room for it on one line, with a queue ticket
+     open (the widest state). Below that the chip is the avatar, and Clear Cache is in the profile menu (.menu-link-reset). */
+  .header-profile-text {
+    @apply hidden text-left whitespace-nowrap max-w-32;
+  }
+  .header-bar .header-reset-btn {
+    @apply hidden whitespace-nowrap;
+  }
+  .header-center-slot .btn {
+    @apply whitespace-nowrap;
+  }
+  @container header (min-width: 55rem) {
+    .header-bar .header-reset-btn {
+      @apply inline-flex;
+    }
+  }
+  @container header (min-width: 63rem) {
+    .header-profile-text {
+      @apply block;
+    }
   }
   /* Round header icon button: ghost (the menu toggle) or outlined (theme, bell). Size and position stay on the element. */
   .header-icon-btn {
@@ -238,6 +261,12 @@
   /* Customers Served in the profile menu: a phone's header has no room for the count pill (.header-count-pill), so below sm it lives here. */
   .menu-link-served {
     @apply flex items-center justify-between gap-2 sm:hidden;
+  }
+  /* Clear Cache in the profile menu, while the header has no room for its button (.header-reset-btn). */
+  @container header (min-width: 55rem) {
+    .menu-link-reset {
+      @apply hidden;
+    }
   }
   .menu-action-danger {
     @apply w-full flex items-center gap-2 px-4 py-3 border-t border-border-soft text-danger hover:bg-surface text-left;
@@ -1504,10 +1533,10 @@
     @apply rounded-[var(--radius-sm)] border border-[var(--on-dark-danger-line)] bg-[var(--on-dark-danger-fill)] px-3 py-2.5 text-[length:var(--fs-caption)] text-on-dark;
   }
   .profile-name {
-    @apply block text-fg text-[length:var(--fs-caption)] font-medium leading-tight;
+    @apply block truncate text-fg text-[length:var(--fs-caption)] font-medium leading-tight;
   }
   .profile-role {
-    @apply block text-muted text-[length:var(--fs-micro)] leading-tight;
+    @apply block truncate text-muted text-[length:var(--fs-micro)] leading-tight;
   }
   .split-pane-side {
     @apply w-full lg:w-72 shrink-0 space-y-6;
@@ -3271,6 +3300,9 @@
   .workflow-step[data-status='Retrying'] {
     border-color: var(--warn-border);
   }
+  .workflow-step[data-current] {
+    border-color: var(--field-focus-border);
+  }
   .workflow-step-head {
     @apply grid cursor-pointer grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[auto_1fr_auto_auto];
   }
@@ -3337,7 +3369,7 @@
   .convo {
     @apply -mx-5 flex flex-col gap-4 bg-[var(--surface)] p-5;
   }
-  /* A chat layout: the card is at least as tall as the visible area, the conversation fills it with its newest turn at the bottom (empty space above), and the composer sits at the foot. */
+  /* The card is at least as tall as the visible area: the conversation starts at the top and grows downward (its newest turn scrolls into view), and the composer sits at the foot. */
   .convo-card {
     @apply flex min-h-[calc(100vh-24rem)] flex-col;
   }
@@ -3347,9 +3379,6 @@
   }
   .convo-card > .convo {
     @apply flex-1;
-  }
-  .convo-card > .convo > :first-child {
-    @apply mt-auto;
   }
   /* Scrolling the newest turn into view leaves room for the composer, which sticks to the foot of the card. */
   .convo > * {
@@ -3372,10 +3401,6 @@
   /* The question or step text of a turn is the point of the bubble, so it reads bold. */
   .convo-body .body-text {
     @apply font-semibold;
-  }
-  /* The source's own question under what to ask: plain text. */
-  .convo-body .convo-plain {
-    @apply font-normal;
   }
   /* The avatar of an action's turn is its owner: the Agent in the primary red gradient (the primary button's), the Customer in the brand teal (a question's avatar is the system's, a flat red). */
   .convo-avatar-agent {

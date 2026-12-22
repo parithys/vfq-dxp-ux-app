@@ -52,7 +52,7 @@ const CHECKS: [string, (r: CheckRecords) => DiagnosticFixtureRow | undefined][] 
     },
   ],
   [
-    'Check if there is any TON request',
+    'Check if there is any TON request.',
     (r) => {
       const open = r.tonCases.filter((t) => String(t.status ?? '').toLowerCase() !== TON_DONE);
       if (open.length) return { status: 'Fail', result: `Open TON request: ${open.map((t) => `${String(t.id)} (${String(t.status)})`).join(', ')}` };

@@ -14,7 +14,6 @@ import { AccountMsisdnDrawer } from './AccountMsisdnDrawer';
 import { SYNTHETIC_CLASS } from '../../data/synthetic/syntheticMarker';
 import { PRESENT_LABEL } from '../../engines/presentMsisdn';
 import { sameNumber } from '../../workspace/support/createTicketModel';
-import { serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { formatDateTime } from '../../lib/format';
 import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
@@ -42,6 +41,9 @@ function SectionTitle({ title, children }: { title: string; children?: ReactNode
   );
 }
 
+/** How many of the customer's lines Service Selection shows as pills; with more, Change opens the search drawer. */
+const MAX_SHOWN_LINES = 3;
+
 /**
  * Service Selection, as one compact bar: a table - the label of each choice in one column and its pills starting at the same place in the next. The System Checks run once a line is chosen; a customer with no line has nothing to choose.
  */
@@ -66,11 +68,11 @@ export function ServiceSelectionPanel({
   onMsisdn: (msisdn: string | undefined) => void;
   onServiceType: (serviceType: string | undefined) => void;
 }) {
-  // One number is selected at a time and one stays selected: choosing the chosen one again changes nothing (more numbers are added when the ticket is created). At most two numbers are shown - the chosen one first, then the number the customer is at the counter with, then the rest in order. Beyond two, Change opens the side drawer of every line, with search.
+  // One number is selected at a time and one stays selected: choosing the chosen one again changes nothing (more numbers are added when the ticket is created). At most three numbers are shown - the chosen one first, then the number the customer is at the counter with, then the rest in order. Beyond three, Change opens the side drawer of every line, with search.
   const [drawer, setDrawer] = useState(false);
   const chosen = msisdns.find((m) => sameNumber(m, msisdn ?? ''));
   const atCounterLine = msisdns.find((m) => atCounter && sameNumber(m, atCounter));
-  const shown = [...new Set([chosen, atCounterLine, ...msisdns].filter((m): m is string => !!m))].slice(0, 2);
+  const shown = [...new Set([chosen, atCounterLine, ...msisdns].filter((m): m is string => !!m))].slice(0, MAX_SHOWN_LINES);
   return (
     <section aria-label="Service Selection" className="service-bar mt-4">
       {msisdns.length === 0 && <p className="caption-muted">This customer has no line in service; the checks run for the account.</p>}
@@ -96,7 +98,7 @@ export function ServiceSelectionPanel({
               );
             })}
           </div>
-          {msisdns.length > 2 && (
+          {msisdns.length > MAX_SHOWN_LINES && (
             <Button variant="secondary" size="sm" onClick={() => setDrawer(true)}>
               Change
             </Button>
@@ -113,7 +115,7 @@ export function ServiceSelectionPanel({
               return (
                 <button key={t} type="button" role="radio" aria-checked={selected} onClick={() => onServiceType(selected ? undefined : t)} className={selected ? 'service-pill service-pill-selected' : 'service-pill'}>
                   {selected && <Icon path={CHECK} className="icon-xs" />}
-                  <span>{serviceTypeLabel(t)}</span>
+                  <span>{t}</span>
                 </button>
               );
             })}

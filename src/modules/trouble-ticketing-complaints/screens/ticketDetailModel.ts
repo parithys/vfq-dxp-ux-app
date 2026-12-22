@@ -2,6 +2,7 @@ import type { FollowUp } from '../followUpModel';
 import { isOffered, type PendingState, type TicketLink } from '../ticketLifecycle';
 import type { Appointment } from '../appointmentModel';
 import type { NetworkCapture } from '../networkDetailsModel';
+import type { GuideEvidence } from './troubleshootingStepModel';
 import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface PublicNote {
@@ -108,6 +109,10 @@ export interface Ticket {
   subTopic?: string;
   interactionId?: string;
   msisdns?: string[];
+  /** The account(s) the ticket was raised on. */
+  accountId?: string;
+  /** What was done in the troubleshooting guide the ticket was raised from. */
+  troubleshooting?: GuideEvidence;
   /** What the network systems returned for the ticket's services, every saved fetch kept (BRSD VEW-02 / CRE-09). */
   networkDetails?: NetworkCapture[];
   /** The follow-up scheduled on the ticket (followUpModel.ts); null once cancelled. */
@@ -119,6 +124,19 @@ export interface Ticket {
   /** The issue-specific fields Create Ticket captured (location, device and network, the issue's template, comments), in order. */
   issueFields?: { group: string; label: string; value: string }[];
 }
+
+/** A value the ticket does not hold: said so, never filled in. */
+export const NOT_AVAILABLE = 'Not Available';
+
+/** The ticket's Area without the Sub Area some tickets store joined to it ("Roaming - Data"). */
+const areaOnly = (t: Ticket) => (t.subArea && t.area?.endsWith(` - ${t.subArea}`) ? t.area.slice(0, -(t.subArea.length + 3)) : t.area);
+
+/** The classification the ticket was submitted with, read from the ticket and never worked out again. */
+export const issueClassificationRows = (t: Ticket): { label: string; value: string }[] =>
+  ([['Actual Issue', t.actualIssue], ['TT Category', t.ttCategory], ['Area', areaOnly(t)], ['Sub-Area', t.subArea]] as const).map(([label, value]) => ({ label, value: value?.trim() || NOT_AVAILABLE }));
+
+/** The rows of `ticketInformationRows` that the header, the customer card and the classification above already show. */
+export const SHOWN_ELSEWHERE: ReadonlySet<string> = new Set(['Service Type', 'Source', 'TT Category', 'Area', 'Sub Area', 'Severity', 'Service MSISDNs']);
 
 /** The issue-specific fields grouped as they were entered, each empty value read "-"; none for a ticket raised without them. */
 export function issueFieldGroupsOf(t: Pick<Ticket, 'issueFields'>): { title: string; rows: { label: string; value: string }[] }[] {
@@ -139,13 +157,12 @@ export function issueFieldGroupsOf(t: Pick<Ticket, 'issueFields'>): { title: str
  */
 export function ticketInformationRows(t: Ticket): { label: string; value: string }[] {
   if (!t.queryIssue && !t.interactionId) return [];
-  const area = t.subArea && t.area?.endsWith(` - ${t.subArea}`) ? t.area.slice(0, -(t.subArea.length + 3)) : t.area;
   const rows: [string, string | undefined][] = [
     ['Ticket Type', t.ticketType],
     ['Service Type', t.category],
     ['Source', t.source],
     ['TT Category', t.ttCategory],
-    ['Area', area],
+    ['Area', areaOnly(t)],
     ['Sub Area', t.subArea],
     ['Severity', t.severity],
     ['Query Category', t.queryCategory],

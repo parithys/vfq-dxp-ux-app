@@ -67,7 +67,8 @@ interface Contact {
   phone: string;
 }
 
-export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }: { ticketId: string; customerId: string; ticket: TicketNames; onSend: (smsText: string, eventKey?: string) => Promise<unknown> }) {
+/** `ticketId` is absent while the ticket is still being created: a template that quotes it then cannot be sent. `initialLanguage` is the language to start in (default: the customer's own). `onSend` resolving to false means it was not sent, and the message stays. */
+export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLanguage, onSend }: { ticketId?: string; customerId: string; ticket: TicketNames; initialLanguage?: string; onSend: (smsText: string, eventKey?: string) => Promise<unknown> }) {
   const [templates, setTemplates] = useState<SmsTemplate[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SmsTemplate | null>(null);
@@ -115,7 +116,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
     return c.label === 'Mobile Connection' ? type ?? c.label : type ? `${c.label} · ${type}` : c.label;
   };
   // The customer's preferred language, English when they have none (or one the templates do not exist in); the agent can still change it.
-  const lang = language ?? (config ? resolveLanguage(owner?.preferredLanguage, config) : 'English');
+  const lang = language ?? initialLanguage ?? (config ? resolveLanguage(owner?.preferredLanguage, config) : 'English');
   // With only one number the SMS can go to there is nothing to choose: it is chosen until the agent says otherwise.
   const chosen = picked ?? new Set(recipients.length === 1 ? [recipients[0].id] : []);
   const toggle = (id: string) => setPicked((cur) => { const n = new Set(cur ?? chosen); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -130,12 +131,15 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
 
   // The values a template's merge fields take: the ticket's number, the number it was raised on (without the +974 country code) and the customer's name come from the records; the appointment is the agent's.
   const numbers = ticketServiceIdentifiers(ticket, owner?.phone);
-  const values: Values = { ticketId, customerName: owner?.name ?? '', number: (numbers[0] ?? '').replace(/^\+?974(?=\d{8}$)/, ''), ...edits };
+  const values: Values = { ticketId: ticketId ?? '', customerName: owner?.name ?? '', number: (numbers[0] ?? '').replace(/^\+?974(?=\d{8}$)/, ''), ...edits };
   const bodyOf = (t: SmsTemplate) => (lang === 'Arabic' ? t.bodyAr : t.bodyEn) ?? undefined;
   const templateBody = selected ? bodyOf(selected) : undefined;
   const parts = templateBody ? renderTemplate(templateBody, values) : [];
   const text = plainText(parts);
   const missing = missingInputs(templateBody, values);
+  const needsTicket = !ticketId && templateInputs(templateBody).some((i) => i.id === 'ticketId');
+  // The Ticket ID is never typed in for a ticket that has none.
+  const inputs = templateInputs(templateBody).filter((i) => ticketId || i.id !== 'ticketId');
   const to = recipients.filter((c) => chosen.has(c.id));
   const unicode = isUnicodeText(text);
   const segments = smsSegments(text.length, unicode);
@@ -158,7 +162,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
     if (!selected || !templateBody || to.length === 0 || missing.length > 0) return;
     setSending(true);
     try {
-      await onSend(`${text} (To: ${to.map((c) => c.phone).join(', ')})`, 'manual-sms');
+      if ((await onSend(`${text} (To: ${to.map((c) => c.phone).join(', ')})`, 'manual-sms')) === false) return;
       setSelected(null);
       setEdits({});
       setPicked(null);
@@ -270,11 +274,16 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, onSend }:
                   <span className="italic text-muted">{lang === 'Arabic' ? 'No Arabic text is held for this template.' : 'No English body populated in the source workbook for this template.'}</span>
                 )}
               </div>
-              {templateInputs(templateBody).length > 0 && (
+              {needsTicket && (
+                <p className="notice-warning p-3" role="note">
+                  This template quotes the Ticket ID, which exists only once the ticket is submitted. Submit the ticket, then send it from the ticket's Communication tab.
+                </p>
+              )}
+              {inputs.length > 0 && (
                 <div className="notice-neutral p-4 stack gap-3">
                   <h4 className="caption-heading">Template Variables</h4>
                   <div className="fields fields-2">
-                    {templateInputs(templateBody).map((i) => (
+                    {inputs.map((i) => (
                       <Input key={i.id} label={i.label} type={i.type} required value={values[i.id] ?? ''} onChange={(e) => setEdits((cur) => ({ ...cur, [i.id]: e.target.value }))} />
                     ))}
                   </div>

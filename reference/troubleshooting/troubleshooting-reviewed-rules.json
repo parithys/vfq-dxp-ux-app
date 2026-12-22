@@ -1,58 +1,203 @@
 {
-  "about": "Executable configuration for the five Version 4 prototype samples only (TT-002, TT-004, TT-007, TT-008, TT-388). Probe options and diagnostic fixtures are copied from Vodafone-DXP-Troubleshooting.html. Decision rules restate the TT-388 troubleshooting steps the source writes as conditions; every rule is PROPOSED (business validation pending) and every branch has a fallback. Cross-guide targets name a source ticket type, not a specific record, because the source does not say which record. Read by reference/scripts/build_troubleshooting_catalogue.py.",
+  "about": "Additions to five guides (TT-002, TT-004, TT-007, TT-008, TT-388): answer options for a question, proposed decision rules and simulated check results. The guides' own text comes only from Synthetic_Trouble_Ticket_Guide_Data.xlsx; this file names each check, question and step by the workbook's exact text, and reference/scripts/build_troubleshooting_catalogue.py stops when the workbook no longer has it. Decision rules restate a condition the workbook writes in a TT-388 step; every rule is PROPOSED (business validation pending) and every branch has a fallback. A cross-guide target names a source ticket type, not a specific record, because the source does not say which record.",
   "records": {
     "TT-002": {
-      "diagnosticFixture": [
-        { "status": "Fail", "result": "Notification number mismatch" },
-        { "status": "Pass", "result": "No network barring" }
-      ]
+      "diagnosticFixture": {
+        "Check customer's current notification number.": {
+          "status": "Fail",
+          "result": "Notification number mismatch"
+        },
+        "Check for any barring in network view.": {
+          "status": "Pass",
+          "result": "No network barring"
+        }
+      }
     },
     "TT-004": {
-      "diagnosticFixture": [
-        { "status": "Pass", "result": "Postpaid billing profile" },
-        { "status": "Fail", "result": "Incorrect billing profile attached" }
-      ]
+      "diagnosticFixture": {
+        "Check the type of billing profile.": {
+          "status": "Pass",
+          "result": "Postpaid billing profile"
+        },
+        "Check the current billing profile which is attached.": {
+          "status": "Fail",
+          "result": "Incorrect billing profile attached"
+        }
+      }
     },
     "TT-007": {
-      "diagnosticFixture": [
-        { "status": "Pass", "result": "Recent plan-change order found" },
-        { "status": "Pass", "result": "Fulfillment completed" },
-        { "status": "Fail", "result": "Old and new plans both present" },
-        { "status": "Fail", "result": "RTB shows new plan; assets mismatch" }
-      ]
+      "diagnosticFixture": {
+        "Check for the recent order for plan change.": {
+          "status": "Pass",
+          "result": "Recent plan-change order found"
+        },
+        "Check the fulfilment status of the order:": {
+          "status": "Pass",
+          "result": "Fulfillment completed"
+        },
+        "Check which plan appears in installed assets.": {
+          "status": "Fail",
+          "result": "Old and new plans both present"
+        },
+        "Cross check RTB (Real Time Balance) if it is showing the same plan reflecting in installed assets.": {
+          "status": "Fail",
+          "result": "RTB shows new plan; assets mismatch"
+        }
+      }
     },
     "TT-008": {
-      "diagnosticFixture": [
-        { "status": "Pass", "result": "Recent plan-change order found" },
-        { "status": "Pass", "result": "Fulfillment completed" },
-        { "status": "Pass", "result": "New plan installed" },
-        { "status": "Fail", "result": "RTB shows previous plan" }
-      ]
+      "diagnosticFixture": {
+        "Check for the recent order for plan change.": {
+          "status": "Pass",
+          "result": "Recent plan-change order found"
+        },
+        "Check the fulfilment status of the order:": {
+          "status": "Pass",
+          "result": "Fulfillment completed"
+        },
+        "Check which plan appears in installed assets.": {
+          "status": "Pass",
+          "result": "New plan installed"
+        },
+        "Cross check RTB (Real Time Balance) if it is showing the same plan reflecting in installed assets.": {
+          "status": "Fail",
+          "result": "RTB shows previous plan"
+        }
+      }
     },
     "TT-388": {
-      "diagnosticFixture": [
-        { "status": "Pass", "result": "No active outage" },
-        { "status": "Pass", "result": "Account active" },
-        { "status": "Pass", "result": "No asset barring or suspension" },
-        { "status": "Pass", "result": "No network barring" },
-        { "status": "Pass", "result": "SIM active" },
-        { "status": "Fail", "result": "Insufficient data balance" }
-      ],
+      "diagnosticFixture": {
+        "Check for any outage (planned or unplanned).": {
+          "status": "Pass",
+          "result": "No active outage"
+        },
+        "Check if the number is active in the system.": {
+          "status": "Pass",
+          "result": "Account active"
+        },
+        "Check for barring in the assets (Admin Bar, Collection/OG Bar or Suspension).": {
+          "status": "Pass",
+          "result": "No asset barring or suspension"
+        },
+        "Check the Network View for any barring; if found, check the public notes and activities about it.": {
+          "status": "Pass",
+          "result": "No network barring"
+        },
+        "Check the SIM State on SurePay View for Barred PREACTIVE or CEDBPREACTIVE.": {
+          "status": "Pass",
+          "result": "SIM active"
+        },
+        "Check if the customer has enough balance to use data, and whether the recharge includes data credits.": {
+          "status": "Fail",
+          "result": "Insufficient data balance"
+        }
+      },
       "probes": {
-        "0": { "options": ["Handset", "Home internet device", "Not sure"] },
-        "1": { "options": ["Slow data", "No data at all", "Not sure"] },
-        "2": { "options": ["One app", "All apps", "Not sure"] },
-        "3": { "options": ["Strong signal", "Weak signal", "No signal", "Not sure"] },
-        "4": { "options": ["Yes", "No", "Not tested"] },
-        "5": { "parts": [ { "label": "Location", "options": ["One location", "All locations", "Not sure"] }, { "label": "Environment", "options": ["Indoors", "Outdoors", "Both", "Not sure"] } ] },
-        "6": { "options": ["Yes", "No", "Not sure"] }
+        "Is your data slow, or can you not use data at all?": {
+          "options": [
+            "Slow data",
+            "No data at all",
+            "Not sure"
+          ]
+        },
+        "Is it happening on all applications or just one app?": {
+          "options": [
+            "One app",
+            "All apps",
+            "Not sure"
+          ]
+        },
+        "Is the signal on the handset weak or strong?": {
+          "options": [
+            "Strong signal",
+            "Weak signal",
+            "No signal",
+            "Not sure"
+          ]
+        },
+        "Can you make voice calls?": {
+          "options": [
+            "Yes",
+            "No",
+            "Not tested"
+          ]
+        },
+        "Is it happening in one location only or in all locations, and indoors or outdoors?": {
+          "parts": [
+            {
+              "label": "Location",
+              "options": [
+                "One location",
+                "All locations",
+                "Not sure"
+              ]
+            },
+            {
+              "label": "Environment",
+              "options": [
+                "Indoors",
+                "Outdoors",
+                "Both",
+                "Not sure"
+              ]
+            }
+          ]
+        },
+        "Has the phone been restarted since the issue started?": {
+          "options": [
+            "Yes",
+            "No",
+            "Not sure"
+          ]
+        }
       },
       "decisionRules": [
-        { "id": "TT-388-R1", "when": { "question": 0, "equals": "Home internet device" }, "then": { "kind": "redirect", "ticketType": "WIFI/MIFI/MBB/GigaHome 4G", "text": "Home internet device: use the home internet guide." }, "fallback": "Any other answer, or none: continue with this guide.", "sourceStep": 0, "status": "proposed" },
-        { "id": "TT-388-R2", "when": { "question": 1, "equals": "Slow data" }, "then": { "kind": "redirect", "ticketType": "Slow Data performance", "text": "Slow data: use the slow data guide." }, "fallback": "Any other answer, or none: continue with this guide.", "sourceStep": 0, "status": "proposed" },
-        { "id": "TT-388-R3", "when": { "question": 2, "equals": "One app" }, "then": { "kind": "focus-step", "step": 1, "text": "App-specific: verify cellular data access for the app and refer to app support where applicable." }, "fallback": "Any other answer, or none: all steps stay available.", "sourceStep": 1, "status": "proposed" },
-        { "id": "TT-388-R4", "when": { "question": 3, "in": ["Weak signal", "No signal"] }, "then": { "kind": "redirect", "ticketType": "Network Coverage", "text": "Weak or no signal: use the Network Coverage guide." }, "fallback": "Strong signal, Not sure, or no answer: continue with this guide.", "sourceStep": 2, "status": "proposed" },
-        { "id": "TT-388-R5", "when": { "question": 4, "equals": "No" }, "then": { "kind": "focus-step", "step": 3, "text": "Voice calls not working: check open or failed activation orders; raise a failed-order ticket where applicable." }, "fallback": "Yes, Not tested, or no answer: all steps stay available.", "sourceStep": 3, "status": "proposed" }
+        {
+          "id": "TT-388-R3",
+          "when": {
+            "question": "Is it happening on all applications or just one app?",
+            "equals": "One app"
+          },
+          "then": {
+            "kind": "focus-step",
+            "text": "App-specific: verify cellular data access for the app and refer to app support where applicable."
+          },
+          "fallback": "Any other answer, or none: all steps stay available.",
+          "sourceStep": "If only one app is affected, ask the customer to check in Cellular Data Options that the app is allowed to use mobile data; otherwise contact the app's support.",
+          "status": "proposed"
+        },
+        {
+          "id": "TT-388-R4",
+          "when": {
+            "question": "Is the signal on the handset weak or strong?",
+            "in": [
+              "Weak signal",
+              "No signal"
+            ]
+          },
+          "then": {
+            "kind": "redirect",
+            "ticketType": "Network Coverage",
+            "text": "Weak or no signal: use the Network Coverage guide."
+          },
+          "fallback": "Strong signal, Not sure, or no answer: continue with this guide.",
+          "sourceStep": "If there is no signal or it is weak, use the Network Coverage TT guide instead.",
+          "status": "proposed"
+        },
+        {
+          "id": "TT-388-R5",
+          "when": {
+            "question": "Can you make voice calls?",
+            "equals": "No"
+          },
+          "then": {
+            "kind": "focus-step",
+            "text": "Voice calls not working: check open or failed activation orders; raise a failed-order ticket where applicable."
+          },
+          "fallback": "Yes, Not tested, or no answer: all steps stay available.",
+          "sourceStep": "If there is a failed order, raise a TT for it.",
+          "status": "proposed"
+        }
       ]
     }
   }

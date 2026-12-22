@@ -6,6 +6,8 @@ import type { Ticket } from './ticketDetailModel';
 interface Props {
   attachments: NonNullable<Ticket['attachments']>;
   terminal: boolean;
+  /** The role may view the attachments but not add or remove one. */
+  readOnly?: boolean;
   attach: (file: File) => void;
   /** Removes the attachment at this position. */
   remove: (index: number) => void;
@@ -25,7 +27,7 @@ const documentOf = (a: Props['attachments'][number]): ListedDocument => ({
  * The ticket's Attachments tab: the Attachments (Section) capability. What happens to a file stays the ticket's: `attach` and `remove` record it (and its audit entry),
  * any file type and size is accepted (ATT-01), one file at a time, and nothing can be added or removed on a Closed or Cancelled ticket (ATT-03).
  */
-export function TicketAttachmentsTab({ attachments, terminal, attach, remove }: Props) {
+export function TicketAttachmentsTab({ attachments, terminal, readOnly = false, attach, remove }: Props) {
   const documents = attachments.map(documentOf);
   return (
     <div className="space-y-2">
@@ -35,7 +37,7 @@ export function TicketAttachmentsTab({ attachments, terminal, attach, remove }: 
         documentType="Attachment"
         accept="*/*"
         multiple={false}
-        readOnly={terminal}
+        readOnly={terminal || readOnly}
         onFiles={(files) => files.forEach(attach)}
         onRemove={(d) => remove(documents.findIndex((x) => x.id === d.id))}
         empty={<p className="text-secondary">No attachments.</p>}

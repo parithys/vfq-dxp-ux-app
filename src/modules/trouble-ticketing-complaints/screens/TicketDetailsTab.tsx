@@ -3,12 +3,14 @@ import type { ReactNode } from 'react';
 import { formatDateTime } from '../../../lib/format';
 import { Input } from '@vfq-it-stack/dxp-ui';
 import type { EntityKind } from '../../../engines/mockDataEngine';
-import { issueFieldGroupsOf, ticketInformationRows } from './ticketDetailModel';
+import { SHOWN_ELSEWHERE, issueClassificationRows, issueFieldGroupsOf, ticketInformationRows } from './ticketDetailModel';
 import { isTicketOwner, useCanChangeTicket } from './ticketPermissions';
 import type { Ticket } from './ticketDetailModel';
 
 interface Props {
   ticket: Ticket;
+  /** Leads with the submitted classification, and leaves out what the page's other cards show and the query fields the ticket never had. */
+  issueFirst?: boolean;
   updateRecord: (kind: EntityKind, key: string, id: string, patch: Record<string, unknown>) => Promise<unknown> | unknown;
 }
 
@@ -27,8 +29,8 @@ const LongRow = ({ label, children }: { label: string; children: ReactNode }) =>
   </div>
 );
 
-export function TicketDetailsTab({ ticket, updateRecord }: Props) {
-  const information = ticketInformationRows(ticket);
+export function TicketDetailsTab({ ticket, issueFirst = false, updateRecord }: Props) {
+  const information = ticketInformationRows(ticket).filter((r) => !issueFirst || (!SHOWN_ELSEWHERE.has(r.label) && (r.value !== '-' || r.label === 'Ticket Description')));
   const issueGroups = issueFieldGroupsOf(ticket);
   // The L3 Reference is changed only while the ticket is Not Solved or Assigned, by a role that may change the ticket, and only by the ticket's current owner; the save itself checks all three, not just the box.
   const canChange = useCanChangeTicket();
@@ -40,8 +42,14 @@ export function TicketDetailsTab({ ticket, updateRecord }: Props) {
   const isLong = (label: string) => label === 'Ticket Description' || label === 'Comments';
   return (
     <dl className="detail-grid text-[length:var(--fs-body)]">
-      <Row label="Issue">{ticket.actualIssue ?? '-'}</Row>
-      <Row label="Priority">{ticket.priority}</Row>
+      {issueFirst ? (
+        issueClassificationRows(ticket).map((r) => <Row key={r.label} label={r.label}>{r.value}</Row>)
+      ) : (
+        <>
+          <Row label="Issue">{ticket.actualIssue ?? '-'}</Row>
+          <Row label="Priority">{ticket.priority}</Row>
+        </>
+      )}
       <Row label="Resolution Code">{ticket.resolutionCode ?? '-'}</Row>
       <Row label="Hashtags">{(ticket.hashtags ?? []).join(', ') || '-'}</Row>
       <Row label="SLA Target">{ticket.slaTargetHours ? `${ticket.slaTargetHours}h, due ${ticket.slaDueAt ? formatDateTime(ticket.slaDueAt) : '-'}` : '-'}</Row>

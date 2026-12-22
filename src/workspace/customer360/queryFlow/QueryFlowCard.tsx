@@ -6,10 +6,10 @@ import { IconTile, SearchBox } from '../sections/C360Kit';
 import type { Tone } from '../sections/c360KitModel';
 import { IC } from '../sections/c360KitModel';
 import { revealContainer, revealField, searchHierarchy, useFieldIndex, type HitLevel } from './containerIndex';
-import { highlightRanges, isEmptySnapshot, parseSnapshot, queryFlowKey, queryKeywords, serviceTypeLabel } from './queryFlowModel';
+import { highlightRanges, isEmptySnapshot, parseSnapshot, queryFlowKey, queryKeywords } from './queryFlowModel';
 import { useNavigate } from '../../../lib/router';
 import { GuideRunner } from '../../../modules/trouble-tickets/GuideRunner';
-import { SEARCH_EXAMPLES, listedGuides, searchGuidesByName } from '../../../modules/trouble-tickets/troubleshootingEngine';
+import { SEARCH_EXAMPLES, issueNameOf, listedGuides, searchGuidesByIssue } from '../../../modules/trouble-tickets/troubleshootingEngine';
 import { useTroubleshootingCatalogue, useTroubleshootingState } from '../../../modules/trouble-tickets/useTroubleshooting';
 import type { WorkspaceStep } from '../../../modules/trouble-tickets/TroubleshootingWorkspace';
 
@@ -122,13 +122,18 @@ export function QueryFlowCard({
   const fieldIndex = useFieldIndex();
   // Where the searched word is in Customer 360: a page, a section or a field, each with its full path.
   const sectionHits = useMemo(() => (goToTab ? searchHierarchy(searched, hasTab ?? (() => true), fieldIndex) : []), [searched, goToTab, hasTab, fieldIndex]);
-  // The matching issues: the guides whose Issue (the TT Template's `Issue:` line) contains what was searched - the guide list's own search.
+  // The matching issues: the guides whose issue (the workbook's Sub-Issue, see issueNameOf) contains what was searched - the guide list's own search.
   const guides = useMemo(() => listedGuides(catalogue?.records ?? []), [catalogue]);
-  const issues = useMemo(() => new Map(guides.map((g) => [g.id, g.structured.title])), [guides]);
   const results = useMemo(
-    () => (typeView ? guides.filter((g) => g.ticketType === typeView) : searched ? searchGuidesByName(guides, issues, searched) : []),
-    [guides, issues, searched, typeView],
+    () => (typeView ? guides.filter((g) => g.ticketType === typeView) : searched ? searchGuidesByIssue(guides, searched) : []),
+    [guides, searched, typeView],
   );
+  // Guides that share one issue name and one Ticket Type > Issue (the workbook lists several per issue) are told apart by their template title.
+  const sameName = useMemo(() => {
+    const seen = new Map<string, string[]>();
+    for (const g of results) seen.set(`${g.ticketType}|${g.issue}|${issueNameOf(g)}`.toLowerCase(), [...(seen.get(`${g.ticketType}|${g.issue}|${issueNameOf(g)}`.toLowerCase()) ?? []), g.id]);
+    return new Set([...seen.values()].filter((ids) => ids.length > 1).flat());
+  }, [results]);
   const [shown, setShown] = useState(RESULT_PAGE);
   const [hitsShown, setHitsShown] = useState(HIT_PAGE);
   const [shownFor, setShownFor] = useState(searched);
@@ -184,11 +189,11 @@ export function QueryFlowCard({
                     <ul>
                       {visible.map((g) => (
                         <li key={g.id} className="row-rule">
-                          <button type="button" onClick={() => { setGuideId(g.id); setStep('guide'); }} aria-label={`${g.structured.title}, ${g.ticketType}, ${g.subIssue}, ${serviceTypeLabel(g.queryServiceType)}`} className="issue-result focus-ring">
+                          <button type="button" onClick={() => { setGuideId(g.id); setStep('guide'); }} aria-label={`${issueNameOf(g)}, ${g.ticketType}, ${g.issue}, ${g.queryServiceType}`} className="issue-result focus-ring">
                             <IconTile icon={IC.headset} tone="purple" size="lg" />
                             <span className="issue-result-text">
-                              <span className="body-text font-semibold"><Highlighted text={g.structured.title} keywords={keywords} /></span>
-                              <span className="caption-secondary truncate">{g.ticketType} {'>'} {g.subIssue} · {serviceTypeLabel(g.queryServiceType)}</span>
+                              <span className="body-text font-semibold"><Highlighted text={issueNameOf(g)} keywords={keywords} /></span>
+                              <span className="caption-secondary truncate">{g.ticketType} {'>'} {g.issue} · {g.queryServiceType}{sameName.has(g.id) ? ` · ${g.structured.title}` : ''}</span>
                             </span>
                             <Icon path={IC.chevRight} className="icon-sm text-fg" />
                           </button>

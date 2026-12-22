@@ -201,7 +201,7 @@ export function PersonaSwitcher() {
             Below sm (a phone width) the pill is hidden and the count moves into the profile menu (.menu-link-served). */}
         {/* Clear Cache: starts the demo over - all session and stored context is cleared and the application opens at its landing screen; the agent stays signed in. Before the Customers Served pill. */}
         <Tooltip content="Clear Cache" placement="bottom">
-          <Button variant="secondary" size="sm" aria-label="Clear Cache: reset the application and keep the current sign-in" onClick={resetApplication}>
+          <Button variant="secondary" size="sm" className="header-reset-btn" aria-label="Clear Cache: reset the application and keep the current sign-in" onClick={resetApplication}>
             Clear Cache
           </Button>
         </Tooltip>
@@ -300,7 +300,7 @@ export function PersonaSwitcher() {
             <span className="avatar">
               {initials}
             </span>
-            <span className="hidden md:block text-left">
+            <span className="header-profile-text">
               <span className="profile-name">{profile?.name ?? staffId}</span>
               <span className="profile-role">{profile?.team ?? '-'}</span>
             </span>
@@ -312,6 +312,7 @@ export function PersonaSwitcher() {
                 <p className="text-fg font-medium">{profile?.name ?? staffId}</p>
                 <p className="caption-muted">
                   {staffId} · {profile?.jobTitle ?? '-'}
+                  {profile?.team && profile.team !== profile.jobTitle && ` · ${profile.team}`}
                 </p>
               </div>
               {/* Phone widths (below sm): the header has no room for the Customers Served pill, so the count and its Ticket History link are here. */}
@@ -326,6 +327,10 @@ export function PersonaSwitcher() {
                   <span className="count-pill bg-accent text-accent-on">{customersServed}</span>
                 </Link>
               )}
+              {/* A narrow header has no room for the Clear Cache button, so it is here instead (.header-reset-btn). */}
+              <button type="button" onClick={resetApplication} className="menu-link menu-link-button menu-link-reset">
+                Clear Cache
+              </button>
               <Link
                 to="/profile"
                 onClick={() => setOpen(null)}

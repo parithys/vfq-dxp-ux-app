@@ -24,7 +24,19 @@ import type {
 import { recordCheckResult, type CheckRecords } from './recordChecks';
 
 /** Search terms offered under the search box: each one finds guides (checked against the catalogue by the test). */
-export const SEARCH_EXAMPLES = ['Cannot use Mobile Data (Handset)', 'Cannot Make Calls', 'Calls', 'Data', 'SMS', 'Roaming', 'Billing', 'SIM', 'USSD'];
+export const SEARCH_EXAMPLES = ["Can't use mobile data", 'Cannot Make Calls', 'Calls', 'Data', 'SMS', 'Roaming', 'Billing', 'SIM', 'USSD'];
+
+/** A Sub-Issue cell that answers a question or says "none" instead of naming an issue. */
+const NOT_AN_ISSUE = /^(n\/a|na|yes|no)$/i;
+
+/**
+ * A guide's issue, as agents name and search it: the workbook's Sub-Issue column (Synthetic_Trouble_Ticket_Guide_Data.xlsx). Where that cell names no issue ("Yes" under the Issue "VAS Charges
+ * Dispute"), the row's Issue column names it. Nothing outside those two columns is read into the name.
+ */
+export function issueNameOf(r: { subIssue: string; issue: string }): string {
+  const sub = r.subIssue.trim().replace(/\s+/g, ' ');
+  return sub && !NOT_AN_ISSUE.test(sub) ? sub : r.issue.trim().replace(/\s+/g, ' ');
+}
 
 /** The records the guide list offers: every record but those a business decision hides in favour of another. Hidden ones still open by link and resume. */
 export const listedGuides = (records: TroubleshootingRecord[]): TroubleshootingRecord[] => records.filter((r) => !r.hiddenFromList);
@@ -52,8 +64,8 @@ export function toWorkflow(record: TroubleshootingRecord): TroubleshootingWorkfl
     ...s.questions.map(node('probe', 'q')),
     ...s.decisionRules.map((r, i) => ({ key: `d${i}`, kind: 'decision' as const, index: i, text: r.then.text, sourceExcerpt: s.steps[r.sourceStep]?.text ?? '' })),
     ...s.steps.map(node('action', 'a')),
-    { key: 'resolution', kind: 'resolution', index: 0, text: 'Confirm whether the issue is resolved.', sourceExcerpt: s.escalation ?? '' },
-    { key: 'ticket', kind: 'ticket', index: 0, text: s.title, sourceExcerpt: record.ttTemplate },
+    { key: 'resolution', kind: 'resolution', index: 0, text: 'Confirm whether the issue is resolved.', sourceExcerpt: '' },
+    { key: 'ticket', kind: 'ticket', index: 0, text: issueNameOf(record), sourceExcerpt: record.ttTemplate },
   ];
   return {
     id: `WF-${record.id}`,
@@ -88,10 +100,15 @@ export const pendingDiagnostics = (): DiagnosticRun => ({ results: [], ranAt: ''
 /** The checks wait for a service: they have not run until the agent has chosen the line, unless the customer has no line to choose. */
 export const checksPending = (run: DiagnosticRun): boolean => run.run === 0;
 
-/** The Query Service Types a guide can be raised on: its category (Complaints or Requests) narrows the list, and only types some line on the account can carry are offered. */
-export function serviceTypesForGuide(record: TroubleshootingRecord, lines: { tab: string }[]): string[] {
+/**
+ * The Query Service Types a guide can be raised on, of those some line on the account can carry: the workbook's own Query Service Type and no other. Where the workbook says Any (or, for a
+ * record with none, nothing), its category (Complaints or Requests) narrows the list.
+ */
+export function serviceTypesForGuide(record: Pick<TroubleshootingRecord, 'ttCategory'> & { queryServiceType?: string }, lines: { tab: string }[]): string[] {
+  const own = record.queryServiceType;
   const kind = /request/i.test(record.ttCategory) ? /request/i : /complaint/i.test(record.ttCategory) ? /complaint/i : undefined;
-  return QUERY_SERVICE_TYPES.filter((t) => (kind ? kind.test(t) : true)).filter((t) => lines.some((l) => lineFitsServiceType(l.tab, t)));
+  const allowed = own && own !== 'Any' ? QUERY_SERVICE_TYPES.filter((t) => t === own) : QUERY_SERVICE_TYPES.filter((t) => (kind ? kind.test(t) : true));
+  return allowed.filter((t) => lines.some((l) => lineFitsServiceType(l.tab, t)));
 }
 
 /** The Query Service Type a line settles on: the one offered type only that kind of line (mobile, or fibre / fixed) can carry. Two or none such types means the line does not decide it. */
@@ -151,6 +168,13 @@ export function splitParts(question: ProbingQuestion, answer: string | undefined
 }
 
 const YES_NO_QUESTION = /^(?:[a-z]\s+)?(?:is|are|does|do|did|has|have|was|were|can|could|will|would|should)\s/i;
+/** A condition the question opens with ("If you use an iPhone, is ..."): what it asks comes after it. */
+const CONDITION = /^if\b[^,?]*,\s*/i;
+const ASKS_FOR = '(?:what|which|when|where|who|why|how)\\b';
+/** A question that asks for a fact, alone or as a second part ("Did it ever work, and when did it last work?"): Yes / No cannot answer it. */
+const OPEN_QUESTION = new RegExp(`^(?:(?:on|at|in|from|for)\\s+)?${ASKS_FOR}|[,?]\\s+(?:(?:and|or)\\s+)?(?:(?:on|at)\\s+)?${ASKS_FOR}|\\ball locations,? and\\b`, 'i');
+
+export const isOpenQuestion = (question: ProbingQuestion): boolean => OPEN_QUESTION.test(question.text.trim().replace(CONDITION, ''));
 
 /**
  * The answers suggested for a question the source gives no options for: a yes/no question (it opens with is / are / does / has ... and offers no alternative with "or") suggests Yes, No and
@@ -158,8 +182,8 @@ const YES_NO_QUESTION = /^(?:[a-z]\s+)?(?:is|are|does|do|did|has|have|was|were|c
  */
 export function suggestedAnswers(question: ProbingQuestion): string[] {
   if (question.options || question.parts) return [];
-  const text = question.text.trim();
-  return YES_NO_QUESTION.test(text) && !/\sor\s/i.test(text) ? ['Yes', 'No', 'Not sure'] : [];
+  const text = question.text.trim().replace(CONDITION, '');
+  return YES_NO_QUESTION.test(text) && !isOpenQuestion(question) && !/\sor\s/i.test(text) ? ['Yes', 'No', 'Not sure'] : [];
 }
 
 export interface AnswerContext {
@@ -199,24 +223,13 @@ export function alternativeAnswers(question: ProbingQuestion): string[] {
  * probe's own wording names or implies). First match wins; a probe that matches none falls through to the instruction-verb answers and then the plain ones.
  */
 const TOPIC_ANSWERS: { when: RegExp; answers: string[] }[] = [
-  { when: /signal presence or strength/i, answers: ['No signal', 'Weak signal', 'Fluctuating signal', 'Good signal'] },
-  { when: /how many signal bars/i, answers: ['No bars', '1 bar', '2 bars', '3 bars', '4 bars', '5 bars'] },
-  { when: /one location only or on all locations/i, answers: ['One location only', 'All locations'] },
-  { when: /indoors or outdoors/i, answers: ['Indoors', 'Outdoors', 'Both'] },
-  { when: /all day or just on certain times/i, answers: ['All day', 'Certain times of the day'] },
-  { when: /all numbers or just one number/i, answers: ['All numbers', 'Just one number'] },
-  { when: /^location details/i, answers: ['Home', 'Work', 'Outdoors'] },
-  { when: /able to use .* in this location before/i, answers: ['Yes, it worked before', 'No, never worked here'] },
-  { when: /handset (has been|was) restarted|^phone restart/i, answers: ['Restarted', 'Not restarted'] },
-  { when: /able to receive regular sms/i, answers: ['Can receive SMS', 'Cannot receive SMS'] },
-  { when: /error or confirmation message/i, answers: ['Error message shown', 'Confirmation message shown', 'No message'] },
-  { when: /customer usage \(data\/sms\/calls\)/i, answers: ['Data', 'SMS', 'Calls'] },
-];
-
-/** Answers for a probe worded as an instruction rather than a question: what the agent can report on it. */
-const VERB_ANSWERS: { when: RegExp; answers: string[] }[] = [
-  { when: /^verify\b/i, answers: ['Verified', 'Could not verify'] },
-  { when: /^ask\b/i, answers: ['Customer confirmed', 'Customer did not confirm'] },
+  { when: /signal on the handset weak or strong/i, answers: ['No signal', 'Weak signal', 'Strong signal'] },
+  { when: /^how many signal bars/i, answers: ['No bars', '1 bar', '2 bars', '3 bars', '4 bars', '5 bars'] },
+  { when: /one location only or in all locations\?$/i, answers: ['One location only', 'All locations'] },
+  { when: /^is it happening indoors or outdoors/i, answers: ['Indoors', 'Outdoors', 'Both'] },
+  { when: /all day or only at certain times/i, answers: ['All day', 'Certain times of the day'] },
+  { when: /home or work location/i, answers: ['Home', 'Work', 'Neither'] },
+  { when: /^did you receive any error or confirmation message/i, answers: ['Error message', 'Confirmation message', 'No message'] },
 ];
 
 export function topicAnswers(question: ProbingQuestion): string[] {
@@ -224,17 +237,12 @@ export function topicAnswers(question: ProbingQuestion): string[] {
   return TOPIC_ANSWERS.find((t) => t.when.test(text))?.answers ?? [];
 }
 
-export function verbAnswers(question: ProbingQuestion): string[] {
-  const text = question.text.trim();
-  return VERB_ANSWERS.find((t) => t.when.test(text))?.answers ?? [];
-}
-
 /** What a question with nothing more specific offers: the plain answers any probe can be given. */
 export const GENERIC_ANSWERS = ['Yes', 'No', 'Not sure'];
 
 /**
- * The predefined answers for a question, never none: the guide's own options; else what the customer's records hold; else the alternatives the question names; else Yes / No / Not sure
- * (for a yes/no question, and as the plain fallback for every other); before those, the answers a recurring probe's topic implies. The agent can always choose Others and type the answer.
+ * The answers suggested for a question: the guide's own options; else what the customer's records hold; else the answers a recurring probe's own wording names; else the alternatives the question
+ * names; else Yes / No / Not sure. An open question (what, which, when, how ...) with none of these suggests nothing: the agent types the answer.
  */
 export function answerOptionsFor(question: ProbingQuestion, ctx: AnswerContext): string[] {
   if (question.options?.length) return question.options;
@@ -244,9 +252,7 @@ export function answerOptionsFor(question: ProbingQuestion, ctx: AnswerContext):
   if (topical.length) return topical;
   const named = alternativeAnswers(question);
   if (named.length) return named;
-  if (suggestedAnswers(question).length) return suggestedAnswers(question);
-  const verbal = verbAnswers(question);
-  return verbal.length ? verbal : GENERIC_ANSWERS;
+  return isOpenQuestion(question) ? [] : GENERIC_ANSWERS;
 }
 
 export function isAnswered(question: ProbingQuestion, answer: string | undefined): boolean {
@@ -421,8 +427,8 @@ export function buildEvidence(record: TroubleshootingRecord, draft: JourneyDraft
 }
 
 /**
- * The Query Service Type that goes with a chosen line: the guide's own Query Service Type (from the Trouble Ticket Guide workbook) when the line can carry it, else the one type only that
- * kind of line can carry. Neither: none is chosen for the agent.
+ * The Query Service Type that goes with a chosen line: the workbook's own when the line can carry it. Where the workbook says Any, the one type only that kind of line can carry. A line that
+ * cannot carry the workbook's type gets none: it is not given a type the workbook does not record.
  */
 export function serviceTypeForLine(record: TroubleshootingRecord, types: string[], tab: string): string | undefined {
   const own = record.queryServiceType;
@@ -467,13 +473,13 @@ export function buildGuideInteraction(record: TroubleshootingRecord, draft: Jour
     status: 'Open',
     transactionDate: draft.startedAt,
     queryCategory: record.ttCategory,
-    queryIssue: record.structured.title,
+    queryIssue: issueNameOf(record),
     serviceType: draft.serviceType,
     msisdn: draft.msisdn,
     interactionType: record.ttCategory,
     topic: record.area,
     subTopic: record.subArea,
-    comments: `Troubleshooting: ${record.structured.title} (${record.id})`,
+    comments: `Troubleshooting: ${issueNameOf(record)} (${record.id})`,
     troubleshootingGuide: record.id,
     troubleshootingSteps: [],
     externalSystemDetails: [],
@@ -487,35 +493,17 @@ export function diagnosticSummary(run: DiagnosticRun): string {
 
 export const logEvent = (draft: JourneyDraft, entry: TicketActivity): JourneyDraft => ({ ...draft, updatedAt: entry.at, activity: [...draft.activity, entry] });
 
-/** Free-text search over the fields an agent names an issue by, including the guide's own notes: the typed phrase must appear as typed (not its words scattered across fields). */
-export function matchesSearch(record: TroubleshootingRecord, query: string): boolean {
-  const q = query.trim().replace(/\s+/g, ' ').toLowerCase();
-  if (!q) return true;
-  const hay = [record.id, record.structured.title, record.ticketType, record.issue, record.subIssue, record.area, record.subArea, record.notes, String(record.sourceRow)].join(' | ').toLowerCase();
-  return hay.replace(/\s+/g, ' ').includes(q);
-}
-
 const squash = (v: string) => v.trim().replace(/\s+/g, ' ');
 
 /**
- * The guides the guide list's search shows: those whose listed name (`names`: the Issue the list shows for each guide, from its TT Template) contains what was typed, as a phrase and ignoring
- * case. When some guide's name is exactly what was typed, only those are shown. Nothing else is searched, so a result always shows the keyword in the name the list shows.
+ * The guides a search shows: those whose issue (`issueNameOf`: the workbook's Sub-Issue) contains what was typed, as a phrase and ignoring case. Nothing else is searched, so a result always shows
+ * the keyword in the name listed. A phrase that is exactly some guide's issue shows only those guides; a single word is a keyword, so guides named exactly that ("Data") come first and the rest follow.
  */
-export function searchGuidesByName<T extends TroubleshootingRecord>(records: T[], names: Map<string, string>, query: string): T[] {
+export function searchGuidesByIssue<T extends TroubleshootingRecord>(records: T[], query: string): T[] {
   const q = squash(query).toLowerCase();
   if (!q) return records;
-  const nameOf = (r: T) => squash(names.get(r.id) ?? r.structured.title).toLowerCase();
-  const found = records.filter((r) => nameOf(r).includes(q));
-  const exact = found.filter((r) => nameOf(r) === q);
-  return exact.length > 0 ? exact : found;
+  const found = records.filter((r) => issueNameOf(r).toLowerCase().includes(q));
+  const exact = found.filter((r) => issueNameOf(r).toLowerCase() === q);
+  if (exact.length === 0) return found;
+  return q.includes(' ') ? exact : [...exact, ...found.filter((r) => !exact.includes(r))];
 }
-
-/** The guides a search shows: those whose Issue is exactly what was typed when there are any, otherwise those containing the phrase. */
-export function searchGuides<T extends TroubleshootingRecord>(records: T[], query: string): T[] {
-  const q = query.trim().replace(/\s+/g, ' ').toLowerCase();
-  const found = records.filter((r) => matchesSearch(r, query));
-  if (!q) return found;
-  const exact = found.filter((r) => [r.subIssue, r.structured.title].some((v) => squash(v).toLowerCase() === q));
-  return exact.length > 0 ? exact : found;
-}
-

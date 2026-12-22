@@ -2,26 +2,25 @@
   "_note": "Who performs each guided action: the Agent (in the system, or a decision) or the Customer (on their own handset or device, guided by the agent). Keyed by guide id, then by the action's text. An action not listed here has no owner on record and is shown without a label. Reviewed from the guides' source text: TT-388, TT-004 and TT-002 so far.",
   "owners": {
     "TT-388": {
-      "If home internet device, use the home internet guide; if slow data, use the relevant slow data guide": "Agent",
-      "If app-specific, verify cellular access and refer to app support as applicable": "Agent",
-      "If weak/no signal, use Network Coverage guide": "Agent",
-      "If no voice calls, check open/failed activation orders; raise failed-order ticket when applicable": "Agent",
-      "Obtain alternate contact before disruptive steps": "Agent",
-      "Toggle airplane mode and restart the handset": "Customer",
-      "Check network settings; warn about saved connectivity settings before reset": "Customer",
-      "Check APN settings (Android: web.vodafone.com.qa)": "Customer",
-      "Test SIM in another handset if available; if it works, refer to device manufacturer": "Customer"
+      "If the customer is using a 5G CPE/4G device and not a handset, use the TT guide for Home Internet.": "Agent",
+      "If only one app is affected, ask the customer to check in Cellular Data Options that the app is allowed to use mobile data; otherwise contact the app's support.": "Agent",
+      "If there is no signal or it is weak, use the Network Coverage TT guide instead.": "Agent",
+      "If there is a failed order, raise a TT for it.": "Agent",
+      "Ask the customer for an alternate contact number and call them on it, as some steps disconnect the call.": "Agent",
+      "Turn Airplane Mode on in Settings, wait five seconds, then turn it off.": "Customer",
+      "Restart the device.": "Customer",
+      "Reset network settings: Settings > General > Reset > Reset Network Settings (this resets saved Wi-Fi, mobile data and Bluetooth settings).": "Customer",
+      "Check the APN settings:": "Customer",
+      "Try the SIM card in another handset, if available:": "Customer"
     },
     "TT-004": {
-      "Query MSISDN and identify promotional line item": "Agent",
-      "Check billing profile on order page": "Agent",
-      "Align billing profiles for all line items (mock only)": "Agent",
-      "Validate update outcome": "Agent"
+      "Query MSISDN.": "Agent",
+      "Highlight Promotional Line Item then click Modify.": "Agent",
+      "On the order page, make sure that the correct billing profile is attached in the account.": "Agent",
+      "Update the billing profiles link to each of the line items and make sure they have the same billing profile name.": "Agent"
     },
     "TT-002": {
-      "Compare current and requested notification MSISDN": "Agent",
-      "If incorrect, update and save notification MSISDN (mock only)": "Agent",
-      "Check whether notification issue persists": "Customer"
+      "If the current notification MSISDN is incorrect, update it with the correct MSISDN and save it on Siebel.": "Agent"
     }
   }
 }

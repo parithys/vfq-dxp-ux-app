@@ -305,7 +305,7 @@ test('an attachment of a ticket can be removed, except on a Closed or Cancelled 
   assert.match(actions, /removeAttachment: guarded\(removeAttachment\)/);
   const tab = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8');
   // The tab is the Attachments (Section) capability; the ticket still records and removes the file (above), one at a time, any type, and nothing on a Closed or Cancelled ticket.
-  assert.match(tab, /<AttachmentsSection[\s\S]*?readOnly=\{terminal\}/, 'no upload and no delete on a Closed or Cancelled ticket (ATT-03)');
+  assert.match(tab, /<AttachmentsSection[\s\S]*?readOnly=\{terminal \|\| readOnly\}/, 'no upload and no delete on a Closed or Cancelled ticket (ATT-03)');
   assert.match(tab, /onRemove=\{\(d\) => remove\(documents\.findIndex\(\(x\) => x\.id === d\.id\)\)\}/, 'the ticket removes it, by position');
   assert.match(tab, /onFiles=\{\(files\) => files\.forEach\(attach\)\}/);
   assert.match(tab, /multiple=\{false\}/, 'one file at a time: each is recorded and audited before the next');
