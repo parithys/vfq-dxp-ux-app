@@ -19,6 +19,14 @@ export function queryTypeOfGuide(issues: QueryIssue[], guide: { summary: string;
   return only || undefined;
 }
 
+/** The Area of the query issue a guide's Summary and Sub-Summary name, when they name one Area only (same rule as `queryTypeOfGuide`). */
+export function queryAreaOfGuide(issues: QueryIssue[], guide: { summary: string; subSummary: string }): string | undefined {
+  const summary = norm(guide.summary);
+  if (!summary) return undefined;
+  const areas = new Set(issues.filter((i) => norm(i.summary) === summary && norm(i.subSummary) === norm(guide.subSummary)).map((i) => i.area).filter((a): a is string => !!a && !!a.trim() && !/^#?N\/A$/i.test(a.trim())));
+  return areas.size === 1 ? [...areas][0] : undefined;
+}
+
 /** The numbers a ticket names: its own MSISDNs, else its service details. A ticket that names none belongs to no line (it is not assumed to be the customer's number). */
 const ticketNumbers = (t: { msisdns?: string[]; serviceDetails?: { msisdn: string }[] }): string[] =>
   (t.msisdns?.length ? t.msisdns : (t.serviceDetails ?? []).map((s) => s.msisdn)).filter(Boolean);
@@ -50,6 +58,20 @@ export function ticketsOfLine<T extends { msisdns?: string[]; serviceDetails?: {
   return tickets.filter((t) => ticketNumbers(t).some((n) => sameNumber(n, msisdn)));
 }
 
+/** How far back the Customer Snapshot's Recent Tickets reach, and how many it lists. */
+export const RECENT_TICKET_MONTHS = 6;
+export const RECENT_TICKET_LIMIT = 3;
+
+/** The tickets that name a line and were opened in the last six months, newest first (by creation date). A ticket with no readable creation date has no known age and is left out. */
+export function recentTicketsOfLine<T extends { createdAt?: unknown; msisdns?: string[]; serviceDetails?: { msisdn: string }[] }>(tickets: T[], msisdn: string | undefined, now: Date): T[] {
+  const since = new Date(now);
+  since.setMonth(since.getMonth() - RECENT_TICKET_MONTHS);
+  const openedAt = (t: T) => (typeof t.createdAt === 'string' ? new Date(t.createdAt).getTime() : NaN);
+  return ticketsOfLine(tickets, msisdn)
+    .filter((t) => openedAt(t) >= since.getTime())
+    .sort((a, b) => openedAt(b) - openedAt(a));
+}
+
 /** When a ticket last changed, as far as its own records say: the latest of its opening, assignment, closing and activities. (The ticket records carry no modified date of their own.) */
 export function ticketModifiedAt(t: { createdAt?: unknown; assignedAt?: unknown; closedAt?: unknown; activities?: { createdAt?: unknown }[] }): string | undefined {
   const stamps = [t.createdAt, t.assignedAt, t.closedAt, ...(t.activities ?? []).map((a) => a.createdAt)].filter((v): v is string => typeof v === 'string' && v !== '');
@@ -57,7 +79,7 @@ export function ticketModifiedAt(t: { createdAt?: unknown; assignedAt?: unknown;
 }
 
 /**
- * Whether the snapshot shows Network Details for a guide's Query Category: only for the categories listed (public/config/snapshot-network-categories.json). A guide whose category is
- * unknown, or a list not yet loaded, shows it (unknown stays visible rather than being hidden on a guess).
+ * Whether the snapshot shows Network Details for a guide's Query Category: only when the category is one of those listed (public/config/snapshot-network-categories.json: Network Related and
+ * Service Related). A guide whose category is unknown, or a list not yet loaded, does not show it: the section appears only for a category known to call for it.
  */
-export const showsNetworkDetails = (category: string | undefined, categories: string[] | undefined): boolean => !category || !categories || categories.includes(category);
+export const showsNetworkDetails = (category: string | undefined, categories: string[] | undefined): boolean => !!category && !!categories && categories.includes(category);

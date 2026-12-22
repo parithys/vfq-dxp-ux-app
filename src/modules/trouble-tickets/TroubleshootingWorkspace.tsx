@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Card, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card } from '@vfq-it-stack/dxp-ui';
 import { useSubmit } from '../../hooks/useSubmit';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { useAppSelector } from '../../stores/hooks';
@@ -27,14 +27,18 @@ import {
   serviceTypesForGuide,
   runDiagnostics,
   validateTicketFields,
+  changeAnswer,
   type FieldError,
 } from './troubleshootingEngine';
-import { interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
-import { lineFitsServiceType } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { classificationChoices, interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
+import { queryAreaOfGuide, queryTypeOfGuide } from './customerSnapshotModel';
+import { CloseInteractionDrawer } from '../../workspace/customer360/queryFlow/CloseInteractionDrawer';
+import { useInteractionClosureConfig } from '../../workspace/customer360/queryFlow/interactionClosureConfig';
+import type { CloseInteractionDetails, InteractionFacts } from '../../workspace/customer360/queryFlow/CloseInteractionDrawer';
+import { lineFitsServiceType, meaningful, useQueryIssueCatalogue } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { CustomerAccountPanel } from './CustomerAccountPanel';
 import { TROUBLE_TICKET_WORKFLOW_PATH } from './troubleTicketRoutes';
-import { Drawer } from '../../capabilities';
 import { GuideDocumentDrawer } from './GuideDocumentDrawer';
 import { ServiceSelectionPanel } from './TroubleshootingSections';
 import { GuidedConversationPanel } from './GuidedConversationPanel';
@@ -177,7 +181,7 @@ export function TroubleshootingWorkspace({
   const offeredLines = context.lines.filter((l) => lineFitsServiceType(l.tab, draft.serviceType));
 
   // Choosing a service runs the checks for that line; choosing another line checks it afresh, and clearing the line takes the results away.
-  // The chosen line settles the Query Service Type when only one type fits it; a type the agent picked that still fits the line is kept.
+  // A changed line re-derives the Query Service Type from the line (the Customer Snapshot follows the line and the type by itself).
   // A new selection (line or Query Service Type) starts the troubleshooting over: the customer's answers, the actions taken and the outcome belong to the previous selection, so they are
   // cleared and the probing begins again from its first question. The Relevant Details follow the selection by themselves.
   const FRESH_PROGRESS = { answers: {}, actions: {}, outcome: undefined, resolutionNotes: undefined } as const;
@@ -189,8 +193,7 @@ export function TroubleshootingWorkspace({
     if (hadProgress) chosen = logEvent(chosen, { at, actor: 'System', event: 'Probing restarted', value: 'The selection changed' });
     const tab = tabOf(msisdn);
     if (tab) {
-      const keep = draft.serviceType && lineFitsServiceType(tab, draft.serviceType) ? draft.serviceType : undefined;
-      const serviceType = keep ?? serviceTypeForLine(record, guideTypes, tab);
+      const serviceType = serviceTypeForLine(record, guideTypes, tab);
       if (serviceType !== draft.serviceType) {
         chosen = logEvent({ ...chosen, serviceType }, { at, actor: 'System', event: 'Service type selected', previous: draft.serviceType, value: serviceType || '-' });
       }
@@ -224,14 +227,22 @@ export function TroubleshootingWorkspace({
     const q = s.questions[i];
     const previous = draft.answers[String(i)];
     if (previous === value) return;
-    update(
-      { answers: { ...draft.answers, [String(i)]: value } },
+    // An earlier answer can be changed: when the change alters the flow, the answers after it and the actions taken are cleared and the guide loads afresh from this answer.
+    const changed = changeAnswer(s.decisionRules, draft.answers, draft.actions, i, value);
+    const downstream = changed.flowChanged && (Object.keys(draft.answers).some((k) => Number(k) > i) || Object.keys(draft.actions).length > 0 || draft.outcome !== undefined);
+    const at = now();
+    let next = logEvent(
+      { ...draft, answers: changed.answers, actions: changed.actions, ...(downstream ? { outcome: undefined, resolutionNotes: undefined } : {}), updatedAt: at },
       {
+        at,
+        actor,
         event: value ? (previous ? 'Customer response changed' : 'Customer response recorded') : 'Customer response cleared',
         previous,
         value: `${q.text}: ${value || '-'}`,
       },
     );
+    if (downstream) next = logEvent(next, { at, actor: 'System', event: 'Probing restarted', value: 'The answer changed the flow: the later answers and actions were cleared' });
+    onDraft(next);
   };
 
   const act = (i: number, value: ActionRecord | undefined) => {
@@ -265,11 +276,50 @@ export function TroubleshootingWorkspace({
     onStep('ticket');
   };
 
-  const confirmResolved = () => {
+  // Close Interaction: the interaction's own details (read-only) and what the agent enters. The Description is the resolution recorded with the guide.
+  const closureConfig = useInteractionClosureConfig();
+  const issueCatalogue = useQueryIssueCatalogue();
+  const activities = useEntityRecords('customer-activities') as unknown as Record<string, unknown>[] | undefined;
+  const activity = draft.interactionId ? activities?.find((a) => a.activityNumber === draft.interactionId) : undefined;
+  const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+  const guideKey = { summary: record.summary ?? '', subSummary: record.subSummary ?? '' };
+  const guideCategory = issueCatalogue ? queryTypeOfGuide(issueCatalogue.issues, guideKey) : undefined;
+  const guideArea = issueCatalogue ? queryAreaOfGuide(issueCatalogue.issues, guideKey) : undefined;
+  const facts: InteractionFacts = {
+    activityNumber: draft.interactionId,
+    transactionDate: text(activity?.transactionDate) || undefined,
+    lastModifiedDate: text(activity?.closedAt) || text(activity?.transactionDate) || undefined,
+    msisdn: text(activity?.msisdn) || draft.msisdn,
+    serviceMsisdn: text(activity?.msisdn) || draft.msisdn,
+    createdBy: text(activity?.agentId) || undefined,
+    // The Query Category and Area of the query issue the guide belongs to (unknown stays blank).
+    category: guideCategory,
+    area: guideArea,
+  };
+  const closeInitial: CloseInteractionDetails = {
+    resolution: 'Resolved',
+    activityType: text(activity?.activityType) || text(activity?.type) || (closureConfig?.activityTypes.length === 1 ? closureConfig.activityTypes[0] : ''),
+    channel: text(activity?.channel),
+    contactRole: text(activity?.contactRole),
+    language: text(activity?.language) || closureConfig?.defaultLanguage || '',
+    // The Topic and Sub-Topic are the guide's Summary and Sub-Summary (the query issue's), as the interaction is classified elsewhere.
+    topic: meaningful(record.summary) ?? text(activity?.topic),
+    subTopic: meaningful(record.subSummary) ?? text(activity?.subTopic),
+    interactionType: text(activity?.interactionType),
+    description: '',
+    comments: '',
+  };
+  const closeIssues = issueCatalogue?.issues ?? [];
+  const interactionTypes = [...new Set(closeIssues.map((i) => meaningful(i.ticketCategory)).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
+
+  const confirmResolved = async (d: CloseInteractionDetails) => {
     const at = now();
-    const final = logEvent(draft, { at, actor, event: 'Issue resolved', value: draft.resolutionNotes });
+    const final = logEvent({ ...draft, resolutionNotes: d.description.trim(), updatedAt: at }, { at, actor, event: 'Issue resolved', value: d.description.trim() });
     onDraft(final);
-    if (draft.interactionId) void updateRecord('customer-activities', 'activityNumber', draft.interactionId, interactionClosure('Resolved', draft.resolutionNotes ?? ''));
+    if (draft.interactionId) {
+      const { resolution, comments, ...details } = d;
+      await updateRecord('customer-activities', 'activityNumber', draft.interactionId, interactionClosure(resolution, comments, details));
+    }
     onFinish({
       id: `TS-${Date.now()}`,
       recordId: record.id,
@@ -278,7 +328,7 @@ export function TroubleshootingWorkspace({
       msisdn: draft.msisdn,
       outcome: 'Resolved',
       at,
-      resolutionNotes: draft.resolutionNotes,
+      resolutionNotes: d.description.trim(),
       evidence: buildEvidence(record, final),
     });
   };
@@ -491,30 +541,27 @@ export function TroubleshootingWorkspace({
           <Button onClick={() => setResolving(true)}>Close Interaction</Button>
         </PageFloatingBar>
       )}
-      <Drawer
-        open={resolving}
-        onClose={() => setResolving(false)}
-        title="Resolve This Interaction"
-        subtitle="Record how the issue was resolved."
-        footer={
-          <div className="actions-end">
-            <Button variant="secondary" onClick={() => setResolving(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!draft.resolutionNotes?.trim()}
-              onClick={() => {
-                setResolving(false);
-                confirmResolved();
-              }}
-            >
-              Confirm Resolution
-            </Button>
-          </div>
-        }
-      >
-        <Textarea label="Resolution Details" required value={draft.resolutionNotes ?? ''} onChange={(e) => update({ resolutionNotes: e.target.value })} />
-      </Drawer>
+      {resolving && (
+        <CloseInteractionDrawer
+          open
+          title={s.title}
+          initial={closeInitial}
+          facts={facts}
+          activityTypes={closureConfig?.activityTypes ?? []}
+          channels={closureConfig?.channels ?? []}
+          contactRoles={closureConfig?.contactRoles ?? []}
+          languages={closureConfig?.languages ?? []}
+          resolutions={['Resolved']}
+          topics={classificationChoices(closeIssues, undefined).topics}
+          subTopicsOf={(topic) => classificationChoices(closeIssues, topic).subTopics}
+          interactionTypes={interactionTypes}
+          onClose={() => setResolving(false)}
+          onSubmit={async (d) => {
+            setResolving(false);
+            await confirmResolved(d);
+          }}
+        />
+      )}
       {step === 'ticket' && s.fields.length > 0 && (
         <PageFloatingBar>
           {!troubleshootingDone && (

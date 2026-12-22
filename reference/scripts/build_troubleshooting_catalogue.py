@@ -190,7 +190,9 @@ def build():
         if keep in hidden:
             sys.exit(f'{rid}: superseded by {keep}, which is itself hidden')
         a, b = by_id[rid], by_id[keep]
-        if (a['ticketType'], a['issue'].lower(), a['subIssue'].lower(), a['ttTemplate']) != (b['ticketType'], b['issue'].lower(), b['subIssue'].lower(), b['ttTemplate']):
+        # A decision that has checked a differing Issue column (a copy-paste slip) says so in acceptsIssueDifference; the rest must still match.
+        issue_of = (lambda r: '') if d.get('acceptsIssueDifference') else (lambda r: r['issue'].lower())
+        if (a['ticketType'], issue_of(a), a['subIssue'].lower(), a['ttTemplate']) != (b['ticketType'], issue_of(b), b['subIssue'].lower(), b['ttTemplate']):
             sys.exit(f'{rid}: not the same guide as {keep} (ticket type, issue, sub-issue or template differ)')
         # The guide text may differ only by stray words from copy-paste (a cut-off or glued heading), never by an instruction.
         if len(words(a['notes']) ^ words(b['notes'])) > 4:

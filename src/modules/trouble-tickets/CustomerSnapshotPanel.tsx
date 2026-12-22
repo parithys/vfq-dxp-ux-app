@@ -8,14 +8,15 @@ import { getCustomer360, type Customer360Data } from '../../engines/customer360E
 import { listEntities } from '../../services/entityOps';
 import { badgeVariantFor } from '../../lib/statusTone';
 import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
-import { possibleDuplicateTickets, queryTypeOfGuide, showsNetworkDetails, snapshotSectionKeys, ticketModifiedAt, ticketsOfLine } from './customerSnapshotModel';
+import { possibleDuplicateTickets, queryTypeOfGuide, showsNetworkDetails, snapshotSectionKeys, ticketModifiedAt, recentTicketsOfLine, RECENT_TICKET_LIMIT } from './customerSnapshotModel';
 import { useNetworkCategories } from './useTroubleshooting';
 import { useQueryIssueCatalogue, serviceTypeLabel } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { lineDetailsOf, resolvePreviewRule } from '../../workspace/customer360/queryFlow/lineDetailsModel';
 import type { LineDetails } from '../../workspace/customer360/queryFlow/lineDetailsModel';
 import { makePreviewResolver } from '../../workspace/customer360/queryFlow/previewFieldResolver';
 import { useActiveServices } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
-import { useEntityRecords } from '../../services/entityHooks';
+import { useEntityRecords, useReloadEntities } from '../../services/entityHooks';
+import type { EntityKind } from '../../services/types';
 import { useTicketRules } from '../../workspace/support/ticketRules';
 import { fetchCaptures } from '../trouble-ticketing-complaints/networkDetailsModel';
 import type { ExternalSystemRecord, NetworkCapture } from '../trouble-ticketing-complaints/networkDetailsModel';
@@ -26,6 +27,9 @@ const text = (v: unknown): string | undefined => (v === undefined || v === null 
 const TICKET_PATH = '/trouble-ticketing-complaints/ticket-homepage';
 
 /** The sections of the snapshot, in order: each has a row in the open panel and an icon in the folded strip. */
+/** The lists the snapshot reads through hooks (the account's services, the line details, the bell notifications): a Refresh reads each again. */
+const REFRESHED_KINDS: EntityKind[] = ['customers', 'accounts', 'installed-assets', 'gigahome-osntv-subscriptions', 'iptv-stb-bundles', 'smart-devices', 'ticket-line-details', 'bell-notifications'];
+
 const SECTIONS = [
   { key: 'details', title: 'Relevant Details', icon: IC.clipboard },
   { key: 'tickets', title: 'Recent Tickets', icon: IC.headset },
@@ -123,8 +127,8 @@ export function CustomerSnapshotPanel({
   const data = fresh?.customer.customerId === customerId ? fresh : initial;
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
-  // Which sections are folded: each on its own, kept while the whole panel is folded to its strip.
-  const [folded, setFolded] = useState<Partial<Record<SectionKey, boolean>>>({});
+  // Which sections are folded: each on its own, kept while the whole panel is folded to its strip. Network Details starts folded: opening it is what retrieves the data.
+  const [folded, setFolded] = useState<Partial<Record<SectionKey, boolean>>>({ network: true });
   const toggle = (k: SectionKey) => setFolded((f) => ({ ...f, [k]: !f[k] }));
   // A section's own action opens the section it belongs to, so its result is in view.
   const expand = (k: SectionKey) => setFolded((f) => ({ ...f, [k]: false }));
@@ -173,16 +177,24 @@ export function CustomerSnapshotPanel({
     return rule.fields.map((f) => ({ label: f, value: resolveField(f) }));
   }, [data, rule, service, services, lineDetailRecords, bellRecords, customerId, refreshedAt]);
   const duplicates = useMemo(() => possibleDuplicateTickets(recentTickets as (Rec & { msisdns?: string[] })[], msisdn, category), [recentTickets, msisdn, category]);
-  const lineTickets = useMemo(() => ticketsOfLine(recentTickets as (Rec & { msisdns?: string[] })[], msisdn), [recentTickets, msisdn]);
+  // The Recent Tickets section: this line's tickets of the last six months, newest first; the first three are listed.
+  const lineTickets = useMemo(() => recentTicketsOfLine((data?.tickets ?? []) as (Rec & { msisdns?: string[] })[], msisdn, refreshedAt), [data, msisdn, refreshedAt]);
   const duplicateIds = new Set(duplicates.map((t) => String(t.ticketId)));
   const shownKeys: SectionKey[] = snapshotSectionKeys(selected, showsNetworkDetails(category, networkCategories));
   const shown = SECTIONS.filter((sec) => shownKeys.includes(sec.key));
   const allOpen = shownKeys.every((k) => !folded[k]);
 
+  const reload = useReloadEntities();
   const refresh = async () => {
     setRefreshing(true);
     try {
-      setFresh(await getCustomer360(customerId));
+      // Every source the snapshot reads is read again, not the cached lists: the customer's records, the line details and bell notifications behind the Relevant Details, the services
+      // of the account, and the external systems' data. A network fetch already made for the line is made again from them.
+      await Promise.all(REFRESHED_KINDS.map((k) => reload(k)));
+      const systemRecords = await listEntities<ExternalSystemRecord>('external-system-data', { fresh: true });
+      setRecords(systemRecords);
+      if (fetchedFor && msisdn) setFetched(fetchCaptures(systemRecords, msisdn, systems));
+      setFresh(await getCustomer360(customerId, { fresh: true }));
       setRefreshedAt(new Date());
     } finally {
       setRefreshing(false);
@@ -221,9 +233,17 @@ export function CustomerSnapshotPanel({
       </aside>
     );
   const meta = (k: SectionKey) => SECTIONS.find((x) => x.key === k)!;
+  // Network Details are retrieved on demand: when the agent opens the section (or presses the button again for a fresh read), for the chosen line.
+  const fetchNetwork = () => {
+    if (msisdn && systems.length > 0) setFetched(fetchCaptures(records, msisdn, systems));
+  };
+  const onSectionToggle = (k: SectionKey) => {
+    if (k === 'network' && !isOpen(k) && !fetched) fetchNetwork();
+    toggle(k);
+  };
   const section = (k: SectionKey, children: ReactNode, action?: ReactNode, title: string = meta(k).title) =>
     !shownKeys.includes(k) ? null : (
-    <SnapshotSection id={k} title={title} icon={meta(k).icon} open={isOpen(k)} onToggle={() => toggle(k)} action={action}>
+    <SnapshotSection id={k} title={title} icon={meta(k).icon} open={isOpen(k)} onToggle={() => onSectionToggle(k)} action={action}>
       {children}
     </SnapshotSection>
   );
@@ -280,10 +300,10 @@ export function CustomerSnapshotPanel({
               !msisdn ? (
                 <p className="caption-muted">Select a line in Service Selection to see its recent tickets.</p>
               ) : lineTickets.length === 0 ? (
-                <p className="caption-muted">No ticket in the last three months names {toLocalMsisdn(msisdn)}.</p>
+                <p className="caption-muted">No ticket in the last six months names {toLocalMsisdn(msisdn)}.</p>
               ) : (
                 <div className="stack gap-2">
-                  {lineTickets.slice(0, 3).map((t) => (
+                  {lineTickets.slice(0, RECENT_TICKET_LIMIT).map((t) => (
                     <div key={String(t.ticketId)} className="card p-3 stack gap-2">
                       <div className="split-top gap-3">
                         <Link className="link font-semibold" to={`${TICKET_PATH}?id=${encodeURIComponent(String(t.ticketId))}`}>
@@ -350,7 +370,7 @@ export function CustomerSnapshotPanel({
               </>,
               <Button variant="secondary" size="sm" disabled={!msisdn || systems.length === 0} onClick={() => {
                   expand('network');
-                  setFetched(fetchCaptures(records, msisdn ?? '', systems));
+                  fetchNetwork();
                 }}
               >
                 Fetch Network Details

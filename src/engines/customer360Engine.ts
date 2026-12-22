@@ -4,6 +4,7 @@ import { formatMonthYear } from '../lib/format';
 import type { BlacklistReason } from './blacklistReasons';
 import { resolveSecondaryContactLinks, type ResolvedSecondaryContactLink, type SecondaryContactLink } from './secondaryContacts';
 import { listEntities } from '../services/entityOps';
+import type { EntityKind } from '../services/types';
 
 export interface CustomerRecord {
   customerId: string;
@@ -268,7 +269,9 @@ export interface Customer360Data {
 // cafForms/identityDocuments) or an indirect key (accounts.customerId for
 // billing profiles/deposits/installed-assets/activities; orders.customerId
 // for sim-swap-orders via msisdn and for order-triggered notifications).
-export async function getCustomer360(customerId: string): Promise<Customer360Data | undefined> {
+export async function getCustomer360(customerId: string, options: { fresh?: boolean } = {}): Promise<Customer360Data | undefined> {
+  // `fresh` reads every kind again, not the cached lists (a Refresh that must show the records as they are now).
+  const list = <T = Record<string, unknown>>(kind: EntityKind) => listEntities<T>(kind, { fresh: options.fresh });
   const [
     customers,
     accounts,
@@ -307,42 +310,42 @@ export async function getCustomer360(customerId: string): Promise<Customer360Dat
     products,
     depositBundles,
   ] = await Promise.all([
-    listEntities<CustomerRecord>('customers'),
-    listEntities<AccountRecord>('accounts'),
-    listEntities<Record<string, unknown>>('billing-profiles'),
-    listEntities<Record<string, unknown>>('orders'),
-    listEntities<Record<string, unknown>>('bills'),
-    listEntities<Record<string, unknown>>('payments'),
-    listEntities<Record<string, unknown>>('adjustments'),
-    listEntities<Record<string, unknown>>('credit-limits'),
-    listEntities<Record<string, unknown>>('consumer-deposits'),
-    listEntities<Record<string, unknown>>('trouble-tickets'),
-    listEntities<Record<string, unknown>>('sim-swap-orders'),
-    listEntities<Record<string, unknown>>('installed-assets'),
-    listEntities<Record<string, unknown>>('caf-forms'),
-    listEntities<Record<string, unknown>>('identity-documents'),
-    listEntities<Record<string, unknown>>('customer-activities'),
-    listEntities<Record<string, unknown>>('osb-notifications'),
-    listEntities<Record<string, unknown>>('customer-contacts'),
-    listEntities<Record<string, unknown>>('addresses'),
-    listEntities<Record<string, unknown>>('commitment-penalties'),
-    listEntities<Record<string, unknown>>('service-usage'),
-    listEntities<Record<string, unknown>>('in-platform-balances'),
-    listEntities<Record<string, unknown>>('call-detail-records'),
-    listEntities<Record<string, unknown>>('customer-communications'),
-    listEntities<Record<string, unknown>>('audit-trail'),
-    listEntities<Record<string, unknown>>('leads'),
-    listEntities<Record<string, unknown>>('cross-sales-offers'),
-    listEntities<Record<string, unknown>>('device-installments'),
-    listEntities<Record<string, unknown>>('addons-discounts'),
-    listEntities<Record<string, unknown>>('authorised-contacts'),
-    listEntities<Record<string, unknown>>('ton-cases'),
-    listEntities<Record<string, unknown>>('digital-engagement'),
-    listEntities<Record<string, unknown>>('customer-overview-extras'),
-    listEntities<Record<string, unknown>>('customer-overview-demo'),
-    listEntities<Record<string, unknown>>('telesales-demo-catalog'),
-    listEntities<{ productId: string; name: string; type: string }>('products'),
-    listEntities<Record<string, unknown>>('deposit-bundles'),
+    list<CustomerRecord>('customers'),
+    list<AccountRecord>('accounts'),
+    list<Record<string, unknown>>('billing-profiles'),
+    list<Record<string, unknown>>('orders'),
+    list<Record<string, unknown>>('bills'),
+    list<Record<string, unknown>>('payments'),
+    list<Record<string, unknown>>('adjustments'),
+    list<Record<string, unknown>>('credit-limits'),
+    list<Record<string, unknown>>('consumer-deposits'),
+    list<Record<string, unknown>>('trouble-tickets'),
+    list<Record<string, unknown>>('sim-swap-orders'),
+    list<Record<string, unknown>>('installed-assets'),
+    list<Record<string, unknown>>('caf-forms'),
+    list<Record<string, unknown>>('identity-documents'),
+    list<Record<string, unknown>>('customer-activities'),
+    list<Record<string, unknown>>('osb-notifications'),
+    list<Record<string, unknown>>('customer-contacts'),
+    list<Record<string, unknown>>('addresses'),
+    list<Record<string, unknown>>('commitment-penalties'),
+    list<Record<string, unknown>>('service-usage'),
+    list<Record<string, unknown>>('in-platform-balances'),
+    list<Record<string, unknown>>('call-detail-records'),
+    list<Record<string, unknown>>('customer-communications'),
+    list<Record<string, unknown>>('audit-trail'),
+    list<Record<string, unknown>>('leads'),
+    list<Record<string, unknown>>('cross-sales-offers'),
+    list<Record<string, unknown>>('device-installments'),
+    list<Record<string, unknown>>('addons-discounts'),
+    list<Record<string, unknown>>('authorised-contacts'),
+    list<Record<string, unknown>>('ton-cases'),
+    list<Record<string, unknown>>('digital-engagement'),
+    list<Record<string, unknown>>('customer-overview-extras'),
+    list<Record<string, unknown>>('customer-overview-demo'),
+    list<Record<string, unknown>>('telesales-demo-catalog'),
+    list<{ productId: string; name: string; type: string }>('products'),
+    list<Record<string, unknown>>('deposit-bundles'),
   ]);
 
   const customer = customers.find((c) => c.customerId === customerId);

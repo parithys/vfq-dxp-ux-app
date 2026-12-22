@@ -175,7 +175,7 @@ export function GlobalSearch() {
     return () => {
       cancelled = true;
     };
-  }, [q, scope]);
+  }, [q, scope, activePersonaId]);
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {

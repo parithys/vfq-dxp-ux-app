@@ -599,7 +599,7 @@ test('a hidden record stays in the catalogue but leaves the guide list, in favou
   const hiddenIds = catalogue.records.filter((r) => r.hiddenFromList).map((r) => r.id).sort();
   // The catalogue carries exactly the decisions, no more and no fewer.
   assert.deepEqual(hiddenIds, Object.keys(decisions).sort());
-  for (const id of ['TT-274', 'TT-292', 'TT-309', 'TT-394']) assert.ok(hiddenIds.includes(id), id);
+  for (const id of ['TT-274', 'TT-292', 'TT-309', 'TT-394', 'TT-395']) assert.ok(hiddenIds.includes(id), id);
   for (const id of hiddenIds) {
     const keep = catalogue.records.find((r) => r.id === id).hiddenFromList.supersededBy;
     assert.equal(listedIds.has(id), false, `${id} hidden`);
@@ -742,7 +742,7 @@ test('the outcomes offered for a guided action are worded for the step and alway
   }
 });
 
-test('the snapshot shows Network Details only for the Query Categories that call for them; an unknown category keeps it', async () => {
+test('the snapshot shows Network Details only for the Query Categories that call for them; an unknown category does not show it', async () => {
   const { snapshotSectionKeys, showsNetworkDetails } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/snapshot-network-categories.json'), 'utf8'));
   const issues = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/query-issues.json'), 'utf8'));
@@ -750,10 +750,84 @@ test('the snapshot shows Network Details only for the Query Categories that call
   for (const c of cfg.categories) assert.ok(known.has(c), `${c} is a Query Category`);
   assert.equal(showsNetworkDetails('Network Related', cfg.categories), true);
   assert.equal(showsNetworkDetails('Account & Order Related', cfg.categories), false);
-  assert.equal(showsNetworkDetails(undefined, cfg.categories), true, 'unknown stays visible');
-  assert.equal(showsNetworkDetails('Account & Order Related', undefined), true, 'list not loaded: nothing hidden');
+  assert.equal(showsNetworkDetails('Service Related', cfg.categories), true);
+  assert.equal(showsNetworkDetails(undefined, cfg.categories), false, 'unknown category: the section is not shown');
+  assert.equal(showsNetworkDetails('Network Related', undefined), false, 'list not loaded: not shown');
   assert.deepEqual(snapshotSectionKeys(true, false), ['details', 'tickets']);
   assert.deepEqual(snapshotSectionKeys(true), ['details', 'tickets', 'network']);
+});
+
+test('Recent Tickets: this line\'s tickets of the last six months, newest first by creation date, three listed', async () => {
+  const { recentTicketsOfLine, RECENT_TICKET_LIMIT } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  const now = new Date('2026-12-21T10:00:00Z');
+  const n = '+97455513050';
+  const t = (id, createdAt, extra = {}) => ({ id, createdAt, msisdns: [n], ...extra });
+  const tickets = [
+    t(1, '2026-06-22T00:00:00Z'), // inside six months (oldest)
+    t(2, '2026-06-20T00:00:00Z'), // just outside
+    t(3, '2026-12-01T00:00:00Z'),
+    t(4, '2026-09-15T00:00:00Z'),
+    t(5, '2026-12-20T00:00:00Z'),
+    t(6, '2026-11-02T00:00:00Z', { msisdns: ['+97455520045'] }), // another line
+    t(7, undefined), // no known age
+    t(8, 'not a date'),
+    t(9, '2026-10-10T00:00:00Z'),
+  ];
+  const all = recentTicketsOfLine(tickets, n, now);
+  assert.deepEqual(all.map((x) => x.id), [5, 3, 9, 4, 1], 'six months, this line only, newest first');
+  assert.equal(RECENT_TICKET_LIMIT, 3);
+  assert.deepEqual(recentTicketsOfLine(tickets, undefined, now), []);
+  // Conservation: every ticket of the line is either listed or outside the window / undated.
+  assert.equal(all.length + [2, 7, 8].length, tickets.filter((x) => x.msisdns?.includes(n)).length);
+});
+
+test('changing an earlier answer: the same flow keeps what follows; a different flow loads afresh from the new answer', () => {
+  const rules = [
+    { id: 'R1', when: { question: 0, equals: 'Home internet device' }, then: { kind: 'redirect', ticketType: 'WIFI/MIFI/MBB/GigaHome 4G', text: 'x' }, fallback: '', sourceStep: 1, status: 'proposed' },
+    { id: 'R2', when: { question: 1, in: ['No data'] }, then: { kind: 'focus', step: 0, text: 'y' }, fallback: '', sourceStep: 2, status: 'proposed' },
+  ];
+  const answers = { 0: 'Handset', 1: 'No data', 2: 'Yes' };
+  const actions = { 0: { status: 'Completed', reason: 'done' } };
+  // Typed wording that triggers no rule either way: nothing after it is touched.
+  const typo = engine.changeAnswer(rules, answers, actions, 0, 'A handset');
+  assert.equal(typo.flowChanged, false);
+  assert.deepEqual(typo.answers, { 0: 'A handset', 1: 'No data', 2: 'Yes' });
+  assert.deepEqual(typo.actions, actions);
+  // The new answer triggers a redirect: the answers after it and the actions are cleared.
+  const redirect = engine.changeAnswer(rules, answers, actions, 0, 'Home internet device');
+  assert.equal(redirect.flowChanged, true);
+  assert.deepEqual(redirect.answers, { 0: 'Home internet device' });
+  assert.deepEqual(redirect.actions, {});
+  // Back to a handset from the redirect: the flow loads afresh again.
+  const back = engine.changeAnswer(rules, { 0: 'Home internet device' }, {}, 0, 'Handset');
+  assert.deepEqual(back.answers, { 0: 'Handset' });
+  // A middle answer that changes which rule fires keeps the answers before it and clears those after.
+  const middle = engine.changeAnswer(rules, answers, actions, 1, 'Slow data');
+  assert.equal(middle.flowChanged, true);
+  assert.deepEqual(middle.answers, { 0: 'Handset', 1: 'Slow data' });
+  // A first answer has nothing after it to clear; taking an answer back clears what follows it.
+  assert.equal(engine.changeAnswer(rules, {}, {}, 0, 'Handset').flowChanged, false);
+  assert.deepEqual(engine.changeAnswer(rules, answers, actions, 1, '').answers, { 0: 'Handset', 1: '' });
+  // The new answer is shown through the same rules: a redirect is the last question visible.
+  const questions = [{ text: 'a', details: [] }, { text: 'b', details: [] }, { text: 'c', details: [] }];
+  assert.equal(engine.visibleQuestionCount(questions, redirect.answers, rules), 1);
+  assert.equal(engine.visibleQuestionCount(questions, answers, rules), 3);
+});
+
+test('a guide\'s query Category and Area come from the one query issue its Summary and Sub-Summary name; more than one, or none, is unknown', async () => {
+  const { queryTypeOfGuide, queryAreaOfGuide } = await load('/src/modules/trouble-tickets/customerSnapshotModel.ts');
+  const issues = [
+    { summary: 'Roaming', subSummary: 'Roaming Data', category: 'Service Related', area: 'Roaming' },
+    { summary: 'Billing', subSummary: 'Charges', category: 'Billing Related', area: 'N/A' },
+    { summary: 'Mixed', subSummary: 'One', category: 'A', area: 'X' },
+    { summary: 'Mixed', subSummary: 'One', category: 'B', area: 'Y' },
+  ];
+  assert.equal(queryTypeOfGuide(issues, { summary: 'roaming', subSummary: 'Roaming Data' }), 'Service Related');
+  assert.equal(queryAreaOfGuide(issues, { summary: 'roaming', subSummary: 'Roaming Data' }), 'Roaming');
+  assert.equal(queryAreaOfGuide(issues, { summary: 'Billing', subSummary: 'Charges' }), undefined, 'N/A is not an Area');
+  assert.equal(queryAreaOfGuide(issues, { summary: 'Mixed', subSummary: 'One' }), undefined, 'two Areas: unknown');
+  assert.equal(queryAreaOfGuide(issues, { summary: '', subSummary: '' }), undefined);
+  assert.equal(queryAreaOfGuide(issues, { summary: 'Nothing', subSummary: 'Here' }), undefined);
 });
 
 test('a line\'s recent tickets are those that name it, and a ticket\'s modified date is the latest of its own records', async () => {

@@ -66,7 +66,7 @@ export function ServiceSelectionPanel({
   onMsisdn: (msisdn: string | undefined) => void;
   onServiceType: (serviceType: string | undefined) => void;
 }) {
-  // At most two numbers are shown - the chosen one first, then the number the customer is at the counter with, then the rest in order. Beyond two, Change opens the side drawer of every line, with search.
+  // One number is selected at a time and one stays selected: choosing the chosen one again changes nothing (more numbers are added when the ticket is created). At most two numbers are shown - the chosen one first, then the number the customer is at the counter with, then the rest in order. Beyond two, Change opens the side drawer of every line, with search.
   const [drawer, setDrawer] = useState(false);
   const chosen = msisdns.find((m) => sameNumber(m, msisdn ?? ''));
   const atCounterLine = msisdns.find((m) => atCounter && sameNumber(m, atCounter));
@@ -86,7 +86,7 @@ export function ServiceSelectionPanel({
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  onClick={() => onMsisdn(selected ? undefined : m)}
+                  onClick={() => !selected && onMsisdn(m)}
                   className={selected ? 'service-pill service-pill-number service-pill-selected' : 'service-pill service-pill-number'}
                 >
                   {selected && <Icon path={CHECK} className="icon-xs" />}

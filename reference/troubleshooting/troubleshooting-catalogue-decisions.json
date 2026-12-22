@@ -20,6 +20,12 @@
       "supersededBy": "TT-308",
       "decided": "2026-12-17",
       "reason": "Rows 308 and 309 are exact copies: every source field (ticket type, issue, sub-issue, guide text, ticket template, category, area, sub-area) is identical. The first row is kept."
+    },
+    "TT-395": {
+      "supersededBy": "TT-389",
+      "decided": "2026-12-21",
+      "acceptsIssueDifference": true,
+      "reason": "Rows 389 and 395 carry the same ticket template, category, area, sub-area, Query Service Type and guide text (two stray words apart) and the same sub-issue apart from capitalisation; they differ only in the Issue column (Data vs Call), where Call is a copy-paste slip in a row whose sub-issue and template both say Data. Row 389 is kept."
     }
   }
 }

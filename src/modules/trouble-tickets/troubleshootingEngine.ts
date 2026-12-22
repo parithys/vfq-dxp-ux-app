@@ -273,6 +273,26 @@ export function applyDecisionRules(rules: DecisionRule[], answers: Record<string
 }
 
 /**
+ * An agent's new answer to a probing question, which may be one given earlier. The answer is recorded and the guide carries on from it. When the change alters which decision rules the
+ * answer triggers (or the answer is taken back), the questions after it and the actions taken belong to the flow it replaces: they are cleared and the flow loads afresh from this
+ * answer. A change that triggers the same rules (a typo fixed, another wording of the same answer) keeps everything after it.
+ */
+export function changeAnswer(
+  rules: DecisionRule[],
+  answers: Record<string, string>,
+  actions: Record<string, ActionRecord>,
+  index: number,
+  value: string,
+): { answers: Record<string, string>; actions: Record<string, ActionRecord>; flowChanged: boolean } {
+  const previous = answers[String(index)];
+  const triggered = (a: string | undefined) => rules.filter((r) => r.when.question === index && ruleMatches(r, a)).map((r) => r.id).sort().join('|');
+  const flowChanged = !!previous && (!value || triggered(previous) !== triggered(value));
+  if (!flowChanged) return { answers: { ...answers, [String(index)]: value }, actions, flowChanged: false };
+  const kept = Object.fromEntries(Object.entries(answers).filter(([k]) => Number(k) < index));
+  return { answers: { ...kept, [String(index)]: value }, actions: {}, flowChanged: true };
+}
+
+/**
  * How many probing questions the agent sees now: they come one at a time, in the guide's order. The next appears once the current one is answered, and a question whose answer
  * triggers a redirect to another guide is the last (nothing after it applies). The questions already answered stay in view.
  */

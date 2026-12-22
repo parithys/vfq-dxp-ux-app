@@ -92,7 +92,7 @@ export function C360Orders({ data }: { data: Customer360Data; services: Customer
           fulfilment: str(o.fulfillmentStatus),
         };
       }),
-    [data.orders]
+    [data.orders, personaId]
   );
 
   const pendingActions: OrderRow[] = useMemo(() => {

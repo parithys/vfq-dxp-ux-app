@@ -48,6 +48,13 @@ const qar = (n: number) => formatQar(n);
 // the whole cart before the customer signs and pays - each subscription's pack, add-ons, number and SIM, the starter
 // pack and any SIM card charge, and the total payable today that the Payment step collects. A prepaid line has no credit
 // limit, billing account or monthly charge, so none is shown (CAM_02, ECC_03, BAM_01).
+const Row = ({ label, value }: { label: string; value: string }) => (
+  <div className="spread py-2 row-rule">
+    <dt className="text-fg">{label}</dt>
+    <dd className="text-fg text-right">{value}</dd>
+  </div>
+);
+
 export function PrepaidCheckoutStep({ customerName, idType, lines, onTotalsComputed, onEdit, editLabel = 'Edit subscriptions', details, fees, existingLine }: PrepaidCheckoutStepProps) {
   const [products, setProducts] = useState<PricingProduct[]>([]);
   const [extras, setExtras] = useState<PricingExtra[]>([]);
@@ -78,13 +85,6 @@ export function PrepaidCheckoutStep({ customerName, idType, lines, onTotalsCompu
     if (loaded) onTotalsComputed(totals);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, totals.totalDueQar, totals.simCardChargeQar, totals.addonsChargeQar, totals.rechargeChargeQar, totals.starterPackChargeQar, totals.numberPriceQar, totals.numberWaivedQar, totals.lineCount]);
-
-  const Row = ({ label, value }: { label: string; value: string }) => (
-    <div className="spread py-2 row-rule">
-      <dt className="text-fg">{label}</dt>
-      <dd className="text-fg text-right">{value}</dd>
-    </div>
-  );
 
   if (!loaded) return <p className="muted-body">Preparing the payment summary…</p>;
   if (lines.length === 0) return <p className="text-danger text-[length:var(--fs-body)]">There is no subscription on this order yet. Go back and complete the pack, number and SIM.</p>;

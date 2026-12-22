@@ -97,6 +97,8 @@ export function GuidedConversationPanel({
 }) {
   // The question whose Others opened the account's MSISDN drawer.
   const [pickingFor, setPickingFor] = useState<number | undefined>();
+  // The answered question the agent is changing: the composer is for it until the new answer is sent or the change is cancelled.
+  const [editing, setEditing] = useState<number | undefined>();
   // What the agent is typing in the composer.
   const [text, setText] = useState('');
   // A "Verify ..." probe answered Verified waits for what was verified: the question it asks, kept only while nothing else has been answered or undone.
@@ -129,6 +131,12 @@ export function GuidedConversationPanel({
     ...steps.slice(0, shownActions).flatMap((_, i) => (isActionDone(actions[String(i)]) ? [`a${i}`] : [])),
   ];
   const lastKey = finishedKeys[finishedKeys.length - 1];
+  // The question the composer is for: the answered one being changed, else the one waiting for an answer.
+  const activeQuestion = editing !== undefined && editing < shownQuestions ? editing : currentQuestion;
+  const send = (i: number, value: string) => {
+    onAnswer(i, value);
+    setEditing(undefined);
+  };
   // The newest question or answer is always brought into view: when a step is answered, undone or the next one appears, the conversation scrolls to its latest end (clear of the composer).
   const convoRef = useRef<HTMLDivElement>(null);
   const seen = useRef<string | undefined>(undefined);
@@ -145,7 +153,7 @@ export function GuidedConversationPanel({
   }, [progress]);
   const undo = (key: string) => {
     const i = Number(key.slice(1));
-    if (key.startsWith('q')) onAnswer(i, '');
+    if (key.startsWith('q')) send(i, '');
     else onAction(i, undefined);
     setText('');
   };
@@ -179,52 +187,74 @@ export function GuidedConversationPanel({
     </div>
   );
   // The agent's answer: on the right, under the question it answers, in the look of a chosen answer card; Undo (the latest answer only) takes it back.
-  const reply = (key: string, value: string) => (
-    <div className="convo-reply">
-      <div className="convo-answer-bubble">{value}</div>
-      {key === lastKey && (
-        <Button variant="link" className="link" onClick={() => undo(key)}>
-          Undo
-        </Button>
-      )}
-    </div>
-  );
+  // Any answer to a question can be changed: the composer returns to that question (a question answered in parts is reopened instead, which clears it). A change that alters the flow
+  // loads the flow afresh from that answer; the later answers and actions of the replaced flow are cleared.
+  const reply = (key: string, value: string) => {
+    const qIndex = key.startsWith('q') ? Number(key.slice(1)) : -1;
+    const changing = qIndex >= 0 && editing === qIndex;
+    return (
+      <div className="convo-reply">
+        <div className="convo-answer-bubble">{value}</div>
+        {qIndex >= 0 && !changing && (
+          <Button
+            variant="link"
+            className="link"
+            onClick={() => {
+              setText('');
+              if (questions[qIndex].parts) send(qIndex, '');
+              else setEditing(qIndex);
+            }}
+          >
+            Change
+          </Button>
+        )}
+        {changing && <span className="caption-secondary">Changing…</span>}
+        {key === lastKey && (
+          <Button variant="link" className="link" onClick={() => undo(key)}>
+            Undo
+          </Button>
+        )}
+      </div>
+    );
+  };
 
   // The composer: type the answer and press Enter, or tap a suggested one on the right. For a question that asks for a number, Others opens the account's numbers.
   const composerFor = (): { selected?: string; label?: string; placeholder: string; suggestions: string[]; submit: (v: string) => void; suggest?: (o: string) => void; others?: () => void } | undefined => {
-    if (currentQuestion >= 0) {
-      const q = questions[currentQuestion];
+    const qi = activeQuestion;
+    if (qi >= 0) {
+      const q = questions[qi];
       if (q.parts) {
         // A compound question: what is typed fills the first part still unanswered; the parts' own options are the suggestions.
-        const values = splitParts(q, answers[String(currentQuestion)]);
+        const values = splitParts(q, answers[String(qi)]);
         const at = values.findIndex((v) => !v);
         const part = q.parts[at < 0 ? 0 : at];
         return {
           placeholder: `Type the customer's answer for ${part.label}`,
           suggestions: part.options,
-          submit: (v) => onAnswer(currentQuestion, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? v.trim().replace(/;/g, ',') : values[pi] ?? '')))),
-          suggest: (o) => onAnswer(currentQuestion, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? o : values[pi] ?? '')))),
+          submit: (v) => send(qi, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? v.trim().replace(/;/g, ',') : values[pi] ?? '')))),
+          suggest: (o) => send(qi, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? o : values[pi] ?? '')))),
         };
       }
       const options = answerOptionsFor(q, context);
       const verifyLabel = /^verify\b/i.test(q.text.trim()) ? verifiedLabel(q.text) : undefined;
       // Verified opens the question to answer (the field takes the subject); Could not verify records itself.
-      if (verifyLabel && verifying?.index === currentQuestion && verifying.at === progress)
+      if (verifyLabel && verifying?.index === qi && verifying.at === progress)
         return {
           label: verifyLabel,
           selected: 'Verified',
           placeholder: answerPlaceholder(verifyLabel),
           suggestions: options,
           // Verified again takes it back to the plain choice.
-          suggest: (o) => (o === 'Verified' ? setVerifying(undefined) : onAnswer(currentQuestion, o)),
-          submit: (v) => onAnswer(currentQuestion, v.trim().replace(/;/g, ',')),
+          suggest: (o) => (o === 'Verified' ? setVerifying(undefined) : send(qi, o)),
+          submit: (v) => send(qi, v.trim().replace(/;/g, ',')),
         };
       return {
+        selected: editing === qi ? answers[String(qi)] : undefined,
         placeholder: answerPlaceholder(q.text),
         suggestions: options,
-        submit: (v) => (verifyLabel && v.trim().toLowerCase() === 'verified' ? setVerifying({ index: currentQuestion, at: progress }) : onAnswer(currentQuestion, v.trim().replace(/;/g, ','))),
-        suggest: verifyLabel ? (o) => (o === 'Verified' ? setVerifying({ index: currentQuestion, at: progress }) : onAnswer(currentQuestion, o)) : undefined,
-        others: asksForMsisdn(q) ? () => setPickingFor(currentQuestion) : undefined,
+        submit: (v) => (verifyLabel && v.trim().toLowerCase() === 'verified' ? setVerifying({ index: qi, at: progress }) : send(qi, v.trim().replace(/;/g, ','))),
+        suggest: verifyLabel ? (o) => (o === 'Verified' ? setVerifying({ index: qi, at: progress }) : send(qi, o)) : undefined,
+        others: asksForMsisdn(q) ? () => setPickingFor(qi) : undefined,
       };
     }
     if (currentAction >= 0) {
@@ -401,7 +431,7 @@ export function GuidedConversationPanel({
                   className={composer.selected === o ? 'convo-suggestion-selected' : undefined}
                   onClick={() => {
                     if (composer.suggest) composer.suggest(o);
-                    else if (currentQuestion >= 0) onAnswer(currentQuestion, o);
+                    else if (activeQuestion >= 0) send(activeQuestion, o);
                     else onAction(currentAction, { status: o as ActionStatus, reason: undefined });
                     setText('');
                   }}
@@ -416,7 +446,11 @@ export function GuidedConversationPanel({
               )}
             </div>
           ) : null}
-          {composer.label && <label htmlFor="convo-answer" className="caption-strong">{composer.label}</label>}
+          {(composer.label || editing !== undefined) && (
+            <label htmlFor="convo-answer" className="caption-strong">
+              {composer.label ?? `Change the answer to step ${(editing ?? 0) + 1}`}
+            </label>
+          )}
           <div className="row gap-2">
             <input
               id="convo-answer"
@@ -426,13 +460,18 @@ export function GuidedConversationPanel({
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
+            {editing !== undefined && (
+              <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(undefined)}>
+                Cancel
+              </Button>
+            )}
             <Button type="submit" size="icon" className="convo-send" aria-label="Send answer" title="Send" disabled={!text.trim()}>
               <Icon path={ARROW_RIGHT} className="icon-sm" />
             </Button>
           </div>
         </form>
       )}
-      <AccountMsisdnDrawer open={pickingFor !== undefined} onClose={() => setPickingFor(undefined)} lines={accountLines} onPick={(number) => pickingFor !== undefined && onAnswer(pickingFor, number)} />
+      <AccountMsisdnDrawer open={pickingFor !== undefined} onClose={() => setPickingFor(undefined)} lines={accountLines} onPick={(number) => pickingFor !== undefined && send(pickingFor, number)} />
     </Card>
   );
 }
