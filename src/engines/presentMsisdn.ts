@@ -47,6 +47,12 @@ export function presentMsisdn(input: {
 export const isPresentLine = (identifier: string | null | undefined, present: PresentMsisdn | undefined): boolean =>
   !!present && mobileMatches(present.msisdn, identifier);
 
+/** The Channel an interaction started from: the counter (a Qnomy ticket) or a call. `setBy` is how the form names what set it. */
+export const CHANNEL_OF_SOURCE: Record<PresentSource, { channel: string; setBy: string }> = {
+  qnomy: { channel: 'Store', setBy: 'the Qnomy ticket' },
+  call: { channel: 'Call Center', setBy: 'the incoming call' },
+};
+
 /** How the present number is described to the agent: a customer on the phone (Customer Care) or at the counter (Retail Sales, from the Qnomy ticket). */
 export const PRESENT_LABEL: Record<PresentSource, string> = { call: 'Calling now', qnomy: 'At counter' };
 

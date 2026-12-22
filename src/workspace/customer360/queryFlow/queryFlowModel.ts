@@ -325,11 +325,26 @@ export interface QueryFlowSnapshot {
   manualType: string;
   category: string;
   serviceType: string;
+  /** How the search looked when it was left. */
+  view?: SearchView;
+}
+
+/** What the agent sees of a search beyond what was searched and chosen, so that it resumes exactly where it was left. */
+export interface SearchView {
+  /** The text in the search box, which may not have been searched yet. */
+  typed: string;
+  /** The Ticket Type whose issues are listed, if any. */
+  typeView: string;
+  /** How many issues, and how many pages, sections and fields, are shown (0: the first page of them). */
+  shown: number;
+  hitsShown: number;
+  /** When the agent paused the search; blank while it is not paused. */
+  pausedAt: string;
 }
 
 export const queryFlowKey = (customerId: string): string => `vfq-query-flow:${customerId}`;
 
-export const isEmptySnapshot = (s: QueryFlowSnapshot): boolean => !(s.query || s.issueId || s.msisdnRefs.length || s.msisdnNone || s.manualType || s.category || s.serviceType);
+export const isEmptySnapshot = (s: QueryFlowSnapshot): boolean => !(s.query || s.issueId || s.msisdnRefs.length || s.msisdnNone || s.manualType || s.category || s.serviceType || s.view?.typed || s.view?.typeView);
 
 /** Reads a stored snapshot; anything missing, malformed or of the wrong shape is an empty one (the flow just starts fresh). */
 export function parseSnapshot(raw: string | null | undefined): QueryFlowSnapshot {
@@ -340,7 +355,10 @@ export function parseSnapshot(raw: string | null | undefined): QueryFlowSnapshot
     const str = (x: unknown): string => (typeof x === 'string' ? x : '');
     // Earlier snapshots held one line under `msisdnRef`.
     const refs = Array.isArray(v.msisdnRefs) ? v.msisdnRefs.filter((r): r is string => typeof r === 'string' && r !== '') : str((v as { msisdnRef?: unknown }).msisdnRef) ? [str((v as { msisdnRef?: unknown }).msisdnRef)] : [];
-    return { query: str(v.query), issueId: str(v.issueId), msisdnRefs: [...new Set(refs)], msisdnNone: v.msisdnNone === true, manualType: str(v.manualType), category: str(v.category), serviceType: str(v.serviceType) };
+    const w = v.view as Partial<Record<keyof SearchView, unknown>> | undefined;
+    const count = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : 0);
+    const view = w && typeof w === 'object' ? { view: { typed: str(w.typed), typeView: str(w.typeView), shown: count(w.shown), hitsShown: count(w.hitsShown), pausedAt: str(w.pausedAt) } } : {};
+    return { ...view, query: str(v.query), issueId: str(v.issueId), msisdnRefs: [...new Set(refs)], msisdnNone: v.msisdnNone === true, manualType: str(v.manualType), category: str(v.category), serviceType: str(v.serviceType) };
   } catch {
     return empty;
   }

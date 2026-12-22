@@ -1,4 +1,5 @@
 // What the Customer Snapshot of a guide shows. The details come from the Auto-Fetch Requirements rule for the guide's Query Type and Service Type, and nothing else: no generic customer, account, activity or limits sections. Recent Tickets follow the Relevant Details; Network Details comes when the Query Category calls for it.
+import { classificationOf } from '../../workspace/customer360/queryFlow/interactionModel';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import type { QueryIssue } from '../../workspace/customer360/queryFlow/queryFlowModel';
 
@@ -25,6 +26,14 @@ export function queryAreaOfGuide(issues: QueryIssue[], guide: { summary: string;
   if (!summary) return undefined;
   const areas = new Set(issues.filter((i) => norm(i.summary) === summary && norm(i.subSummary) === norm(guide.subSummary)).map((i) => i.area).filter((a): a is string => !!a && !!a.trim() && !/^#?N\/A$/i.test(a.trim())));
   return areas.size === 1 ? [...areas][0] : undefined;
+}
+
+/** The Interaction Type (the catalogue's ticket category) of the query issue a guide's Summary and Sub-Summary name, when they name one only (same rule as `queryTypeOfGuide`). */
+export function interactionTypeOfGuide(issues: QueryIssue[], guide: { summary: string; subSummary: string }): string | undefined {
+  const summary = norm(guide.summary);
+  if (!summary) return undefined;
+  const types = new Set(issues.filter((i) => norm(i.summary) === summary && norm(i.subSummary) === norm(guide.subSummary)).flatMap((i) => classificationOf(i).interactionType ?? []));
+  return types.size === 1 ? [...types][0] : undefined;
 }
 
 /** The numbers a ticket names: its own MSISDNs, else its service details. A ticket that names none belongs to no line (it is not assumed to be the customer's number). */

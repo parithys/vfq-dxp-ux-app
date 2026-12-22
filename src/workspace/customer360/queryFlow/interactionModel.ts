@@ -61,6 +61,12 @@ export function classificationChoices(issues: QueryIssue[], topic: string | unde
   };
 }
 
+/** The Categories and Interaction Types the catalogue holds, for closing an interaction. */
+export const closureChoices = (issues: QueryIssue[]): { categories: string[]; interactionTypes: string[] } => ({
+  categories: uniq(issues.map((i) => meaningful(i.category))),
+  interactionTypes: uniq(issues.map((i) => meaningful(i.ticketCategory))),
+});
+
 /** The interaction kept for this customer while the query is worked: its id and the agent's changes. Cleared when the interaction is closed or a ticket is raised. */
 /** A new interaction's id (the activity number): the last eight digits of the time it starts. */
 export const newInteractionId = (at: number = Date.now()): string => `ACT-${at.toString().slice(-8)}`;
@@ -167,6 +173,12 @@ export const interactionUpdate = (i: InteractionRecordInput): Record<string, unk
 /** How the agent ends an interaction: the query was dealt with, or it was not (a ticket is only raised for an Unresolved one). */
 export const INTERACTION_RESOLUTIONS = ['Unresolved', 'Resolved'] as const;
 export type InteractionResolution = (typeof INTERACTION_RESOLUTIONS)[number];
+
+/**
+ * The closing form's values under the names the activity record uses: its `type` is the Activity Type, and the issue's Category and Area are `queryCategory` and `queryArea`
+ * (the record's own `area` is a place, shown as the Location).
+ */
+export const closureDetails = ({ activityType, category, area, ...rest }: Record<string, string>): Record<string, string> => ({ ...rest, type: activityType ?? '', queryCategory: category ?? '', queryArea: area ?? '' });
 
 /** The update that records the agent's resolution and comments on the interaction; the agent's comments replace the auto-filled `Query: ...` line only when written. */
 export const interactionClosure = (resolution: InteractionResolution, comments: string, details?: Record<string, string>): Record<string, unknown> => {

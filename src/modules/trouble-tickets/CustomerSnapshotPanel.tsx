@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useKeptState } from './useKeptState';
 import { Badge, Button, Card, CHEVRON_DOWN, CHEVRON_RIGHT, Icon, PanelIcon, REFRESH } from '@vfq-it-stack/dxp-ui';
 import { Link } from '../../lib/router';
 import { IC } from '../../workspace/customer360/sections/c360KitModel';
@@ -132,7 +133,7 @@ export function CustomerSnapshotPanel({
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
   // Which sections are folded: each on its own, kept while the whole panel is folded to its strip. Network Details starts folded: opening it is what retrieves the data.
-  const [folded, setFolded] = useState<Partial<Record<SectionKey, boolean>>>({ network: true });
+  const [folded, setFolded] = useKeptState<Partial<Record<SectionKey, boolean>>>(interactionId && `${interactionId}:snapshot-folded`, { network: true });
   const toggle = (k: SectionKey) => setFolded((f) => ({ ...f, [k]: !f[k] }));
   // A section's own action opens the section it belongs to, so its result is in view.
   const expand = (k: SectionKey) => setFolded((f) => ({ ...f, [k]: false }));
@@ -140,7 +141,7 @@ export function CustomerSnapshotPanel({
   const rules = useTicketRules();
   const systems = rules?.externalSystems ?? [];
   const [records, setRecords] = useState<ExternalSystemRecord[]>([]);
-  const [fetchedFor, setFetchedFor] = useState<{ msisdn: string; captures: NetworkCapture[]; saved: boolean } | null>(null);
+  const [fetchedFor, setFetchedFor] = useKeptState<{ msisdn: string; captures: NetworkCapture[]; saved: boolean } | null>(interactionId && `${interactionId}:snapshot-network`, null);
   // A fetch belongs to the line it was made for: choosing another line shows none.
   const fetched = fetchedFor && fetchedFor.msisdn === msisdn ? fetchedFor.captures : null;
   const fetchSaved = !!fetchedFor && fetchedFor.msisdn === msisdn && fetchedFor.saved;

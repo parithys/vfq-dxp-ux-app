@@ -4,7 +4,7 @@ import { Button, Card, ErrorBanner, Spinner } from '@vfq-it-stack/dxp-ui';
 import { Link, useNavigate } from '../../lib/router';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { canSeeCtiReferenceNumber } from '../../engines/agentPrivilegeEngine';
-import { presentMsisdn, type CtiCallRecord } from '../../engines/presentMsisdn';
+import { CHANNEL_OF_SOURCE, presentMsisdn, type CtiCallRecord } from '../../engines/presentMsisdn';
 import { SHOW_DEMO_CONTENT } from '../../data/synthetic/syntheticMarker';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import { currentAgentId } from '../../stores/currentAgent';
@@ -14,7 +14,7 @@ import { buildGuideInteraction, listedGuides, newDraft } from './troubleshooting
 import { draftKey } from './troubleshootingStore';
 import { TroubleshootingWorkspace, type WorkspaceStep } from './TroubleshootingWorkspace';
 import { useCustomerContext, useTroubleshootingCatalogue, type useTroubleshootingState } from './useTroubleshooting';
-import type { JourneyHistoryEntry } from './troubleshootingTypes';
+import type { JourneyDraft, JourneyHistoryEntry } from './troubleshootingTypes';
 
 const TICKET_DETAIL_PATH = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';
 
@@ -87,10 +87,13 @@ export function GuideRunner({
     // One start per guide and customer (a re-run of the effect before the draft is stored must not create a second interaction).
     if (startedFor.current === `${customerId}|${record.id}`) return;
     startedFor.current = `${customerId}|${record.id}`;
-    const started = newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0, context.lines.find((l) => l.identifier === defaultLine)?.tab);
+    const started: JourneyDraft = {
+      ...newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0, context.lines.find((l) => l.identifier === defaultLine)?.tab),
+      ...(present ? { startedFrom: present.source } : {}),
+    };
     putDraft(started);
-    void createRecord('customer-activities', buildGuideInteraction(record, started, { accountId: context.data?.accounts[0]?.accountId, channel: canSeeQnomyTicketNumber(personaId) ? 'Store' : 'Call Center', agentId }));
-  }, [record, customerId, context.loading, context.data, draft, finished, defaultLine, context.msisdns.length, context.lines, putDraft, createRecord, personaId, agentId]);
+    void createRecord('customer-activities', buildGuideInteraction(record, started, { accountId: context.data?.accounts[0]?.accountId, channel: present ? CHANNEL_OF_SOURCE[present.source].channel : canSeeQnomyTicketNumber(personaId) ? 'Store' : 'Call Center', agentId }));
+  }, [record, customerId, context.loading, context.data, draft, finished, defaultLine, context.msisdns.length, context.lines, putDraft, createRecord, personaId, agentId, present]);
 
   if (failed)
     return (
@@ -149,7 +152,7 @@ function FinishedJourney({ entry, customerBack, onCatalogue }: { entry: JourneyH
   return (
     <Card className="p-6">
       <div role="status" className="notice-success p-4">
-        <p className="title title-sm">{entry.ticketId ? `Ticket ${entry.ticketId} created` : 'Resolution recorded'}</p>
+        <p className="title title-sm">{entry.ticketId ? `Ticket ${entry.ticketId} created` : entry.outcome === 'Resolved' ? 'Resolution recorded' : 'Interaction closed'}</p>
         <p className="body-text mt-1">
           {entry.title} · {entry.outcome}
           {entry.ticketId

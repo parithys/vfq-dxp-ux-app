@@ -1,50 +1,78 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, Select, Textarea } from '@vfq-it-stack/dxp-ui';
+import { useId, useState, type ReactNode } from 'react';
+import { Button, Input, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import { Drawer } from '../../../capabilities';
 import { INTERACTION_RESOLUTIONS } from './interactionModel';
 import type { InteractionResolution } from './interactionModel';
 
-/** What the agent enters to close the interaction. */
+/** What the agent may enter or change to close the interaction. */
 export interface CloseInteractionDetails {
-  resolution: InteractionResolution;
+  msisdn: string;
+  serviceMsisdn: string;
+  category: string;
+  area: string;
   channel: string;
   contactRole: string;
-  language: string;
   topic: string;
   subTopic: string;
+  language: string;
   description: string;
   comments: string;
+  activityType: string;
+  interactionType: string;
+  resolution: InteractionResolution;
 }
 
-/** The interaction's own details, shown read-only at the top of the form: the system's, not the agent's. */
+/** The interaction's own details, filled in by the system and never editable. */
 export interface InteractionFacts {
   activityNumber?: string;
   transactionDate?: string;
   lastModifiedDate?: string;
-  msisdn?: string;
-  serviceMsisdn?: string;
   createdBy?: string;
-  category?: string;
-  area?: string;
-  /** The ticket raised from the interaction, when there is one. */
-  ticketNumber?: string;
+}
+
+/** The values each list offers; the value already on the interaction is always offered too. */
+export interface CloseInteractionOptions {
+  msisdns: string[];
+  serviceMsisdns: string[];
+  categories: string[];
+  areas: string[];
+  channels: string[];
+  contactRoles: string[];
+  topics: string[];
+  languages: string[];
+  activityTypes: string[];
+  interactionTypes: string[];
+}
+
+/** The list's mandatory fields the agent fills in. Resolution Status is mandatory too but always holds a value, and the system fills in the Transaction Date. */
+const REQUIRED = ['area', 'channel', 'topic', 'subTopic', 'language', 'description', 'comments', 'activityType', 'interactionType'] as const;
+type RequiredField = (typeof REQUIRED)[number];
+
+/** A part of the form in the Customer Snapshot's system card: its heading band, then its content. `fill` is one background for the whole card, heading included. */
+function FormSection({ title, bodyClass = 'fields-2', fill = '', children }: { title: string; bodyClass?: string; fill?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className={`card ${fill}`} aria-labelledby={id}>
+      <div className={`divider-bottom snapshot-system-head form-section-head ${fill}`}>
+        <h3 id={id} className="title title-sm">{title}</h3>
+      </div>
+      <div className={`form-section-body ${bodyClass}`}>{children}</div>
+    </section>
+  );
 }
 
 /**
- * Close Interaction, as a side drawer over the page. The interaction's own details are shown read-only (Activity #, MSISDN, Category, Area, dates, Ticket #, Created By); what the agent enters is
- * Topic, Sub-Topic, Language, Channel, Status, Contact Role, Description and Comments (all mandatory except Language).
+ * Close Interaction, as a side drawer over the page: the 18 fields of the business's list. Activity #, Transaction Date, Last Modified Date and Created By are filled in by the system and
+ * read-only; the Channel is too when what started the interaction settles it (`channelSource`), and is the agent's to choose otherwise; every other field can be edited.
  */
 export function CloseInteractionDrawer({
   open,
   title,
   initial,
   facts,
-  channels,
-  contactRoles,
-  languages,
-  resolutions = INTERACTION_RESOLUTIONS,
-  topics,
+  options,
+  channelSource,
   subTopicsOf,
   onClose,
   onSubmit,
@@ -53,12 +81,9 @@ export function CloseInteractionDrawer({
   title: string;
   initial: CloseInteractionDetails;
   facts: InteractionFacts;
-  channels: string[];
-  contactRoles: string[];
-  languages: string[];
-  /** The resolution statuses the agent may close with. */
-  resolutions?: readonly InteractionResolution[];
-  topics: string[];
+  options: CloseInteractionOptions;
+  /** What set the Channel ("the Qnomy ticket"), when something did: the Channel is then read-only. */
+  channelSource?: string;
   subTopicsOf: (topic: string) => string[];
   onClose: () => void;
   onSubmit: (d: CloseInteractionDetails) => void | Promise<void>;
@@ -66,17 +91,17 @@ export function CloseInteractionDrawer({
   const [v, setV] = useState<CloseInteractionDetails>(initial);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
-  // The agent's first entry is the Description: the cursor is in it as the drawer opens (after the dialog has put focus on its own container).
-  const detailsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const t = window.setTimeout(() => detailsRef.current?.querySelector('textarea')?.focus(), 80);
-    return () => window.clearTimeout(t);
-  }, []);
   const set = <K extends keyof CloseInteractionDetails>(k: K, value: CloseInteractionDetails[K]) => setV((p) => ({ ...p, [k]: value }));
-  const withCurrent = (list: string[], cur: string) => (cur && !list.includes(cur) ? [cur, ...list] : list);
-  const opts = (list: string[]) => list.map((o) => ({ value: o, label: o }));
-  const missing = (['channel', 'contactRole', 'topic', 'subTopic', 'description', 'comments'] as const).filter((k) => !v[k].trim());
-  const err = (k: (typeof missing)[number]) => (attempted && missing.includes(k) ? 'This field is required.' : undefined);
+  const missing: RequiredField[] = REQUIRED.filter((k) => !v[k].trim());
+  const err = (k: keyof CloseInteractionDetails) => (attempted && (missing as string[]).includes(k) ? 'This field is required.' : undefined);
+  /** What every list has in common: its value, its error, and its options with the current value among them. */
+  const pick = (k: Exclude<keyof CloseInteractionDetails, 'resolution'>, list: readonly string[]) => ({
+    required: (REQUIRED as readonly string[]).includes(k),
+    error: err(k),
+    value: v[k],
+    onChange: (e: { target: { value: string } }) => set(k, e.target.value),
+    options: (v[k] && !list.includes(v[k]) ? [v[k], ...list] : list).map((o) => ({ value: o, label: o })),
+  });
   const submit = async () => {
     if (missing.length > 0) {
       setAttempted(true);
@@ -103,49 +128,53 @@ export function CloseInteractionDrawer({
         </div>
       }
     >
-      <div className="stack gap-6">
-        <section className="stack gap-3" aria-label="Interaction details">
-          <h3 className="title title-md font-semibold">Interaction Details</h3>
-          {/* The interaction's own details: the system's, so read-only text rather than fields. */}
-          <dl className="data-rows-ruled card card-surface px-4" aria-label="Interaction facts">
+      <div className="drawer-canvas stack gap-4">
+        {/* Filled in by the system, so read-only text rather than fields. */}
+        <FormSection title="Interaction Details" bodyClass="stack" fill="bg-surface-half">
+          <dl className="summary-pairs" aria-label="Interaction facts">
             {[
               ['Activity #', facts.activityNumber],
-              ['MSISDN #', facts.msisdn],
-              ['Service MSISDN #', facts.serviceMsisdn],
-              ['Category', facts.category],
-              ['Area', facts.area],
               ['Transaction Date', facts.transactionDate ? formatDateTime(facts.transactionDate) : undefined],
-              ['Ticket #', facts.ticketNumber],
-              ['Created By', facts.createdBy],
               ['Last Modified Date', facts.lastModifiedDate ? formatDateTime(facts.lastModifiedDate) : undefined],
+              ['Created By', facts.createdBy],
             ].map(([label, value]) => (
-              <div key={label} className="split-top gap-4 data-row body-text">
-                <dt className="text-secondary">{label}</dt>
-                <dd className={value ? 'value-right font-semibold' : 'value-right text-muted'}>{value || '-'}</dd>
+              <div key={label} className="contents">
+                <dt className="text-fg-2">{label}</dt>
+                <dd className={value ? 'font-semibold text-fg' : 'text-muted'}>{value || '-'}</dd>
               </div>
             ))}
           </dl>
-          <div className="fields fields-2">
-            <Select
-              label="Topic"
-              required
-              error={err('topic')}
-              value={v.topic}
-              onChange={(e) => setV((p) => ({ ...p, topic: e.target.value, subTopic: subTopicsOf(e.target.value).includes(p.subTopic) ? p.subTopic : '' }))}
-              placeholder="Select a topic"
-              options={opts(withCurrent(topics, v.topic))}
-            />
-            <Select label="Sub-Topic" required error={err('subTopic')} value={v.subTopic} onChange={(e) => set('subTopic', e.target.value)} placeholder="Select a sub-topic" options={opts(withCurrent(subTopicsOf(v.topic), v.subTopic))} />
-            <Select label="Language" value={v.language} onChange={(e) => set('language', e.target.value)} placeholder="Select a language" options={opts(withCurrent(languages, v.language))} />
-            <Select label="Channel" required error={err('channel')} value={v.channel} onChange={(e) => set('channel', e.target.value)} placeholder="Select a channel" options={opts(withCurrent(channels, v.channel))} />
-            <Select label="Status" required value={v.resolution} onChange={(e) => set('resolution', e.target.value as InteractionResolution)} options={resolutions.map((r) => ({ value: r, label: r }))} />
-            <Select label="Contact Role" required error={err('contactRole')} value={v.contactRole} onChange={(e) => set('contactRole', e.target.value)} placeholder="Select a contact role" options={opts(withCurrent(contactRoles, v.contactRole))} />
-          </div>
-          <div ref={detailsRef} className="stack gap-4">
-            <Textarea label="Description" required error={err('description')} value={v.description} onChange={(e) => set('description', e.target.value)} />
-            <Textarea label="Comments" required error={err('comments')} value={v.comments} onChange={(e) => set('comments', e.target.value)} />
-          </div>
-        </section>
+        </FormSection>
+        <FormSection title="Identifiers">
+          <Select label="MSISDN #" {...pick('msisdn', options.msisdns)} />
+          <Select label="Service MSISDN #" {...pick('serviceMsisdn', options.serviceMsisdns)} />
+        </FormSection>
+        <FormSection title="Interaction Classification">
+          <Select label="Category" {...pick('category', options.categories)} />
+          {channelSource ? (
+            <Input label="Channel" required value={v.channel} readOnly helperText={`Set from ${channelSource}`} />
+          ) : (
+            <Select label="Channel" {...pick('channel', options.channels)} />
+          )}
+          <Select
+            label="Topic"
+            {...pick('topic', options.topics)}
+            onChange={(e) => setV((p) => ({ ...p, topic: e.target.value, subTopic: subTopicsOf(e.target.value).includes(p.subTopic) ? p.subTopic : '' }))}
+          />
+          <Select label="Sub-Topic" {...pick('subTopic', subTopicsOf(v.topic))} />
+          <Select label="Language" {...pick('language', options.languages)} />
+          <Select label="Contact Role" {...pick('contactRole', options.contactRoles)} />
+          <Select label="Area" {...pick('area', options.areas)} />
+        </FormSection>
+        <FormSection title="Type & Resolution">
+          <Select label="Activity Type" {...pick('activityType', options.activityTypes)} />
+          <Select label="Interaction Type" {...pick('interactionType', options.interactionTypes)} />
+          <Select label="Resolution Status" required value={v.resolution} onChange={(e) => set('resolution', e.target.value as InteractionResolution)} options={INTERACTION_RESOLUTIONS.map((r) => ({ value: r, label: r }))} />
+        </FormSection>
+        <FormSection title="Details & Comments" bodyClass="fields">
+          <Textarea label="Description" required error={err('description')} value={v.description} onChange={(e) => set('description', e.target.value)} />
+          <Textarea label="Comments" required error={err('comments')} value={v.comments} onChange={(e) => set('comments', e.target.value)} />
+        </FormSection>
       </div>
     </Drawer>
   );

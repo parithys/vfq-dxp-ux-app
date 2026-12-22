@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ARROW_RIGHT, Button, Card, Icon, MONITOR_ICON, PERSON, SEARCH } from '@vfq-it-stack/dxp-ui';
 import { IC } from '../../workspace/customer360/sections/c360KitModel';
 import { sameNumber } from '../../workspace/support/createTicketModel';
+import { keep, readKept, useKeptState } from './useKeptState';
 import { AccountMsisdnDrawer } from './AccountMsisdnDrawer';
 import { AnswerPicker, SourceDetails } from './TroubleshootingSections';
 import { actionOutcomesFor, answerOptionsFor, isActionDone, isAnswered, joinParts, splitParts, visibleActionCount, visibleQuestionCount, probingComplete } from './troubleshootingEngine';
@@ -37,6 +38,7 @@ const replyOf = (a: ActionRecord): string => (a.reason?.trim() ? `${a.status}: $
  * the guide's own; only how they are presented is one thread with one progress.
  */
 export function GuidedConversationPanel({
+  keepAs,
   questions,
   steps,
   answers,
@@ -53,6 +55,8 @@ export function GuidedConversationPanel({
   onCheck,
   ownerOf,
 }: {
+  /** Where an answer being typed or changed is kept while the agent is in another view; without it, it is not. */
+  keepAs?: string;
   questions: ProbingQuestion[];
   steps: GuidedAction[];
   answers: Record<string, string>;
@@ -77,15 +81,17 @@ export function GuidedConversationPanel({
   // The question whose Others opened the account's MSISDN drawer.
   const [pickingFor, setPickingFor] = useState<number | undefined>();
   // The answered question the agent is changing: the composer is for it until the new answer is sent or the change is cancelled.
-  const [editing, setEditing] = useState<number | undefined>();
+  const [editing, setEditing] = useKeptState<number | undefined>(keepAs && `${keepAs}:editing`, undefined);
   // What the agent is typing in the composer.
-  const [text, setText] = useState('');
+  const [text, setText] = useKeptState(keepAs && `${keepAs}:text`, '');
   // A guided action marked Completed waits for its result, kept only while nothing else has been answered or undone.
-  const [completing, setCompleting] = useState<{ index: number; at: string } | undefined>();
+  const [completing, setCompleting] = useKeptState<{ index: number; at: string } | undefined>(keepAs && `${keepAs}:completing`, undefined);
   const shownQuestions = visibleQuestionCount(questions, answers, rules);
   // A question that asks for an MSISDN starts with the number the customer is on, when it is one of the answers offered (a number not on the account is not selected for the agent).
   // Once per question: if the agent changes or clears it, it is theirs.
-  const autoFilled = useRef(new Set<number>());
+  const autoFilledAs = keepAs && `${keepAs}:auto-filled`;
+  const [filledBefore] = useState(() => (autoFilledAs ? readKept<number[]>(autoFilledAs, []) : []));
+  const autoFilled = useRef(new Set<number>(filledBefore));
   useEffect(() => {
     if (!presentNumber) return;
     questions.slice(0, shownQuestions).forEach((q, i) => {
@@ -93,9 +99,10 @@ export function GuidedConversationPanel({
       const option = answerOptionsFor(q, context).find((o) => sameNumber(o, presentNumber));
       if (!option) return;
       autoFilled.current.add(i);
+      if (autoFilledAs) keep(autoFilledAs, [...autoFilled.current]);
       onAnswer(i, option);
     });
-  }, [presentNumber, questions, shownQuestions, answers, context, onAnswer]);
+  }, [presentNumber, questions, shownQuestions, answers, context, onAnswer, autoFilledAs]);
   const probingDone = probingComplete(questions, answers, rules);
   const shownActions = visibleActionCount(steps, actions, probingDone);
 

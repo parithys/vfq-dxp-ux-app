@@ -3,12 +3,13 @@ import { Badge, Button, Card } from '@vfq-it-stack/dxp-ui';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { useAppSelector } from '../../stores/hooks';
 import { canSeeCtiReferenceNumber } from '../../engines/agentPrivilegeEngine';
-import { presentMsisdn, type CtiCallRecord } from '../../engines/presentMsisdn';
+import { CHANNEL_OF_SOURCE, presentMsisdn, type CtiCallRecord } from '../../engines/presentMsisdn';
 import { SHOW_DEMO_CONTENT } from '../../data/synthetic/syntheticMarker';
 import { currentAgentId } from '../../stores/currentAgent';
 import {
   applyDecisionRules,
   buildEvidence,
+  buildGuideInteraction,
   diagnosticSummary,
   logEvent,
   needsTicket,
@@ -22,8 +23,8 @@ import {
   changeAnswer,
   issueNameOf,
 } from './troubleshootingEngine';
-import { classificationChoices, interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
-import { queryAreaOfGuide, queryTypeOfGuide } from './customerSnapshotModel';
+import { classificationChoices, closureChoices, closureDetails, interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
+import { interactionTypeOfGuide, queryAreaOfGuide, queryTypeOfGuide } from './customerSnapshotModel';
 import { CloseInteractionDrawer } from '../../workspace/customer360/queryFlow/CloseInteractionDrawer';
 import { useInteractionClosureConfig } from '../../workspace/customer360/queryFlow/interactionClosureConfig';
 import type { CloseInteractionDetails, InteractionFacts } from '../../workspace/customer360/queryFlow/CloseInteractionDrawer';
@@ -37,6 +38,7 @@ import { GuidedConversationPanel } from './GuidedConversationPanel';
 import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloatingBar';
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TicketCreationStep } from './TicketCreationStep';
+import { useKeptState } from './useKeptState';
 import { useActionOwners, type CustomerContext } from './useTroubleshooting';
 import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, JourneyOutcome, TroubleshootingRecord } from './troubleshootingTypes';
 
@@ -82,10 +84,13 @@ export function TroubleshootingWorkspace({
 }) {
   const s = record.structured;
   const actor = currentAgentId();
+  const profile = useAppSelector((st) => st.auth.profile);
   const now = () => new Date().toISOString();
   const [, setRunning] = useState(false);
   // The Customer Snapshot column can be folded to a slim strip in the same row: the guide then takes the rest of the width (60:40 when it is open).
-  const [snapshotOpen, setSnapshotOpen] = useState(true);
+  const [snapshotOpen, setSnapshotOpen] = useKeptState(draft.interactionId && `${draft.interactionId}:snapshot-open`, true);
+  // Each selection of a line or Query Service Type starts the conversation over; within one, what the agent was doing in it is kept.
+  const selections = draft.activity.filter((e) => e.event === 'Service selected' || e.event === 'Service type selected').length;
   const serviceSelectionDone = !!draft.msisdn || !!draft.serviceType || !checksPending(draft.diagnostics);
   // The guided action whose Check opened the Customer Account side drawer.
   // The ticket type whose guides a decision rule's button opened in a side drawer.
@@ -258,7 +263,7 @@ export function TroubleshootingWorkspace({
     onStep('ticket');
   };
 
-  // Close Interaction: the interaction's own details (read-only) and what the agent enters. The Description is the resolution recorded with the guide.
+  // Close Interaction: what the system fills in (read-only) and what the agent may change. The Description is the resolution recorded with the guide.
   const closureConfig = useInteractionClosureConfig();
   const issueCatalogue = useQueryIssueCatalogue();
   const activities = useEntityRecords('customer-activities') as unknown as Record<string, unknown>[] | undefined;
@@ -268,39 +273,50 @@ export function TroubleshootingWorkspace({
   const guideCategory = issueCatalogue ? queryTypeOfGuide(issueCatalogue.issues, guideKey) : undefined;
   const guideArea = issueCatalogue ? queryAreaOfGuide(issueCatalogue.issues, guideKey) : undefined;
   const savedNetworkDetails = Array.isArray(activity?.externalSystemDetails) ? (activity.externalSystemDetails as unknown[]) : [];
+  // The draft outlives the interaction's record (it is kept in the browser, the record for the session only), so what the system fills in falls back to the draft's own.
+  const createdById = text(activity?.agentId) || draft.activity[0]?.actor || '';
   const facts: InteractionFacts = {
     activityNumber: draft.interactionId,
-    transactionDate: text(activity?.transactionDate) || undefined,
-    lastModifiedDate: text(activity?.closedAt) || text(activity?.transactionDate) || undefined,
-    msisdn: text(activity?.msisdn) || draft.msisdn,
-    serviceMsisdn: text(activity?.msisdn) || draft.msisdn,
-    createdBy: text(activity?.agentId) || undefined,
-    // The Query Category and Area of the query issue the guide belongs to (unknown stays blank).
-    category: guideCategory,
-    area: guideArea,
-    ticketNumber: text(activity?.ticketId) || text(activity?.linkedTicketId) || undefined,
+    transactionDate: text(activity?.transactionDate) || draft.startedAt,
+    lastModifiedDate: text(activity?.closedAt) || draft.updatedAt,
+    createdBy: createdById && createdById === profile?.userId ? `${profile.name} (${createdById})` : createdById || undefined,
   };
+  // The Channel follows what started the interaction (a Qnomy ticket, a call); with neither, the agent chooses it.
+  const startedFrom = draft.startedFrom ? CHANNEL_OF_SOURCE[draft.startedFrom] : undefined;
   const closeInitial: CloseInteractionDetails = {
-    resolution: 'Resolved',
-    channel: text(activity?.channel),
+    msisdn: text(activity?.msisdn) || draft.msisdn || '',
+    serviceMsisdn: text(activity?.serviceMsisdn) || draft.msisdn || '',
+    // The Query Category and Area of the query issue the guide belongs to (unknown stays blank).
+    category: guideCategory ?? '',
+    area: guideArea ?? '',
+    channel: startedFrom?.channel ?? text(activity?.channel),
     contactRole: text(activity?.contactRole),
-    language: text(activity?.language) || closureConfig?.defaultLanguage || '',
     // The Topic and Sub-Topic are the guide's Summary and Sub-Summary (the query issue's), as the interaction is classified elsewhere.
     topic: meaningful(record.summary) ?? text(activity?.topic),
     subTopic: meaningful(record.subSummary) ?? text(activity?.subTopic),
+    language: text(activity?.language) || closureConfig?.defaultLanguage || '',
     description: '',
     comments: '',
+    activityType: text(activity?.type),
+    // The catalogue's own wording, as the form lists it; the guide's TT Category only where the catalogue names none.
+    interactionType: interactionTypeOfGuide(issueCatalogue?.issues ?? [], guideKey) ?? text(activity?.interactionType),
+    resolution: 'Resolved',
   };
   const closeIssues = issueCatalogue?.issues ?? [];
+  const catalogueChoices = classificationChoices(closeIssues, undefined);
 
-  const { updateRecord } = useEntityOps();
-  const confirmResolved = async (d: CloseInteractionDetails) => {
+  const { createRecord, updateRecord } = useEntityOps();
+  const confirmClose = async (d: CloseInteractionDetails) => {
     const at = now();
-    const final = logEvent({ ...draft, resolutionNotes: d.description.trim(), updatedAt: at }, { at, actor, event: 'Issue resolved', value: d.description.trim() });
+    const outcome: JourneyOutcome = d.resolution === 'Resolved' ? 'Resolved' : 'Not Resolved';
+    const final = logEvent({ ...draft, outcome, resolutionNotes: d.description.trim(), updatedAt: at }, { at, actor, event: outcome === 'Resolved' ? 'Issue resolved' : 'Interaction closed unresolved', value: d.description.trim() });
     onDraft(final);
     if (draft.interactionId) {
       const { resolution, comments, ...details } = d;
-      await updateRecord('customer-activities', 'activityNumber', draft.interactionId, interactionClosure(resolution, comments, details));
+      const closure = interactionClosure(resolution, comments, closureDetails(details));
+      // A guide continued in a later session has its draft but no longer the interaction's record: closing writes the whole record again, so nothing entered is lost.
+      if (activities && !activity) await createRecord('customer-activities', { ...buildGuideInteraction(record, draft, { accountId: context.data?.accounts[0]?.accountId, channel: d.channel, agentId: createdById || undefined }), ...closure });
+      else await updateRecord('customer-activities', 'activityNumber', draft.interactionId, closure);
     }
     onFinish({
       id: `TS-${Date.now()}`,
@@ -308,7 +324,7 @@ export function TroubleshootingWorkspace({
       title: issueNameOf(record),
       customerId: draft.customerId,
       msisdn: draft.msisdn,
-      outcome: 'Resolved',
+      outcome,
       at,
       resolutionNotes: d.description.trim(),
       evidence: buildEvidence(record, final),
@@ -393,7 +409,8 @@ export function TroubleshootingWorkspace({
             {!checksPending(draft.diagnostics) && (
               <>
                 <GuidedConversationPanel
-                  key={`${draft.msisdn ?? ''}|${draft.serviceType ?? ''}`}
+                  key={`${draft.msisdn ?? ''}|${draft.serviceType ?? ''}|${selections}`}
+                  keepAs={draft.interactionId && `${draft.interactionId}:conversation-${selections}`}
                   questions={s.questions}
                   steps={s.steps}
                   answers={draft.answers}
@@ -455,16 +472,23 @@ export function TroubleshootingWorkspace({
           title={issueNameOf(record)}
           initial={closeInitial}
           facts={facts}
-          channels={closureConfig?.channels ?? []}
-          contactRoles={closureConfig?.contactRoles ?? []}
-          languages={closureConfig?.languages ?? []}
-          resolutions={['Resolved']}
-          topics={classificationChoices(closeIssues, undefined).topics}
+          options={{
+            msisdns: context.lines.filter((l) => l.tab === 'mobile').map((l) => l.identifier),
+            serviceMsisdns: context.lines.map((l) => l.identifier),
+            ...closureChoices(closeIssues),
+            topics: catalogueChoices.topics,
+            areas: catalogueChoices.areas,
+            channels: closureConfig?.channels ?? [],
+            contactRoles: closureConfig?.contactRoles ?? [],
+            languages: closureConfig?.languages ?? [],
+            activityTypes: closureConfig?.activityTypes ?? [],
+          }}
+          channelSource={startedFrom?.setBy}
           subTopicsOf={(topic) => classificationChoices(closeIssues, topic).subTopics}
           onClose={() => setResolving(false)}
           onSubmit={async (d) => {
             setResolving(false);
-            await confirmResolved(d);
+            await confirmClose(d);
           }}
         />
       )}

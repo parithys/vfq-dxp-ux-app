@@ -8,7 +8,7 @@ import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCu
 import { TroubleshootingCatalogueView } from './TroubleshootingCatalogueView';
 import type { WorkspaceStep } from './TroubleshootingWorkspace';
 import { GuideRunner } from './GuideRunner';
-import { queryFlowKey } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { parseSnapshot, queryFlowKey } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { useTroubleshootingCatalogue, useTroubleshootingState } from './useTroubleshooting';
 
 interface CustomerSummary {
@@ -45,7 +45,9 @@ export function TroubleTicketWorkflowPage() {
   useEffect(() => {
     if (!customerId || step === 'ticket') return;
     try {
-      if (guideId) sessionStorage.setItem(queryFlowKey(customerId), JSON.stringify({ query: '', issueId: guideId, msisdnRefs: [], msisdnNone: false, manualType: '', category: '', serviceType: '' }));
+      // The search that led to the guide stays with it: only the chosen issue is set.
+      const key = queryFlowKey(customerId);
+      if (guideId) sessionStorage.setItem(key, JSON.stringify({ ...parseSnapshot(sessionStorage.getItem(key)), issueId: guideId }));
     } catch {
       /* storage blocked: the Overview simply opens at its search */
     }

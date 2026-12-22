@@ -3,6 +3,7 @@
 // reading aid. Nothing here is an approved business rule; see reference/outputs/Troubleshooting_Coverage_Report.md.
 
 /** Whether the workbook gives a record a ticket form (auto-structured) or has no TT Template for it (raw-only). */
+import type { PresentSource } from '../../engines/presentMsisdn';
 export type Structuring = 'auto-structured' | 'raw-only';
 
 export interface SourceItem {
@@ -194,6 +195,8 @@ export interface JourneyDraft {
   customerId: string;
   /** The interaction (activity) created when the customer and the issue were identified; its id is shown on the guide. */
   interactionId?: string;
+  /** What started the interaction (a Qnomy ticket or a call), when something did: it settles the interaction's Channel. */
+  startedFrom?: PresentSource;
   msisdn?: string;
   /** The Query Service Type the agent chose for the issue (optional; recorded with the service). */
   serviceType?: string;

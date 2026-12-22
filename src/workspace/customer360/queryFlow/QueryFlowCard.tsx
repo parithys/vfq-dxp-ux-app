@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, EmptyState, Icon, CHEVRON_RIGHT } from '@vfq-it-stack/dxp-ui';
+import { Button, EmptyState, Icon, CHEVRON_RIGHT, PAUSE, PLAY } from '@vfq-it-stack/dxp-ui';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { IconTile, SearchBox } from '../sections/C360Kit';
@@ -7,10 +7,12 @@ import type { Tone } from '../sections/c360KitModel';
 import { IC } from '../sections/c360KitModel';
 import { revealContainer, revealField, searchHierarchy, useFieldIndex, type HitLevel } from './containerIndex';
 import { highlightRanges, isEmptySnapshot, parseSnapshot, queryFlowKey, queryKeywords } from './queryFlowModel';
+import { formatDateTime } from '../../../lib/format';
 import { useNavigate } from '../../../lib/router';
 import { GuideRunner } from '../../../modules/trouble-tickets/GuideRunner';
 import { SEARCH_EXAMPLES, issueNameOf, listedGuides, searchGuidesByIssue } from '../../../modules/trouble-tickets/troubleshootingEngine';
 import { useTroubleshootingCatalogue, useTroubleshootingState } from '../../../modules/trouble-tickets/useTroubleshooting';
+import { draftKey } from '../../../modules/trouble-tickets/troubleshootingStore';
 import type { WorkspaceStep } from '../../../modules/trouble-tickets/TroubleshootingWorkspace';
 
 /** How many matching issues a search shows before "Show more". */
@@ -74,22 +76,29 @@ export function QueryFlowCard({
       return parseSnapshot(undefined);
     }
   });
-  const [query, setQuery] = useState(snap.query);
+  const [query, setQuery] = useState(snap.view?.typed ?? snap.query);
   // What was searched for (Enter or an example): the results follow it, not each keystroke.
   const [searched, setSearched] = useState(snap.query.trim());
   const [guideId, setGuideId] = useState(snap.issueId);
   // A Ticket Type chosen on a guide's trail: the issues of that Ticket Type only are listed.
-  const [typeView, setTypeView] = useState('');
+  const [typeView, setTypeView] = useState(snap.view?.typeView ?? '');
+  const [shown, setShown] = useState(snap.view?.shown || RESULT_PAGE);
+  const [hitsShown, setHitsShown] = useState(snap.view?.hitsShown || HIT_PAGE);
+  // Paused: the search is set aside as it is, and Resume brings it back unchanged. Leaving the view without pausing keeps it just the same.
+  const [pausedAt, setPausedAt] = useState(snap.view?.pausedAt ?? '');
+  // The guide that has been closed or has raised its ticket: there is nothing left to resume, so coming back does not start it again.
+  const [endedGuide, setEndedGuide] = useState('');
   const [step, setStep] = useState<WorkspaceStep>('guide');
   useEffect(() => {
     try {
-      const next = { query: searched, issueId: guideId, msisdnRefs: [], msisdnNone: false, manualType: '', category: '', serviceType: '' };
+      const view = { typed: query, typeView, shown, hitsShown, pausedAt };
+      const next = { query: searched, issueId: guideId === endedGuide ? '' : guideId, msisdnRefs: [], msisdnNone: false, manualType: '', category: '', serviceType: '', view };
       if (isEmptySnapshot(next)) sessionStorage.removeItem(storeKey);
       else sessionStorage.setItem(storeKey, JSON.stringify(next));
     } catch {
       /* storage blocked: the search simply does not resume */
     }
-  }, [storeKey, searched, guideId]);
+  }, [storeKey, searched, guideId, endedGuide, query, typeView, shown, hitsShown, pausedAt]);
 
   const cardRef = useRef<HTMLElement>(null);
   // "New Ticket" returns to the search step: state reset during render when the signal changes, not in an effect.
@@ -97,6 +106,7 @@ export function QueryFlowCard({
   if (seenSignal !== focusSignal) {
     setSeenSignal(focusSignal);
     if (focusSignal) {
+      setPausedAt('');
       setGuideId('');
       setStep('guide');
     }
@@ -134,8 +144,6 @@ export function QueryFlowCard({
     for (const g of results) seen.set(`${g.ticketType}|${g.issue}|${issueNameOf(g)}`.toLowerCase(), [...(seen.get(`${g.ticketType}|${g.issue}|${issueNameOf(g)}`.toLowerCase()) ?? []), g.id]);
     return new Set([...seen.values()].filter((ids) => ids.length > 1).flat());
   }, [results]);
-  const [shown, setShown] = useState(RESULT_PAGE);
-  const [hitsShown, setHitsShown] = useState(HIT_PAGE);
   const [shownFor, setShownFor] = useState(searched);
   if (shownFor !== searched) {
     setShownFor(searched);
@@ -144,6 +152,16 @@ export function QueryFlowCard({
   }
   const visible = results.slice(0, shown);
   const chosen = !!guideId && guides.some((g) => g.id === guideId);
+  const chosenGuide = chosen ? guides.find((g) => g.id === guideId) : undefined;
+  const ongoing = chosen ? guideId !== endedGuide : !!(searched || typeView);
+  const paused = !!pausedAt && ongoing;
+  const pausedDraft = chosenGuide && store.state.drafts[draftKey(customerId, chosenGuide.id)];
+  // Pausing and resuming swap the button that was pressed for the other one: the keyboard stays on it.
+  const toggleRef = useRef<HTMLDivElement>(null);
+  const setPaused = (on: boolean) => {
+    setPausedAt(on ? new Date().toISOString() : '');
+    window.setTimeout(() => toggleRef.current?.querySelector('button')?.focus(), 0);
+  };
   // All Issues: leave the guide for the matching issues of the search.
   const backToIssues = () => {
     setGuideId('');
@@ -159,12 +177,22 @@ export function QueryFlowCard({
           <div>
             <h2 className="text-on-dark font-bold text-[length:var(--fs-h4)]">How can we help today?</h2>
           </div>
-          {chosen && (
-            <button type="button" className="shrink-0 on-dark-chip-btn" onClick={backToIssues}>
-              All Issues
-            </button>
-          )}
+          <div ref={toggleRef} className="cluster gap-2">
+            {ongoing && (
+              <button type="button" className="row gap-2 on-dark-chip-btn" onClick={() => setPaused(!paused)}>
+                <Icon path={paused ? PLAY : PAUSE} className="icon-sm" />
+                {paused ? 'Resume Search' : 'Pause Search'}
+              </button>
+            )}
+            {chosen && !paused && (
+              <button type="button" className="shrink-0 on-dark-chip-btn" onClick={backToIssues}>
+                All Issues
+              </button>
+            )}
+          </div>
         </div>
+        {!paused && (
+        <>
         <div className="cluster">
           <SearchBox value={query} onChange={setQuery} onSubmit={search} placeholder="Search for customer issues, queries or requests" />
         </div>
@@ -176,8 +204,26 @@ export function QueryFlowCard({
             </button>
           ))}
         </div>
+        </>
+        )}
       </div>
-      {!chosen && (searched || typeView) && (
+      {paused && (
+        <div className="p-5">
+          <div role="status" className="notice-info p-4">
+            <p className="title title-sm">Search Paused</p>
+            <p className="body-text mt-1">
+              {[
+                searched && `Search: "${searched}"`,
+                chosenGuide ? `Issue: ${issueNameOf(chosenGuide)}` : `${results.length} matching ${results.length === 1 ? 'issue' : 'issues'}`,
+                pausedDraft?.interactionId && `Interaction ${pausedDraft.interactionId}`,
+                `Paused ${formatDateTime(pausedAt)}`,
+              ].filter(Boolean).join(' · ')}
+            </p>
+            <p className="caption-secondary mt-1">Everything entered so far is kept. You can work in other views and resume from here.</p>
+          </div>
+        </div>
+      )}
+      {!paused && !chosen && (searched || typeView) && (
           <div className="p-5 space-y-4">
             <div aria-live="polite" className="fields @2xl:grid-cols-2 items-start">
               <div>
@@ -189,7 +235,7 @@ export function QueryFlowCard({
                     <ul>
                       {visible.map((g) => (
                         <li key={g.id} className="row-rule">
-                          <button type="button" onClick={() => { setGuideId(g.id); setStep('guide'); }} aria-label={`${issueNameOf(g)}, ${g.ticketType}, ${g.issue}, ${g.queryServiceType}`} className="issue-result focus-ring">
+                          <button type="button" onClick={() => { setGuideId(g.id); setEndedGuide(''); setStep('guide'); }} aria-label={`${issueNameOf(g)}, ${g.ticketType}, ${g.issue}, ${g.queryServiceType}`} className="issue-result focus-ring">
                             <IconTile icon={IC.headset} tone="purple" size="lg" />
                             <span className="issue-result-text">
                               <span className="body-text font-semibold"><Highlighted text={issueNameOf(g)} keywords={keywords} /></span>
@@ -260,7 +306,7 @@ export function QueryFlowCard({
       )}
     </section>
     {/* The chosen issue's guide is its own area below the search card, not a part of it. */}
-    {chosen && (
+    {chosen && !paused && (
       <div>
           <GuideRunner
             key={`${customerId}|${guideId}`}
@@ -280,7 +326,7 @@ export function QueryFlowCard({
             }}
             backInHost
             onViewTickets={goToTab && (hasTab?.('tickets-support') ?? true) ? () => goToTab('tickets-support') : undefined}
-            store={store}
+            store={{ ...store, finish: (entry) => { store.finish(entry); setEndedGuide(guideId); } }}
             fallback={null}
           />
       </div>
