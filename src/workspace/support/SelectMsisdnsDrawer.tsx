@@ -3,7 +3,7 @@ import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { Badge, Button, Checkbox, SearchField, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../capabilities';
 import { badgeVariantFor } from '../../lib/statusTone';
-import type { Line } from './createTicketModel';
+import { bulkSummary, classifyBulkNumbers, type Line } from './createTicketModel';
 
 /**
  * Select MSISDNs for this ticket: every service on the customer's account to tick (searchable by number or plan), the first selected one marked as the primary
@@ -21,6 +21,7 @@ export function SelectMsisdnsDrawer({
   onAddBulk,
   onRestore,
   lockedRef,
+  accountLines,
 }: {
   open: boolean;
   onClose: () => void;
@@ -37,8 +38,12 @@ export function SelectMsisdnsDrawer({
   onRestore: (refs: string[]) => void;
   /** The line that must stay on the ticket (the interaction's own): shown ticked and not changeable. */
   lockedRef?: string;
+  /** Every service on the account, so bulk entry can tell a number of another service kind from one that is not the customer's. */
+  accountLines?: Line[];
 }) {
   const [term, setTerm] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const summary = bulk.trim() ? bulkSummary(classifyBulkNumbers(bulk, lines, refs, accountLines)) : [];
   // The selection as it stood when the drawer opened, which Cancel goes back to (the page's list changes as each number is ticked).
   const opening = useRef<string[]>(refs);
   useEffect(() => {
@@ -116,7 +121,31 @@ export function SelectMsisdnsDrawer({
 
         <div className="space-y-3">
           <h3 className="title title-md font-semibold">Add MSISDNs in Bulk</h3>
-          <Textarea label="Numbers Separated by Commas, Spaces or New Lines" value={bulk} onChange={(e) => onBulk(e.target.value)} />
+          <Textarea label="Numbers Separated by Commas, Semicolons, Spaces or New Lines" value={bulk} onChange={(e) => onBulk(e.target.value)} />
+          <div className="row gap-3">
+            <Button variant="secondary" size="sm" onClick={() => fileInput.current?.click()}>Upload a List</Button>
+            <span className="caption-secondary">A .txt, .csv or .tsv file of numbers.</span>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".txt,.csv,.tsv,text/plain,text/csv"
+              className="sr-only"
+              aria-label="Upload a list of MSISDNs"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) onBulk(`${bulk.trim() ? `${bulk.trim()}\n` : ''}${await file.text()}`);
+              }}
+            />
+          </div>
+          {/* What the numbers will do, before they are added: nothing is accepted or dropped without being said. */}
+          {summary.length > 0 && (
+            <ul className="stack" aria-label="Bulk entry result" role="status">
+              {summary.map((line) => (
+                <li key={line} className={/^(Not|Entered)/.test(line) ? 'notice-warning p-3 body-text' : 'caption-secondary'}>{line}</li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </Drawer>

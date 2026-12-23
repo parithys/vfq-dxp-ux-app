@@ -685,35 +685,31 @@ test('notification configuration: channels, events, recipients and language come
   // The screens use it.
   const tab = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketCommunicationTab.tsx', 'utf8');
   assert.match(tab, /customerRecipientsFor\(config, 'manual-sms'/);
-  assert.match(tab, /resolveLanguage\(owner\?\.preferredLanguage, config\)/);
+  // An SMS is English only (the configured SMS languages), never the customer's own language.
+  assert.match(tab, /smsLanguages\(config\)/);
+  assert.doesNotMatch(tab, /resolveLanguage\(owner/);
+  assert.deepEqual(m.smsLanguages(config), ['English']);
+  assert.deepEqual(m.smsLanguages(null), ['English']);
   const actions = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/ticketDetailActions.ts', 'utf8');
   assert.match(actions, /'ticket-escalated'/);
   assert.match(actions, /'ticket-closed'/);
 });
 
-test('every time a ticket screen asks for is a 24-hour dropdown of the whole day in 15-minute steps, from one shared list', async () => {
+test('wherever a ticket screen needs a date and a time it is one combined Date and Time field (the library DateTimeInput), never a date input with a separate time select', async () => {
   const cb = await load('/src/modules/trouble-ticketing-complaints/ticketCallbackModel.ts');
-  // The list, rebuilt independently: every quarter hour of a 24-hour day.
-  const expected = [];
-  for (let h = 0; h < 24; h++) for (let mm = 0; mm < 60; mm += 15) expected.push(`${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
-  assert.equal(expected.length, 96);
-  assert.deepEqual(cb.timeOptions().map((o) => o.value), expected);
-  assert.ok(cb.timeOptions().every((o) => o.label === o.value));
-  // A time held from before (off the 15-minute steps) stays listed, in order, so it still shows; a malformed one is not added.
-  const kept = cb.timeOptions('14:37').map((o) => o.value);
-  assert.equal(kept.length, 97);
-  assert.deepEqual(kept.slice(kept.indexOf('14:30'), kept.indexOf('14:30') + 3), ['14:30', '14:37', '14:45']);
-  assert.equal(cb.timeOptions('14:30').length, 96, 'on a step: not listed twice');
-  for (const bad of ['24:00', '9:30', 'x', '']) assert.equal(cb.timeOptions(bad).length, 96, `${bad || 'empty'} is not added`);
-  // The four fields use it, through the app's searchable Select; no free-typed HH:MM is left.
+  // The two values and the one stored stamp convert both ways; the stamp is empty until both parts are given.
+  assert.equal(cb.joinStamp('2026-12-23', '14:30'), '2026-12-23 14:30');
+  for (const [d, t] of [['', '14:30'], ['2026-12-23', ''], ['', '']]) assert.equal(cb.joinStamp(d, t), '', `${d || 'no date'} / ${t || 'no time'}`);
+  assert.deepEqual(cb.splitStamp('2026-12-23 14:30'), { date: '2026-12-23', time: '14:30' });
+  assert.deepEqual(cb.splitStamp(''), { date: '', time: '' });
+  // The five places that asked for both use the one field; no time select or typed HH:MM is left beside a date.
   const dir = 'src/modules/trouble-ticketing-complaints/screens/';
-  const tab = fs.readFileSync(`${dir}TicketActivitiesTab.tsx`, 'utf8');
-  const page = fs.readFileSync(`${dir}FollowUpsPage.tsx`, 'utf8');
-  const drawer = fs.readFileSync(`${dir}FollowUpDrawer.tsx`, 'utf8');
-  assert.match(tab, /<Select aria-label="Activity time \(24-hour\)" required value=\{actTime\} onChange=\{\(e\) => setActTime\(e\.target\.value\)\} options=\{timeOptions\(\)\} \/>/);
-  for (const src of [tab, page]) assert.match(src, /<Select label="Callback Time \(24-Hour\)" required tintedPanel value=\{time\} onChange=\{\(e\) => setTime\(e\.target\.value\)\} options=\{timeOptions\(\)\} \/>/);
-  assert.match(drawer, /<Select label="Time \(24-Hour\)" required tintedPanel value=\{time\} onChange=\{\(e\) => setTime\(e\.target\.value\)\} options=\{timeOptions\(kept \? start\.time : undefined\)\} \/>/);
-  for (const src of [tab, page, drawer]) assert.doesNotMatch(src, /HH:MM\)"|watermark="HH:MM"|placeholder="14:30"/, 'no typed time field');
+  const files = [`${dir}TicketActivitiesTab.tsx`, `${dir}FollowUpsPage.tsx`, `${dir}FollowUpDrawer.tsx`, 'src/modules/trouble-tickets/TicketCreationSections.tsx'];
+  for (const f of files) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.match(src, /<DateTimeInput /, f);
+    assert.doesNotMatch(src, /Time \(24-Hour\)|timeOptions|\(24-hour\)"|HH:MM\)"|watermark="HH:MM"/, `${f}: no separate time field`);
+  }
 });
 
 test('Recent Tickets: the Actual Issue the agent wrote shows under the subject, cut to 200 characters; none when there is none', async () => {

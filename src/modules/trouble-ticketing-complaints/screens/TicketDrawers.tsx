@@ -29,13 +29,12 @@ export function TicketDrawers({ s, escalate, resolve, cancel, reopen, closeTicke
     <>
     <Drawer open={escalateOpen} onClose={() => setEscalateOpen(false)} title="Escalate Ticket">
       <div className="space-y-3">
-        <Select label="Escalation Reason (Mandatory)" value={escalateReason} onChange={(e) => setEscalateReason(e.target.value)} placeholder="Select a reason" options={ESCALATION_REASONS.map((r) => ({ value: r, label: r }))} />
-        <Textarea label="Escalation Sub-Reason" value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
-        {!escalateReason && <p className="text-[length:var(--fs-caption)] text-danger">An escalation without a reason is rejected (ESC-05).</p>}
+        <Select label="Escalation Reason" required value={escalateReason} onChange={(e) => setEscalateReason(e.target.value)} placeholder="Select a reason" options={ESCALATION_REASONS.map((r) => ({ value: r, label: r }))} />
+        <Textarea label="Escalation Sub-Reason" required value={escalateSubReason} onChange={(e) => setEscalateSubReason(e.target.value)} />
       </div>
       <div className="actions-end mt-6">
         <Button variant="secondary" onClick={() => setEscalateOpen(false)}>Cancel</Button>
-        <Button onClick={escalate} disabled={!escalateReason}>Escalate</Button>
+        <Button onClick={escalate} disabled={!escalateReason || !escalateSubReason.trim()}>Escalate</Button>
       </div>
     </Drawer>
 

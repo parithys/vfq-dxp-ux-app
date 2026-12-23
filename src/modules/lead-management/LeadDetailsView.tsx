@@ -4,7 +4,7 @@ import { useSearchParams } from '../../lib/router';
 import { useGetLeadQuery, useUpdateLeadMutation } from '../../services/apiSlice';
 import type { UpdateLeadArgs } from '../../services/types';
 import { notificationActions } from '../../stores/notificationSlice';
-import { Badge, Button, Card, DateInput, EntityMissing, Input, Select, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, DateTimeInput, EntityMissing, Input, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../capabilities';
 import { useSubmitGuard } from '../../hooks/useSubmit';
 import { useAction, useAppSelector } from '../../stores/hooks';
@@ -27,9 +27,6 @@ interface Agent {
 // SCR-145 Reject Lead modal, SCR-146 Lead Owner reassignment picker,
 // SCR-148 Description edit popup, SCR-149 CallBack Date/Time picker.
 // The callback is stored as one YYYY-MM-DDTHH:mm text; the drawer edits its date and time parts separately, either of which may still be empty.
-const dateOf = (callback: string) => callback.split('T')[0];
-const timeOf = (callback: string) => (callback.split('T')[1] ?? '').slice(0, 5);
-const joinCallback = (date: string, time: string) => (date || time ? `${date}T${time}` : '');
 
 export function LeadDetailsView() {
   const [params] = useSearchParams();
@@ -265,11 +262,8 @@ export function LeadDetailsView() {
           </>
         }
       >
-        {/* Stored as before (YYYY-MM-DDTHH:mm); the date is the app's date field, the time its own. */}
-        <div className="fields-2">
-          <DateInput label="Callback Date" format="iso" value={dateOf(callbackDraft)} onChange={(e) => setCallbackDraft(joinCallback(e.target.value, timeOf(callbackDraft)))} />
-          <Input label="Callback Time" type="time" value={timeOf(callbackDraft)} onChange={(e) => setCallbackDraft(joinCallback(dateOf(callbackDraft), e.target.value))} />
-        </div>
+        {/* Stored as before (YYYY-MM-DDTHH:mm); one Date and Time field. */}
+        <DateTimeInput label="Callback Date and Time" value={callbackDraft.length >= 16 ? callbackDraft.replace('T', ' ') : ''} onChange={(e) => setCallbackDraft(e.target.value.replace(' ', 'T'))} />
       </Drawer>
     </div>
   );

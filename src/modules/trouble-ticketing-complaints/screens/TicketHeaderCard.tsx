@@ -60,6 +60,7 @@ export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, man
       <div className="detail-grid text-[length:var(--fs-body)]">
       {management ? (
         <>
+          <Fact label="Customer">{ticket.customerId ? <Link to={`/customer/${ticket.customerId}`} className="link focus-ring" aria-label={`Open customer ${ticket.customerId}`}>{ticket.customerId}</Link> : NOT_AVAILABLE}</Fact>
           <Fact label="Priority">{ticket.priority || NOT_AVAILABLE}</Fact>
           <Fact label="Severity">{ticket.severity || NOT_AVAILABLE}</Fact>
           <Fact label="Assigned Team">{ticket.queue || NOT_AVAILABLE}</Fact>

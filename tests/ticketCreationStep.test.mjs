@@ -129,7 +129,10 @@ test('the lifecycle before submission has the stages of a new ticket, and none o
 });
 
 test('the screen shows the fields asked for, and none of those that must not be there', () => {
-  for (const label of ['Account Name', 'Account Number', 'Ticket ID', 'Date Opened', 'Source', 'Language \\(A\\+E\\)', 'TT Category', 'Area', 'Sub-Area', 'Actual Issue', 'Description', 'Service Location']) assert.match(screen, new RegExp(`label="${label}"`), label);
+  assert.match(screen, /Language <span/, 'the language is a row beside its value, like the MSISDN row');
+  assert.match(screen, /aria-labelledby="ticket-language-label"/);
+  assert.match(screen, /resolveLanguage\(undefined, config\)/, 'the language starts as the configured default (English), not the customer\'s preference');
+  for (const label of ['Account Name', 'Account Number', 'Ticket ID', 'Date Opened', 'Source', 'TT Category', 'Area', 'Sub-Area', 'Actual Issue', 'Description', 'Service Location']) assert.match(screen, new RegExp(`label="${label}"`), label);
   assert.doesNotMatch(screen, /label="(Contact Email|Customer ID|Customer Type|Priority|Severity|Assign[^"]*|Queue)"/);
   assert.doesNotMatch(screen, /PerformedWorkflowPanel|CustomerSnapshotPanel|Re-?fetch/);
   assert.match(screen, /\{fixed && <Textarea label="Service Location"/);
@@ -160,4 +163,15 @@ test('severity: over every guide, set only where the categorization workbook giv
   assert.deepEqual(counts, { BAU: 104, Critical: 4, none: records.length - 108 });
   assert.equal(ticketOf(records.find((r) => r.id === 'TT-338'), { issues }).severity, 'Critical');
   assert.ok(!ticketOf(records.find((r) => r.id === 'TT-338')).severity, 'no workbook, no severity: the ticket is still made');
+});
+
+test('the ticket carries the customer\'s contact details and, for a Fixed service, the CPE, when the rules ask for them (BRSD CRE-03.5); none when they do not', () => {
+  const x = byId('TT-338');
+  const cpe = [{ id: 'CPE-1', cpeModel: 'Huawei HG8145', serialNumber: 'SN1', macAddress: 'AA:BB' }];
+  const t = ticketOf(x, { contact: { phone: '+97455512001', email: 'a@example.qa' }, cpe });
+  assert.deepEqual(t.contactDetails, { phone: '+97455512001', email: 'a@example.qa' });
+  assert.deepEqual(t.cpeDetails, [{ id: 'CPE-1', model: 'Huawei HG8145', serialNumber: 'SN1', macAddress: 'AA:BB' }]);
+  const none = ticketOf(x);
+  assert.equal('contactDetails' in none, false);
+  assert.equal('cpeDetails' in none, false);
 });

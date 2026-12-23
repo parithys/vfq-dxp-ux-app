@@ -4,10 +4,10 @@ import { IC } from '../../workspace/customer360/sections/c360KitModel';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import { keep, readKept, useKeptState } from './useKeptState';
 import { AccountMsisdnDrawer } from './AccountMsisdnDrawer';
-import { AnswerPicker, SourceDetails } from './TroubleshootingSections';
+import { AnswerPicker, OptionButtons, SourceDetails } from './TroubleshootingSections';
 import { actionOutcomesFor, answerOptionsFor, isActionDone, isAnswered, joinParts, splitParts, visibleActionCount, visibleQuestionCount, probingComplete } from './troubleshootingEngine';
 import type { AnswerContext } from './troubleshootingEngine';
-import type { ActionRecord, ActionStatus, DecisionOutcome, DecisionRule, GuidedAction, ProbingQuestion } from './troubleshootingTypes';
+import type { ActionRecord, DecisionOutcome, DecisionRule, GuidedAction, ProbingQuestion } from './troubleshootingTypes';
 
 /** What a question asks the customer for, and an example of the answer: the composer's placeholder is worded for the question on screen. First match wins; none leaves the generic wording. */
 const ANSWER_HINTS: { when: RegExp; what: string; example: string }[] = [
@@ -18,6 +18,8 @@ const ANSWER_HINTS: { when: RegExp; what: string; example: string }[] = [
   { when: /\bhow (many|much)\b/i, what: 'the figure', example: '2' },
   { when: /\b(which|what)\b.*\b(plan|bundle|add-?on|product|offer|pass|app)\b/i, what: 'the name', example: 'Red 150' },
 ];
+/** The extra choice on a question that asks for a number: it opens the account's numbers. */
+const OTHER_NUMBER = 'Others';
 const GENERIC_ANSWER = "Type the customer's answer";
 const answerPlaceholder = (text: string): string => {
   // A long line is an instruction rather than a question for the customer: no example is guessed for it.
@@ -84,8 +86,6 @@ export function GuidedConversationPanel({
   const [editing, setEditing] = useKeptState<number | undefined>(keepAs && `${keepAs}:editing`, undefined);
   // What the agent is typing in the composer.
   const [text, setText] = useKeptState(keepAs && `${keepAs}:text`, '');
-  // A guided action marked Completed waits for its result, kept only while nothing else has been answered or undone.
-  const [completing, setCompleting] = useKeptState<{ index: number; at: string } | undefined>(keepAs && `${keepAs}:completing`, undefined);
   const shownQuestions = visibleQuestionCount(questions, answers, rules);
   // A question that asks for an MSISDN starts with the number the customer is on, when it is one of the answers offered (a number not on the account is not selected for the agent).
   // Once per question: if the agent changes or clears it, it is theirs.
@@ -202,61 +202,36 @@ export function GuidedConversationPanel({
     );
   };
 
-  // The composer: type the answer and press Enter, or tap a suggested one on the right. For a question that asks for a number, Others opens the account's numbers.
-  const composerFor = (): { selected?: string; label?: string; placeholder: string; suggestions: string[]; submit: (v: string) => void; suggest?: (o: string) => void; others?: () => void } | undefined => {
+  // The composer: type the answer and press Enter. A probing question's suggested answers sit in its own bubble, not here.
+  const composerFor = (): { label?: string; placeholder: string; submit: (v: string) => void } | undefined => {
     const qi = activeQuestion;
     if (qi >= 0) {
       const q = questions[qi];
       if (q.parts) {
-        // A compound question: what is typed fills the first part still unanswered; the parts' own options are the suggestions.
+        // A compound question: what is typed fills the first part still unanswered; the parts' own options are in the question's bubble.
         const values = splitParts(q, answers[String(qi)]);
         const at = values.findIndex((v) => !v);
         const part = q.parts[at < 0 ? 0 : at];
         return {
           placeholder: `Type the customer's answer for ${part.label}`,
-          suggestions: part.options,
-          submit: (v) => send(qi, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? v.trim().replace(/;/g, ',') : values[pi] ?? '')))),
-          suggest: (o) => send(qi, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? o : values[pi] ?? '')))),
+            submit: (v) => send(qi, joinParts(q, q.parts!.map((_, pi) => (pi === (at < 0 ? 0 : at) ? v.trim().replace(/;/g, ',') : values[pi] ?? '')))),
         };
       }
-      const options = answerOptionsFor(q, context);
       return {
-        selected: editing === qi ? answers[String(qi)] : undefined,
         placeholder: answerPlaceholder(q.text),
-        suggestions: options,
         submit: (v) => send(qi, v.trim().replace(/;/g, ',')),
-        others: asksForMsisdn(q) ? () => setPickingFor(qi) : undefined,
       };
     }
     if (currentAction >= 0) {
       const action = steps[currentAction];
-      // The outcomes are worded for the step; each records one of the three. The first (Completed) opens the follow-up for the agent's result; the others record themselves.
+      // No outcome buttons: the agent types the result, recorded as Completed. An outcome's wording (or its plain name) typed out still picks that outcome.
       const outcomes = actionOutcomesFor(action.text);
-      const done = outcomes[0].label;
-      const record = (label: string) => {
-        const o = outcomes.find((x) => x.label === label);
-        if (o) onAction(currentAction, { status: o.status, reason: undefined });
-      };
-      if (completing?.index === currentAction && completing.at === progress)
-        return {
-          label: `Result of: ${action.text.length > 90 ? `${action.text.slice(0, 90).trim()}…` : action.text}`,
-          selected: done,
-          placeholder: answerPlaceholder(action.text) === GENERIC_ANSWER ? 'Type the result' : answerPlaceholder(action.text),
-          suggestions: outcomes.map((o) => o.label),
-          // The first outcome again takes it back to the plain choice.
-          suggest: (o) => (o === done ? setCompleting(undefined) : record(o)),
-          submit: (v) => onAction(currentAction, { status: 'Completed', reason: v.trim() }),
-        };
-      // Any outcome can also be typed: its wording (or its plain name) picks it (the first asks for its result); anything else is the agent's own result, recorded as Completed with what was typed.
       return {
-        placeholder: 'Choose the outcome or type the result',
-        suggestions: outcomes.map((o) => o.label),
-        suggest: (o) => (o === done ? setCompleting({ index: currentAction, at: progress }) : record(o)),
+        placeholder: 'Type the result',
         submit: (v) => {
           const typed = v.trim().toLowerCase();
           const named = outcomes.find((o) => o.label.toLowerCase() === typed || o.status.toLowerCase() === typed);
-          if (named?.status === 'Completed') setCompleting({ index: currentAction, at: progress });
-          else if (named) onAction(currentAction, { status: named.status, reason: undefined });
+          if (named) onAction(currentAction, { status: named.status, reason: undefined });
           else onAction(currentAction, { status: 'Completed', reason: v.trim() });
         },
       };
@@ -282,7 +257,7 @@ export function GuidedConversationPanel({
                 <div className="stack gap-3">
                   <p className="body-text">{q.text}</p>
                   {q.details.length > 0 && <SourceDetails details={q.details} />}
-                  {q.parts && !finished && (
+                  {q.parts && (!finished || editing === i) && (
                     <div className="stack gap-3">
                       {q.parts.map((p, pi) => {
                         const values = splitParts(q, answer);
@@ -293,20 +268,24 @@ export function GuidedConversationPanel({
                               label={`${q.text} - ${p.label}`}
                               options={p.options}
                               answer={values[pi] || undefined}
-                              onAnswer={(v) =>
-                                onAnswer(
-                                  i,
-                                  joinParts(
-                                    q,
-                                    values.map((x, xi) => (xi === pi ? v : x)),
-                                  ),
-                                )
-                              }
+                              onAnswer={(v) => {
+                                const next = values.map((x, xi) => (xi === pi ? v : x));
+                                onAnswer(i, joinParts(q, next));
+                                if (next.every(Boolean)) setEditing(undefined);
+                              }}
                             />
                           </div>
                         );
                       })}
                     </div>
+                  )}
+                  {!q.parts && i === activeQuestion && (
+                    <OptionButtons
+                      label={q.text}
+                      options={[...answerOptionsFor(q, context), ...(asksForMsisdn(q) ? [OTHER_NUMBER] : [])]}
+                      value={editing === i ? answer : undefined}
+                      onChange={(v) => v && (v === OTHER_NUMBER ? setPickingFor(i) : send(i, v))}
+                    />
                   )}
                 </div>,
                 undefined,
@@ -378,33 +357,6 @@ export function GuidedConversationPanel({
             setText('');
           }}
         >
-          {composer.suggestions.length > 0 || composer.others ? (
-            <div className="glance-head-actions convo-suggestions-row" role="group" aria-label="Suggested answers">
-              {composer.suggestions.map((o) => (
-                <Button
-                  key={o}
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  aria-pressed={composer.selected ? composer.selected === o : undefined}
-                  className={composer.selected === o ? 'convo-suggestion-selected' : undefined}
-                  onClick={() => {
-                    if (composer.suggest) composer.suggest(o);
-                    else if (activeQuestion >= 0) send(activeQuestion, o);
-                    else onAction(currentAction, { status: o as ActionStatus, reason: undefined });
-                    setText('');
-                  }}
-                >
-                  {o}
-                </Button>
-              ))}
-              {composer.others && (
-                <Button type="button" variant="secondary" size="sm" onClick={composer.others}>
-                  Others
-                </Button>
-              )}
-            </div>
-          ) : null}
           {(composer.label || editing !== undefined) && (
             <label htmlFor="convo-answer" className="caption-strong">
               {composer.label ?? `Change the answer to step ${(editing ?? 0) + 1}`}

@@ -184,6 +184,8 @@ export interface TicketFormDraft {
   /** The numbers added to the interaction's own. */
   msisdns?: string[];
   description?: string;
+  /** The workbook template's lines, filled in Issue-Specific Details (the Description itself starts as the Relevant Details). */
+  details?: string;
   language?: string;
   serviceLocation?: string;
   attachments?: { name: string; size: number; uploadedAt: string; fileId?: string; scan?: 'Passed' }[];

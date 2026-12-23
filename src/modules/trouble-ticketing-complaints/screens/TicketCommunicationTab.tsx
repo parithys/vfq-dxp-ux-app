@@ -5,9 +5,10 @@ import { isActiveService, listCustomerServices } from '../../../engines/customer
 import type { ServiceSources } from '../../../engines/customerServicesEngine';
 import type { CustomerRecord } from '../../../engines/customer360Engine';
 import { SelectRecipientsDrawer } from './SelectRecipientsDrawer';
+import { TicketNotificationHistory } from './TicketNotificationHistory';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
-import { customerRecipientsFor, resolveLanguage } from '../notificationConfigModel';
+import { customerRecipientsFor, smsLanguages } from '../notificationConfigModel';
 import type { NotificationConfig } from '../notificationConfigModel';
 import { isUnicodeText, missingInputs, plainText, renderTemplate, smsSegments, templateInputs } from './smsTemplateModel';
 import type { Values } from './smsTemplateModel';
@@ -116,7 +117,10 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
     return c.label === 'Mobile Connection' ? type ?? c.label : type ? `${c.label} · ${type}` : c.label;
   };
   // The customer's preferred language, English when they have none (or one the templates do not exist in); the agent can still change it.
-  const lang = language ?? initialLanguage ?? (config ? resolveLanguage(owner?.preferredLanguage, config) : 'English');
+  // An SMS goes in English (the configured SMS languages), whatever language the customer or the ticket is in.
+  const languageChoices = smsLanguages(config);
+  const wanted = language ?? initialLanguage;
+  const lang = wanted && languageChoices.includes(wanted) ? wanted : languageChoices[0];
   // With only one number the SMS can go to there is nothing to choose: it is chosen until the agent says otherwise.
   const chosen = picked ?? new Set(recipients.length === 1 ? [recipients[0].id] : []);
   const toggle = (id: string) => setPicked((cur) => { const n = new Set(cur ?? chosen); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -226,7 +230,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
               </div>
             )}
           </section>
-          <section className="stack gap-4 divider-top pt-6" aria-label="Language">
+          {languageChoices.length > 1 && <section className="stack gap-4 divider-top pt-6" aria-label="Language">
             <div className="row gap-3">
               <span className="icon-tile-soft size-12 shrink-0"><Icon path={GLOBE} className="icon-md" /></span>
               <div className="fill-start">
@@ -234,8 +238,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
                 <p className="caption-secondary">Select the message language.</p>
               </div>
             </div>
-            <Select aria-label="Message language" value={lang} onChange={(e) => setLanguage(e.target.value)} options={[{ value: 'English', label: 'English' }, { value: 'Arabic', label: 'Arabic' }]} />
-          </section>
+            <Select aria-label="Message language" value={lang} onChange={(e) => setLanguage(e.target.value)} options={languageChoices.map((l) => ({ value: l, label: l }))} />
+          </section>}
         </div>
 
         <section className="stack gap-3" aria-label="SMS templates">
@@ -305,6 +309,8 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
           )}
         </section>
       </div>
+
+      {ticketId && <TicketNotificationHistory ticketId={ticketId} />}
 
       {drawerOpen && <SelectRecipientsDrawer open onClose={() => setDrawerOpen(false)} lines={mobileLines} selected={to.map((c) => c.phone)} primaryPhone={owner?.phone} onApply={applyRecipients} />}
     </div>

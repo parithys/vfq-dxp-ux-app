@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, DateInput, EmptyState, Input, Label, Modal, OptionToggle, Select, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, DateInput, DateTimeInput, EmptyState, Input, Modal, OptionToggle, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import type { BadgeVariant } from '@vfq-it-stack/dxp-ui';
 import { formatDate, formatDateTime, formatTime } from '../../../lib/format';
-import { CALLBACK_STATUSES, timeOptions } from '../ticketCallbackModel';
+import { CALLBACK_STATUSES, joinStamp, splitStamp } from '../ticketCallbackModel';
 import { associableInteractions, canAssociateActivity, interactionTitle } from '../associateActivityModel';
 import { useEntityRecords } from '../../../services/entityHooks';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../../components/primitives/offerCardParts';
@@ -160,14 +160,7 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
               <Input label="Activity" required watermark="Enter activity details..." value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
             <div className="fields fields-2">
-              {/* The activity's date and its time are one required answer, so they share one label. */}
-              <div className="stack gap-1" role="group" aria-labelledby="activity-when-label">
-                <Label id="activity-when-label" className="text-[length:var(--fs-label)] text-fg">Date &amp; Time<span className="text-[var(--field-border-error)]" aria-hidden="true"> *</span></Label>
-                <div className="row gap-2">
-                  <div className="min-w-0 flex-1"><DateInput aria-label="Activity date" format="iso" required value={actDate} onChange={(e) => setActDate(e.target.value)} /></div>
-                  <div className="w-32"><Select aria-label="Activity time (24-hour)" required value={actTime} onChange={(e) => setActTime(e.target.value)} options={timeOptions()} /></div>
-                </div>
-              </div>
+              <DateTimeInput label="Date and Time" required value={joinStamp(actDate, actTime)} onChange={(e) => { const v = splitStamp(e.target.value); setActDate(v.date); setActTime(v.time); }} />
               <DateInput label="Due (Optional)" format="iso" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="actions-end">
@@ -217,9 +210,8 @@ export function TicketActivitiesTab({ ticket, messages, activities, addNote, clo
           </div>
         }
       >
-        <div className="fields fields-2 time-pick-room">
-          <DateInput label="Callback Date" format="iso" required value={date} onChange={(e) => setDate(e.target.value)} />
-          <Select label="Callback Time (24-Hour)" required tintedPanel value={time} onChange={(e) => setTime(e.target.value)} options={timeOptions()} />
+        <div className="time-pick-room">
+          <DateTimeInput label="Callback Date and Time" required value={joinStamp(date, time)} onChange={(e) => { const v = splitStamp(e.target.value); setDate(v.date); setTime(v.time); }} />
         </div>
       </Modal>
     </div>

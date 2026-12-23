@@ -1,48 +1,227 @@
 {
   "_note": "Trouble Ticket notification configuration (BRSD NOT-01..04). The channels, the languages, the recipients and, per trigger event, which channels, audiences, customer recipients and template apply are all read from here: change this file, not the code. 'dataAvailable: false' marks a customer recipient whose number the prototype's records do not hold yet; it is listed so the gap is visible and is never filled with a guessed number. Real SMS / email delivery is not built: a notification is written as a record.",
   "channels": [
-    { "key": "SMS", "enabled": true },
-    { "key": "Email", "enabled": true },
-    { "key": "In-System Notification", "enabled": true }
+    {
+      "key": "SMS",
+      "enabled": true
+    },
+    {
+      "key": "Email",
+      "enabled": true
+    },
+    {
+      "key": "In-System Notification",
+      "enabled": true
+    }
   ],
-  "languages": { "supported": ["English", "Arabic"], "default": "English" },
-  "internalAudiences": ["Agent", "Agent Manager", "Queue Owner", "Queue Distribution List"],
+  "languages": {
+    "supported": [
+      "English",
+      "Arabic"
+    ],
+    "default": "English"
+  },
+  "internalAudiences": [
+    "Agent",
+    "Agent Manager",
+    "Queue Owner",
+    "Queue Distribution List"
+  ],
   "customerRecipients": [
-    { "key": "primary-contact", "label": "Primary Contact of the Account", "source": "The account's customer record: phone", "dataAvailable": true },
-    { "key": "notification-contact-account", "label": "Notification Contact of the Account", "source": "No field holds it", "dataAvailable": false },
-    { "key": "end-user-service", "label": "End User of the Service", "source": "No field holds it on the ticket's service", "dataAvailable": false },
-    { "key": "notification-contact-service", "label": "Notification Contact of the Service", "source": "No field holds it", "dataAvailable": false },
-    { "key": "secondary-contacts", "label": "Secondary Contact(s) of the Account", "source": "Customer records linked to the account as a secondary contact: phone", "dataAvailable": true },
-    { "key": "service-msisdn", "label": "Service MSISDN", "source": "The ticket's msisdns", "dataAvailable": true },
-    { "key": "calling-msisdn", "label": "Calling MSISDN", "source": "The ticket does not carry the calling number", "dataAvailable": false }
+    {
+      "key": "primary-contact",
+      "label": "Primary Contact of the Account",
+      "source": "The account's customer record: phone",
+      "dataAvailable": true
+    },
+    {
+      "key": "notification-contact-account",
+      "label": "Notification Contact of the Account",
+      "source": "No field holds it",
+      "dataAvailable": false
+    },
+    {
+      "key": "end-user-service",
+      "label": "End User of the Service",
+      "source": "No field holds it on the ticket's service",
+      "dataAvailable": false
+    },
+    {
+      "key": "notification-contact-service",
+      "label": "Notification Contact of the Service",
+      "source": "No field holds it",
+      "dataAvailable": false
+    },
+    {
+      "key": "secondary-contacts",
+      "label": "Secondary Contact(s) of the Account",
+      "source": "Customer records linked to the account as a secondary contact: phone",
+      "dataAvailable": true
+    },
+    {
+      "key": "service-msisdn",
+      "label": "Service MSISDN",
+      "source": "The ticket's msisdns",
+      "dataAvailable": true
+    },
+    {
+      "key": "calling-msisdn",
+      "label": "Calling MSISDN",
+      "source": "The ticket does not carry the calling number",
+      "dataAvailable": false
+    }
   ],
   "events": [
     {
       "key": "manual-sms",
       "label": "Manual SMS",
-      "channels": ["SMS"],
-      "audiences": ["Customer"],
-      "customerRecipients": ["primary-contact", "notification-contact-account", "end-user-service", "notification-contact-service", "secondary-contacts", "service-msisdn", "calling-msisdn"],
-      "creationChannels": ["Any"],
+      "channels": [
+        "SMS"
+      ],
+      "audiences": [
+        "Customer"
+      ],
+      "customerRecipients": [
+        "primary-contact",
+        "notification-contact-account",
+        "end-user-service",
+        "notification-contact-service",
+        "secondary-contacts",
+        "service-msisdn",
+        "calling-msisdn"
+      ],
+      "creationChannels": [
+        "Any"
+      ],
       "template": "Chosen by the agent from the SMS templates"
     },
     {
       "key": "ticket-escalated",
       "label": "Ticket Escalated",
-      "channels": ["Email", "In-System Notification"],
-      "audiences": ["Agent Manager", "Queue Distribution List"],
+      "channels": [
+        "Email",
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent Manager",
+        "Queue Distribution List"
+      ],
       "customerRecipients": [],
-      "creationChannels": ["Any"],
+      "creationChannels": [
+        "Any"
+      ],
       "template": null
     },
     {
       "key": "ticket-closed",
       "label": "Ticket Closed",
-      "channels": ["SMS"],
-      "audiences": ["Customer"],
-      "customerRecipients": ["primary-contact"],
-      "creationChannels": ["Any"],
+      "channels": [
+        "SMS"
+      ],
+      "audiences": [
+        "Customer"
+      ],
+      "customerRecipients": [
+        "primary-contact"
+      ],
+      "creationChannels": [
+        "Any"
+      ],
       "template": "Customer satisfaction survey (CSA-01/02)"
+    },
+    {
+      "key": "ticket-assigned",
+      "label": "Ticket Assigned",
+      "channels": [
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent"
+      ],
+      "customerRecipients": [],
+      "creationChannels": [
+        "Any"
+      ],
+      "template": null
+    },
+    {
+      "key": "ticket-reassigned",
+      "label": "Ticket Reassigned",
+      "channels": [
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent",
+        "Queue Owner"
+      ],
+      "customerRecipients": [],
+      "creationChannels": [
+        "Any"
+      ],
+      "template": null
+    },
+    {
+      "key": "ticket-resolved",
+      "label": "Ticket Resolved",
+      "channels": [
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent",
+        "Agent Manager"
+      ],
+      "customerRecipients": [],
+      "creationChannels": [
+        "Any"
+      ],
+      "template": null
+    },
+    {
+      "key": "ticket-reopened",
+      "label": "Ticket Reopened",
+      "channels": [
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent",
+        "Agent Manager"
+      ],
+      "customerRecipients": [],
+      "creationChannels": [
+        "Any"
+      ],
+      "template": null
+    },
+    {
+      "key": "ticket-note-added",
+      "label": "Note Added by Another Agent",
+      "channels": [
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent"
+      ],
+      "customerRecipients": [],
+      "creationChannels": [
+        "Any"
+      ],
+      "template": null
+    },
+    {
+      "key": "ticket-sla-warning",
+      "label": "SLA Approaching Breach",
+      "channels": [
+        "In-System Notification"
+      ],
+      "audiences": [
+        "Agent",
+        "Agent Manager"
+      ],
+      "customerRecipients": [],
+      "creationChannels": [
+        "Any"
+      ],
+      "template": null
     }
   ]
 }

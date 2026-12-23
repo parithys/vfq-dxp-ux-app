@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { evaluateRule } from '../../engines/ruleEngine';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
+import { isPaused, type EscalationPause } from './p4/escalationScheduleModel';
+import { notificationRecord } from './notificationRecord';
+import { useTicketDetailRules } from './p4/ticketDetailRules';
 
 interface SweepTicket {
   ticketId: string;
   status: string;
   queue?: string;
   slaDueAt?: string;
+  createdAt?: string;
+  /** Set once the approaching-breach warning has been sent, so it is sent once. */
+  slaWarnedAt?: string;
+  escalationPauses?: EscalationPause[];
   escalations?: { reason: string; escalatedAt: string; escalatedBy: string; team?: string }[];
   activities?: { type: 'Manual' | 'Auto'; description: string; createdAt: string; createdBy: string; open: boolean }[];
 }
@@ -102,6 +109,8 @@ export function useTicketSlaEscalationSweep() {
       // to 'Escalate' by this same sweep, silently undoing the approval
       // trigger before the agent could even navigate away.
       if (t.status === 'Escalate' || t.status === 'Closed' || t.status === 'Cancelled' || t.status === 'Pending Approval') return false;
+      // BRSD ESC-01: while automatic escalation is paused (Escalation tab) the sweep leaves the ticket alone; it resumes from its stage afterwards.
+      if (isPaused(t, new Date(now))) return false;
       const rule = evaluateRule('BR-349', { slaDueAt: t.slaDueAt, status: t.status });
       return t.slaDueAt !== undefined && !rule.pass && new Date(t.slaDueAt).getTime() <= now;
     })
@@ -122,6 +131,49 @@ export function useTicketSlaEscalationSweep() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dueForEscalation, updateRecord, createRecord]);
+}
+
+const warningInFlight = new Set<string>();
+const WARN_SKIP = new Set(['Escalate', 'Solved', 'Completed', 'Closed', 'Cancelled', 'Pending Approval']);
+
+/**
+ * BRSD SLA-01: the owner and the creator are told when a ticket is approaching its SLA breach. The threshold is the Amber point of ticket-detail-rules.json; the warning is
+ * sent once per ticket (`slaWarnedAt`), as an in-system notification record with a note on the ticket's activity log.
+ */
+export function useTicketSlaWarningSweep() {
+  const tickets = (useEntityRecords('trouble-tickets') ?? []) as unknown as SweepTicket[];
+  const { updateRecord, createRecord } = useEntityOps();
+  const rules = useTicketDetailRules();
+  const [now] = useState(() => Date.now());
+  const due = tickets
+    .filter((t) => {
+      if (WARN_SKIP.has(t.status) || t.slaWarnedAt || !t.createdAt || !t.slaDueAt) return false;
+      const start = Date.parse(t.createdAt);
+      const end = Date.parse(t.slaDueAt);
+      if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return false;
+      const percent = ((now - start) / (end - start)) * 100;
+      return percent >= rules.sla.amberAtPercent && percent < 100;
+    })
+    .map((t) => t.ticketId)
+    .join(',');
+  useEffect(() => {
+    if (!due) return;
+    due.split(',').forEach((ticketId) => {
+      if (warningInFlight.has(ticketId)) return;
+      const ticket = tickets.find((t) => t.ticketId === ticketId);
+      if (!ticket) return;
+      warningInFlight.add(ticketId);
+      const at = new Date().toISOString();
+      void (async () => {
+        await updateRecord('trouble-tickets', 'ticketId', ticketId, {
+          slaWarnedAt: at,
+          activities: [...(ticket.activities ?? []), { type: 'Auto' as const, description: 'SLA approaching breach - owner and creator notified.', createdAt: at, createdBy: SYSTEM_ACTOR, open: false }],
+        });
+        await createRecord('osb-notifications', await notificationRecord(ticketId, `Ticket ${ticketId} is approaching its SLA breach.`, 'ticket-sla-warning'));
+      })().catch(() => warningInFlight.delete(ticketId));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [due, updateRecord, createRecord]);
 }
 
 // Exported so any screen rendering the audit trail can distinguish this

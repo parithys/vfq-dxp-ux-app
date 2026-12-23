@@ -116,7 +116,7 @@ export function TicketActionsCard({
   // A follow-up already scheduled is rescheduled or cancelled from its own card; only scheduling one is offered here.
   if (canChangeFollowUp(ticket.status) && !readFollowUp(ticket)) add('follow-up', 13, false, (p) => btn('Schedule Follow-up', openFollowUp, p));
   if (sendToApproval && SHOW_DEMO_CONTENT && isOffered(ticket, 'send-to-approval')) add('approval-test', 15, false, (p) => btn('Send to Approval (Test)', sendToApproval, p));
-  if (open) add('cancel', 14, false, (p) => btn('Completed', () => setCancelOpen(true), p));
+  if (open) add('cancel', 14, false, (p) => btn('Cancel Ticket', () => setCancelOpen(true), p));
   const ordered = [...actions].sort((a, b) => a.rank - b.rank);
   const lead = ordered.find((a) => a.lead);
   const shown = lead ? [lead, ...ordered.filter((a) => a !== lead)] : ordered;

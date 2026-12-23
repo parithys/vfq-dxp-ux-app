@@ -113,13 +113,16 @@ export function TroubleTicketWorkflowPage() {
       <PageHeader
         bleed
         level={1}
-        title="Troubleshoot Issue"
+        title={step === 'ticket' ? 'Create Ticket' : 'Troubleshoot Issue'}
         description={customer ? `${customer.name ?? customer.customerId} · ${customer.customerId}` : 'No customer selected'}
         actions={
-          <Button variant="secondary" onClick={() => navigate(back)}>
-            <Icon path={CHEVRON_LEFT} className="icon-xs" />
-            {customer ? 'Back to Customer 360' : 'Back to Dashboard'}
-          </Button>
+          // The Create Ticket step has its own Back to Troubleshooting; one back button there.
+          step === 'ticket' ? undefined : (
+            <Button variant="secondary" onClick={() => navigate(back)}>
+              <Icon path={CHEVRON_LEFT} className="icon-xs" />
+              {customer ? 'Back to Customer 360' : 'Back to Dashboard'}
+            </Button>
+          )
         }
       />
       {health !== 'ok' && (

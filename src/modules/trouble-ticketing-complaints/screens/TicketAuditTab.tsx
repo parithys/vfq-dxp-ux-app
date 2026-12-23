@@ -9,6 +9,8 @@ import type { AuditRecord } from './ticketDetailModel';
 interface Props {
   ticket: RecordTicket;
   auditRecords: AuditRecord[];
+  /** Whether this role may export the audit trail (BRSD AUD-01: permitted roles only). */
+  canExport?: boolean;
 }
 
 interface Agent {
@@ -28,7 +30,7 @@ const ACTORS = [
 
 // BRSD AUD-01: every change to the ticket record, field by field, with the value it replaced. Read-only (nothing here edits or removes a record);
 // searchable, filterable by actor and field, and exportable (AUD-01.2).
-export function TicketAuditTab({ ticket, auditRecords }: Props) {
+export function TicketAuditTab({ ticket, auditRecords, canExport = true }: Props) {
   const agents = useEntityRecords<Agent>('users-agents');
   const [q, setQ] = useState('');
   const [actorType, setActorType] = useState<'' | 'User' | 'System'>('');
@@ -56,14 +58,16 @@ export function TicketAuditTab({ ticket, auditRecords }: Props) {
           <Icon path={IC_LOCK} className="icon-sm shrink-0" />
           Read-only record of every change to this ticket, kept for its whole life.
         </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="shrink-0"
-          onClick={() => downloadCsv(`${ticket.ticketId}-audit-trail.csv`, shown.map((r) => ({ Timestamp: formatDateTime(r.at), Actor: r.actor, 'Actor Type': r.actorType, Role: r.role, 'Field / Action': r.field, 'Previous Value': r.previous, 'New Value': r.next })))}
-        >
-          Export (CSV)
-        </Button>
+        {canExport && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            onClick={() => downloadCsv(`${ticket.ticketId}-audit-trail.csv`, shown.map((r) => ({ Timestamp: formatDateTime(r.at), Actor: r.actor, 'Actor Type': r.actorType, Role: r.role, 'Field / Action': r.field, 'Previous Value': r.previous, 'New Value': r.next })))}
+          >
+            Export (CSV)
+          </Button>
+        )}
       </div>
       <div className="audit-filters">
         <SearchField aria-label="Search the audit trail" placeholder="Search by actor, role, field or value…" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />

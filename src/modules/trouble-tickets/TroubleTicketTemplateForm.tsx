@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { Badge, Button, Card, Checkbox, Icon, Input, UPLOAD_ICON, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, Card, Checkbox, DateTimeInput, Icon, Input, UPLOAD_ICON, Textarea } from '@vfq-it-stack/dxp-ui';
 import { OptionButtons } from './TroubleshootingSections';
 import type { FieldError } from './troubleshootingEngine';
 import type { TicketField, TroubleshootingRecord } from './troubleshootingTypes';
@@ -24,8 +24,9 @@ function FieldControl({ field, value, error, onChange }: { field: TicketField; v
       );
     case 'attachment':
       return <AttachmentField field={field} value={value} error={error} onChange={onChange} />;
-    case 'date':
     case 'datetime-local':
+      return <DateTimeInput label={label} required={field.required} value={value ? value.replace('T', ' ') : ''} error={error} onChange={(e) => onChange(e.target.value.replace(' ', 'T'))} />;
+    case 'date':
       return <Input label={label} type={field.type} required={field.required} value={value} error={error} onChange={(e) => onChange(e.target.value)} />;
     default:
       return <Input label={label} required={field.required} value={value} error={error} helperText={field.hint} onChange={(e) => onChange(e.target.value)} />;

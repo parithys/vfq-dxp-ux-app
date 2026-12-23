@@ -266,7 +266,7 @@ const ONSHORE_SEGMENT = /vvip|vip|black|public|government|large/i;
  * workbook lists both sets without saying which wins when they overlap, so a priority segment is checked first, then
  * Qatari or Arabic (onshore), else offshore. Issues routed "based on outlet ID/team" have no queue to derive.
  */
-export function routeTicket(issue: QueryIssue, customer: { segment?: string; nationality?: string } | undefined, language: string | undefined): TicketRouting | undefined {
+export function routeTicket(issue: Pick<QueryIssue, 'routing'>, customer: { segment?: string; nationality?: string } | undefined, language: string | undefined): TicketRouting | undefined {
   switch (issue.routing) {
     case 'collections':
       return { queue: 'Collections Queue', basis: 'Collections issues are routed to the Collections Queue.' };

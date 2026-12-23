@@ -121,5 +121,38 @@ test('EBU tickets keep their own layout; every approved tab stays, in order', ()
   assert.match(page, /\{ebu \? \(\s*<TicketOverviewCard ticket=\{ticket\} \/>/);
   assert.match(page, /management=\{!ebu\}/);
   assert.match(page, /refetchNetwork=\{ebu \? undefined :/);
-  assert.deepEqual([...page.matchAll(/^\s+(?:\{ )?key: '[a-z]+',\s*label: '([^']+)'/gm)].map((x) => x[1]), ['Activities', 'Attachments', 'Communication', 'Audit Trail', 'Workflow Log']);
+  assert.deepEqual([...page.matchAll(/^\s+(?:\{ )?key: '[a-z]+',\s*label: '([^']+)'/gm)].map((x) => x[1]), ['Overview & Network Details', 'Attachments', 'Activities', 'Notes', 'Communication', 'ITSM', 'WFM', 'Escalation', 'Resolution & Feedback', 'SLA & Team Time', 'Audit & Logs'], 'the eleven P4 tabs, in the brief\'s order');
+});
+
+// BRSD SLA-01.4: duration, due time, elapsed and remaining time, and the breach, worked from the ticket's own times.
+test('SLA position: elapsed and remaining while open, overdue by how much when breached, time taken once closed, unknown stays unknown', () => {
+  const t0 = Date.parse('2026-12-22T10:00:00Z');
+  const open = { createdAt: '2026-12-22T10:00:00Z', slaTargetHours: 24, slaDueAt: '2026-12-23T10:00:00Z' };
+  const half = model.slaPosition(open, t0 + 6 * 3600e3 + 30 * 60e3);
+  assert.equal(half.durationHours, 24);
+  assert.equal(model.formatSpan(half.elapsedMs), '6h 30m');
+  assert.equal(model.formatSpan(half.remainingMs), '17h 30m');
+  assert.equal(half.breached, false);
+  const late = model.slaPosition(open, t0 + 26 * 3600e3);
+  assert.equal(late.breached, true);
+  assert.equal(model.formatSpan(-late.remainingMs), '2h 0m');
+  const exactly = model.slaPosition(open, t0 + 24 * 3600e3);
+  assert.equal(exactly.breached, false, 'at the due time it is not yet overdue');
+  const closed = model.slaPosition({ ...open, closedAt: '2026-12-22T16:00:00Z' }, t0 + 99 * 3600e3);
+  assert.equal(closed.finished, true);
+  assert.equal(model.formatSpan(closed.elapsedMs), '6h 0m', 'a closed ticket stops its clock');
+  const none = model.slaPosition({}, t0);
+  assert.equal(none.elapsedMs, undefined);
+  assert.equal(none.remainingMs, undefined);
+  assert.equal(none.breached, false);
+  assert.equal(model.formatSpan(2 * 86400e3 + 3 * 3600e3 + 5 * 60e3), '2d 3h 5m');
+  assert.equal(model.formatSpan(-5), '0m');
+});
+
+// BRSD ATT-03.2: download is offered for every attachment whatever the ticket's status; a file with no held content cannot be downloaded.
+test('attachment download is on the tab for open and closed tickets', () => {
+  const src = fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketAttachmentsTab.tsx', 'utf8');
+  assert.match(src, /Download \{a\.name\}/);
+  assert.match(src, /disabled=\{!held\}/);
+  assert.doesNotMatch(src, /terminal[^\n]*Download|Download[^\n]*terminal/, 'download is not gated on the ticket being open');
 });

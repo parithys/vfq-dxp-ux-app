@@ -455,6 +455,10 @@
   .file-list {
     @apply rounded-[var(--radius-card)] border border-border-soft bg-[var(--bg)] px-3;
   }
+  /* A mandatory field on the ticket form left empty: the field takes a light red ground as well as the red edge. */
+  .ticket-section .form-control-error {
+    @apply bg-[var(--tone-danger-bg-soft)];
+  }
   .file-row {
     @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2;
   }
@@ -1121,6 +1125,14 @@
     @apply min-w-0 break-words text-right text-fg;
   }
   /* A long text (the description, comments): its label above it, the text from the left. */
+  /* A single column of those rows with the value in bold (the ticket-creation facts). */
+  .detail-list .detail-row-value {
+    @apply font-semibold;
+  }
+  /* A long question wraps in its own column rather than pushing the value out. */
+  .detail-list .detail-row-label {
+    @apply shrink;
+  }
   .detail-row-long {
     @apply border-b border-border-soft py-2.5 last:border-0;
   }
@@ -1844,6 +1856,10 @@
   .app-main {
     @apply relative flex-1 overflow-y-auto bg-[var(--page-bg)] focus:outline-none;
   }
+  /* A page with a button bar fixed to its bottom edge: the last container ends clear of the bar, whatever the page. */
+  body:has(.page-floating-bar) .app-main {
+    padding-bottom: var(--size-floating-bar-clearance);
+  }
   /* Universal Search: the round search button at the right end of the breadcrumb row, on every signed-in page. */
   .universal-search-btn {
     @apply size-8! p-0! shrink-0 rounded-[var(--radius-pill)]! bg-[image:var(--accent-gradient)] text-accent-on;
@@ -1870,6 +1886,10 @@
   }
   .toast-row .toast-icon {
     @apply size-9 rounded-[var(--radius-card)];
+  }
+  /* The glyph sits inside its tile at the standard icon size, not the larger alert-panel size. */
+  .toast-row .toast-icon > svg {
+    @apply size-5;
   }
   .toast-card {
     @apply pointer-events-auto w-full overflow-hidden rounded-[var(--radius-card)] shadow-raised;
@@ -2263,6 +2283,10 @@
   }
   .toast-row .toast-icon {
     @apply size-9 rounded-[var(--radius-card)];
+  }
+  /* The glyph sits inside its tile at the standard icon size, not the larger alert-panel size. */
+  .toast-row .toast-icon > svg {
+    @apply size-5;
   }
   .toast-card {
     @apply pointer-events-auto w-full overflow-hidden rounded-[var(--radius-card)] shadow-raised;
@@ -3357,8 +3381,7 @@
   .service-pill {
     @apply inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--field-card-border)] bg-bg px-4 py-1.5 font-semibold text-fg transition-colors hover:border-[var(--field-focus-border)] hover:bg-[var(--field-card-hover-bg)] focus:outline-none focus-visible:shadow-[var(--focus-ring)];
   }
-  .service-pill-selected,
-  .convo-suggestion-selected {
+  .service-pill-selected {
     @apply border-[var(--field-card-selected)] bg-[var(--field-card-selected-bg)] text-[var(--field-card-selected)] hover:border-[var(--field-card-selected)] hover:bg-[var(--field-card-selected-bg)];
   }
   /* A number in the service bar: regular weight and a little larger than a Service Type. */
@@ -3426,9 +3449,6 @@
   .convo-send {
     @apply shrink-0 rounded-[var(--radius-pill)]! border-0! bg-[image:var(--accent-gradient)]! text-accent-on! hover:bg-[image:var(--accent-gradient-hover)]!;
   }
-  .convo-suggestions-row {
-    @apply justify-start;
-  }
   /* The answer field's border is the Send button's accent. */
   .convo-composer-input {
     @apply min-w-48 flex-1 not-focus:border-[var(--accent)];
@@ -3436,23 +3456,11 @@
   .convo-note {
     @apply text-center text-[length:var(--fs-caption)] text-muted;
   }
-  /* A form in sections (Close Interaction): cards on the drawer's plain background, each with a heading band. */
-  .drawer-canvas {
-    @apply -mx-6 -my-6 min-h-full bg-bg px-4 py-4;
+  /* A form in sections (Close Interaction): on the drawer's own background, edge to edge, with a line between one section and the next (the card border's colour: the soft border does not show on the drawer's grey). */
+  .drawer-sections {
+    @apply -mx-6 -my-6 divide-y divide-[var(--field-card-border)];
   }
-  /* The card's corners match the form fields inside it. */
   .form-section {
-    border-radius: var(--radius-button);
-  }
-  /* The heading band is the Customer Snapshot's system card's (.snapshot-system-head); it rounds its own top, as the card cannot clip the lists that open from its fields. */
-  .form-section-head {
-    @apply rounded-t-[inherit];
-  }
-  .form-section-body {
-    @apply gap-y-3 px-3 pb-4 pt-3;
-  }
-  /* Label and value pairs, two to a row, their columns aligned. */
-  .summary-pairs {
-    @apply grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[length:var(--fs-caption)] sm:whitespace-nowrap sm:grid-cols-[auto_1fr_auto_auto];
+    @apply space-y-4 px-6 py-5;
   }
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { formatDateTime } from '../../../lib/format';
 import { Input } from '@vfq-it-stack/dxp-ui';
 import type { EntityKind } from '../../../engines/mockDataEngine';
-import { SHOWN_ELSEWHERE, issueClassificationRows, issueFieldGroupsOf, ticketInformationRows } from './ticketDetailModel';
+import { SHOWN_ELSEWHERE, formatSpan, issueClassificationRows, issueFieldGroupsOf, slaPosition, ticketInformationRows } from './ticketDetailModel';
 import { isTicketOwner, useCanChangeTicket } from './ticketPermissions';
 import type { Ticket } from './ticketDetailModel';
 
@@ -11,6 +11,8 @@ interface Props {
   ticket: Ticket;
   /** Leads with the submitted classification, and leaves out what the page's other cards show and the query fields the ticket never had. */
   issueFirst?: boolean;
+  /** The current time, for the SLA position. */
+  now: number;
   updateRecord: (kind: EntityKind, key: string, id: string, patch: Record<string, unknown>) => Promise<unknown> | unknown;
 }
 
@@ -29,7 +31,8 @@ const LongRow = ({ label, children }: { label: string; children: ReactNode }) =>
   </div>
 );
 
-export function TicketDetailsTab({ ticket, issueFirst = false, updateRecord }: Props) {
+export function TicketDetailsTab({ ticket, issueFirst = false, now, updateRecord }: Props) {
+  const sla = slaPosition(ticket, now);
   const information = ticketInformationRows(ticket).filter((r) => !issueFirst || (!SHOWN_ELSEWHERE.has(r.label) && (r.value !== '-' || r.label === 'Ticket Description')));
   const issueGroups = issueFieldGroupsOf(ticket);
   // The L3 Reference is changed only while the ticket is Not Solved or Assigned, by a role that may change the ticket, and only by the ticket's current owner; the save itself checks all three, not just the box.
@@ -52,7 +55,10 @@ export function TicketDetailsTab({ ticket, issueFirst = false, updateRecord }: P
       )}
       <Row label="Resolution Code">{ticket.resolutionCode ?? '-'}</Row>
       <Row label="Hashtags">{(ticket.hashtags ?? []).join(', ') || '-'}</Row>
-      <Row label="SLA Target">{ticket.slaTargetHours ? `${ticket.slaTargetHours}h, due ${ticket.slaDueAt ? formatDateTime(ticket.slaDueAt) : '-'}` : '-'}</Row>
+      <Row label="SLA Duration">{sla.durationHours ? `${sla.durationHours}h` : '-'}</Row>
+      <Row label="Target Due">{sla.dueAt ? formatDateTime(sla.dueAt) : '-'}</Row>
+      <Row label={sla.finished ? 'Time Taken' : 'Elapsed Time / Ticket Age'}>{sla.elapsedMs === undefined ? '-' : formatSpan(sla.elapsedMs)}</Row>
+      {!sla.finished && <Row label={sla.breached ? 'SLA Breach' : 'Remaining Time'}>{sla.remainingMs === undefined ? '-' : sla.breached ? `Breached ${formatSpan(-sla.remainingMs)} ago` : formatSpan(sla.remainingMs)}</Row>}
       <Row label="Reopen Count">{ticket.reopenCount ?? 0}</Row>
       {information.map((r) => (isLong(r.label) ? <LongRow key={r.label} label={r.label}>{r.value}</LongRow> : <Row key={r.label} label={r.label}>{r.value}</Row>))}
       {issueGroups.map((g) => (

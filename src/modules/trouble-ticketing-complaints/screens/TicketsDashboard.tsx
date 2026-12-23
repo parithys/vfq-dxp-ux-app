@@ -19,7 +19,7 @@ import { TicketCreationModal } from '../../../components/patterns/TicketCreation
 import type { NewTicketValue } from '../../../components/patterns/TicketCreationModal';
 import { TICKET_QUEUES, TICKET_STATUSES, buildNewTicketRecord } from '../../../data/reference/ticketReferenceData';
 import { canReassignTicketQueue } from '../../../engines/agentPrivilegeEngine';
-import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
+import { useTicketSlaEscalationSweep, useTicketSlaWarningSweep } from '../slaEscalationSweep';
 import { QUERY_SERVICE_TYPES } from '../../../workspace/customer360/queryFlow/queryFlowModel';
 import { ticketServiceIdentifiers } from '../networkDetailsModel';
 import { loadConfigFile } from '../../../engines/configEngine';
@@ -313,6 +313,7 @@ export function TicketsDashboard({ padded = true }: TicketsDashboardProps) {
   // The management view (BRSD VEW-07) is for the roles holding the dashboard at Full (Supervisor, Manager/Approver, Complaints); agents never see it.
   const isManagement = canPerformFeature(dashboardPersona, 'tickets.dashboard', 'Full');
   useTicketSlaEscalationSweep();
+  useTicketSlaWarningSweep();
   // Reset All Filters starts the page over: the search, every filter (the More Filters too, its panel closed), the At a Glance figure chosen, the
   // ticked tickets and the bulk queue choice are cleared, and the date goes back to today (the Day view). The tab stays.
   const todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Button, CARD_IDLE, CARD_SELECTED, DateInput, Select, SelectedTick, Textarea } from '@vfq-it-stack/dxp-ui';
+import { Button, CARD_IDLE, CARD_SELECTED, DateTimeInput, SelectedTick, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import { FOLLOW_UP_NOTE_MAX, FOLLOW_UP_TYPES, followUpAt, followUpProblem, readFollowUp } from '../followUpModel';
 import type { FollowUpType } from '../followUpModel';
-import { timeOptions } from '../ticketCallbackModel';
+import { joinStamp, splitStamp } from '../ticketCallbackModel';
 import type { Ticket } from './ticketDetailModel';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -68,10 +68,7 @@ export function FollowUpDrawer({ ticket, open, onClose, onSave }: Props) {
             })}
           </div>
         </div>
-        <div className="fields fields-2">
-          <DateInput label="Date" format="iso" required value={date} onChange={(e) => setDate(e.target.value)} />
-          <Select label="Time (24-Hour)" required tintedPanel value={time} onChange={(e) => setTime(e.target.value)} options={timeOptions(kept ? start.time : undefined)} />
-        </div>
+        <DateTimeInput label="Date and Time" required value={joinStamp(date, time)} onChange={(e) => { const v = splitStamp(e.target.value); setDate(v.date); setTime(v.time); }} />
         {tried && problem && <p role="alert" className="notice-danger">{problem}</p>}
         <Textarea label="Note (Optional)" placeholder="Why the follow-up, or what to check…" maxLength={FOLLOW_UP_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
       </form>

@@ -34,3 +34,13 @@ test('tokens (app): the constant-across-themes list has no stale entries', () =>
   const { light, dark } = loadTokens();
   assert.deepEqual(Object.keys(APP_CONSTANT_ACROSS_THEMES).filter((t) => !light.has(t) || dark.has(t)), []);
 });
+
+test('container corners are set once for the whole app: every container size is the form fields\' radius', () => {
+  const app = fs.readFileSync(new URL('../src/app-tokens.css', import.meta.url), 'utf8');
+  for (const name of ['--radius-card', '--radius-card-lg', '--radius-md', '--radius-lg']) {
+    assert.deepEqual([...app.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].map((m) => m[1]), ['var(--radius-button)'], name);
+  }
+  // The override only wins while the app's tokens load after the library's.
+  const index = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(index.indexOf('dxp-ui/preset.css') < index.indexOf('./app-tokens.css'));
+});

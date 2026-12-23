@@ -26,7 +26,7 @@ import { AllTicketAttributes } from './AllTicketAttributes';
 import { Drawer } from '../../capabilities';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { SelectMsisdnsDrawer } from './SelectMsisdnsDrawer';
-import { buildTicketDraftRecord, uniqueDraftNumber } from './ticketDraftModel';
+import { TICKET_DETAIL_PATH, buildTicketDraftRecord, uniqueDraftNumber } from './ticketDraftModel';
 import type { TicketDraftRecord } from './ticketDraftModel';
 import { qar } from '../customer360/sections/c360KitModel';
 import { useTicketRules } from './ticketRules';
@@ -84,7 +84,7 @@ interface Draft {
   savedAt?: string;
 }
 
-const DETAIL_PATH = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';
+const DETAIL_PATH = TICKET_DETAIL_PATH;
 const NO = 'Not on file';
 
 /** The id a new ticket gets (the app's existing TT-nnnnnn form). */

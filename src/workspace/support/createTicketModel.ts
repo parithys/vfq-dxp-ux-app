@@ -87,6 +87,83 @@ export interface TicketRules {
   visibility: Partial<Record<AdditionalInfoField, VisibilityRule>>;
   /** The external systems the agent may retrieve details from during the interaction. */
   externalSystems: string[];
+  /** BRSD CRE-07.1: the ticket priority from a configurable matrix of segment, service type, ticket type, nationality and language. */
+  priorityMatrix: PriorityMatrix;
+  /** BRSD ASG-01, ASG-02, ASG-07, ASG-12: which queue a ticket is assigned to, the Generic queue when nothing matches, and the status and sub-status it is set to. */
+  assignment: AssignmentRules;
+  /** BRSD CRE-06.4: a document is mandatory for the tickets these rows name (by ticket type, TT category, area, sub area); none is defined in the BRSD, so none is shipped. */
+  attachmentRules: AttachmentRule[];
+}
+
+export interface AttachmentRule {
+  when: { ticketType?: string; ttCategory?: string; area?: string; subArea?: string };
+  /** What the agent is told to attach. */
+  document?: string;
+}
+
+/** BRSD CRE-06.4: the mandatory-document rows that apply to the ticket (a row applies when every condition it names holds; unknown values never match). */
+export function mandatoryAttachments(rules: AttachmentRule[], c: { ticketType?: string; ttCategory?: string; area?: string; subArea?: string }): AttachmentRule[] {
+  return rules.filter(({ when: w }) => Object.keys(w).length > 0 && (Object.keys(w) as (keyof typeof w)[]).every((k) => norm(w[k]) !== '' && norm(w[k]) === norm(c[k])));
+}
+
+/** One row of the priority matrix: every condition it names must hold (a condition it leaves out is not checked). */
+export interface PriorityRow {
+  when: { segmentStartsWith?: string; segmentIncludes?: string; serviceType?: string; ticketType?: string; nationality?: string; language?: string };
+  priority: string;
+}
+export interface PriorityMatrix {
+  /** Read in order: the first row that holds gives the priority. */
+  rows: PriorityRow[];
+  /** When no row holds. */
+  fallback: string;
+}
+
+/** One assignment rule: every condition it names must hold (BRSD ASG-01: channel, ticket category, area, sub area, language, customer type). Agent skill and availability belong to the queue-to-agent step, after creation. */
+export interface AssignmentRow {
+  when: { channel?: string; ttCategory?: string; area?: string; subArea?: string; language?: string; customerType?: string };
+  queue: string;
+  /** A rule that names a person assigns the ticket to them (ASG-07.2); without one it goes to the queue. */
+  user?: string;
+}
+export interface AssignmentRules {
+  rows: AssignmentRow[];
+  /** BRSD ASG-02: where a ticket goes when no row matches. */
+  genericQueue: string;
+  /** BRSD ASG-07.1: the status and sub-status a ticket gets when it is assigned to a queue (configurable). */
+  onQueue: { status: string; subStatus: string };
+  /** ASG-07.2: the status and sub-status when the ticket is assigned to a person. */
+  onUser?: { status: string; subStatus: string };
+}
+
+const norm = (v: string | undefined): string => (v ?? '').trim().toLowerCase();
+
+/** BRSD CRE-07.1: the priority the matrix gives the ticket; unknown values never match a condition. */
+export function derivePriority(matrix: PriorityMatrix, c: { segment?: string; serviceType?: string; ticketType?: string; nationality?: string; language?: string }): string {
+  const hit = matrix.rows.find(({ when: w }) =>
+    (w.segmentStartsWith === undefined || norm(c.segment).startsWith(norm(w.segmentStartsWith))) &&
+    (w.segmentIncludes === undefined || (norm(c.segment) !== '' && norm(c.segment).includes(norm(w.segmentIncludes)))) &&
+    (w.serviceType === undefined || norm(c.serviceType) === norm(w.serviceType)) &&
+    (w.ticketType === undefined || norm(c.ticketType) === norm(w.ticketType)) &&
+    (w.nationality === undefined || norm(c.nationality) === norm(w.nationality)) &&
+    (w.language === undefined || norm(c.language) === norm(w.language)),
+  );
+  return hit?.priority ?? matrix.fallback;
+}
+
+/** BRSD ASG-01 / ASG-02 / ASG-07.1 / ASG-12.1: the queue by the first rule that holds, else the Generic queue; the team name follows the queue; the status and sub-status are the configured ones for a queue. */
+/** Prototype default for a ticket assigned to a person: the app's own Assigned status. To confirm against ASG-07.2. */
+const DEFAULT_ON_USER = { status: 'Assigned', subStatus: 'Assigned' };
+
+export function assignTicket(rules: AssignmentRules, c: { channel?: string; ttCategory?: string; area?: string; subArea?: string; language?: string; customerType?: string }, routedQueue?: string): { queue: string; viaRule: boolean; teamName: string; status: string; subStatus: string; assignedTo?: string } {
+  const hit = rules.rows.find(({ when: w }) =>
+    (Object.keys(w) as (keyof typeof w)[]).every((k) => norm(w[k]) !== '' && norm(w[k]) === norm(c[k])),
+  );
+  const queue = hit?.queue ?? routedQueue ?? rules.genericQueue;
+  if (hit?.user) {
+    const onUser = rules.onUser ?? DEFAULT_ON_USER;
+    return { queue, viaRule: true, teamName: queue, status: onUser.status, subStatus: onUser.subStatus, assignedTo: hit.user };
+  }
+  return { queue, viaRule: !!hit || !!routedQueue, teamName: queue, status: rules.onQueue.status, subStatus: rules.onQueue.subStatus };
 }
 
 export const DEFAULT_TICKET_RULES: TicketRules = {
@@ -102,6 +179,11 @@ export const DEFAULT_TICKET_RULES: TicketRules = {
   additionalInformation: ['contactDetails', 'serviceDetails', 'cpeDetails'],
   visibility: { cpeDetails: { hideFor: { serviceTypes: ['Mobile Complaints', 'Mobile Requests'] } } },
   externalSystems: ['AM', 'BNG', 'IN'],
+  // The AS-IS baseline the app already applied (ticketReferenceData.derivePriorityFromSegment), as matrix rows: no value is new. More dimensions are added by configuration.
+  priorityMatrix: { rows: [{ when: { segmentStartsWith: 'Enterprise' }, priority: '1-ASAP' }, { when: { segmentIncludes: 'HRN' }, priority: '2-High' }], fallback: '3-Medium' },
+  // No assignment row is defined in the BRSD, so none is invented: a ticket goes to the queue its issue is routed to (the categorization workbook), else the fallback queue - the app's DEFAULT_QUEUE, which is what it already used where "no routing rule names a team" (the BRSD calls it the Generic queue; the naming is a recorded clarification). The app's status is Not Solved; Submitted (ASG-07.1) is a naming conflict recorded in the traceability matrix.
+  attachmentRules: [],
+  assignment: { rows: [], genericQueue: 'Complaints Team', onQueue: { status: 'Not Solved', subStatus: 'Unassigned' } },
 };
 
 /** The configured rules over the defaults: a key the file leaves out keeps its default. */
@@ -111,6 +193,9 @@ export const mergeTicketRules = (cfg: Partial<TicketRules> | undefined): TicketR
   duplicateCheck: { ...DEFAULT_TICKET_RULES.duplicateCheck, ...(cfg?.duplicateCheck ?? {}) },
   visibility: { ...DEFAULT_TICKET_RULES.visibility, ...(cfg?.visibility ?? {}) },
   ticketTypeGuide: { ...DEFAULT_TICKET_RULES.ticketTypeGuide, ...(cfg?.ticketTypeGuide ?? {}) },
+  priorityMatrix: { ...DEFAULT_TICKET_RULES.priorityMatrix, ...(cfg?.priorityMatrix ?? {}) },
+  attachmentRules: cfg?.attachmentRules ?? DEFAULT_TICKET_RULES.attachmentRules,
+  assignment: { ...DEFAULT_TICKET_RULES.assignment, ...(cfg?.assignment ?? {}), onQueue: { ...DEFAULT_TICKET_RULES.assignment.onQueue, ...(cfg?.assignment?.onQueue ?? {}) } },
 });
 
 const digits = (s: string): string => s.replace(/\D/g, '');
@@ -179,6 +264,63 @@ export function parseBulkNumbers(text: string, lines: Line[]): { matched: Line[]
   return { matched, unknown };
 }
 
+export interface BulkResult {
+  /** Lines on the account, not yet selected: these are added. */
+  added: Line[];
+  /** On the account and already selected. */
+  alreadySelected: Line[];
+  /** Written more than once in the input. */
+  repeated: string[];
+  /** Not a phone number (fewer than 8 digits, or other characters in it). */
+  invalid: string[];
+  /** A well-formed number that is not a service on this account. */
+  notOnAccount: string[];
+  /** On the account, but not a service this ticket can cover (another kind of service than the ticket's Service Type). */
+  otherService: string[];
+}
+
+/** Bulk entry sorted for the agent (P3 9.6): what is added, what was already selected, what repeats, what is not a number and what is not on the account. Nothing is dropped silently. */
+export function classifyBulkNumbers(text: string, lines: Line[], selectedRefs: string[], accountLines: Line[] = lines): BulkResult {
+  const tokens = text
+    .split(/[,;\t\n]+/)
+    .flatMap((chunk) => {
+      const parts = chunk.trim().split(/\s+/);
+      return parts.length > 1 && parts.every((p) => digits(p).length >= 8) ? parts : [chunk.trim()];
+    })
+    .filter((t) => t.length > 0);
+  const out: BulkResult = { added: [], alreadySelected: [], repeated: [], invalid: [], notOnAccount: [], otherService: [] };
+  const seen = new Set<string>();
+  for (const t of tokens) {
+    const key = digits(t);
+    if (!/^\+?[\d\s-]+$/.test(t) || key.length < 8) {
+      out.invalid.push(t);
+      continue;
+    }
+    if (seen.has(key)) {
+      out.repeated.push(t);
+      continue;
+    }
+    seen.add(key);
+    const hit = lines.find((l) => sameNumber(l.identifier, t));
+    if (!hit) (accountLines.some((l) => sameNumber(l.identifier, t)) ? out.otherService : out.notOnAccount).push(t);
+    else if (selectedRefs.includes(hit.ref)) out.alreadySelected.push(hit);
+    else out.added.push(hit);
+  }
+  return out;
+}
+
+/** The result as sentences, one per kind that occurred. */
+export function bulkSummary(r: BulkResult): string[] {
+  return [
+    r.added.length ? `${r.added.length} will be added: ${r.added.map((l) => l.identifier).join(', ')}.` : '',
+    r.alreadySelected.length ? `Already selected: ${r.alreadySelected.map((l) => l.identifier).join(', ')}.` : '',
+    r.repeated.length ? `Entered more than once: ${r.repeated.join(', ')}.` : '',
+    r.invalid.length ? `Not a valid phone number: ${r.invalid.join(', ')}.` : '',
+    r.otherService.length ? `On this account, but not a service this ticket can cover: ${r.otherService.join(', ')}.` : '',
+    r.notOnAccount.length ? `Not on this customer's account: ${r.notOnAccount.join(', ')}.` : '',
+  ].filter(Boolean);
+}
+
 export interface SubmitInput {
   description: string;
   selectedLines: number;
@@ -232,6 +374,10 @@ export interface ClassifiedIssue {
   area?: string;
   subArea?: string;
   severity?: string;
+  /** The workbook's Summary and Sub-Summary, and how the issue is routed: what a guide's ticket is assigned by (BRSD ASG-01). */
+  summary?: string;
+  subSummary?: string;
+  routing?: 'onshore-offshore' | 'collections' | 'number-management' | 'outlet';
 }
 
 /** A workbook value that says something ("N/A" and "#N/A" are its marks for nothing applying). */

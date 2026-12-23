@@ -49,15 +49,13 @@ export interface CloseInteractionOptions {
 const REQUIRED = ['area', 'channel', 'topic', 'subTopic', 'language', 'description', 'comments', 'activityType', 'interactionType'] as const;
 type RequiredField = (typeof REQUIRED)[number];
 
-/** A part of the form in the Customer Snapshot's system card: its heading band, then its content. `fill` is one background for the whole card, heading included. */
-function FormSection({ title, bodyClass = 'fields-2', fill = '', children }: { title: string; bodyClass?: string; fill?: string; children: ReactNode }) {
+/** A part of the form: its heading, then its content. The drawer rules a line between one part and the next. */
+function FormSection({ title, bodyClass = 'fields-2', children }: { title: string; bodyClass?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section className={`card form-section ${fill}`} aria-labelledby={id}>
-      <div className={`divider-bottom snapshot-system-head form-section-head ${fill}`}>
-        <h3 id={id} className="title title-sm">{title}</h3>
-      </div>
-      <div className={`form-section-body ${bodyClass}`}>{children}</div>
+    <section className="form-section" aria-labelledby={id}>
+      <h3 id={id} className="title title-md">{title}</h3>
+      <div className={bodyClass}>{children}</div>
     </section>
   );
 }
@@ -128,19 +126,19 @@ export function CloseInteractionDrawer({
         </div>
       }
     >
-      <div className="drawer-canvas stack gap-4">
-        {/* Filled in by the system, so read-only text rather than fields. */}
-        <FormSection title="Interaction Details" bodyClass="stack" fill="bg-surface-half">
-          <dl className="summary-pairs" aria-label="Interaction facts">
+      <div className="drawer-sections">
+        {/* Filled in by the system, so read-only text rather than fields: the rows of the offer drawer's Offer Information, without its icons. */}
+        <FormSection title="Interaction Details" bodyClass="panel-soft">
+          <dl className="px-4 divide-y divide-border" aria-label="Interaction facts">
             {[
               ['Activity #', facts.activityNumber],
               ['Transaction Date', facts.transactionDate ? formatDateTime(facts.transactionDate) : undefined],
               ['Last Modified Date', facts.lastModifiedDate ? formatDateTime(facts.lastModifiedDate) : undefined],
               ['Created By', facts.createdBy],
             ].map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-fg-2">{label}</dt>
-                <dd className={value ? 'font-semibold text-fg' : 'text-muted'}>{value || '-'}</dd>
+              <div key={label} className="spread items-center py-4">
+                <dt className="body-text">{label}</dt>
+                <dd className="body-text text-right">{value || '-'}</dd>
               </div>
             ))}
           </dl>

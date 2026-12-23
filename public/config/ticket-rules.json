@@ -1,5 +1,5 @@
 {
-  "_note": "Create Ticket rules the BRSD calls configurable (TT-001-CRE-03 auto-population, ASC-01 duplicate check, troubleshooting transfer, additional information, external systems). Read by src/workspace/support/ticketRules.ts; a missing key falls back to the same defaults in createTicketModel.ts.",
+  "_note": "Create Ticket rules the BRSD calls configurable (TT-001-CRE-03 auto-population, ASC-01 duplicate check, troubleshooting transfer, additional information, external systems). Read by src/workspace/support/ticketRules.ts; a missing key falls back to the same defaults in createTicketModel.ts. priorityMatrix (CRE-07.1) and assignment (ASG-01/02/07/12): the defaults are the app's AS-IS baseline; the BRSD gives no rows, so none are invented. attachmentRules (CRE-06.4): rows {when:{ticketType,ttCategory,area,subArea},document}; none are defined in the BRSD.",
   "autoPopulate": ["ticketType", "source", "ttCategory", "area", "subArea"],
   "duplicateCheck": {
     "matchFields": ["serviceType", "area", "msisdn"],
@@ -19,5 +19,16 @@
   "visibility": {
     "cpeDetails": { "hideFor": { "serviceTypes": ["Mobile Complaints", "Mobile Requests"] } }
   },
-  "externalSystems": ["AM", "BNG", "IN"]
+  "externalSystems": ["AM", "BNG", "IN"],
+  "priorityMatrix": {
+    "rows": [{"when": {"segmentStartsWith": "Enterprise"}, "priority": "1-ASAP"}, {"when": {"segmentIncludes": "HRN"}, "priority": "2-High"}],
+    "fallback": "3-Medium"
+  },
+  "assignment": {
+    "rows": [],
+    "genericQueue": "Complaints Team",
+    "onQueue": { "status": "Not Solved", "subStatus": "Unassigned" },
+    "onUser": { "status": "Assigned", "subStatus": "Assigned" }
+  },
+  "attachmentRules": []
 }

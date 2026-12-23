@@ -8,9 +8,11 @@ interface Props {
   noteText: string;
   setNoteText: (v: string) => void;
   addNote: () => void;
+  /** Why a note cannot be added now (the ticket's status), when it cannot. */
+  blockedReason?: string;
 }
 
-export function TicketNotesCard({ notes, noteText, setNoteText, addNote }: Props) {
+export function TicketNotesCard({ notes, noteText, setNoteText, addNote, blockedReason }: Props) {
   return (
     <Card className="p-5">
       <h2 className="title title-lg mb-3">Notes</h2>
@@ -24,8 +26,9 @@ export function TicketNotesCard({ notes, noteText, setNoteText, addNote }: Props
           ))}
         </div>
       )}
-      <Textarea aria-label="Add a public note" placeholder="Add a public note…" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
-      <Button variant="secondary" className="mt-2" onClick={() => addNote()} disabled={!noteText.trim()}>
+      {blockedReason && <p role="status" className="caption-muted">{blockedReason}</p>}
+      <Textarea aria-label="Add a public note" placeholder="Add a public note…" value={noteText} onChange={(e) => setNoteText(e.target.value)} disabled={!!blockedReason} />
+      <Button variant="secondary" className="mt-2" onClick={() => addNote()} disabled={!noteText.trim() || !!blockedReason}>
         Add Note
       </Button>
     </Card>

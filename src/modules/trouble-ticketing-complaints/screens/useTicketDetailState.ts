@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from '../../../lib/router';
 import { notificationActions } from '../../../stores/notificationSlice';
-import { useTicketSlaEscalationSweep } from '../slaEscalationSweep';
+import { useTicketSlaEscalationSweep, useTicketSlaWarningSweep } from '../slaEscalationSweep';
 import type { IntegrationRecord } from '../ticketRecordsModel';
 import type { Ticket, AuditRecord, OsbNotification } from './ticketDetailModel';
 import { useAction, useAppSelector } from '../../../stores/hooks';
@@ -38,6 +38,7 @@ export function useTicketDetailState() {
   const [appointmentOpen, setAppointmentOpen] = useState(false);
   const [surveyNotifications, setSurveyNotifications] = useState<OsbNotification[]>([]);
   useTicketSlaEscalationSweep();
+  useTicketSlaWarningSweep();
 
   useEffect(() => {
     if (!ticketId) return;

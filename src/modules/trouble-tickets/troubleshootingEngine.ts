@@ -390,7 +390,7 @@ export function validateTicketFields(fields: TicketField[], values: Record<strin
   const errors: FieldError[] = [];
   for (const f of fields) {
     const v = (values[f.id] ?? '').trim();
-    if (f.required && !v) errors.push({ fieldId: f.id, message: `${f.label} is required.` });
+    if (f.required && !v) errors.push({ fieldId: f.id, message: 'This field is required.' });
     else if (v && (f.type === 'date' || f.type === 'datetime-local') && Number.isNaN(Date.parse(v))) errors.push({ fieldId: f.id, message: `${f.label} must be a valid date.` });
   }
   return errors;

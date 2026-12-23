@@ -57,6 +57,11 @@ export interface Attachment {
 }
 
 export interface Ticket {
+  /** P4: the simulated ITSM incidents (one open at a time), the escalation pauses, the Resolution form and the survey the resolution triggered. */
+  itsmIncidents?: import('../p4/itsmModel').ItsmIncident[];
+  escalationPauses?: import('../p4/escalationScheduleModel').EscalationPause[];
+  resolutionDetails?: import('../p4/resolutionFeedbackModel').ResolutionForm | null;
+  survey?: import('../p4/resolutionFeedbackModel').Survey | null;
   ticketId: string;
   customerId: string;
   status: string;
@@ -201,4 +206,27 @@ export interface OsbNotification {
   orderId: string;
   dbTimestamp: string;
   smsText?: string;
+}
+
+/** A span as "2d 3h 5m" (hours and minutes under a day, minutes alone under an hour); never negative. */
+export function formatSpan(ms: number): string {
+  const mins = Math.max(0, Math.floor(ms / 60000));
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const m = mins % 60;
+  return days > 0 ? `${days}d ${hours}h ${m}m` : hours > 0 ? `${hours}h ${m}m` : `${m}m`;
+}
+
+/**
+ * BRSD SLA-01.4: where the ticket stands against its SLA. The duration and the due time are the ticket's own; the elapsed time runs from when it was opened to now (to when it was
+ * closed, once it is); what is left, or by how much it is overdue, follows. A value the ticket does not hold is undefined, never guessed.
+ */
+export function slaPosition(ticket: Pick<Ticket, 'createdAt' | 'closedAt' | 'slaTargetHours' | 'slaDueAt'>, now: number) {
+  const opened = ticket.createdAt ? Date.parse(ticket.createdAt) : NaN;
+  const due = ticket.slaDueAt ? Date.parse(ticket.slaDueAt) : NaN;
+  const closed = ticket.closedAt ? Date.parse(ticket.closedAt) : NaN;
+  const end = Number.isNaN(closed) ? now : closed;
+  const elapsedMs = Number.isNaN(opened) ? undefined : Math.max(0, end - opened);
+  const remainingMs = Number.isNaN(due) ? undefined : due - end;
+  return { durationHours: ticket.slaTargetHours, dueAt: ticket.slaDueAt, elapsedMs, remainingMs, finished: !Number.isNaN(closed), breached: remainingMs !== undefined && remainingMs < 0 };
 }

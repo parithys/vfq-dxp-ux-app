@@ -63,6 +63,10 @@ export function makePreviewResolver({ data, service, services, lineDetails, bell
     'Asset Barring including OG/IC Bar (Y/N)': () => barring,
     'Credit Limit': () => limit(overallCreditLimitOf(data) ?? billingProfile?.creditLimitQAR),
     'SIM State': () => (service ? (service.status ?? 'Active') : undefined),
+    // The workbook's ticket templates ask for the "Current Balance": the in-platform main balance. Not on file when the account holds none.
+    'Current Balance': () => (balance?.mainBalanceQAR != null ? qar(Number(balance.mainBalanceQAR)) : undefined),
+    // The postpaid spend limit is the bill limit, and only a postpaid service has one.
+    'Spend Limit (Postpaid)': () => (service?.category === 'Postpaid' ? limit(overallCreditLimitOf(data) ?? creditLimit?.creditLimitQar ?? creditLimit?.creditLimitQAR) : undefined),
     'Bill Limit': () => limit(overallCreditLimitOf(data) ?? creditLimit?.creditLimitQar ?? creditLimit?.creditLimitQAR),
     'In Progress Ticket (Y/N)': () => yn(openTickets.length > 0),
     'Open Order': () => yn(openOrders.length > 0),
@@ -108,6 +112,12 @@ export function makePreviewResolver({ data, service, services, lineDetails, bell
     'Plan Benefits (Surepay Balance)': 'Surepay Balance (Data, SMS, Voice, Text, QR Balance)',
     // The Fixed/5G Request column of the applicability sheet marks the Fixed ticket count for this field.
     'Previous Tickets (Last 3 Months)': 'Previous Fixed Tickets (Last 3 Months)',
+    // The ticket templates' own wording of the same facts.
+    Plan: 'Plan Name',
+    'Account #': 'Account Number',
+    'Account ID': 'Account Number',
+    'Primary MSISDN': 'MSISDN',
+    'Is there a barring on the account': 'Asset Barring including OG/IC Bar (Y/N)',
   };
   const resolvers = new Map(Object.entries(resolve).map(([k, v]) => [canon(k), v]));
   // What the selected service's own record answers (device, mesh, FUP, OOB charge ...): a field it has no value for stays unresolved ("Not on file").

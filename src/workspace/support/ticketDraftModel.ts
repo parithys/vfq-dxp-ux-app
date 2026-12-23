@@ -60,3 +60,5 @@ export const draftsOfAgent = (drafts: readonly TicketDraftRecord[], agentId: str
 export const storageKeyOfDraft = (d: Pick<TicketDraftRecord, 'customerId' | 'issueId'>): string => draftKey(d.customerId, d.issueId);
 
 export const CREATE_TICKET_PATH = '/trouble-ticketing-complaints/create-ticket';
+/** A ticket's detail page; the ticket is named by `?id=`. */
+export const TICKET_DETAIL_PATH = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';

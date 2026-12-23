@@ -39,6 +39,8 @@ import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloat
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TicketCreationStep } from './TicketCreationStep';
 import { useKeptState } from './useKeptState';
+import { draftSaveLabel } from './ticketCreationModel';
+import { formatTime } from '../../lib/format';
 import { useActionOwners, type CustomerContext } from './useTroubleshooting';
 import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, JourneyOutcome, TroubleshootingRecord } from './troubleshootingTypes';
 
@@ -338,6 +340,11 @@ export function TroubleshootingWorkspace({
           <Button variant="secondary" onClick={step === 'ticket' ? () => onStep('guide') : onBack}>
             {step === 'ticket' ? 'Back to Troubleshooting' : 'All Issues'}
           </Button>
+          {step === 'ticket' && (
+            <p className="caption-secondary" role="status" aria-live="polite">
+              {draftSaveLabel(draft, formatTime)}
+            </p>
+          )}
         </div>
       )}
 
@@ -367,26 +374,6 @@ export function TroubleshootingWorkspace({
               <Badge variant="success">Draft Saved</Badge>
             </div>
           </div>
-          {/* What the workbook (Synthetic_Trouble_Ticket_Guide_Data.xlsx) records for the issue chosen, filled in as the guide opens. */}
-          <dl className="fields fields-3 caption-secondary mt-4" aria-label="Issue details">
-            {[
-              ['Ticket Type', record.ticketType],
-              ['Issue', issueNameOf(record)],
-              ['Issue Group', record.issue],
-              ['Service Type', record.queryServiceType || undefined],
-              ['TT Category', record.ttCategory],
-              ['Area', record.area],
-              ['Sub-Area', record.subArea],
-              ['Summary', record.summary],
-              ['Sub-Summary', record.subSummary],
-              ['Source', record.source],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd className="text-fg">{meaningful(value)?.trim() || '—'}</dd>
-              </div>
-            ))}
-          </dl>
           <ServiceSelectionPanel
             msisdn={draft.msisdn}
             msisdns={offeredLines.map((l) => l.identifier)}
@@ -401,7 +388,7 @@ export function TroubleshootingWorkspace({
       )}
 
       {step === 'ticket' ? (
-        <TicketCreationStep record={record} draft={draft} context={context} networkDetails={savedNetworkDetails} onDraft={onDraft} onFinish={onFinish} />
+        <TicketCreationStep record={record} draft={draft} context={context} networkDetails={savedNetworkDetails} onDraft={onDraft} onFinish={onFinish} onCancel={() => onStep('guide')} />
       ) : (
       <div className={snapshotOpen ? 'split-pane split-pane-60-40' : 'split-pane split-pane-60-40 split-pane-collapsed'}>
           <div className="split-pane-main">

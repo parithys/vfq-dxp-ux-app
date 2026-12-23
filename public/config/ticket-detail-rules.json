@@ -1,0 +1,108 @@
+{
+  "_note": "Ticket Detail View (P4) configuration. These are PROTOTYPE DEFAULTS: the BRSD names the mechanisms (SLA thresholds, escalation stages, ITSM fields, resolution lists, survey exclusions) but not their values. Change this file, not the code. Every value marked 'to confirm' needs a BRSD decision.",
+  "sla": {
+    "amberAtPercent": 75,
+    "redAtPercent": 90
+  },
+  "itsm": {
+    "_note": "to confirm: the BRSD's full incident field inventory, the team list and the priority scale.",
+    "priorities": [
+      "P1 - Critical",
+      "P2 - High",
+      "P3 - Medium",
+      "P4 - Low"
+    ],
+    "teams": [
+      "Core Network",
+      "Roll Out",
+      "Transmission",
+      "IT Operations"
+    ],
+    "backOfficeTeam": "Back Office",
+    "refreshSequence": [
+      "New",
+      "In Progress",
+      "Resolved"
+    ]
+  },
+  "escalation": {
+    "_note": "to confirm: the SLA thresholds, the levels and the teams notified at each.",
+    "levels": [
+      {
+        "level": 1,
+        "atPercentOfSla": 100,
+        "team": "Team Lead"
+      },
+      {
+        "level": 2,
+        "atPercentOfSla": 125,
+        "team": "Supervisor"
+      },
+      {
+        "level": 3,
+        "atPercentOfSla": 150,
+        "team": "Manager"
+      }
+    ],
+    "pauseMaxDays": 14
+  },
+  "resolution": {
+    "_note": "to confirm: the Actual Issue scope per queue and the category and sub-category lists. A queue with no entry is offered every Actual Issue.",
+    "issueScopeByQueue": {},
+    "categoriesByIssue": {},
+    "defaultCategories": [
+      "Resolved by Agent",
+      "Resolved by Network",
+      "Resolved by Field Visit",
+      "Customer Education",
+      "No Fault Found"
+    ],
+    "subcategoriesByCategory": {
+      "Resolved by Agent": [
+        "Configuration Corrected",
+        "Account Updated",
+        "Service Re-provisioned"
+      ],
+      "Resolved by Network": [
+        "Network Fix Applied",
+        "Capacity Restored",
+        "Provisioning Re-sync"
+      ],
+      "Resolved by Field Visit": [
+        "Equipment Replaced",
+        "Line Repaired",
+        "Installation Corrected"
+      ],
+      "Customer Education": [
+        "Usage Guidance",
+        "Settings Guidance"
+      ],
+      "No Fault Found": [
+        "Tested OK",
+        "Customer Unreachable"
+      ]
+    }
+  },
+  "survey": {
+    "_note": "The exclusion segments are the BRSD's own list.",
+    "excludedSegments": [
+      "VIP",
+      "VVIP",
+      "Royal Family",
+      "Black",
+      "Government",
+      "Black Elite",
+      "Red VIP",
+      "Red XL"
+    ]
+  },
+  "notes": {
+    "_note": "to confirm: the BRSD (RES-04) lists Closed, Rejected, Resolved and Cancelled; mapped to the app's statuses (Solved = Resolved, Completed = resolution validated). The app has no Rejected status.",
+    "blockedStatuses": [
+      "Solved",
+      "Completed",
+      "Closed",
+      "Cancelled"
+    ]
+  }
+}

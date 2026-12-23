@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Badge, Button, CLOSE, Card, IconButton, Modal, Select, Textarea, forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, CLOSE, Card, IconButton, Modal, Select, Textarea, documentFileOf, forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
 import { AttachmentsSection, Drawer } from '../../capabilities';
 import type { ListedDocument } from '../../components/domain/DocumentList';
-import { toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
+import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
 import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloatingBar';
-import { lineFitsServiceType, loadQueryIssueCatalogue, meaningful } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { lineFitsServiceType, loadQueryIssueCatalogue, meaningful, useQueryIssueCatalogue } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { makePreviewResolver } from '../../workspace/customer360/queryFlow/previewFieldResolver';
+import { lineDetailsOf, resolvePreviewRule } from '../../workspace/customer360/queryFlow/lineDetailsModel';
+import type { LineDetails } from '../../workspace/customer360/queryFlow/lineDetailsModel';
+import { queryTypeOfGuide } from './customerSnapshotModel';
 import { SelectMsisdnsDrawer } from '../../workspace/support/SelectMsisdnsDrawer';
-import { addAttachments, parseBulkNumbers } from '../../workspace/support/createTicketModel';
+import { addAttachments, bulkSummary, classifyBulkNumbers, cpeForCustomer, isVisibleFor, mandatoryAttachments } from '../../workspace/support/createTicketModel';
+import type { CpeRecord, ExistingTicket } from '../../workspace/support/createTicketModel';
+import { TICKET_DETAIL_PATH } from '../../workspace/support/ticketDraftModel';
+import { useTicketRules } from '../../workspace/support/ticketRules';
+import { CANCELLATION_REASONS } from '../../data/reference/ticketReferenceData';
 import { loadConfigFile } from '../../engines/configEngine';
 import { useSubmit, useSubmitGuard } from '../../hooks/useSubmit';
+import { useNavigate } from '../../lib/router';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { currentAgentId } from '../../stores/currentAgent';
 import { useAction } from '../../stores/hooks';
@@ -19,23 +28,25 @@ import { resolveLanguage } from '../trouble-ticketing-complaints/notificationCon
 import type { NotificationConfig } from '../trouble-ticketing-complaints/notificationConfigModel';
 import { notificationRecord } from '../trouble-ticketing-complaints/notificationRecord';
 import { TicketCommunicationTab } from '../trouble-ticketing-complaints/screens/TicketCommunicationTab';
-import { TicketWorkflowTab } from '../trouble-ticketing-complaints/screens/TicketWorkflowTab';
-import type { Attachment } from '../trouble-ticketing-complaints/screens/ticketDetailModel';
+import { formatSpan, type Attachment } from '../trouble-ticketing-complaints/screens/ticketDetailModel';
 import { useActiveServices } from '../trouble-ticketing-complaints/screens/useCustomerMobileNumbers';
-import { SMS_SENT, buildGuideTicket, descriptionFromTemplate, isFixedService, nextTicketId, templateValuesOf, ticketMsisdns, ticketServiceType, validateTicketForm } from './ticketCreationModel';
+import { duplicateActions, type DuplicateAction } from './duplicateActionsModel';
+import { useCanChangeTicket, isTicketOwner } from '../trouble-ticketing-complaints/screens/ticketPermissions';
+import { DuplicateDialog, DuplicateNotices, IssueSpecificDetails, TroubleshootingCaptured } from './TicketCreationSections';
+import { SMS_SENT, buildGuideTicket, descriptionFromTemplate, relevantDetailsText, ticketDescription, withTemplateValue, guideDuplicates, isFixedService, nextTicketId, templateValuesOf, ticketMsisdns, ticketServiceType, validateTicketForm } from './ticketCreationModel';
 import type { TicketLine } from './ticketCreationModel';
-import { actionSummary, issueNameOf, logEvent, prefillFields, troubleshootingComplete } from './troubleshootingEngine';
+import { actionSummary, buildEvidence, issueNameOf, logEvent, prefillFields, troubleshootingComplete } from './troubleshootingEngine';
 import type { JourneyDraft, JourneyHistoryEntry, TicketFormDraft, TroubleshootingRecord } from './troubleshootingTypes';
 import type { CustomerContext } from './useTroubleshooting';
 
 const NONE: never[] = [];
 
-/** A value the agent reads and cannot change: a label over its text, never a disabled field. */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+/** A value the agent reads and cannot change: shown as text in the ticket detail page's row style (the name at the left, the value in bold at the right, a thin rule between rows), never a disabled field. */
+function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <dt>{label}</dt>
-      <dd className="text-fg">{children}</dd>
+    <div className="detail-row">
+      <dt className="detail-row-label">{label}</dt>
+      <dd className="detail-row-value">{children}</dd>
     </div>
   );
 }
@@ -54,6 +65,7 @@ export function TicketCreationStep({
   networkDetails,
   onDraft,
   onFinish,
+  onCancel,
 }: {
   record: TroubleshootingRecord;
   draft: JourneyDraft;
@@ -62,11 +74,18 @@ export function TicketCreationStep({
   networkDetails: unknown[];
   onDraft: (d: JourneyDraft) => void;
   onFinish: (entry: JourneyHistoryEntry) => void;
+  /** The ticket was cancelled before it was submitted (BRSD RES-02.1): the guide is shown again. */
+  onCancel: () => void;
 }) {
   const actor = currentAgentId();
   const pushToast = useAction(notificationActions.pushToast);
   const { createRecord, updateRecord } = useEntityOps();
   const existingTickets = useEntityRecords('trouble-tickets');
+  const navigate = useNavigate();
+  const rules = useTicketRules();
+  const accounts = (useEntityRecords('accounts') ?? []) as unknown as { accountId: string; customerId?: string }[];
+  const cpeDevices = (useEntityRecords('cpe-devices') ?? []) as unknown as CpeRecord[];
+  const [now] = useState(() => Date.now()); // the clock for the duplicate window, read once
   const assets = useEntityRecords('installed-assets') as unknown as { accountId?: string; serviceId?: string }[] | undefined;
   const services = useActiveServices(draft.customerId);
   const customer = context.data?.customer;
@@ -99,8 +118,12 @@ export function TicketCreationStep({
     [context.lines, draft.serviceType, services],
   );
   const pickLines = lines.map((l) => ({ ref: l.identifier, identifier: l.identifier, label: l.label }));
+  const accountLines = context.lines.map((l) => ({ ref: l.identifier, identifier: l.identifier, label: '' }));
   const msisdns = useMemo(() => ticketMsisdns(draft.msisdn, form.msisdns), [draft.msisdn, form.msisdns]);
-  const setMsisdns = (all: string[]) => patch({ msisdns: ticketMsisdns(undefined, all).filter((m) => m !== draft.msisdn) });
+  const setMsisdns = (all: string[]) => {
+    const added = ticketMsisdns(undefined, all).filter((m) => m !== draft.msisdn);
+    patch({ msisdns: added });
+  };
   const smsTicket = useMemo(() => ({ msisdns }), [msisdns]);
 
   const covered = lines.filter((l) => msisdns.includes(l.identifier));
@@ -110,37 +133,99 @@ export function TicketCreationStep({
   const accountNumber = context.accountNumber ?? (named.length > 0 ? named.join(', ') : undefined);
 
   const prefill = prefillFields(fields, { customerName: customer?.name, msisdn: draft.msisdn ? toLocalMsisdn(draft.msisdn) : undefined, accountNumber, serviceType: draft.serviceType }, actionSummary(record, draft));
-  const description = form.description ?? descriptionFromTemplate(fields, { ...prefill, ...draft.fields });
-  const language = form.language ?? (config && customer ? resolveLanguage(customer.preferredLanguage as string | undefined, config) : '');
+  // The Description starts as the Customer Snapshot's Relevant Details, every row as "Label: value", read the way the snapshot reads them; the agent edits it freely. The workbook template's own lines are filled
+  // in Issue-Specific Details (the steps summary goes in as it is, CRE-03.3) and join the Description on the ticket.
+  const service = services.find((x) => x.identifier === draft.msisdn);
+  const catalogue = useQueryIssueCatalogue();
+  const lineDetailRecords = useEntityRecords('ticket-line-details') as unknown as LineDetails[] | undefined;
+  const bellRecords = useEntityRecords('bell-notifications') as unknown as { customerId?: string }[] | undefined;
+  const snapshotRule = catalogue ? resolvePreviewRule(catalogue, queryTypeOfGuide(catalogue.issues, { summary: record.summary, subSummary: record.subSummary }), draft.serviceType || record.queryServiceType || '') : undefined;
+  const resolver = context.data
+    ? makePreviewResolver({ data: context.data, service, services, lineDetails: lineDetailsOf(lineDetailRecords, service?.identifier), bellNotifications: bellRecords?.filter((b) => b.customerId === draft.customerId) as never, now: new Date(now).toISOString() }).resolveField
+    : undefined;
+  const relevantRows = resolver && snapshotRule ? snapshotRule.fields.map((f) => ({ label: f, value: resolver(f) })) : [];
+  const description = form.description ?? relevantDetailsText(relevantRows, stripCountryCode);
+  const carried = Object.fromEntries(Object.entries(prefill).filter(([id]) => /^summary of steps/i.test(fields.find((f) => f.id === id)?.label.trim() ?? '')));
+  const details = form.details ?? descriptionFromTemplate(fields, carried);
+  const written = templateValuesOf(details, fields);
+  const entered = fields.filter((f) => f.type !== 'attachment' && !/^summary of steps/i.test(f.label.trim()));
+  const language = form.language ?? (config ? resolveLanguage(undefined, config) : '');
   const serviceLocation = form.serviceLocation ?? '';
   const attachments: Attachment[] = form.attachments ?? NONE;
+  // A draft kept in the browser holds each attachment's name and size, but the file's content lives in memory only: after a reload it is gone and the file must be attached again.
+  const lostAttachments = attachments.filter((a) => !a.fileId || !documentFileOf(a.fileId));
+  const heldAttachments = attachments.length - lostAttachments.length;
 
-  const ready = !context.loading && !!customer && !!existingTickets && !!config;
+  const ready = !context.loading && !!customer && !!existingTickets && !!config && !!rules;
+  // The duplicate check (BRSD CRE-03.2, ASC-01): an open matching ticket stops the submit.
+  const duplicates = rules && existingTickets ? guideDuplicates({ customerId: draft.customerId, serviceType, area: meaningful(record.area)?.trim(), subArea: meaningful(record.subArea)?.trim(), msisdns, existing: existingTickets as unknown as ExistingTicket[], now, rules }) : { open: [], reopenable: [] };
+  const duplicated = duplicates.open.length > 0;
+  const canChange = useCanChangeTicket();
+  const reopenWindowDays = rules?.duplicateCheck.reopenWindowDays ?? 7;
+  // The dialog opens when a matching ticket appears and again each time the set of matches changes; "Review the Form" keeps it closed until then.
+  // A matching ticket closed within the window is listed too, so it can be reopened; only an open one blocks the new ticket.
+  const listed = [...duplicates.open, ...duplicates.reopenable.filter((r) => !duplicates.open.some((o) => o.ticketId === r.ticketId))];
+  const matchKey = listed.map((d) => d.ticketId).join(',');
+  const [dismissedFor, setDismissedFor] = useState('');
+  const dialogOpen = listed.length > 0 && dismissedFor !== matchKey;
+  const duplicateRows = listed.map((d) => {
+    const full = ((existingTickets ?? []) as unknown as { ticketId: string; assignedTo?: string | null; closedAt?: string | null; createdAt?: string }[]).find((t) => t.ticketId === d.ticketId);
+    return { ...d, createdAt: full?.createdAt, actions: duplicateActions({ status: d.status, closedAt: d.closedAt, assignedTo: full?.assignedTo }, { canChange, isOwner: isTicketOwner({ assignedTo: full?.assignedTo }), reopenWindowDays, now }) };
+  });
+  const actOnDuplicate = (id: string, action: DuplicateAction) => navigate(`${TICKET_DETAIL_PATH}?id=${encodeURIComponent(id)}${action === 'open' ? '' : `&action=${action}`}`);
+  const evidence = buildEvidence(record, draft);
+  const info = (f: 'contactDetails' | 'serviceDetails' | 'cpeDetails') => rules?.additionalInformation.includes(f) ?? false;
+  const cpe = cpeForCustomer(draft.customerId, accounts, (assets ?? []) as { accountId?: string | null; orderNumber?: string | null }[], cpeDevices);
+  const showCpe = info('cpeDetails') && fixed && isVisibleFor(rules?.visibility.cpeDetails, { serviceType });
+  const cpeText = cpe.map((c) => [c.cpeModel, c.serialNumber && `S/N ${c.serialNumber}`].filter(Boolean).join(' ')).join('; ') || undefined;
   const troubleshootingDone = troubleshootingComplete(record, draft);
   const [attempted, setAttempted] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<'msisdns' | 'sms' | 'attachments'>();
+  const [open, setOpen] = useState<'msisdns' | 'sms' | 'attachments' | 'cancel'>();
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelDetails, setCancelDetails] = useState('');
   const [bulk, setBulk] = useState('');
-  const found = validateTicketForm({ fields, msisdns, available: lines.map((l) => l.identifier), description, language, fixed, serviceLocation, attachments: attachments.length });
+  const requiredDocuments = mandatoryAttachments(rules?.attachmentRules ?? [], { ticketType: meaningful(record.ticketType), ttCategory: meaningful(record.ttCategory), area: meaningful(record.area), subArea: meaningful(record.subArea) }).map((r) => r.document || 'Supporting document');
+  const found = validateTicketForm({ fields, msisdns, available: lines.map((l) => l.identifier), description, details, language, fixed, serviceLocation, attachments: heldAttachments, requiredDocuments });
   const errors = attempted ? found : {};
 
   const { run: create, pending: creating } = useSubmit(async () => {
     const ticketId = nextTicketId(new Set((existingTickets ?? []).map((t) => String(t.ticketId))));
     const at = new Date().toISOString();
-    const final = logEvent({ ...latest.current, fields: templateValuesOf(description, fields) }, { at, actor, event: 'Ticket created', value: ticketId });
+    const final = logEvent({ ...latest.current, fields: templateValuesOf(details, fields) }, { at, actor, event: 'Ticket created', value: ticketId });
     // Read before the ticket is written, so an early submit has its severity too; a workbook that cannot be read never stops the ticket.
     const issues = (await loadQueryIssueCatalogue())?.issues;
-    await createRecord('trouble-tickets', buildGuideTicket({ ticketId, record, draft: final, form: { msisdns, description, language, serviceLocation, attachments }, lines, fixed, customer, accountNumber, networkDetails, issues, actor }));
+    const created = buildGuideTicket({ ticketId, record, draft: final, form: { msisdns, description: ticketDescription(description, details, fields), language, serviceLocation, attachments }, lines, fixed, customer, accountNumber, networkDetails, issues, actor, rules, contact: info('contactDetails') ? { phone: customer?.phone as string | undefined, email: customer?.email as string | undefined } : undefined, cpe: showCpe ? cpe : undefined });
+    await createRecord('trouble-tickets', created);
     // The ticket exists from here on: a link that cannot be written is reported, and never leads to the ticket being submitted a second time.
     if (draft.interactionId) {
       await updateRecord('customer-activities', 'activityNumber', draft.interactionId, { ...interactionClosure('Unresolved', ''), ticketId, linkedTicketId: ticketId }).catch(() => pushToast('warning', `Interaction ${draft.interactionId} could not be linked to ticket ${ticketId}.`));
     }
-    pushToast('success', `Ticket ${ticketId} was created.`);
+    const made = created as { status?: string; subStatus?: string; queue?: string; assignedTo?: string; priority?: string; severity?: string };
+    // The confirmation says what the ticket actually got, not fixed wording.
+    const got = [made.status && `Status ${made.status}${made.subStatus ? ` / ${made.subStatus}` : ''}`, made.priority && `Priority ${made.priority}`, made.severity && `Severity ${made.severity}`, (made.assignedTo || made.queue) && `Assigned to ${made.assignedTo ?? made.queue}`].filter(Boolean);
+    pushToast('success', `Ticket ${ticketId} was created.${got.length ? ` ${got.join(', ')}.` : ''}`);
     onFinish({ id: `TS-${Date.now()}`, recordId: record.id, title: issueNameOf(record), customerId: draft.customerId, msisdn: draft.msisdn, outcome: draft.outcome ?? 'Not Resolved', at, ticketId });
   }, 'The ticket was not created. Your entries are kept: please try again.');
 
+  // BRSD RES-02.1: the agent may cancel the ticket before it is submitted. A reason is required; the entries are dropped, the interaction notes that its ticket was cancelled, and the guide is shown again.
+  const { run: cancelTicket, pending: cancelling } = useSubmit(async () => {
+    if (!cancelReason) return;
+    const at = new Date().toISOString();
+    if (draft.interactionId) {
+      await updateRecord('customer-activities', 'activityNumber', draft.interactionId, { draftCancelledAt: at, draftCancelReason: cancelReason, ...(cancelDetails.trim() ? { draftCancelDetails: cancelDetails.trim() } : {}) }).catch(() => pushToast('warning', `Interaction ${draft.interactionId} could not be updated with the cancellation.`));
+    }
+    save({ ...logEvent(latest.current, { at, actor, event: 'Ticket cancelled', value: cancelReason }), ticketForm: undefined });
+    pushToast('info', 'The ticket was cancelled before it was submitted.');
+    setOpen(undefined);
+    setCancelReason('');
+    setCancelDetails('');
+    onCancel();
+  }, 'The ticket could not be cancelled. Please try again.');
+
   const submit = async () => {
     setFailed(false);
+    if (duplicated) return;
     if (Object.keys(found).length > 0) {
       setAttempted(true);
       requestAnimationFrame(() => document.querySelector<HTMLElement>('#ticket-creation [aria-invalid="true"], #ticket-creation [role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
@@ -178,82 +263,111 @@ export function TicketCreationStep({
   };
 
   const addBulk = () => {
-    const { matched, unknown } = parseBulkNumbers(bulk, pickLines);
-    setMsisdns([...msisdns, ...matched.map((m) => m.ref)]);
+    const result = classifyBulkNumbers(bulk, pickLines, msisdns, accountLines);
+    setMsisdns([...msisdns, ...result.added.map((m) => m.ref)]);
     setBulk('');
-    if (unknown.length > 0) pushToast('warning', `Not added, not an active service on this account: ${unknown.join(', ')}.`);
+    // Whatever was not added is said, by kind: not a number, repeated, or not on this customer's account.
+    const problems = bulkSummary({ ...result, added: [], alreadySelected: [] });
+    if (problems.length > 0) pushToast('warning', problems.join(' '));
   };
 
-  const lifecycle = useMemo(() => ({ ticketId: '', status: 'Not Solved', interactionId: draft.interactionId, category: record.ticketType }), [draft.interactionId, record.ticketType]);
   const languages = config?.languages.supported ?? [];
 
   return (
     <>
       <div id="ticket-creation" className="ticket-form">
+          <DuplicateDialog
+            open={dialogOpen}
+            blocking={duplicated}
+            rows={duplicateRows}
+            ageOf={(r) => (r.createdAt ? `Open for ${formatSpan(Math.max(0, now - Date.parse(r.createdAt)))}` : 'Age not recorded')}
+            onAct={actOnDuplicate}
+            onClose={() => setDismissedFor(matchKey)}
+            onCancelCreation={() => {
+              setDismissedFor(matchKey);
+              setOpen('cancel');
+            }}
+          />
+          <DuplicateNotices duplicates={duplicates} reopenWindowDays={rules?.duplicateCheck.reopenWindowDays ?? 7} onView={(id) => navigate(`${TICKET_DETAIL_PATH}?id=${id}`)} />
           {failed && (
             <p role="alert" className="notice-danger p-3">
               The ticket was not created. Everything you entered is kept: choose Submit to try again.
             </p>
           )}
-        <div className="fields-2">
+        <div className="fields-2 items-start">
           <Card className="ticket-section p-5">
-            <h2 className="ticket-section-title">Customer and Account Information</h2>
-            <div className="stack gap-2" role="group" aria-labelledby="ticket-msisdns">
-              <div className="row-between gap-3">
-                <span id="ticket-msisdns" className="caption-secondary">
+            <h2 className="ticket-section-title">Customer and Service Information</h2>
+            <div className="detail-list text-[length:var(--fs-body)]" role="group" aria-labelledby="ticket-msisdns">
+              <div className="detail-row">
+                <span id="ticket-msisdns" className="detail-row-label">
                   MSISDN
                 </span>
-                {lines.some((l) => l.identifier !== draft.msisdn) && (
-                  <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen('msisdns')}>
-                    Add MSISDN
-                  </Button>
-                )}
+                <div className="detail-row-value">
+                  <ul className="cluster justify-end" aria-label="Selected MSISDNs">
+                    {msisdns.map((m) => (
+                      <li key={m} className="chip-field">
+                        <span className="font-semibold">{toLocalMsisdn(m)}</span>
+                        {m === draft.msisdn ? <Badge variant="tag-blue">Interaction</Badge> : <IconButton icon={CLOSE} size="sm" label={`Deselect ${toLocalMsisdn(m)}`} onClick={() => setMsisdns(msisdns.filter((x) => x !== m))} />}
+                      </li>
+                    ))}
+                    <li>
+                      <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen('msisdns')}>
+                        + Add MSISDN
+                      </Button>
+                    </li>
+                  </ul>
+                  {msisdns.length === 0 && <p className="muted-body">{lines.length === 0 ? 'No active service on this account.' : 'No MSISDN selected.'}</p>}
+                  {errors.msisdns && (
+                    <p role="alert" className="field-message text-danger">
+                      {errors.msisdns}
+                    </p>
+                  )}
+                </div>
               </div>
-              {msisdns.length === 0 && <p className="muted-body">{lines.length === 0 ? 'No active service on this account.' : 'No MSISDN selected.'}</p>}
-              <ul className="cluster" aria-label="Selected MSISDNs">
-                {msisdns.map((m) => (
-                  <li key={m} className="chip-field">
-                    <span className="font-semibold">{toLocalMsisdn(m)}</span>
-                    {m === draft.msisdn ? <Badge variant="tag-blue">Interaction</Badge> : <IconButton icon={CLOSE} size="sm" label={`Deselect ${toLocalMsisdn(m)}`} onClick={() => setMsisdns(msisdns.filter((x) => x !== m))} />}
-                  </li>
-                ))}
-              </ul>
-              {errors.msisdns && (
-                <p role="alert" className="field-message text-danger">
-                  {errors.msisdns}
-                </p>
-              )}
+              <dl className="contents" aria-label="Customer and service">
+                <DetailRow label="Account Name">{customer?.name ?? '—'}</DetailRow>
+                <DetailRow label="Account Number">{accountNumber ?? '—'}</DetailRow>
+                {info('contactDetails') && <DetailRow label="Contact Number">{customer?.phone ? toLocalMsisdn(customer.phone) : '—'}</DetailRow>}
+                <DetailRow label="Service Type">{serviceType || '—'}</DetailRow>
+                {info('serviceDetails') && <DetailRow label="Service Details">{covered.length > 0 ? covered.map((l) => [toLocalMsisdn(l.identifier), l.label].filter(Boolean).join(' · ')).join('; ') : '—'}</DetailRow>}
+                {showCpe && <DetailRow label="CPE Details">{cpeText ?? '—'}</DetailRow>}
+                <div className="detail-row">
+                  <dt id="ticket-language-label" className="detail-row-label">
+                    Language <span className="text-[var(--field-border-error)]" aria-hidden="true">*</span>
+                  </dt>
+                  <dd className="detail-row-value">
+                    <Select aria-labelledby="ticket-language-label" required error={errors.language} value={language} onChange={(e) => patch({ language: e.target.value })} options={languages.map((l) => ({ value: l, label: l }))} />
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <dl className="fields fields-2 caption-secondary">
-              <Fact label="Account Name">{customer?.name ?? '—'}</Fact>
-              <Fact label="Account Number">{accountNumber ?? '—'}</Fact>
-            </dl>
           </Card>
 
           <Card className="ticket-section p-5">
-            <h2 className="ticket-section-title">Ticket Information</h2>
-            <dl className="fields fields-3 caption-secondary">
-              <Fact label="Ticket ID">Generated on submission</Fact>
-              <Fact label="Date Opened">Recorded on submission</Fact>
-              <Fact label="Source">{meaningful(record.source)?.trim() || '—'}</Fact>
+            <h2 className="ticket-section-title">Ticket and Issue Information</h2>
+            <dl className="detail-list text-[length:var(--fs-body)]" aria-label="Ticket and issue">
+              <DetailRow label="Ticket ID">Generated on submission</DetailRow>
+              <DetailRow label="Date Opened">Recorded on submission</DetailRow>
+              <DetailRow label="Created By">{actor}</DetailRow>
+              <DetailRow label="Source">{meaningful(record.source)?.trim() || '—'}</DetailRow>
+              <DetailRow label="Ticket Type">{meaningful(record.ticketType)?.trim() || '—'}</DetailRow>
+              <DetailRow label="Interaction">{draft.interactionId ?? '—'}</DetailRow>
+              <DetailRow label="Actual Issue">{issueNameOf(record)}</DetailRow>
+              <DetailRow label="TT Category">{meaningful(record.ttCategory)?.trim() || '—'}</DetailRow>
+              <DetailRow label="Area">{meaningful(record.area)?.trim() || '—'}</DetailRow>
+              <DetailRow label="Sub-Area">{meaningful(record.subArea)?.trim() || '—'}</DetailRow>
             </dl>
-            <div className="fields fields-3">
-              <Select label="Language (A+E)" required error={errors.language} value={language} onChange={(e) => patch({ language: e.target.value })} options={languages.map((l) => ({ value: l, label: l }))} />
-            </div>
           </Card>
-
         </div>
 
           <Card className="ticket-section p-5">
-            <h2 className="ticket-section-title">Issue Details</h2>
-            <dl className="fields fields-2 caption-secondary">
-              <Fact label="Actual Issue">{issueNameOf(record)}</Fact>
-              <Fact label="TT Category">{meaningful(record.ttCategory)?.trim() || '—'}</Fact>
-              <Fact label="Area">{meaningful(record.area)?.trim() || '—'}</Fact>
-              <Fact label="Sub-Area">{meaningful(record.subArea)?.trim() || '—'}</Fact>
-            </dl>
             <Textarea label="Description" required rows={8} error={errors.description} value={description} onChange={(e) => patch({ description: e.target.value })} />
             {fixed && <Textarea label="Service Location" required rows={2} error={errors.serviceLocation} value={serviceLocation} onChange={(e) => patch({ serviceLocation: e.target.value })} />}
+            {lostAttachments.length > 0 && (
+              <p role="status" className="notice-warning p-3 body-text">
+                {lostAttachments.length === 1 ? 'This attachment was not kept' : 'These attachments were not kept'} with the draft and must be attached again: {lostAttachments.map((a) => a.name).join(', ')}. Open Attachments to add {lostAttachments.length === 1 ? 'it' : 'them'}.
+              </p>
+            )}
             {errors.attachments && (
               <p role="alert" className="field-message text-danger">
                 {errors.attachments}
@@ -261,15 +375,14 @@ export function TicketCreationStep({
             )}
           </Card>
 
-        <Card className="ticket-section p-5" aria-label="Ticket Lifecycle">
-          <div className="stack gap-1">
-            <h2 className="ticket-section-title">Ticket Lifecycle</h2>
-            <p className="caption-secondary" role="status">
-              This ticket is being created. Its stages begin once it is submitted.
-            </p>
-          </div>
-          <TicketWorkflowTab ticket={lifecycle} messages={NONE} />
-        </Card>
+        <IssueSpecificDetails
+          fields={entered}
+          values={written}
+          errorOf={(f) => (attempted && f.required && f.id in written && !written[f.id] ? 'This field is required.' : undefined)}
+          onChange={(id, v) => patch({ details: withTemplateValue(details, fields, id, v) })}
+        />
+        <TroubleshootingCaptured evidence={evidence} externalCount={networkDetails.length} />
+
       </div>
 
       <PageFloatingBar>
@@ -284,7 +397,10 @@ export function TicketCreationStep({
         <Button variant="secondary" aria-haspopup="dialog" disabled={creating || !ready || !draft.interactionId} onClick={() => setOpen('sms')}>
           Send SMS
         </Button>
-        <Button disabled={!ready || !troubleshootingDone || creating} onClick={() => void submit()}>
+        <Button variant="secondary" aria-haspopup="dialog" disabled={creating} onClick={() => setOpen('cancel')}>
+          Cancel Ticket
+        </Button>
+        <Button disabled={!ready || !troubleshootingDone || creating || duplicated} onClick={() => void submit()}>
           {creating ? 'Submitting…' : 'Submit'}
         </Button>
       </PageFloatingBar>
@@ -293,6 +409,7 @@ export function TicketCreationStep({
         open={open === 'msisdns'}
         onClose={() => setOpen(undefined)}
         lines={pickLines}
+        accountLines={accountLines}
         refs={msisdns}
         lockedRef={draft.msisdn}
         onToggle={(ref, on) => setMsisdns(on ? [...msisdns, ref] : msisdns.filter((m) => m !== ref))}
@@ -306,6 +423,28 @@ export function TicketCreationStep({
         {/* The ticket's own rule (ATT-01): any file type and size, the same file once. */}
         <AttachmentsSection bare documents={attachments.map(fileDocument)} documentType="Ticket Attachment" accept="*/*" onFiles={(files) => void attach(files)} onRemove={(d) => detach(d.id)} />
       </Drawer>
+      <Drawer
+        open={open === 'cancel'}
+        onClose={() => setOpen(undefined)}
+        title="Cancel Ticket"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(undefined)}>
+              Keep Ticket
+            </Button>
+            <Button disabled={!cancelReason || cancelling} onClick={() => void cancelTicket()}>
+              {cancelling ? 'Cancelling…' : 'Cancel Ticket'}
+            </Button>
+          </>
+        }
+      >
+        <div className="stack gap-3">
+          <p className="body-text">The ticket has not been submitted. Cancelling drops what you entered here; the interaction and its troubleshooting stay.</p>
+          <Select label="Reason" required value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Select a reason" options={CANCELLATION_REASONS.map((r) => ({ value: r, label: r }))} />
+          <Textarea label="Additional Details" rows={3} value={cancelDetails} onChange={(e) => setCancelDetails(e.target.value)} />
+        </div>
+      </Drawer>
+
       <Modal open={open === 'sms'} onClose={() => setOpen(undefined)} title="Send SMS" widthClassName="max-w-6xl">
         <TicketCommunicationTab customerId={draft.customerId} ticket={smsTicket} initialLanguage={language || undefined} onSend={sendSms} />
       </Modal>

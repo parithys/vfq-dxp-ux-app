@@ -1,5 +1,6 @@
 import { forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
 import { notificationRecord } from '../notificationRecord';
+import { resolutionFormGaps } from '../p4/resolutionFeedbackModel';
 import { checkTransition, type LifecycleAction, type LifecycleInput, type PendingKind, type TicketLink } from '../ticketLifecycle';
 import type { Activity, CallbackStatus, Ticket } from './ticketDetailModel';
 import { keepWithEarlier, type NetworkCapture } from '../networkDetailsModel';
@@ -28,11 +29,13 @@ interface TicketActionsInput {
   canChange: boolean;
   /** From useSubmitGuard(): one action at a time, a failure becomes a toast, never a silent no-op or an unhandled rejection. */
   guard: (action: () => Promise<unknown> | unknown) => Promise<boolean>;
+  /** The statuses in which a note cannot be added (ticket-detail-rules.json). */
+  noteBlockedStatuses?: readonly string[];
 }
 
 // Action handlers for TicketDetail (plain closures, not hooks - called after
 // the "no ticket" early return, exactly as they were declared inline).
-export function createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard }: TicketActionsInput) {
+export function createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard, noteBlockedStatuses = [] }: TicketActionsInput) {
   const {
     updateRecord, createRecord, pushToast,
     noteText, setNoteText,
@@ -79,15 +82,22 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // The Notes card passes nothing (it reads its own field); the Activities tab's Add Note passes the text it holds.
   const addNote = async (text: string = noteText) => {
     if (!text.trim()) return;
+    // BRSD RES-04: no note once the ticket is Closed, Resolved or Cancelled (the statuses are configured).
+    if (noteBlockedStatuses.includes(ticket.status)) {
+      pushToast('error', `A note cannot be added to a ${ticket.status} ticket.`);
+      return;
+    }
     const next = [...notes, { author: CURRENT_AGENT, text: text.trim(), createdAt: new Date().toISOString() }];
-    // BRSD RES-04.2: when someone other than the owner adds a note, the owner is told. The app has no agent inbox, so the notice is recorded on the
-    // ticket's activity log and audit trail, where the owner reads it.
+    // BRSD RES-04.2: when someone other than the owner adds a note, the owner is told in the system; the notification is recorded against the ticket and noted on its activity log and audit trail.
     const ownerToNotify = ticket.assignedTo && ticket.assignedTo !== CURRENT_AGENT ? ticket.assignedTo : undefined;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       publicNotes: next,
       ...(ownerToNotify ? { activities: addActivity(`Note added by ${CURRENT_AGENT}; owner ${ownerToNotify} notified.`) } : {}),
     });
-    if (ownerToNotify) await audit('Note - Owner Notified', ownerToNotify);
+    if (ownerToNotify) {
+      await audit('Note - Owner Notified', ownerToNotify);
+      await notify(`${CURRENT_AGENT} added a note to ticket ${ticket.ticketId}; owner ${ownerToNotify} notified.`, 'ticket-note-added');
+    }
     if (text === noteText) setNoteText('');
   };
 
@@ -166,6 +176,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     });
     await audit('Assignment', CURRENT_AGENT);
     if (to !== ticket.status) await audit('Status', to, ticket.status);
+    await notify(`Ticket ${ticket.ticketId} assigned to ${CURRENT_AGENT}.`, 'ticket-assigned');
     pushToast('success', `Ticket ${ticket.ticketId} assigned to you.`);
   };
 
@@ -262,6 +273,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     });
     await audit('Queue', reassignQueue);
     if (ticket.assignedTo) await audit('Assignment', 'Unassigned');
+    await notify(`Ticket ${ticket.ticketId} reassigned from ${ticket.queue} to ${reassignQueue}.`, 'ticket-reassigned');
     pushToast('success', `Ticket ${ticket.ticketId} reassigned to ${reassignQueue}.`);
     setReassignQueue('');
   };
@@ -273,7 +285,9 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
     // BRSD ESC-01 (manual): the reason is picked from the list; ASC-01.4: an optional free-text sub-reason. Not offered once the ticket is Resolved or Closed.
     const reason = escalateReason;
     if (!gate('escalate', { reason })) return;
-    const subReason = escalateSubReason.trim() || undefined;
+    // Both the reason and the sub-reason are mandatory on the form.
+    const subReason = escalateSubReason.trim();
+    if (!subReason) return;
     const entry = { reason, ...(subReason ? { subReason } : {}), escalatedAt: new Date().toISOString(), escalatedBy: CURRENT_AGENT, team: ticket.queue };
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Escalate',
@@ -292,6 +306,17 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
 
   // MPRA_001_RES-01: gated on Resolution Code + Hashtag + Actual Issue.
   const resolve = async () => {
+    // P4: an open ITSM incident blocks the resolution.
+    if ((ticket.itsmIncidents ?? []).some((i) => i.status !== 'Resolved')) {
+      pushToast('error', 'An ITSM incident is open. Resolve it before resolving the ticket.');
+      return;
+    }
+    // BRSD RES-05: the Resolution form (Actual Issue, Root Cause, Resolution Category and Subcategory) is complete before the ticket can be resolved.
+    const gaps = resolutionFormGaps(ticket.resolutionDetails ?? undefined);
+    if (gaps.length > 0) {
+      pushToast('error', `Complete the Resolution & Feedback form first: ${gaps.join(', ')}.`);
+      return;
+    }
     if (!gate('resolve', { resolutionCode, hashtags: resolutionHashtags })) return;
     await updateRecord('trouble-tickets', 'ticketId', ticket.ticketId, {
       status: 'Solved',
@@ -300,6 +325,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       activities: addActivity(`Marked Solved - ${resolutionCode}.`),
     });
     await audit('Status', 'Solved', ticket.status);
+    await notify(`Ticket ${ticket.ticketId} marked Solved (${resolutionCode}).`, 'ticket-resolved');
     pushToast('success', `Ticket ${ticket.ticketId} marked Solved.`);
     setResolveOpen(false);
   };
@@ -322,6 +348,11 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
   // it can close at all - the general (non-Disconnection) close path below
   // is unchanged.
   const closeTicket = async (retentionCode?: string) => {
+    // BRSD RES-04: closure is blocked while any activity is open.
+    if (openActivities.length > 0) {
+      pushToast('error', `Close the ${openActivities.length === 1 ? 'open activity' : `${openActivities.length} open activities`} before closing the ticket.`);
+      return;
+    }
     if (!gate('close')) return;
     const closedAt = new Date().toISOString();
     const closedActivities: Activity[] = [
@@ -389,6 +420,7 @@ export function createTicketActions({ ticket, s, notes, activities, attachments,
       activities: addActivity(`Reopened - reason: ${reopenReason}.`),
     });
     await audit('Status', 'Not Solved (Reopened)', ticket.status);
+    await notify(`Ticket ${ticket.ticketId} reopened - reason: ${reopenReason}.`, 'ticket-reopened');
     pushToast('warning', `Ticket ${ticket.ticketId} reopened.`);
     setReopenOpen(false);
     setReopenReason('');

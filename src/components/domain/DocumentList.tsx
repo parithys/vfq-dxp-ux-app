@@ -72,7 +72,7 @@ export function DocumentList<T extends ListedDocument>({
                 <span className={rich ? 'block caption-muted' : 'caption-muted'}>{sizeText(d, rich)}</span>
               </span>
             </span>
-            <span className="row gap-2">
+            <span className={rich ? 'row gap-2 ml-13' : 'row gap-2'}>
               <ScanStatusBadge scan={scanOf(d.id)} />
               {onRemove && (canRemove?.(d) ?? true) && <IconButton icon={TRASH} tone="danger" label={`Remove ${d.fileName}`} onClick={() => confirmRemoval(d.fileName, () => onRemove(d))} />}
             </span>

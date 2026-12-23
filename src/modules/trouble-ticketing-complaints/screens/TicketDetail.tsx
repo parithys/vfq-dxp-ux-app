@@ -1,9 +1,11 @@
 
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../../components/patterns/RestrictedCustomerNotice';
-import { Card, EntityMissing, Tabs } from '@vfq-it-stack/dxp-ui';
+import { Badge, Card, EntityMissing, Tabs } from '@vfq-it-stack/dxp-ui';
+import { formatDateTime } from '../../../lib/format';
+import { formatSpan } from './ticketDetailModel';
 import { evaluateRule } from '../../../engines/ruleEngine';
-import { canResolveTicket, canReassignTicketQueue } from '../../../engines/agentPrivilegeEngine';
+import { canResolveTicket, canReassignTicketQueue, canSeeTicketAuditTrail } from '../../../engines/agentPrivilegeEngine';
 import { useTicketRules } from '../../../workspace/support/ticketRules';
 import { DEFAULT_TICKET_RULES } from '../../../workspace/support/createTicketModel';
 import { TicketCommunicationTab } from './TicketCommunicationTab';
@@ -40,7 +42,13 @@ import { TICKET_APPROVAL_ELIGIBLE_JOB_TITLES } from '../../../data/reference/tic
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { DraftTicketDetail } from './DraftTicketDetail';
 import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTicketDetailRules } from '../p4/ticketDetailRules';
+import { useP4Actions } from '../p4/useP4Actions';
+import { TicketEscalationTab, TicketItsmTab, TicketResolutionTab, TicketSlaTab } from '../p4/P4Tabs';
+import { slaStrip } from '../p4/slaTeamTimeModel';
+import { escalationState } from '../p4/escalationScheduleModel';
+import { openIncidentCount } from '../p4/itsmModel';
 import { useAppSelector } from '../../../stores/hooks';
 import { canPerformFeature } from '../../../engines/personaEngine';
 import { useEntityError, useEntityRecords, useKindPending, useReloadEntities } from '../../../services/entityHooks';
@@ -78,7 +86,7 @@ function TicketDetailBody() {
   const restricted = useRestrictedCustomers();
   const navigate = useNavigate();
   // The tabbed card holds Activities, Attachments, Communication, Audit Trail and Workflow Log; Details is a card of its own above it.
-  const [activeTab, setActiveTab] = useState('activities');
+  const [activeTab, setActiveTab] = useState('overview');
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [validateOpen, setValidateOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
@@ -92,6 +100,19 @@ function TicketDetailBody() {
   const wfmCfg = useWfmConfig();
   const canChange = useCanChangeTicket();
   const customerRecords = useEntityRecords('customers');
+  const p4Rules = useTicketDetailRules();
+  // Arriving from the Create Ticket duplicate dialog with `?action=`: the drawer for that action opens once, on the ticket. The action's own rules still decide (a refusal is a toast).
+  const [openParams] = useSearchParams();
+  const wanted = openParams.get('action');
+  const handledAction = useRef<string | null>(null);
+  const hasTicket = !!ticket;
+  useEffect(() => {
+    if (!hasTicket || !wanted || handledAction.current === wanted) return;
+    handledAction.current = wanted;
+    if (wanted === 'escalate') s.setEscalateOpen(true);
+    else if (wanted === 'reopen') s.setReopenOpen(true);
+  }, [hasTicket, wanted, s]);
+  const p4 = useP4Actions(ticket, p4Rules, (customerRecords ?? []) as unknown as { customerId: string; phone?: string; email?: string; segment?: string }[]);
   const accountNumbers = useCustomerMobileNumbers(ticket?.customerId ?? '');
   if (!ticket) {
     return <EntityMissing what="ticket" loading={ticketsPending} error={!!ticketsError} onRetry={() => void reload('trouble-tickets')} backTo="/trouble-ticketing-complaints/tickets-dashboard" backLabel="Back to tickets" />;
@@ -128,6 +149,18 @@ function TicketDetailBody() {
   // The post-creation layout is for the consumer business; an enterprise (EBU) ticket keeps its own.
   const ebu = businessUnitOf(customer?.segment) === 'EBU';
   const appointmentContacts = [...new Set([customerPhone, ...(ticket.msisdns ?? []), ...accountNumbers].filter((n): n is string => !!n))];
+  // oxlint-disable-next-line react/purity -- the SLA position and escalation level are wall-clock readings, re-evaluated on every render
+  const nowMs = Date.now();
+  const strip = slaStrip(ticket, new Date(nowMs), p4Rules);
+  const esc = escalationState(ticket, new Date(nowMs), p4Rules);
+  const actualIssues = [...new Set(s.tickets.map((t) => t.actualIssue).filter((x): x is string => !!x))].sort();
+  const banners = [
+    strip.breached ? `The SLA is breached${strip.overdueMs !== undefined ? ` by ${formatSpan(strip.overdueMs)}` : ''}.` : '',
+    openIncidentCount(ticket.itsmIncidents) > 0 ? 'An ITSM incident is open. The ticket cannot be resolved until it is resolved.' : '',
+    esc.paused ? `Automatic escalation is paused until ${formatDateTime(esc.paused.until)}.` : '',
+    ticket.pending ? `The ticket is waiting: ${ticket.pending.kind}.` : '',
+    ticket.status === 'Pending Approval' ? 'The ticket is waiting for an approval decision.' : '',
+  ].filter(Boolean);
   const notes = ticket.publicNotes ?? [];
   const activities = ticket.activities ?? [];
   const attachments = ticket.attachments ?? [];
@@ -149,7 +182,7 @@ function TicketDetailBody() {
     notify, saveNetworkDetails, addNote, addManualActivity, closeActivity, addCallback, setCallbackStatusOf, assignToMe, reassignQueueSubmit,
     escalate, resolve, startInvestigation, returnToWork, validateResolution, setPending, resume, changePriority, linkDuplicate, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
     bookAppointment, rescheduleAppointment, cancelAppointment, refreshAppointment, associateActivity, sendToApproval,
-  } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard });
+  } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard, noteBlockedStatuses: p4Rules.notes.blockedStatuses });
   const takeOwnership = async () => {
     setAssigning(true);
     await assignToMe();
@@ -222,7 +255,25 @@ function TicketDetailBody() {
           {/* Details: a container of its own, always shown. */}
           <Card className="p-5" aria-label={ebu ? 'Details' : 'Issue details'}>
             <h2 className="title title-md mb-3">{ebu ? 'Details' : 'Issue Details'}</h2>
-            <TicketDetailsTab ticket={ticket} issueFirst={!ebu} updateRecord={updateRecord} />
+            <TicketDetailsTab ticket={ticket} issueFirst={!ebu} now={nowMs} updateRecord={updateRecord} />
+          </Card>
+
+          {/* Warnings that change what the agent can do next. */}
+          {banners.map((b) => (
+            <p key={b} className="notice-warning p-3 body-text" role="status">{b}</p>
+          ))}
+
+          {/* The SLA position at a glance; the SLA & Team Time tab has the detail. */}
+          <Card className="p-5" aria-label="SLA summary">
+            <div className="row-between">
+              <h2 className="title title-md">SLA</h2>
+              <Badge variant={strip.rag === 'Breached' || strip.rag === 'Red' ? 'danger' : strip.rag === 'Amber' ? 'warning' : strip.rag === 'Green' ? 'success' : 'filled-neutral'}>{strip.rag}</Badge>
+            </div>
+            <p className="body-text">
+              {strip.durationHours !== undefined ? `${strip.durationHours}h target` : 'No SLA target'}
+              {strip.elapsedMs !== undefined ? ` - ${formatSpan(strip.elapsedMs)} elapsed` : ''}
+              {strip.breached && strip.overdueMs !== undefined ? ` - breached ${formatSpan(strip.overdueMs)} ago` : strip.remainingMs !== undefined && strip.remainingMs >= 0 && !terminal ? ` - ${formatSpan(strip.remainingMs)} remaining` : ''}
+            </p>
           </Card>
 
           {/* The ticket's records, one tab each. */}
@@ -232,18 +283,55 @@ function TicketDetailBody() {
               onChange={setActiveTab}
               items={[
                 {
+                  key: 'overview',
+                  label: 'Overview & Network Details',
+                  content: <TicketNetworkDetailsTab key={ticket.ticketId} ref={network} ticket={ticket} terminal={terminal || (!ebu && !canChange)} save={saveNetworkDetails} fetchLabel={ebu ? undefined : 'Re-fetch Network'} />,
+                },
+                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} readOnly={!ebu && !canChange} attach={attach} remove={removeAttachment} /> },
+                {
                   key: 'activities',
                   label: 'Activities',
                   content: <TicketActivitiesTab ticket={ticket} messages={ticketMessages} activities={activities} addNote={addNote} closeActivity={closeActivity} associateActivity={associateActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
-                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} readOnly={!ebu && !canChange} attach={attach} remove={removeAttachment} /> },
+                { key: 'notes', label: 'Notes', content: <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} blockedReason={p4Rules.notes.blockedStatuses.includes(ticket.status) ? `A note cannot be added to a ${ticket.status} ticket.` : undefined} /> },
                 {
                   key: 'communication',
                   label: 'Communication',
                   content: <TicketCommunicationTab ticketId={ticket.ticketId} customerId={ticket.customerId} ticket={ticket} onSend={notify} />,
                 },
-                { key: 'audit', label: 'Audit Trail', content: <TicketAuditTab ticket={ticket} auditRecords={auditRecords} /> },
-                { key: 'workflow', label: 'Workflow Log', content: <TicketWorkflowTab ticket={ticket} messages={ticketMessages} /> },
+                { key: 'itsm', label: 'ITSM', content: <TicketItsmTab ticket={ticket} rules={p4Rules} canAct={canChange} actions={p4} /> },
+                {
+                  key: 'wfm',
+                  label: 'WFM',
+                  content: (
+                    <TicketAppointmentCard
+                      ticket={ticket}
+                      cfg={wfmCfg}
+                      canAct={canChange && !terminal && !pendingApproval}
+                      openAppointment={() => s.setAppointmentOpen(true)}
+                      cancelAppointment={cancelAppointment}
+                      refresh={refreshAppointment}
+                    />
+                  ),
+                },
+                { key: 'escalation', label: 'Escalation', content: <TicketEscalationTab ticket={ticket} rules={p4Rules} now={new Date(nowMs)} canAct={canChange} actions={p4} /> },
+                {
+                  key: 'resolution',
+                  label: 'Resolution & Feedback',
+                  content: <TicketResolutionTab key={ticket.ticketId} ticket={ticket} rules={p4Rules} issues={actualIssues} customer={customer} canAct={canChange} actions={p4} />,
+                },
+                { key: 'sla', label: 'SLA & Team Time', content: <TicketSlaTab ticket={ticket} rules={p4Rules} now={new Date(nowMs)} auditRecords={auditRecords} /> },
+                {
+                  key: 'audit',
+                  label: 'Audit & Logs',
+                  content: (
+                    <div className="stack">
+                      <TicketAuditTab ticket={ticket} auditRecords={auditRecords} canExport={canSeeTicketAuditTrail(activePersonaId)} />
+                      <h3 className="title title-md">Workflow Log</h3>
+                      <TicketWorkflowTab ticket={ticket} messages={ticketMessages} />
+                    </div>
+                  ),
+                },
               ]}
             />
           </Card>
@@ -252,24 +340,6 @@ function TicketDetailBody() {
         <div className="split-pane-side split-pane-half">
           {/* The scheduled follow-up, when there is one, at the top of this column; rescheduled or cancelled from here or from the action buttons. */}
           <TicketFollowUpCard ticket={ticket} onReschedule={() => setFollowUpOpen(true)} onCancel={cancelFollowUp} />
-
-          <TicketAppointmentCard
-            ticket={ticket}
-            cfg={wfmCfg}
-            canAct={canChange && !terminal && !pendingApproval}
-            openAppointment={() => s.setAppointmentOpen(true)}
-            cancelAppointment={cancelAppointment}
-            refresh={refreshAppointment}
-          />
-
-          {/* The right column runs the Scheduled Follow-Up, Technician Appointment, Notes, Network Details, Interaction Details, Other Tickets. */}
-          <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} />
-
-          {/* Network Details is a container of its own in this column, not a tab of the main card. */}
-          <Card className="p-5" aria-label="Network details">
-            <h2 className="title title-md mb-3">Network Details</h2>
-            <TicketNetworkDetailsTab key={ticket.ticketId} ref={network} ticket={ticket} terminal={terminal || (!ebu && !canChange)} save={saveNetworkDetails} fetchLabel={ebu ? undefined : 'Re-fetch Network'} />
-          </Card>
 
           <TicketInteractionCard ticket={ticket} showGuide={!ebu} />
 

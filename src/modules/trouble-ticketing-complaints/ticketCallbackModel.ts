@@ -3,18 +3,12 @@
 import type { Activity, Callback, CallbackStatus } from './screens/ticketDetailModel';
 import { canChangeFollowUp, readFollowUp } from './followUpModel';
 
-/** The step of every time dropdown on a ticket (activity time, callback time, follow-up time): the 24-hour day in 15-minute steps. */
-export const TIME_STEP_MIN = 15;
-const hhmm = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
-/**
- * The time dropdown's options, 00:00 to 23:45. A time already held that is not on a step (one typed before the dropdown, such as 14:37) is listed too,
- * in its place, so an existing value still shows and is never silently changed.
- */
-export function timeOptions(current?: string): { value: string; label: string }[] {
-  const times = Array.from({ length: (24 * 60) / TIME_STEP_MIN }, (_, i) => hhmm(i * TIME_STEP_MIN));
-  if (current && /^([01]\d|2[0-3]):[0-5]\d$/.test(current) && !times.includes(current)) times.push(current);
-  return times.sort().map((t) => ({ value: t, label: t }));
-}
+/** A date and a time held as two values, and the one "YYYY-MM-DD HH:mm" the combined Date & Time field stores: '' until both are given. */
+export const joinStamp = (date: string, time: string): string => (date && time ? `${date} ${time}` : '');
+export const splitStamp = (stamp: string): { date: string; time: string } => {
+  const [date = '', time = ''] = stamp.split(' ');
+  return { date, time };
+};
 
 export const CALLBACK_STATUSES: readonly CallbackStatus[] = ['Scheduled', 'Done', 'Attempted', 'Missed'];
 

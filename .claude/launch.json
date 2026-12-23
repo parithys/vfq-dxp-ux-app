@@ -4,21 +4,53 @@
     {
       "name": "dxp-ux-app",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5181,
       "autoPort": true
     },
     {
       "name": "dxp-ux-app-prod",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["next", "start", "-p", "5185"],
+      "runtimeArgs": [
+        "next",
+        "start",
+        "-p",
+        "5185"
+      ],
       "port": 5185
     },
     {
       "name": "apk-export-check",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5190", "-d", "/Users/pari/git-projects/vfq-github-1412/vfq-dxp-ux-app-apk/out"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5190",
+        "-d",
+        "/Users/pari/git-projects/vfq-github-1412/vfq-dxp-ux-app-apk/out"
+      ],
       "port": 5190
+    },
+    {
+      "name": "dxp-ux-app-tablet",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "view:tablet"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "dxp-ux-app-mobile",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "view:mobile"
+      ],
+      "port": 5175
     }
   ]
 }

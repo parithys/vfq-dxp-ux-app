@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, DataTable, DateInput, Modal, PageHeader, Select, TabStrip } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, DataTable, DateTimeInput, Modal, PageHeader, TabStrip } from '@vfq-it-stack/dxp-ui';
 import { useNavigate, useSearchParams } from '../../../lib/router';
 import { formatDateTime } from '../../../lib/format';
 import { useEntityOps, useEntityRecords } from '../../../services/entityHooks';
 import { useAction } from '../../../stores/hooks';
 import { notificationActions } from '../../../stores/notificationSlice';
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
-import { FOLLOW_UP_VIEWS, followUpRows, newCallbackActivity, timeOptions } from '../ticketCallbackModel';
+import { FOLLOW_UP_VIEWS, followUpRows, newCallbackActivity, joinStamp, splitStamp } from '../ticketCallbackModel';
 import type { FollowUpRow, FollowUpView } from '../ticketCallbackModel';
 import type { Activity } from './ticketDetailModel';
 import { AllActivitiesTab } from './AllActivitiesTab';
@@ -107,9 +107,8 @@ export function FollowUpsPage() {
           </div>
         }
       >
-        <div className="fields fields-2 time-pick-room">
-          <DateInput label="Callback Date" format="iso" required value={date} onChange={(e) => setDate(e.target.value)} />
-          <Select label="Callback Time (24-Hour)" required tintedPanel value={time} onChange={(e) => setTime(e.target.value)} options={timeOptions()} />
+        <div className="time-pick-room">
+          <DateTimeInput label="Callback Date and Time" required value={joinStamp(date, time)} onChange={(e) => { const v = splitStamp(e.target.value); setDate(v.date); setTime(v.time); }} />
         </div>
       </Modal>
     </div>

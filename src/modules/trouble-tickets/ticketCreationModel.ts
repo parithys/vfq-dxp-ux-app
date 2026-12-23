@@ -1,10 +1,11 @@
 // The rules behind the ticket creation screen of a troubleshooting guide. Pure, so each is testable: what the screen shows comes from the guide's workbook record, the interaction and the
 // customer's records; what it submits is the app's one ticket record (buildNewTicketRecord) with that classification and everything captured on the way.
-import { DEFAULT_QUEUE, buildNewTicketRecord, derivePriorityFromSegment, slaTargetHours } from '../../data/reference/ticketReferenceData';
-import { meaningful } from '../../workspace/customer360/queryFlow/queryFlowModel';
-import { severityOfArea } from '../../workspace/support/createTicketModel';
-import type { ClassifiedIssue } from '../../workspace/support/createTicketModel';
+import { buildNewTicketRecord, slaTargetHours } from '../../data/reference/ticketReferenceData';
+import { meaningful, routeTicket } from '../../workspace/customer360/queryFlow/queryFlowModel';
+import { DEFAULT_TICKET_RULES, assignTicket, derivePriority, findDuplicates, severityOfArea } from '../../workspace/support/createTicketModel';
+import type { ClassifiedIssue, DuplicateResult, ExistingTicket, TicketRules } from '../../workspace/support/createTicketModel';
 import type { Attachment } from '../trouble-ticketing-complaints/screens/ticketDetailModel';
+import { routingOfGuide } from './customerSnapshotModel';
 import { buildEvidence, issueNameOf } from './troubleshootingEngine';
 import type { JourneyDraft, TicketField, TicketFormDraft, TroubleshootingRecord } from './troubleshootingTypes';
 
@@ -53,6 +54,15 @@ export function templateValuesOf(description: string, fields: TicketField[]): Re
   return out;
 }
 
+/** Whether a template field is the customer's preferred callback time (the templates word it "Preferred Time for Callback" and "Preferred Time of Call-back"). */
+export const isCallbackTimeField = (f: Pick<TicketField, 'label'>): boolean => /^preferred time (for|of) call-?back/i.test(f.label.trim());
+
+/** The Description with one field's value set; every other field keeps its line and text, and a line the agent took out stays out. */
+export function withTemplateValue(description: string, fields: TicketField[], id: string, value: string): string {
+  const values = { ...templateValuesOf(description, fields), [id]: value };
+  return written(fields).filter((f) => f.id in values).map((f) => `${f.label}: ${values[f.id]?.trim() ?? ''}`.trimEnd()).join('\n');
+}
+
 export type TicketFormErrors = Partial<Record<'msisdns' | 'description' | 'language' | 'serviceLocation' | 'attachments', string>>;
 
 /** What stops the ticket from being submitted, by field; none when it can be. */
@@ -62,24 +72,29 @@ export function validateTicketForm(i: {
   /** The numbers of the customer's account the ticket may cover. */
   available: string[];
   description: string;
+  /** The template lines the agent fills in Issue-Specific Details; the mandatory ones are checked here. Absent: they are read from the Description. */
+  details?: string;
   language: string;
   fixed: boolean;
   serviceLocation: string;
   attachments: number;
+  /** The documents the configured rules (BRSD CRE-06.4) make mandatory for this ticket, besides the guide's own. */
+  requiredDocuments?: string[];
 }): TicketFormErrors {
   const errors: TicketFormErrors = {};
   const unknown = i.msisdns.filter((m) => !i.available.includes(m));
   if (i.available.length > 0 && i.msisdns.length === 0) errors.msisdns = 'Select at least one MSISDN.';
   else if (unknown.length > 0) errors.msisdns = `${unknown.join(', ')} is not an active service on this account.`;
-  const values = templateValuesOf(i.description, i.fields);
+  const values = templateValuesOf(i.details ?? i.description, i.fields);
   // A mandatory line of the workbook's template that is still in the Description needs its value; a line the agent took out does not apply to this customer.
   const blank = i.fields.filter((f) => f.required && f.id in values && !values[f.id]);
-  if (!i.description.trim()) errors.description = 'Description is required.';
+  if (!i.description.trim()) errors.description = 'This field is required.';
   else if (blank.length > 0) errors.description = `Fill in the mandatory details: ${blank.map((f) => f.label).join(', ')}.`;
-  if (!i.language) errors.language = 'Language is required.';
+  if (!i.language) errors.language = 'This field is required.';
   if (i.fixed && !i.serviceLocation.trim()) errors.serviceLocation = 'Service Location is required for a Fixed service.';
-  const files = i.fields.filter((f) => f.type === 'attachment' && f.required);
-  if (files.length > 0 && i.attachments === 0) errors.attachments = `Attach the mandatory document: ${[...new Set(files.map((f) => f.label))].join(', ')}.`;
+  const files = i.fields.filter((f) => f.type === 'attachment' && f.required).map((f) => f.label);
+  const required = [...new Set([...files, ...(i.requiredDocuments ?? [])])];
+  if (required.length > 0 && i.attachments === 0) errors.attachments = `Attach the mandatory document: ${required.join(', ')}.`;
   return errors;
 }
 
@@ -98,6 +113,18 @@ export function guideSeverity(record: TroubleshootingRecord, issues: ClassifiedI
   const area = meaningful(record.area)?.trim();
   const subArea = meaningful(record.subArea)?.trim();
   return issues && area && subArea ? severityOfArea(issues, area, subArea) : undefined;
+}
+
+/**
+ * The duplicate check before a guide ticket is created (BRSD CRE-03.2 / ASC-01): the customer's existing tickets matched on the configured fields (Service Type, Area, MSISDN) with the status and age rules.
+ * A ticket stores its Area either alone (raised from a guide) or joined with its Sub-Area (raised from Create Ticket), so both readings of the Area are matched and each ticket is listed once.
+ */
+export function guideDuplicates(i: { customerId: string; serviceType: string; area?: string; subArea?: string; msisdns: string[]; existing: ExistingTicket[]; now: number; rules: TicketRules }): DuplicateResult {
+  const area = i.area ?? '';
+  const readings = [...new Set([[i.area, i.subArea].filter(Boolean).join(' - '), area])];
+  const runs = readings.map((a) => findDuplicates({ customerId: i.customerId, category: i.serviceType, area: a, msisdns: i.msisdns }, i.existing, i.now, i.rules));
+  const once = (tickets: ExistingTicket[]): ExistingTicket[] => [...new Map(tickets.map((t) => [t.ticketId, t])).values()];
+  return { open: once(runs.flatMap((r) => r.open)), reopenable: once(runs.flatMap((r) => r.reopenable)) };
 }
 
 /** The form as it stands for the ticket: what the agent entered and chose. */
@@ -119,14 +146,26 @@ export function buildGuideTicket(i: {
   form: TicketSubmission;
   lines: TicketLine[];
   fixed: boolean;
-  customer: { segment?: string; nationality?: string } | undefined;
+  customer: { segment?: string; nationality?: string; accountType?: string } | undefined;
   accountNumber: string | undefined;
   networkDetails: unknown[];
   /** The categorization workbook's issues, which the severity is read from; absent when they could not be loaded. */
   issues?: ClassifiedIssue[];
   actor: string;
+  /** The Create Ticket rules (priority matrix, assignment); the defaults when absent. */
+  rules?: TicketRules;
+  /** The customer's contact details, when the rules ask for them on the ticket (BRSD CRE-03.5). */
+  contact?: { phone?: string; email?: string };
+  /** The customer's CPE, for a Fixed service when the rules ask for it on the ticket. */
+  cpe?: { id: string; cpeModel?: string; serialNumber?: string; macAddress?: string }[];
 }): Record<string, unknown> {
   const { record, draft, form } = i;
+  const rules = i.rules ?? DEFAULT_TICKET_RULES;
+  // BRSD CRE-07.1: the priority from the configurable matrix. ASG-01/02: the queue the issue is routed to, else the Generic queue; ASG-12.1: the team follows the queue; ASG-07.1: the status and sub-status for a queue.
+  const priority = derivePriority(rules.priorityMatrix, { segment: i.customer?.segment, serviceType: ticketServiceType(record, draft), ticketType: record.ticketType, nationality: i.customer?.nationality, language: form.language });
+  const routing = routingOfGuide(i.issues ?? [], { summary: record.summary, subSummary: record.subSummary });
+  const routed = routing ? routeTicket({ routing }, i.customer, form.language)?.queue : undefined;
+  const assignment = assignTicket(rules.assignment, { ttCategory: meaningful(record.ttCategory), area: meaningful(record.area), subArea: meaningful(record.subArea), language: form.language, customerType: i.customer?.accountType }, routed);
   const base = buildNewTicketRecord({
     ticketId: i.ticketId,
     customerId: draft.customerId,
@@ -135,8 +174,8 @@ export function buildGuideTicket(i: {
     template: record.structured.title,
     templateContent: form.description,
     actualIssue: issueNameOf(record),
-    queue: DEFAULT_QUEUE,
-    priority: derivePriorityFromSegment(i.customer?.segment),
+    queue: assignment.queue,
+    priority,
     slaTargetHours: slaTargetHours(i.customer?.nationality),
     createdBy: i.actor,
   });
@@ -149,7 +188,13 @@ export function buildGuideTicket(i: {
     ...(draft.interactionId ? { interactionId: draft.interactionId } : {}),
     ...(i.networkDetails.length > 0 ? { externalSystemDetails: i.networkDetails } : {}),
     ...(i.accountNumber ? { accountId: i.accountNumber } : {}),
+    teamName: assignment.teamName,
+    ...(assignment.assignedTo ? { assignedTo: assignment.assignedTo, assignedAt: at } : {}),
+    ...(assignment.status !== base.status ? { status: assignment.status } : {}),
+    subStatus: assignment.subStatus,
     msisdns: form.msisdns,
+    ...(i.contact && (i.contact.phone || i.contact.email) ? { contactDetails: { phone: i.contact.phone, email: i.contact.email } } : {}),
+    ...(i.cpe?.length ? { cpeDetails: i.cpe.map((c) => ({ id: c.id, model: c.cpeModel, serialNumber: c.serialNumber, macAddress: c.macAddress })) } : {}),
     serviceDetails: form.msisdns.map((m) => ({ msisdn: m, plan: i.lines.find((l) => l.identifier === m)?.label })),
     ...(draft.serviceType ? { serviceType: draft.serviceType } : {}),
     ticketType: record.ticketType,
@@ -161,7 +206,7 @@ export function buildGuideTicket(i: {
     language: form.language,
     ...(location ? { serviceLocation: location } : {}),
     // The ticket's page lists these under their group.
-    issueFields: [{ group: 'Ticket Information', label: 'Language (A+E)', value: form.language }, ...(location ? [{ group: 'Ticket Information', label: 'Service Location', value: location }] : [])],
+    issueFields: [{ group: 'Ticket Information', label: 'Language (A+E)', value: form.language }, { group: 'Ticket Information', label: 'Team Name', value: assignment.teamName }, ...(location ? [{ group: 'Ticket Information', label: 'Service Location', value: location }] : [])],
     attachments: form.attachments,
     activities: [
       ...draft.activity.filter((a) => a.event === SMS_SENT).map((a) => auto(`SMS sent to the customer before the ticket was submitted: ${a.value ?? ''}`, a.at)),
@@ -174,3 +219,19 @@ export function buildGuideTicket(i: {
 
 /** The draft's event for an SMS sent from the screen; the ticket's timeline opens with it. */
 export const SMS_SENT = 'SMS sent';
+
+/** The Create Ticket draft's save status (P3 header): kept the moment a field changes, so it is saved at the draft's own update time; a draft never edited has nothing saved yet. */
+export function draftSaveLabel(draft: { ticketForm?: object; updatedAt?: string }, formatTime: (iso: string) => string): string {
+  return draft.ticketForm && draft.updatedAt ? `Draft saved at ${formatTime(draft.updatedAt)}` : 'Draft not saved yet: nothing entered';
+}
+
+/** The Description's starting text: every Relevant Details row of the Customer Snapshot as "Label: value", the way the snapshot shows it ("Not available" where the records hold nothing). */
+export const relevantDetailsText = (rows: { label: string; value: string | undefined }[], plain: (value: string) => string = (v) => v): string =>
+  rows.map((r) => `${r.label}: ${r.value === undefined || r.value === '' ? 'Not available' : plain(r.value)}`).join('\n');
+
+/** The ticket's Description: what the agent wrote, then the Issue-Specific Details that have a value, one "Label: value" line each. */
+export function ticketDescription(description: string, details: string, fields: TicketField[]): string {
+  const values = templateValuesOf(details, fields);
+  const lines = written(fields).filter((f) => values[f.id]?.trim()).map((f) => `${f.label}: ${values[f.id].trim()}`);
+  return [description.trim(), lines.join('\n')].filter(Boolean).join('\n\n');
+}

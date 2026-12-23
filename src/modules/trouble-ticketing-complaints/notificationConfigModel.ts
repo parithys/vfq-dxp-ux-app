@@ -28,7 +28,7 @@ export interface NotificationEvent {
 
 export interface NotificationConfig {
   channels: NotificationChannel[];
-  languages: { supported: string[]; default: string };
+  languages: { supported: string[]; default: string; sms?: string[] };
   internalAudiences: string[];
   customerRecipients: CustomerRecipientRole[];
   events: NotificationEvent[];
@@ -38,6 +38,9 @@ export interface NotificationConfig {
 export function resolveLanguage(preferred: string | null | undefined, config: Pick<NotificationConfig, 'languages'>): string {
   return preferred && config.languages.supported.includes(preferred) ? preferred : config.languages.default;
 }
+
+/** The languages an SMS may be sent in: English only unless the configuration lists others. */
+export const smsLanguages = (config?: Pick<NotificationConfig, 'languages'> | null): string[] => config?.languages.sms?.length ? config.languages.sms : ['English'];
 
 export const enabledChannels = (config: Pick<NotificationConfig, 'channels'>): string[] => config.channels.filter((c) => c.enabled).map((c) => c.key);
 

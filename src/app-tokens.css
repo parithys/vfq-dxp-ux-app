@@ -1,6 +1,11 @@
 /* The application's own design tokens (offer tones, journey and footer dimensions, page-specific sizes): not part of the design-system library. */
 
 :root {
+  /* Container corners, app-wide: every card, panel, pop-up, tab frame and the dashboard banner has the form fields' 12px corners. The library's own values (16px to 24px) are overridden here, so change the size here only. */
+  --radius-card: var(--radius-button);
+  --radius-card-lg: var(--radius-button);
+  --radius-md: var(--radius-button);
+  --radius-lg: var(--radius-button);
   /* Hover on a selectable card: a lighter wash of the selected fill. Hover changes the background only - never the border or a ring. */
   --detail-icon-tile-bg: color-mix(in oklab, var(--bg), var(--field-hover-border) 18%);  /* the tile behind a detail icon (Identity Details, the document cards): a soft teal, stronger than --surface but well short of a solid fill */
   --upload-section-bg: color-mix(in oklab, var(--bg), var(--field-hover-border) 7%); /* 4.6:1 on the page tint, where the wizard rail shows it */
@@ -39,7 +44,8 @@
   --toast-dot-error: color-mix(in oklab, var(--danger), white 30%);
   --toast-dot-warning: color-mix(in oklab, var(--warn), white 15%);
   --size-table-full-max-h: 70vh;
-  --size-time-pick-room: 18rem;     /* a pop-up holding a time dropdown: room for its open list inside the pop-up */    /* the Tickets table in Full View: taller lists scroll inside it */
+  --size-floating-bar-clearance: 5rem; /* room under a page's last container for the fixed button bar (about 4.5rem tall) */
+  --size-time-pick-room: 31rem;     /* a pop-up holding a time dropdown: room for its open calendar and time list inside the pop-up */    /* the Tickets table in Full View: taller lists scroll inside it */
   --size-dropzone-min-h: 9rem;      /* upload drop zones */
   --size-field-message-max-w: 24rem;/* wrapped error lists under an upload zone */
   /* Layout dimensions that used to be arbitrary lengths in a class (w-[280px], max-w-[34rem] ...): named here once, read through var(). */

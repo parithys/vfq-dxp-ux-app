@@ -28,6 +28,15 @@ export function queryAreaOfGuide(issues: QueryIssue[], guide: { summary: string;
   return areas.size === 1 ? [...areas][0] : undefined;
 }
 
+/** How the query issue a guide's Summary and Sub-Summary name is routed (the categorization workbook's routing), when the issues they name all agree; none otherwise (same rule as `queryTypeOfGuide`). */
+export function routingOfGuide(issues: Pick<QueryIssue, 'summary' | 'subSummary' | 'routing'>[], guide: { summary: string; subSummary: string }): QueryIssue['routing'] | undefined {
+  const summary = norm(guide.summary);
+  if (!summary) return undefined;
+  const named = issues.filter((i) => norm(i.summary) === summary && norm(i.subSummary) === norm(guide.subSummary));
+  const kinds = new Set(named.map((i) => i.routing ?? ''));
+  return named.length > 0 && kinds.size === 1 ? named[0].routing : undefined;
+}
+
 /** The Interaction Type (the catalogue's ticket category) of the query issue a guide's Summary and Sub-Summary name, when they name one only (same rule as `queryTypeOfGuide`). */
 export function interactionTypeOfGuide(issues: QueryIssue[], guide: { summary: string; subSummary: string }): string | undefined {
   const summary = norm(guide.summary);
