@@ -10,6 +10,8 @@ import { ActionButton, FilterSelect, GridTable, IconTile, KpiGrid, KpiTile, Link
 import { IC, fmtDate, fmtDateTime, type Tone } from './c360KitModel';
 import { Dv } from '../demoValues';
 import { troubleTicketWorkflowPath } from '../../../modules/trouble-tickets/troubleTicketRoutes';
+import { draftTicketsOf, type DraftTicket } from '../../../modules/trouble-tickets/draftTickets';
+import { useTroubleshootingCatalogue, useTroubleshootingState } from '../../../modules/trouble-tickets/useTroubleshooting';
 
 const TICKET_DETAIL_ROUTE = '/trouble-ticketing-complaints/ticket-homepage';
 const RESOLVED = new Set(['Solved', 'Completed', 'Closed']);
@@ -43,6 +45,8 @@ interface Ticket {
   resolved: boolean;
   overdue: boolean;
   pendingCustomer: boolean;
+  /** A ticket still being raised (not submitted): it is resumed, not opened. */
+  draft?: DraftTicket;
 }
 
 /** "3-Medium" -> "Medium"; the number prefix is the LOV's sort key, not part of the label. */
@@ -118,7 +122,30 @@ export function C360TicketsSupport({
   const [range, setRange] = useState('6m');
   const [pickedId, setPickedId] = useState<string>();
 
-  const tickets: Ticket[] = useMemo(
+  // Tickets raised but not submitted (guides taken to Create Ticket and saved): listed as Draft, resumed with their entries.
+  const customerId = data.customer.customerId;
+  const guideState = useTroubleshootingState();
+  const { catalogue: guides } = useTroubleshootingCatalogue();
+  const draftRows: Ticket[] = draftTicketsOf(guideState.state.drafts, customerId, guides?.records ?? []).map((d) => ({
+    id: d.ticketId,
+    raw: {},
+    type: d.ticketType,
+    subType: d.area,
+    issue: d.issue,
+    status: 'Draft',
+    priority: '-',
+    createdAt: d.openedAt,
+    createdBy: undefined,
+    assignedTo: undefined,
+    slaHours: undefined,
+    open: false,
+    resolved: false,
+    overdue: false,
+    pendingCustomer: false,
+    draft: d,
+  }));
+
+  const submitted: Ticket[] = useMemo(
     () =>
       data.tickets
         .map((t) => {
@@ -146,6 +173,7 @@ export function C360TicketsSupport({
         .sort((a, b) => b.createdAt - a.createdAt),
     [data.tickets, now],
   );
+  const tickets: Ticket[] = [...draftRows, ...submitted].sort((a, b) => b.createdAt - a.createdAt);
 
   const days = RANGES.find((r) => r.value === range)?.days ?? 0;
   const inRange = tickets.filter((t) => days === 0 || t.createdAt >= now - days * DAY);
@@ -155,6 +183,7 @@ export function C360TicketsSupport({
     resolved: inRange.filter((t) => t.resolved).length,
     overdue: inRange.filter((t) => t.overdue).length,
     pending: inRange.filter((t) => t.pendingCustomer).length,
+    draft: inRange.filter((t) => t.draft).length,
   };
 
   const q = query.trim().toLowerCase();
@@ -163,6 +192,7 @@ export function C360TicketsSupport({
     if (tab === 'resolved' && !t.resolved) return false;
     if (tab === 'overdue' && !t.overdue) return false;
     if (tab === 'pending' && !t.pendingCustomer) return false;
+    if (tab === 'draft' && !t.draft) return false;
     if (typeFilter !== 'all' && t.type !== typeFilter) return false;
     if (statusFilter !== 'all' && t.status !== statusFilter) return false;
     if (q && ![t.id, t.type, t.subType, t.issue, t.status, t.createdBy].some((v) => v?.toLowerCase().includes(q))) return false;
@@ -221,6 +251,7 @@ export function C360TicketsSupport({
             { key: 'resolved', label: 'Resolved', icon: IC.shieldCheck, tone: 'green' },
             { key: 'overdue', label: 'Overdue', icon: IC.alert, tone: 'red' },
             { key: 'pending', label: 'Pending Customer Action', icon: IC.clock, tone: 'purple' },
+            { key: 'draft', label: 'Draft', icon: IC.file, tone: 'blue' },
           ] as { key: keyof typeof tabCount; label: string; icon: string; tone: Tone }[]
         ).map((k) => (
           <KpiTile key={k.key} icon={k.icon} tone={k.tone} label={k.label} value={tabCount[k.key]} caption={tab === k.key && k.key !== 'all' ? 'Filtered - click to clear' : undefined} onClick={() => setTab(tab === k.key ? 'all' : k.key)} />
@@ -275,7 +306,9 @@ export function C360TicketsSupport({
 
         {/* Right: the selected ticket - its details, activity and related records. */}
         <aside className="card p-4 space-y-4 min-w-0">
-          {selected ? (
+          {selected?.draft ? (
+            <DraftPanel draft={selected.draft} onResume={() => navigate(selected.draft!.resumePath)} />
+          ) : selected ? (
             <>
               <div className="cluster">
                 <IconTile icon={IC.tag} tone="blue" />
@@ -344,5 +377,38 @@ export function C360TicketsSupport({
       </div>
 
     </TabPage>
+  );
+}
+
+/** A ticket still being raised: what it holds, and Resume Draft to carry on at Create Ticket with everything already entered. */
+function DraftPanel({ draft, onResume }: { draft: DraftTicket; onResume: () => void }) {
+  const at = (ms: number) => fmtStamp(ms) ?? '-';
+  return (
+    <>
+      <div className="cluster">
+        <IconTile icon={IC.tag} tone="blue" />
+        <span className="title title-lg min-w-0 break-words">{draft.ticketId}</span>
+        <StatusPill status="Draft" />
+        <span className="ml-auto">
+          <ActionButton primary icon={IC.refresh} onClick={onResume}>
+            Resume Draft
+          </ActionButton>
+        </span>
+      </div>
+      <Panel icon={IC.file} title="Draft Details" className="bg-surface-half">
+        <DetailRows
+          rows={[
+            { label: 'Ticket Type', value: draft.ticketType, strong: false },
+            { label: 'Sub Type', value: draft.area ?? '-', strong: false },
+            { label: 'Actual Issue', value: draft.issue, strong: false },
+            { label: 'Service / MSISDN', value: draft.msisdn ?? '-', strong: false },
+            { label: 'Interaction', value: draft.interactionId ?? '-', strong: false },
+            { label: 'Started', value: at(draft.openedAt), strong: false },
+            { label: 'Last Saved', value: at(draft.savedAt), strong: false },
+          ]}
+        />
+      </Panel>
+      <p className="caption-secondary">This ticket has not been submitted. Resume it to continue with everything entered so far.</p>
+    </>
   );
 }

@@ -3461,11 +3461,11 @@
     @apply -mx-5 flex flex-col gap-2 border-t border-border-soft px-5 pb-1 pt-3;
   }
   .convo-send {
-    @apply shrink-0 rounded-[var(--radius-pill)]! border-0! bg-[image:var(--accent-gradient)]! text-accent-on! hover:bg-[image:var(--accent-gradient-hover)]!;
+    @apply shrink-0 rounded-[var(--radius-pill)]! border-0! bg-[var(--convo-accent)]! text-accent-on! hover:opacity-90;
   }
-  /* The answer field's border is the Send button's accent. */
+  /* The answer field's border is the Send button's colour. */
   .convo-composer-input {
-    @apply min-w-48 flex-1 not-focus:border-[var(--accent)];
+    @apply min-w-48 flex-1 not-focus:border-[var(--convo-accent)];
   }
   .convo-note {
     @apply text-center text-[length:var(--fs-caption)] text-muted;
@@ -3477,4 +3477,9 @@
   .form-section {
     @apply space-y-4 px-6 py-5;
   }
+}
+
+/* Create Ticket: a field that holds a value is tinted (marked data-filled by the page), an empty one stays white, and a disabled or read-only one keeps its own grey. Unlayered, so it wins over the field's own background utility. */
+#ticket-creation [data-filled='true']:not(:disabled, [readonly]) {
+  background-color: var(--field-filled-bg);
 }

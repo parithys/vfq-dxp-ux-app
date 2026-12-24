@@ -6,6 +6,7 @@ import { Badge, Button, Card, DateInput, DateTimeInput, Input, Modal, Select, Te
 import type { ActionState, DuplicateAction } from './duplicateActionsModel';
 import type { DuplicateResult } from '../../workspace/support/createTicketModel';
 import type { TicketField, TroubleshootingEvidence } from './troubleshootingTypes';
+import { isCallbackTimeField } from './ticketCreationModel';
 
 /**
  * The duplicate check's result on the ticket creation screen (BRSD CRE-03.2, ASC-01): an open matching ticket stops the submit and is linked to its detail view, where it can be escalated with a
@@ -54,11 +55,11 @@ export function DuplicateNotices({ duplicates, reopenWindowDays, onView }: { dup
  * What the ticket takes from the interaction (BRSD CRE-03.3 / 03.6): the probing questions and answers, the system checks, the guided actions and their outcomes, and the details fetched from the
  * external systems. It is read-only here and goes to the ticket as it is.
  */
-export function TroubleshootingCaptured({ evidence, externalCount }: { evidence: TroubleshootingEvidence; externalCount: number }) {
+export function TroubleshootingCaptured({ evidence }: { evidence: TroubleshootingEvidence }) {
   const checks = evidence.diagnostics?.results ?? [];
   const [shown, setShown] = useState<Record<string, boolean>>({});
   // Each part is a row like the customer snapshot's: its icon, its title and a chevron that opens it on its own.
-  const row = (key: string, title: string, icon: string, count: number, empty: string, items: { q: string; a: string; at?: string; tone?: 'pass' | 'fail' }[]) => (
+  const row = (key: string, title: string, icon: string, count: number, empty: string, items: { q: string; a: string; tag?: string; at?: string; tone?: 'pass' | 'fail' }[]) => (
     <section key={key} className="divider-bottom">
       <div className="snapshot-row px-0">
         <button type="button" className="row gap-3 text-left focus-ring snapshot-row-button" aria-expanded={!!shown[key]} aria-controls={`ticket-evidence-${key}`} onClick={() => setShown({ ...shown, [key]: !shown[key] })}>
@@ -67,9 +68,10 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
           <Icon path={shown[key] ? CHEVRON_DOWN : CHEVRON_RIGHT} className="icon-sm" />
         </button>
       </div>
+      {/* The details start under the row's title: the icon (5 space units) and the gap (3) are skipped. */}
       <div id={`ticket-evidence-${key}`} className="snapshot-body px-0" hidden={!shown[key]}>
         {items.length === 0 ? (
-          <p className="muted-body">{empty}</p>
+          <p className="muted-body pl-8">{empty}</p>
         ) : items.some((i) => i.at) ? (
             <ol className="timeline timeline-under-icon mt-3" aria-label={title}>
               {items.map((i) => (
@@ -77,18 +79,21 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
                   <span className={`timeline-dot timeline-dot-${i.tone ?? 'pass'}`} aria-hidden="true" />
                   <div className="timeline-body">
                     <span className="title title-sm">{i.q}</span>
-                    <span className="caption-secondary">{i.a}</span>
+                    <span className="row gap-2 mt-1">
+                      {i.tag && <Badge variant="filled-neutral">{i.tag}</Badge>}
+                      <span className="caption-secondary">{i.a}</span>
+                    </span>
                   </div>
                   {i.at && <span className="caption-secondary shrink-0">{formatTime(i.at)}</span>}
                 </li>
               ))}
             </ol>
           ) : (
-            <dl className="detail-list">
+            <dl className="detail-list pl-8">
               {items.map((i) => (
                 <div key={i.q} className="detail-row flex-col gap-1">
-                  <dt className="detail-row-label">{i.q}</dt>
-                  <dd className="detail-row-value text-left">{i.a}</dd>
+                  <dt className="detail-row-label font-semibold text-fg">{i.q}</dt>
+                  <dd className="detail-row-value font-normal text-left">{i.tag ? `${i.tag}: ${i.a}` : i.a}</dd>
                 </div>
               ))}
             </dl>
@@ -99,13 +104,11 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
   return (
     <Card className="ticket-section p-5" aria-label="Troubleshooting Information">
       <h2 className="ticket-section-title">Troubleshooting Information</h2>
-      <p className="caption-secondary">What was captured during the interaction goes to the ticket with it. Outcome: {evidence.outcome}.</p>
       <div>
         {row('probing', 'Customer Probing', IC.clipboard, evidence.probes.length, 'No probing answers were recorded.', evidence.probes.map((p) => ({ q: p.question, a: p.answer })))}
-        {row('checks', 'System Checks', IC.shieldCheck, checks.length, 'No system checks were run.', checks.map((c) => ({ q: c.check, a: `${c.status}: ${c.result}`, at: evidence.diagnostics?.ranAt, tone: c.status === 'Fail' ? 'fail' : 'pass' })))}
+        {row('checks', 'System Checks', IC.shieldCheck, checks.length, 'No system checks were run.', checks.map((c) => ({ q: c.check, a: c.result, tag: c.status, at: evidence.diagnostics?.ranAt, tone: c.status === 'Fail' ? 'fail' : 'pass' })))}
         {row('guided', 'Guided Troubleshooting', IC.target, evidence.actions.length, 'No guided actions were recorded.', evidence.actions.map((a) => ({ q: a.action, a: a.reason ? (a.status === 'Completed' ? a.reason : `${a.status}: ${a.reason}`) : a.status })))}
       </div>
-      <p className="caption-secondary">{externalCount > 0 ? `Details from external systems (AM, BNG, IN): ${externalCount} saved with the interaction.` : 'No details were retrieved from external systems (AM, BNG, IN).'}</p>
     </Card>
   );
 }
@@ -114,13 +117,13 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
  * The details the issue's template asks for that the customer's records do not answer, and the customer's preferred callback time, each as its own entry. They are the lines of the Description:
  * what is typed here is written into it, and what is typed in it shows here. A mandatory one is marked; it is reported once the agent tries to submit.
  */
-export function IssueSpecificDetails({ fields, values, errorOf, onChange }: { fields: TicketField[]; values: Record<string, string>; errorOf: (field: TicketField) => string | undefined; onChange: (id: string, value: string) => void }) {
-  if (fields.length === 0) return null;
+export function IssueSpecificDetails({ fields, values, errorOf, onChange, actualIssue }: { fields: TicketField[]; values: Record<string, string>; errorOf: (field: TicketField) => string | undefined; onChange: (id: string, value: string) => void; actualIssue?: string }) {
+  if (fields.length === 0 && !actualIssue) return null;
   const control = (f: TicketField) => {
     const value = values[f.id] ?? '';
     const error = errorOf(f);
     // A date and a time (24-hour) chosen from the app's own pickers; kept as "2026-12-23 14:30" in the Description.
-    if (f.type === 'datetime-local') {
+    if (f.type === 'datetime-local' || isCallbackTimeField(f)) {
       return <DateTimeInput label={f.label} required={f.required} error={error} value={value} onChange={(e) => onChange(f.id, e.target.value)} />;
     }
     if (f.type === 'textarea') return <Textarea label={f.label} required={f.required} rows={3} error={error} value={value} onChange={(e) => onChange(f.id, e.target.value)} />;
@@ -131,6 +134,12 @@ export function IssueSpecificDetails({ fields, values, errorOf, onChange }: { fi
   return (
     <Card className="ticket-section p-5" aria-label="Issue-Specific Details">
       <h2 className="ticket-section-title">Issue-Specific Details</h2>
+      {actualIssue && (
+        <p className="body-text mb-4" data-testid="selected-actual-issue">
+          <span className="text-muted">Actual Issue: </span>
+          <strong>{actualIssue}</strong>
+        </p>
+      )}
       <div className="fields-2">
         {fields.map((f) => (
           <div key={f.id} className={f.type === 'textarea' ? 'col-span-full' : undefined}>
@@ -138,6 +147,7 @@ export function IssueSpecificDetails({ fields, values, errorOf, onChange }: { fi
           </div>
         ))}
       </div>
+      {fields.length === 0 && <p className="body-text text-muted">No issue-specific details are defined for this issue.</p>}
     </Card>
   );
 }

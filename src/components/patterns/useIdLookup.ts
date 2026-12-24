@@ -240,7 +240,7 @@ export function useIdLookup({ value, onChange, allowedIdTypes, autoDetectIdType,
     };
   }, [cardCustomerId, idType]);
 
-  // New Customer journey (no customer on screen): the card drawn in the reader is the HRN demo person's, so the card's printed name, date of
+  // New Customer journey (no customer on screen): the card drawn in the reader is the standard demo person's, so the card's printed name, date of
   // birth and nationality are the ones MOI will return for the number the reader then reads. Reconciliation compares them.
   useEffect(() => {
     if (!asNewCustomer || cardCustomerId) return;
@@ -766,7 +766,7 @@ export function useIdLookup({ value, onChange, allowedIdTypes, autoDetectIdType,
     const ownDocs = cardCustomerId
       ? docs.filter((d) => (d as { customerId?: string }).customerId === cardCustomerId)
       : undefined;
-    // New Customer journey: the reader returns the HRN demo person (a NAS identity), for the first detectable type that has one.
+    // New Customer journey: the reader returns the standard demo person (a NAS identity), for the first detectable type that has one.
     if (asNewCustomer && !cardCustomerId) {
       const nas = await listEntities<DemoNasRecord>('nas-records');
       for (const t of detectable) {

@@ -173,3 +173,15 @@ test('the ticket carries the customer\'s contact details and, for a Fixed servic
   assert.equal('contactDetails' in none, false);
   assert.equal('cpeDetails' in none, false);
 });
+
+test('demo build: an empty Description or an unfilled mandatory template line does not block the submit; production blocks it, and the other checks apply in both', () => {
+  const fields = [{ id: 'comments', label: 'Comments', type: 'text', required: true }];
+  const base = { fields, msisdns: ['55513069'], available: ['55513069'], language: 'English', fixed: false, serviceLocation: '', attachments: 0 };
+  const empty = { ...base, description: '' };
+  const unfilled = { ...base, description: 'Comments:', details: 'Comments:' };
+  assert.deepEqual(m.validateTicketForm({ ...empty, demo: true }), {});
+  assert.deepEqual(m.validateTicketForm({ ...unfilled, demo: true }), {});
+  assert.ok(m.validateTicketForm({ ...empty, demo: false }).description);
+  assert.ok(m.validateTicketForm({ ...unfilled, demo: false }).description);
+  assert.ok(m.validateTicketForm({ ...empty, demo: true, language: '' }).language, 'the language is required in the demo too');
+});

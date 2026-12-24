@@ -2,7 +2,7 @@ import type { QidImageUploadValue } from '../domain/qidImageUploadModel';
 import { tidyDmy } from '@vfq-it-stack/dxp-ui';
 import type { QidType } from '../domain/QidInput';
 import { isHrn } from '../../engines/hrnConfiguration';
-import { isIdExpired } from '../../engines/eligibilityEngine';
+import { ageOn, isIdExpired } from '../../engines/eligibilityEngine';
 import { SHOW_DEMO_CONTENT } from '../../data/synthetic/syntheticMarker';
 
 /** A customer record that shares the scanned ID with others - offered to the agent to choose from. */
@@ -211,16 +211,19 @@ export interface DemoNasRecord {
 
 /**
  * The person the demo reader returns in the New Customer journey (every ID there is treated as a new customer, so the card is a NAS
- * identity, never a Siebel customer): the first unexpired NAS record of the given document type whose nationality is HRN. Demo scope,
- * stated plainly - a real reader returns whatever card is in it. The same record drives the card drawn in the reader, the number the
- * reader reads and what MOI returns, so the scan reconciles. Undefined when the type has no HRN record (the reader then behaves as before).
+ * identity, never a Siebel customer): the first unexpired adult NAS record of the given document type whose nationality is NOT HRN, so the
+ * demo takes the happy path (no HRN advance, no approval routing). Demo scope, stated plainly - a real reader returns whatever card is in it.
+ * The same record drives the card drawn in the reader, the number the reader reads and what MOI returns, so the scan reconciles. Undefined when
+ * the type has no such record (the reader then behaves as before). The HRN people stay reachable with `?demoNas=` (below).
  */
-export function pickHrnDemoNas<R extends DemoNasRecord>(records: readonly R[], documentType: string, now: Date = new Date()): R | undefined {
-  return records.find((r) => r.documentType === documentType && isHrn(r.nationality) && !(r.expiryDate && isIdExpired(r.expiryDate, now)));
+export function pickStandardDemoNas<R extends DemoNasRecord>(records: readonly R[], documentType: string, now: Date = new Date()): R | undefined {
+  return records.find(
+    (r) => r.documentType === documentType && !isHrn(r.nationality) && !(r.expiryDate && isIdExpired(r.expiryDate, now)) && (ageOn(r.dob, now) ?? 0) >= 18,
+  );
 }
 
 /**
- * Review aid (demo content only, like `?device=tablet`): `?demoNas=<ID number>` makes the demo reader return that registry person instead of the HRN
+ * Review aid (demo content only, like `?device=tablet`): `?demoNas=<ID number>` makes the demo reader return that registry person instead of the standard
  * default, so a New Customer journey can be tried with any NAS identity. Remembered for the tab, so moving between pages keeps it; `?demoNas=` (empty)
  * clears it. Ignored when the number is not a NAS record of the document type, or the card has expired: the default person is returned.
  */
@@ -239,10 +242,10 @@ export function requestedDemoNas(): string | undefined {
   }
 }
 
-/** The person the demo reader returns: the registry person asked for with `?demoNas=` (see above), else the HRN default (pickHrnDemoNas). */
+/** The person the demo reader returns: the registry person asked for with `?demoNas=` (see above), else the standard default (pickStandardDemoNas). */
 export function pickDemoNas<R extends DemoNasRecord>(records: readonly R[], documentType: string, now: Date = new Date(), requested: string | undefined = requestedDemoNas()): R | undefined {
   const asked = requested ? records.find((r) => r.documentType === documentType && r.documentNumber === requested && !(r.expiryDate && isIdExpired(r.expiryDate, now))) : undefined;
-  return asked ?? pickHrnDemoNas(records, documentType, now);
+  return asked ?? pickStandardDemoNas(records, documentType, now);
 }
 
 /**

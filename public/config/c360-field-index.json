@@ -1073,6 +1073,12 @@
    "tab": "tickets-support",
    "section": null,
    "sectionId": null,
+   "field": "Draft"
+  },
+  {
+   "tab": "tickets-support",
+   "section": null,
+   "sectionId": null,
    "field": "Ticket Type"
   },
   {
@@ -1152,6 +1158,48 @@
    "section": "Ticket Details",
    "sectionId": "c360-ticket-details",
    "field": "Notes"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Ticket Type"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Sub Type"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Actual Issue"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Service / MSISDN"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Interaction"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Started"
+  },
+  {
+   "tab": "tickets-support",
+   "section": "Draft Details",
+   "sectionId": "c360-draft-details",
+   "field": "Last Saved"
   },
   {
    "tab": "activities",

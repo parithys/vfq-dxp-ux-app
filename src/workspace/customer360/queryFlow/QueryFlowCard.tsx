@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, EmptyState, Icon, CHEVRON_RIGHT, PAUSE, PLAY } from '@vfq-it-stack/dxp-ui';
+import { Button, EmptyState, Icon, CHEVRON_RIGHT, PAUSE } from '@vfq-it-stack/dxp-ui';
 import type { Customer360Data } from '../../../engines/customer360Engine';
 import type { CustomerService } from '../../../engines/customerServicesEngine';
 import { IconTile, SearchBox } from '../sections/C360Kit';
@@ -178,10 +178,10 @@ export function QueryFlowCard({
             <h2 className="text-on-dark font-bold text-[length:var(--fs-h4)]">How can we help today?</h2>
           </div>
           <div ref={toggleRef} className="cluster gap-2">
-            {ongoing && (
-              <button type="button" className="row gap-2 on-dark-chip-btn" onClick={() => setPaused(!paused)}>
-                <Icon path={paused ? PLAY : PAUSE} className="icon-sm" />
-                {paused ? 'Resume Search' : 'Pause Search'}
+            {ongoing && !paused && (
+              <button type="button" className="row gap-2 on-dark-chip-btn" onClick={() => setPaused(true)}>
+                <Icon path={PAUSE} className="icon-sm" />
+                Pause Search
               </button>
             )}
             {chosen && !paused && (
@@ -209,7 +209,7 @@ export function QueryFlowCard({
       </div>
       {paused && (
         <div className="p-5">
-          <div role="status" className="notice-info p-4">
+          <div role="status" className="notice-info p-4 cursor-pointer" onClick={() => setPaused(false)} title="Click to resume the search">
             <p className="title title-sm">Search Paused</p>
             <p className="body-text mt-1">
               {[
@@ -219,7 +219,7 @@ export function QueryFlowCard({
                 `Paused ${formatDateTime(pausedAt)}`,
               ].filter(Boolean).join(' · ')}
             </p>
-            <p className="caption-secondary mt-1">Everything entered so far is kept. You can work in other views and resume from here.</p>
+            <p className="caption-secondary mt-1">Everything entered so far is kept. You can work in other views; select this message to resume.</p>
           </div>
         </div>
       )}

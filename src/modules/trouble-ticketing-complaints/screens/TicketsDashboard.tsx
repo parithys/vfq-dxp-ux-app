@@ -111,7 +111,7 @@ export function NewTicketButton() {
   const persona = useAppSelector((s) => s.persona.activePersonaId);
   if (!canPerformFeature(persona, 'tickets.dashboard', 'Create')) return null;
   // size="sm" (32px) fits inside the header's 36px title line; the default 42px button would make this band taller than every other title band.
-  return <Button size="sm" onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>Create New Ticket</Button>;
+  return <Button size="sm" onClick={() => navigate('/customer-search', { state: { newTicket: true } })}>Start Interaction</Button>;
 }
 
 /**

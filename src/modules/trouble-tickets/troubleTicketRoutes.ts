@@ -5,3 +5,6 @@ export const TROUBLE_TICKET_WORKFLOW_PATH = '/trouble-tickets/new';
 export function troubleTicketWorkflowPath(customerId?: string): string {
   return customerId ? `${TROUBLE_TICKET_WORKFLOW_PATH}?customerId=${encodeURIComponent(customerId)}` : TROUBLE_TICKET_WORKFLOW_PATH;
 }
+
+/** A ticket draft's way back in: the guide it was raised from, at its Create Ticket step, with everything entered so far kept in the draft. */
+export const troubleTicketDraftPath = (customerId: string, guideId: string): string => `${troubleTicketWorkflowPath(customerId)}&guide=${encodeURIComponent(guideId)}&step=ticket`;

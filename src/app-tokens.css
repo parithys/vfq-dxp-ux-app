@@ -8,6 +8,7 @@
   --radius-lg: var(--radius-button);
   /* Hover on a selectable card: a lighter wash of the selected fill. Hover changes the background only - never the border or a ring. */
   --detail-icon-tile-bg: color-mix(in oklab, var(--bg), var(--field-hover-border) 18%);  /* the tile behind a detail icon (Identity Details, the document cards): a soft teal, stronger than --surface but well short of a solid fill */
+  --field-filled-bg: color-mix(in oklab, var(--bg), var(--field-hover-border) 6%); /* a field that holds a value (Create Ticket): a pale teal, so it reads apart from the white of an empty one */
   --upload-section-bg: color-mix(in oklab, var(--bg), var(--field-hover-border) 7%); /* 4.6:1 on the page tint, where the wizard rail shows it */
   --nav-section: var(--muted-2);
   --nav-group-bg: var(--surface-warm);
@@ -18,6 +19,7 @@
   --shadow-dash-card-hover: 0 2px 4px rgba(20,30,50,0.06), 0 14px 30px -10px rgba(20,30,50,0.24);
   /* "Customer view" toggle (idle): pale teal-grey fill, teal label. */
   --brand-plum: #5e2750; /* brand aubergine */
+  --convo-accent: #008090; /* the Guided Troubleshooting answer field's border and its Send button (white label 4.9:1) */
   /* The running-total panel on the Add-ons step: a fixed dark navy in both themes, white text on it (15:1). */
   /* The tone of a Recommended Offers card (set by .offer-tone-*): the text / rule colour and the wash. Plain until a tone is applied. */
   --offer-fg: var(--muted);
@@ -79,10 +81,12 @@
 :root.dark {
   --nav-section: #a3a7ac;
   --brand-plum: #e3b8d8;
+  --convo-accent: #008090;
   --shadow-dash-card: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -10px rgba(0,0,0,0.6);
   --shadow-dash-card-hover: 0 2px 4px rgba(0,0,0,0.45), 0 14px 30px -10px rgba(0,0,0,0.7);
   --nav-group-bg: rgba(187,183,255,.12);
   --detail-icon-tile-bg: color-mix(in oklab, var(--bg), var(--link) 20%);
+  --field-filled-bg: color-mix(in oklab, var(--bg), var(--link) 9%);
   --upload-section-bg: color-mix(in oklab, var(--bg), var(--link) 8%);
 }
 :root.dark {

@@ -28,6 +28,28 @@ export function isFixedService(serviceType: string | undefined, lines: { tab: st
   return lines.some((l) => l.tab === 'fibre');
 }
 
+const squash = (s: string | undefined) => (s ?? '').trim().replace(/\s+/g, ' ');
+const lower = (s: string | undefined) => squash(s).toLowerCase();
+
+/**
+ * The guide that holds an Actual Issue's own template (its Issue-Specific Details). The Actual Issue list is the categorization workbook's query issues, so an issue is found two ways: a guide named for it (`issueNameOf`),
+ * else the guides the workbook links to it, the ones whose Summary and Sub-Summary are the query issue's own (the link `queryTypeOfGuide` uses; a blank Summary links nothing). Of several, the guide the ticket is already
+ * on, then one of the same Ticket Type, then the first. Undefined when none is written for that issue: its details are then not known, and none are offered.
+ */
+export function guideForIssue(
+  records: readonly TroubleshootingRecord[],
+  name: string,
+  ticketType?: string,
+  link?: { issues: readonly { name: string; summary?: string; subSummary?: string }[]; current?: TroubleshootingRecord },
+): TroubleshootingRecord | undefined {
+  const prefer = (list: TroubleshootingRecord[]) => list.find((r) => link?.current && r.id === link.current.id) ?? list.find((r) => r.ticketType === ticketType) ?? list[0];
+  const named = records.filter((r) => issueNameOf(r) === squash(name));
+  if (named.length > 0) return prefer(named);
+  const wanted = (link?.issues ?? []).filter((i) => lower(i.name) === lower(name) && lower(i.summary));
+  const linked = records.filter((r) => lower(r.summary) && wanted.some((i) => lower(i.summary) === lower(r.summary) && lower(i.subSummary) === lower(r.subSummary)));
+  return prefer(linked);
+}
+
 const written = (fields: TicketField[]): TicketField[] => fields.filter((f) => f.type !== 'attachment');
 
 /** What the Description starts as: the workbook's TT Template for the issue, one "Label: value" line per field, with the values the agent already has. Attachments are not text, so they are left out. */
@@ -80,6 +102,9 @@ export function validateTicketForm(i: {
   attachments: number;
   /** The documents the configured rules (BRSD CRE-06.4) make mandatory for this ticket, besides the guide's own. */
   requiredDocuments?: string[];
+  /** The demo build (SHOW_DEMO_CONTENT): the Description and the template's mandatory lines are filled in from the system, the customer's details and the troubleshooting, and a prototype may not have all of them,
+   *  so an empty or incomplete one does not stop the submit. Production (false): they are mandatory and the submit is blocked until they are there. */
+  demo?: boolean;
 }): TicketFormErrors {
   const errors: TicketFormErrors = {};
   const unknown = i.msisdns.filter((m) => !i.available.includes(m));
@@ -88,7 +113,9 @@ export function validateTicketForm(i: {
   const values = templateValuesOf(i.details ?? i.description, i.fields);
   // A mandatory line of the workbook's template that is still in the Description needs its value; a line the agent took out does not apply to this customer.
   const blank = i.fields.filter((f) => f.required && f.id in values && !values[f.id]);
-  if (!i.description.trim()) errors.description = 'This field is required.';
+  if (i.demo) {
+    // Demo: nothing to block on here.
+  } else if (!i.description.trim()) errors.description = 'This field is required.';
   else if (blank.length > 0) errors.description = `Fill in the mandatory details: ${blank.map((f) => f.label).join(', ')}.`;
   if (!i.language) errors.language = 'This field is required.';
   if (i.fixed && !i.serviceLocation.trim()) errors.serviceLocation = 'Service Location is required for a Fixed service.';

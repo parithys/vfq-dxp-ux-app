@@ -209,7 +209,8 @@ export function NewConnectionWizard({
   if (confirmedOrder) {
     return (
       <ActivationComplete
-        order={confirmedOrder}
+        // An order that went straight through (not held for approval, and no heading of its own, e.g. a port-in's) is announced as an activation.
+        order={confirmedOrder.pendingApproval || confirmedOrder.heading ? confirmedOrder : { ...confirmedOrder, heading: 'Connection Activated Successfully' }}
         service={confirmedOrder.service}
         showActivityId={!isMirrorWindow}
         allowCustomerView={device === 'web'}

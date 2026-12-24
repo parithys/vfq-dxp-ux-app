@@ -2,7 +2,7 @@
   - heading "Tickets & Support" [level=#]
   - button "My Callback / Follow-Up"
   - button "Assign Next Ticket to Me"
-  - button "Create New Ticket"
+  - button "Start Interaction"
   - region "Ticket summary":
     - heading "At a Glance" [level=#]
     - group "Date Range":

@@ -75,7 +75,7 @@ test('the duplicate notice links each open ticket and says it cannot be created 
   assert.equal(renderToStaticMarkup(wrap(React.createElement(DuplicateNotices, { duplicates: { open: [], reopenable: [] }, reopenWindowDays: 7, onView: () => {} }))), '');
 });
 
-test('the captured troubleshooting is listed as it goes to the ticket: probing, system checks, guided actions and the external-system count', async () => {
+test('the captured troubleshooting is listed as it goes to the ticket: probing, system checks and guided actions, with no intro line or external-systems note', async () => {
   const { TroubleshootingCaptured } = await load('/src/modules/trouble-tickets/TicketCreationSections.tsx');
   const evidence = {
     outcome: 'Not Resolved',
@@ -83,11 +83,12 @@ test('the captured troubleshooting is listed as it goes to the ticket: probing, 
     diagnostics: { ranAt: '', results: [{ check: 'SIM state', result: 'Active', status: 'Pass' }] },
     actions: [{ action: 'Restart the handset', status: 'Completed', reason: 'Done' }],
   };
-  const out = renderToStaticMarkup(wrap(React.createElement(TroubleshootingCaptured, { evidence, externalCount: 2 })));
-  for (const text of ['Customer Probing (1)', 'System Checks (1)', 'Guided Troubleshooting (1)', 'Is the signal weak?', 'Weak signal', 'SIM state', 'Restart the handset', '>Done<', 'Not Resolved', '2 saved with the interaction']) assert.ok(out.includes(text), text);
-  const none = renderToStaticMarkup(wrap(React.createElement(TroubleshootingCaptured, { evidence: { ...evidence, probes: [], actions: [], diagnostics: undefined }, externalCount: 0 })));
+  const out = renderToStaticMarkup(wrap(React.createElement(TroubleshootingCaptured, { evidence })));
+  for (const text of ['Customer Probing (1)', 'System Checks (1)', 'Guided Troubleshooting (1)', 'Is the signal weak?', 'Weak signal', 'SIM state', 'Restart the handset', '>Done<']) assert.ok(out.includes(text), text);
+  for (const gone of ['What was captured during the interaction', 'Outcome:', 'external systems']) assert.ok(!out.includes(gone), gone);
+  const none = renderToStaticMarkup(wrap(React.createElement(TroubleshootingCaptured, { evidence: { ...evidence, probes: [], actions: [], diagnostics: undefined } })));
   assert.match(none, /No probing answers were recorded/);
-  assert.match(none, /No details were retrieved from external systems/);
+  assert.ok(!/external systems/.test(none));
 });
 
 // ---- CRE-07.1 priority matrix, ASG-01/02/07/12 assignment ----------------------------------------------------------------------------
@@ -209,7 +210,7 @@ test('the Create Ticket step shows the Issue-Specific Details section (the templ
   const step = fs.readFileSync('src/modules/trouble-tickets/TicketCreationStep.tsx', 'utf8');
   assert.match(step, /<IssueSpecificDetails/);
   const sections = fs.readFileSync('src/modules/trouble-tickets/TicketCreationSections.tsx', 'utf8');
-  assert.doesNotMatch(sections, /isCallbackTimeField/, 'the callback time is one plain field, like the template\'s others');
+  assert.match(sections, /isCallbackTimeField\(f\)/, 'the preferred callback time is the combined Date & Time field');
   assert.match(sections, /<DateInput[^>]*format="iso"/);
   assert.doesNotMatch(sections, /type="datetime-local"/, 'the app\'s own date and time pickers, not a native one');
 });
@@ -302,4 +303,127 @@ test('the Description starts as the Customer Snapshot\'s Relevant Details, every
   assert.match(v.description, /Country/, 'a mandatory template line is checked in Issue-Specific Details, not in the free Description');
   const step = readFileSync('src/modules/trouble-tickets/TicketCreationStep.tsx', 'utf8');
   assert.match(step, /relevantDetailsText\(relevantRows, stripCountryCode\)/);
+});
+
+test('an Actual Issue picks its own guide: every issue in the catalogue resolves to a guide of that name, an unknown one to none, and the same name prefers the ticket type asked for', async () => {
+  const { guideForIssue } = await load('/src/modules/trouble-tickets/ticketCreationModel.ts');
+  const { issueNameOf } = await load('/src/modules/trouble-tickets/troubleshootingEngine.ts');
+  const records = JSON.parse(readFileSync('public/config/troubleshooting-catalogue.json', 'utf8')).records;
+  assert.ok(records.length > 10);
+  // Whole population: the guide found for a name carries that very name (no false positive), and each name finds one (no false negative).
+  for (const r of records) {
+    const g = guideForIssue(records, issueNameOf(r), r.ticketType);
+    assert.ok(g, issueNameOf(r));
+    assert.equal(issueNameOf(g), issueNameOf(r));
+    assert.equal(g.ticketType, r.ticketType, 'the same ticket type is preferred');
+  }
+  assert.equal(guideForIssue(records, 'No such issue anywhere'), undefined);
+  assert.equal(guideForIssue(records, '  '), undefined);
+});
+
+test('the ticket step refreshes the Issue-Specific Details on a new Actual Issue and shows the chosen one below them', () => {
+  const s = readFileSync('src/modules/trouble-tickets/TicketCreationStep.tsx', 'utf8');
+  assert.match(s, /const fields = chosenIssue \? chosenGuide\?\.structured\.fields \?\? NO_FIELDS : guideRecord\.structured\.fields/);
+  assert.match(s, /patch\(\{ classification: \{ \.\.\.cls, issue: name, template: [^}]*\}, details: undefined \}\)/, 'the typed values of the old issue are dropped');
+  assert.match(s, /actualIssue=\{issueNameOf\(record\)\}/);
+  const sec = readFileSync('src/modules/trouble-tickets/TicketCreationSections.tsx', 'utf8');
+  assert.match(sec, /Actual Issue: /);
+});
+
+// ---- Slow Data Performance: the Issue-Specific Details the app can answer ----------------------------------------------------------------
+test('Slow Data Performance details: each sourced line is filled from its fact, none is guessed, and every line and question named in the table exists in the catalogue', async () => {
+  const { slowDataDetailValues, isSlowDataGuide, SLOW_DATA_SOURCES } = await load('/src/modules/trouble-tickets/issueDetailSources.ts');
+  const records = JSON.parse(readFileSync('public/config/troubleshooting-catalogue.json', 'utf8')).records;
+  const slow = records.filter(isSlowDataGuide);
+  // The Sub-Area decides, over the whole catalogue: exactly the guides whose own Sub-Area begins with it (written independently here).
+  assert.deepEqual(slow.map((r) => r.id).sort(), records.filter((r) => r.subArea.trim().toLowerCase().startsWith('slow data performance')).map((r) => r.id).sort());
+  assert.ok(slow.length >= 2);
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const questionsOf = (r) => r.structured.questions.map((q) => norm(q.text));
+  // Every entry of the table is used by at least one Slow Data guide (no dead line), and each probing question it names is one that guide asks.
+  for (const [label, src] of Object.entries(SLOW_DATA_SOURCES)) {
+    const users = slow.filter((r) => r.structured.fields.some((f) => norm(f.label) === norm(label)));
+    assert.ok(users.length > 0, `no Slow Data guide has the line "${label}"`);
+    // A guide that has the line but does not ask the question leaves it empty (its answer is not there); at least one guide must ask it, so the entry is live.
+    if (src.from === 'probe') assert.ok(users.some((r) => questionsOf(r).includes(norm(src.question))), `no guide with "${label}" asks: ${src.question}`);
+  }
+  const probes = [
+    { question: 'Is this happening all day or only at certain times of the day?', answer: 'Evenings only' },
+    { question: 'Is this happening on all applications or just one app?', answer: 'Just one app' },
+    { question: 'Is it happening indoors or outdoors?', answer: 'Indoors' },
+    { question: 'Can you run a speed test on Speedtest.net and share the download and upload results?', answer: '2 Mbps down / 1 Mbps up' },
+  ];
+  const facts = { msisdn: '55520114', customerName: 'Aisha Al-Kuwari', accountNumber: 'ACC-1', agentId: 'VFQ12341', address: { building: '21', zone: '69', street: '305', line: 'Building 21, Street 305, Zone 69' }, probes, steps: 'Restarted the handset - Completed', snapshot: (f) => (f === 'Current Balance' ? 'QAR 12' : undefined) };
+  for (const r of slow) {
+    const fields = r.structured.fields;
+    const out = slowDataDetailValues(r, fields, facts);
+    const byLabel = Object.fromEntries(Object.entries(out).map(([id, v]) => [norm(fields.find((f) => f.id === id).label), v]));
+    // Conservation: nothing is returned for a field the template does not have.
+    for (const id of Object.keys(out)) assert.ok(fields.some((f) => f.id === id), `${r.id} ${id}`);
+    const has = (l) => fields.some((f) => norm(f.label) === l);
+    assert.equal(byLabel['msisdn'], '55520114', r.id);
+    if (has('current balance')) assert.equal(byLabel['current balance'], 'QAR 12', r.id);
+    for (const l of ['indoors or outdoors', 'problem is indoors or outdoors']) if (has(l) && questionsOf(r).includes(norm('Is it happening indoors or outdoors?'))) assert.equal(byLabel[l], 'Indoors', `${r.id} ${l}`);
+    // Lines with no source stay empty: the location, the device, the callback time and the comments are the agent's.
+    if (has('agent id am')) assert.equal(byLabel['agent id am'], 'VFQ12341', r.id);
+    if (has('zone')) assert.equal(byLabel['zone'], '69', r.id);
+    if (has('building')) assert.equal(byLabel['building'], '21', r.id);
+    if (has('location details')) assert.equal(byLabel['location details'], 'Building 21, Street 305, Zone 69', r.id);
+    for (const label of ['device model', 'preffered callback time', 'preferred time for callback', 'comments', 'google coordinates', 'is this a home or work location']) assert.ok(!(label in byLabel), `${r.id}: ${label} must stay empty`);
+  }
+  // Unknown stays unknown: no answers and no balance on file fill nothing but the identity lines.
+  const bare = slow[0];
+  const none = slowDataDetailValues(bare, bare.structured.fields, { msisdn: '55520114', probes: [], steps: '' });
+  assert.deepEqual(Object.keys(none).map((id) => norm(bare.structured.fields.find((f) => f.id === id).label)), ['msisdn']);
+  // The address defaults come from the customer's primary address in use, and only from it.
+  const { primaryAddress } = await load('/src/modules/trouble-tickets/issueDetailSources.ts');
+  const A = (o) => ({ buildingNo: '1', zone: '2', streetNo: '3', addressLine1: 'L', ...o });
+  assert.equal(primaryAddress(undefined), undefined);
+  assert.equal(primaryAddress([]), undefined);
+  assert.deepEqual(primaryAddress([A({ buildingNo: '9', primaryStatus: 'Other' }), A({ primaryStatus: 'Primary' })]), { building: '1', zone: '2', street: '3', line: 'L' });
+  assert.equal(primaryAddress([A({ buildingNo: '9', primaryStatus: 'Primary', effectiveTo: '2020-01-01' }), A({ buildingNo: '8' })])?.building, '8', 'an ended address is not in use');
+  assert.equal(primaryAddress([A({ activeFlag: false })]), undefined);
+  assert.equal(primaryAddress([A({ zone: '  ' })])?.zone, undefined, 'a blank value is not a value');
+  // Another issue's guide gets nothing from this table, whatever its labels.
+  for (const r of records.filter((x) => !isSlowDataGuide(x))) assert.deepEqual(slowDataDetailValues(r, r.structured.fields, facts), {}, r.id);
+});
+
+test('an Actual Issue from the categorization workbook finds its guide through the Summary and Sub-Summary the workbook links, preferring the guide the ticket is on', async () => {
+  const { guideForIssue } = await load('/src/modules/trouble-tickets/ticketCreationModel.ts');
+  const records = JSON.parse(readFileSync('public/config/troubleshooting-catalogue.json', 'utf8')).records;
+  const issues = JSON.parse(readFileSync('public/config/query-issues.json', 'utf8')).issues;
+  const byId = (id) => records.find((r) => r.id === id);
+  // "Slow Data Performance" is a query issue, not the name of any guide; TT-196 and TT-348 carry its Summary and Sub-Summary.
+  assert.ok(!records.some((r) => r.subIssue.trim() === 'Slow Data Performance'));
+  assert.equal(guideForIssue(records, 'Slow Data Performance', 'Network Coverage', { issues })?.id, 'TT-196');
+  assert.equal(guideForIssue(records, 'Slow Data Performance', undefined, { issues, current: byId('TT-348') })?.id, 'TT-348', 'the guide the ticket is on wins');
+  assert.equal(guideForIssue(records, 'Slow Data Performance', undefined, { issues, current: byId('TT-405') })?.id, 'TT-196', 'a guide that is not linked to the issue never wins');
+  assert.equal(guideForIssue(records, 'Slow Data Performance'), undefined, 'without the workbook there is no link');
+  // Whole population: a guide found through the link carries the query issue's own Summary and Sub-Summary (no false positive).
+  const lower = (s) => (s ?? '').trim().toLowerCase();
+  for (const name of new Set(issues.map((i) => i.name.trim()))) {
+    const g = guideForIssue(records, name, undefined, { issues });
+    if (g && g.subIssue.trim() !== name) assert.ok(issues.some((i) => i.name.trim() === name && lower(i.summary) === lower(g.summary) && lower(i.subSummary) === lower(g.subSummary) && lower(g.summary)), `${name} -> ${g.id}`);
+  }
+});
+
+test('saving the ticket as a draft names its reserved ticket number in the toast', () => {
+  const s = readFileSync('src/modules/trouble-tickets/TicketCreationStep.tsx', 'utf8');
+  assert.match(s, /draft\.ticketId \? `Ticket \$\{draft\.ticketId\}` : 'The ticket'\} was saved as a draft/);
+});
+
+test('draftTicketsOf lists only this customer\'s saved tickets with a reserved number, newest first, and the resume path', async () => {
+  const { draftTicketsOf } = await load('/src/modules/trouble-tickets/draftTickets.ts');
+  const d = (customerId, recordId, over = {}) => ({ recordId, customerId, startedAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', ...over });
+  const drafts = {
+    a: d('CUST-1', 'TT-1', { ticketId: 'TKT-1', updatedAt: '2026-12-02T10:00:00.000Z', ticketForm: { classification: { issue: 'Chosen Issue' } } }),
+    b: d('CUST-1', 'TT-2', { ticketId: 'TKT-2', updatedAt: '2026-12-03T10:00:00.000Z' }),
+    c: d('CUST-1', 'TT-3'),
+    e: d('CUST-2', 'TT-4', { ticketId: 'TKT-4' }),
+  };
+  const rows = draftTicketsOf(drafts, 'CUST-1', []);
+  assert.deepEqual(rows.map((r) => r.ticketId), ['TKT-2', 'TKT-1']);
+  assert.equal(rows[1].issue, 'Chosen Issue');
+  assert.match(rows[0].resumePath, /customerId=CUST-1.*guide=TT-2.*step=ticket/);
+  assert.deepEqual(draftTicketsOf({}, 'CUST-1', []), []);
 });

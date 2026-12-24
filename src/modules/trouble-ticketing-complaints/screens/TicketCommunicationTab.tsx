@@ -206,7 +206,6 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
       <span className="icon-tile-soft size-12 shrink-0"><Icon path={USERS} className="icon-md" /></span>
       <div className="fill-start">
         <h3 className="title title-md">Recipients</h3>
-        <p className="caption-secondary">Choose one or more recipients to send to.</p>
       </div>
       {chosen.size > 0 && <Badge variant="info">{chosen.size} selected</Badge>}
     </div>
@@ -345,7 +344,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
         </section>
       </div>
 
-      {ticketId && <TicketNotificationHistory ticketId={ticketId} />}
+      {ticketId && !lean && <TicketNotificationHistory ticketId={ticketId} />}
 
       {drawerOpen && <SelectRecipientsDrawer open onClose={() => setDrawerOpen(false)} lines={mobileLines} selected={to.map((c) => c.phone)} primaryPhone={owner?.phone} onApply={applyRecipients} />}
     </div>

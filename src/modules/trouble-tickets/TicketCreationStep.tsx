@@ -20,6 +20,7 @@ import { CANCELLATION_REASONS } from '../../data/reference/ticketReferenceData';
 import { loadConfigFile } from '../../engines/configEngine';
 import { useSubmit, useSubmitGuard } from '../../hooks/useSubmit';
 import { useNavigate } from '../../lib/router';
+import { SHOW_DEMO_CONTENT } from '../../data/synthetic/syntheticMarker';
 import { useEntityOps, useEntityRecords } from '../../services/entityHooks';
 import { currentAgentId } from '../../stores/currentAgent';
 import { useAction } from '../../stores/hooks';
@@ -33,14 +34,16 @@ import { useActiveServices } from '../trouble-ticketing-complaints/screens/useCu
 import { duplicateActions, type DuplicateAction } from './duplicateActionsModel';
 import { useCanChangeTicket, isTicketOwner } from '../trouble-ticketing-complaints/screens/ticketPermissions';
 import { DuplicateDialog, DuplicateNotices, IssueSpecificDetails, TroubleshootingCaptured } from './TicketCreationSections';
-import { SMS_SENT, buildGuideTicket, descriptionFromTemplate, relevantDetailsText, ticketDescription, withTemplateValue, guideDuplicates, isFixedService, nextTicketId, templateValuesOf, ticketMsisdns, ticketServiceType, validateTicketForm } from './ticketCreationModel';
+import { SMS_SENT, buildGuideTicket, descriptionFromTemplate, relevantDetailsText, ticketDescription, withTemplateValue, guideDuplicates, guideForIssue, isFixedService, nextTicketId, templateValuesOf, ticketMsisdns, ticketServiceType, validateTicketForm } from './ticketCreationModel';
 import type { TicketLine } from './ticketCreationModel';
+import { primaryAddress, slowDataDetailValues } from './issueDetailSources';
 import { actionSummary, buildEvidence, issueNameOf, logEvent, prefillFields, troubleshootingComplete } from './troubleshootingEngine';
-import type { JourneyDraft, JourneyHistoryEntry, TicketFormDraft, TroubleshootingRecord } from './troubleshootingTypes';
+import type { JourneyDraft, JourneyHistoryEntry, TicketField, TicketFormDraft, TroubleshootingRecord } from './troubleshootingTypes';
 import { useTroubleshootingCatalogue } from './useTroubleshooting';
 import type { CustomerContext } from './useTroubleshooting';
 
 const NONE: never[] = [];
+const NO_FIELDS: TicketField[] = [];
 
 const fileDocument = (a: Attachment): ListedDocument => ({ id: a.fileId ?? `${a.name}|${a.size}`, label: 'Ticket Attachment', fileName: a.name, sizeBytes: a.size, capture: 'upload' });
 
@@ -80,7 +83,6 @@ export function TicketCreationStep({
   const assets = useEntityRecords('installed-assets') as unknown as { accountId?: string; serviceId?: string }[] | undefined;
   const services = useActiveServices(draft.customerId);
   const customer = context.data?.customer;
-  const fields = guideRecord.structured.fields;
   const form: TicketFormDraft = draft.ticketForm ?? {};
   // The classification starts as the guide's own and is the agent's to change; the rest of the screen and the ticket read this one.
   const cls = form.classification ?? {};
@@ -91,8 +93,22 @@ export function TicketCreationStep({
     area: cls.area ?? guideRecord.area,
     subArea: cls.subArea ?? guideRecord.subArea,
     ...(cls.issue ? { subIssue: cls.issue } : {}),
-    ...(cls.template ? { issue: cls.template } : {}),
+    ...(cls.template !== undefined ? { issue: cls.template } : {}),
   };
+  const { catalogue: guideCatalogue } = useTroubleshootingCatalogue();
+  const catalogue = useQueryIssueCatalogue();
+  // The Actual Issue the agent chose decides the Issue-Specific Details: the template of that issue's own guide, and nothing carried over from the one the ticket started with.
+  const startedAs = issueNameOf(guideRecord);
+  const chosenIssue = cls.issue && cls.issue !== startedAs ? cls.issue : undefined;
+  const chosenGuide = chosenIssue ? guideForIssue(guideCatalogue?.records ?? [], chosenIssue, guideRecord.ticketType, { issues: catalogue?.issues ?? [], current: guideRecord }) : undefined;
+  const fields = chosenIssue ? chosenGuide?.structured.fields ?? NO_FIELDS : guideRecord.structured.fields;
+  // Every field that holds a value is marked, so the stylesheet can tell it from an empty one (Create Ticket tints the filled ones). Read after each render: the fields are all controlled from this page's state.
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    page.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), textarea').forEach((el) => {
+      el.dataset.filled = String(el.value.trim() !== '');
+    });
+  });
   // The latest draft, for a change that finishes after a wait (a file being read, an SMS being sent).
   const latest = useRef(draft);
   useEffect(() => {
@@ -138,14 +154,18 @@ export function TicketCreationStep({
   // The Description starts as the Customer Snapshot's Relevant Details, every row as "Label: value", read the way the snapshot reads them; the agent edits it freely. The workbook template's own lines are filled
   // in Issue-Specific Details (the steps summary goes in as it is, CRE-03.3) and join the Description on the ticket.
   const service = services.find((x) => x.identifier === draft.msisdn);
-  const catalogue = useQueryIssueCatalogue();
-  const { catalogue: guideCatalogue } = useTroubleshootingCatalogue();
   const templateNames = [...new Set((guideCatalogue?.records ?? []).map((r) => r.issue.trim().replace(/\s+/g, ' ')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const choices = classificationOptions(catalogue?.issues ?? [], meaningful(record.area)?.trim());
   const areaKey = meaningful(record.area)?.trim();
   const subAreaKey = meaningful(record.subArea)?.trim();
   const issueNames = [...new Set([...(catalogue?.issues ?? []).filter((i) => (!areaKey || i.area === areaKey) && (!subAreaKey || i.subArea === subAreaKey)).map((i) => i.name), issueNameOf(record)])].sort((a, b) => a.localeCompare(b));
   const pickList = (values: string[], current: string | undefined) => (current && !values.includes(current) ? [current, ...values] : values).map((v) => ({ value: v, label: v }));
+  // A new Actual Issue refreshes everything that depends on it: its guide's template replaces the Issue-Specific Details (the values typed for the old issue are dropped, so none stays behind),
+  // and the Ticket Template follows it (cleared when the issue has no guide of its own).
+  const chooseIssue = (name: string) => {
+    const guide = name === startedAs ? guideRecord : guideForIssue(guideCatalogue?.records ?? [], name, guideRecord.ticketType, { issues: catalogue?.issues ?? [], current: guideRecord });
+    patch({ classification: { ...cls, issue: name, template: name === startedAs ? undefined : guide?.issue ?? '' }, details: undefined });
+  };
   const setClass = (p: NonNullable<TicketFormDraft['classification']>) => patch({ classification: { ...cls, ...p } });
   const lineDetailRecords = useEntityRecords('ticket-line-details') as unknown as LineDetails[] | undefined;
   const bellRecords = useEntityRecords('bell-notifications') as unknown as { customerId?: string }[] | undefined;
@@ -156,7 +176,19 @@ export function TicketCreationStep({
   const relevantRows = resolver && snapshotRule ? snapshotRule.fields.map((f) => ({ label: f, value: resolver(f) })) : [];
   const description = form.description ?? relevantDetailsText(relevantRows, stripCountryCode);
   const carried = Object.fromEntries(Object.entries(prefill).filter(([id]) => /^summary of steps/i.test(fields.find((f) => f.id === id)?.label.trim() ?? '')));
-  const details = form.details ?? descriptionFromTemplate(fields, carried);
+  const evidence = buildEvidence(record, draft);
+  // What the app can answer for a Slow Data Performance template (see issueDetailSources.ts), on top of the steps summary; the lines it cannot answer stay empty.
+  const known = slowDataDetailValues(chosenIssue ? chosenGuide ?? guideRecord : guideRecord, fields, {
+    msisdn: draft.msisdn ? toLocalMsisdn(draft.msisdn) : undefined,
+    customerName: customer?.name,
+    accountNumber,
+    agentId: actor,
+    address: primaryAddress(context.data?.addresses),
+    probes: evidence.probes,
+    steps: actionSummary(record, draft),
+    snapshot: resolver,
+  });
+  const details = form.details ?? descriptionFromTemplate(fields, { ...known, ...carried });
   const written = templateValuesOf(details, fields);
   const entered = fields.filter((f) => f.type !== 'attachment' && !/^summary of steps/i.test(f.label.trim()));
   const languages = config?.languages.supported ?? [];
@@ -184,7 +216,6 @@ export function TicketCreationStep({
     return { ...d, createdAt: full?.createdAt, actions: duplicateActions({ status: d.status, closedAt: d.closedAt, assignedTo: full?.assignedTo }, { canChange, isOwner: isTicketOwner({ assignedTo: full?.assignedTo }), reopenWindowDays, now }) };
   });
   const actOnDuplicate = (id: string, action: DuplicateAction) => navigate(`${TICKET_DETAIL_PATH}?id=${encodeURIComponent(id)}${action === 'open' ? '' : `&action=${action}`}`);
-  const evidence = buildEvidence(record, draft);
   const info = (f: 'contactDetails' | 'serviceDetails' | 'cpeDetails') => rules?.additionalInformation.includes(f) ?? false;
   const cpe = cpeForCustomer(draft.customerId, accounts, (assets ?? []) as { accountId?: string | null; orderNumber?: string | null }[], cpeDevices);
   const showCpe = info('cpeDetails') && fixed && isVisibleFor(rules?.visibility.cpeDetails, { serviceType });
@@ -196,7 +227,7 @@ export function TicketCreationStep({
   const [cancelDetails, setCancelDetails] = useState('');
   const [bulk, setBulk] = useState('');
   const requiredDocuments = mandatoryAttachments(rules?.attachmentRules ?? [], { ticketType: meaningful(record.ticketType), ttCategory: meaningful(record.ttCategory), area: meaningful(record.area), subArea: meaningful(record.subArea) }).map((r) => r.document || 'Supporting document');
-  const found = validateTicketForm({ fields, msisdns, available: lines.map((l) => l.identifier), description, details, language, fixed, serviceLocation, attachments: heldAttachments, requiredDocuments });
+  const found = validateTicketForm({ fields, msisdns, available: lines.map((l) => l.identifier), description, details, language, fixed, serviceLocation, attachments: heldAttachments, requiredDocuments, demo: SHOW_DEMO_CONTENT });
   const errors = attempted ? found : {};
 
   const { run: create, pending: creating } = useSubmit(async () => {
@@ -228,7 +259,7 @@ export function TicketCreationStep({
     if (draft.interactionId) {
       await updateRecord('customer-activities', 'activityNumber', draft.interactionId, { draftCancelledAt: at, draftCancelReason: cancelReason, ...(cancelDetails.trim() ? { draftCancelDetails: cancelDetails.trim() } : {}) }).catch(() => pushToast('warning', `Interaction ${draft.interactionId} could not be updated with the cancellation.`));
     }
-    save({ ...logEvent(latest.current, { at, actor, event: 'Ticket cancelled', value: cancelReason }), ticketForm: undefined });
+    save({ ...logEvent(latest.current, { at, actor, event: 'Ticket cancelled', value: cancelReason }), ticketForm: undefined, ticketId: undefined, ticketOpenedAt: undefined });
     pushToast('info', 'The ticket was cancelled before it was submitted.');
     setOpen(undefined);
     setCancelReason('');
@@ -254,6 +285,7 @@ export function TicketCreationStep({
       await createRecord('osb-notifications', await notificationRecord(draft.interactionId ?? '', text, eventKey));
       save(logEvent(latest.current, { at: new Date().toISOString(), actor, event: SMS_SENT, value: text }));
       pushToast('success', 'SMS sent.');
+      setOpen(undefined);
     });
 
   const attach = async (files: File[]) => {
@@ -287,7 +319,7 @@ export function TicketCreationStep({
 
   return (
     <>
-      <div id="ticket-creation" className="ticket-form">
+      <div id="ticket-creation" ref={page} className="ticket-form">
           <DuplicateDialog
             open={dialogOpen}
             blocking={duplicated}
@@ -348,7 +380,7 @@ export function TicketCreationStep({
               <section className="stack gap-2 divider-top mt-2 pt-6">
                 <h3 className="caption-heading">Issue</h3>
                 <div className="fields-2">
-                  <Select label="Actual Issue" value={issueNameOf(record)} options={pickList(issueNames, issueNameOf(record))} onChange={(e) => e.target.value && setClass({ issue: e.target.value })} />
+                  <Select label="Actual Issue" value={issueNameOf(record)} options={pickList(issueNames, issueNameOf(record))} onChange={(e) => e.target.value && chooseIssue(e.target.value)} />
                   <Select label="Language" required error={errors.language} value={language} onChange={(e) => patch({ language: e.target.value })} options={languages.map((l) => ({ value: l, label: l }))} />
                   <Input label="Calling MSISDN" readOnly value={draft.msisdn ?? ''} />
                   <Select label="Ticket Template" value={record.issue} options={pickList(templateNames, record.issue)} onChange={(e) => e.target.value && setClass({ template: e.target.value })} />
@@ -373,8 +405,9 @@ export function TicketCreationStep({
 
             <IssueSpecificDetails
               fields={entered}
+              actualIssue={issueNameOf(record)}
               values={written}
-              errorOf={(f) => (attempted && f.required && f.id in written && !written[f.id] ? 'This field is required.' : undefined)}
+              errorOf={(f) => (attempted && !SHOW_DEMO_CONTENT && f.required && f.id in written && !written[f.id] ? 'This field is required.' : undefined)}
               onChange={(id, v) => patch({ details: withTemplateValue(details, fields, id, v) })}
             />
 
@@ -382,7 +415,7 @@ export function TicketCreationStep({
             <AttachmentsSection documents={attachments.map(fileDocument)} documentType="Ticket Attachment" accept="*/*" onFiles={(files) => void attach(files)} onRemove={(d) => detach(d.id)} />
           </div>
           <div className="split-pane-half">
-            <TroubleshootingCaptured evidence={evidence} externalCount={networkDetails.length} />
+            <TroubleshootingCaptured evidence={evidence} />
           </div>
         </div>
 
@@ -395,7 +428,7 @@ export function TicketCreationStep({
         <TicketMoreMenu
           disabled={creating}
           onSaveExit={() => {
-            pushToast('success', 'The ticket was saved as a draft. Continue it from the same guide.');
+            pushToast('success', `${draft.ticketId ? `Ticket ${draft.ticketId}` : 'The ticket'} was saved as a draft. Continue it from the same guide.`);
             navigate(-1);
           }}
           onCancelDraft={() => setOpen('cancel')}
