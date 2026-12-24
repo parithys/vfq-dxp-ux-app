@@ -51,7 +51,7 @@ const ACTIVATION_LABEL: Record<string, string> = { instant: 'Instant Activation'
 /** The service as sold: its type, how it is activated, IPTV, extenders, devices, the SIM and Indoor Unit, and the connection it replaces. */
 export function homeServiceRows(order: Rec, nameOf: (id: string) => string | undefined): DetailRowElement[] {
   if (!isHomeOrder(order as { orderType?: string })) return [];
-  const iptv = order.iptv as { enabled?: boolean; planIncluded?: boolean; bundleId?: string; stb?: string; stbSerial?: string; extraStbs?: number; extraStbSerials?: string[] } | undefined;
+  const iptv = order.iptv as { enabled?: boolean; planIncluded?: boolean; bundleId?: string; stb?: string; stbSerial?: string; stbQuantity?: number; extraStbs?: number; extraStbSerials?: string[] } | undefined;
   const ext = order.extenders as { quantity?: number; free?: number; chargeable?: number; billing?: string; unitPriceQAR?: number } | undefined;
   const devices = Array.isArray(order.devices) ? (order.devices as { name?: string; serial?: string }[]) : [];
   const scanned = Array.isArray(order.scannedDevices) ? (order.scannedDevices as { device?: string; serial?: string; brand?: string; model?: string }[]) : [];
@@ -70,7 +70,7 @@ export function homeServiceRows(order: Rec, nameOf: (id: string) => string | und
           ? lines([
               iptv.planIncluded ? 'Included in the plan' : 'Added to the plan',
               iptv.bundleId ? `Bundle: ${nameOf(iptv.bundleId) ?? iptv.bundleId}` : undefined,
-              text(iptv.stb) ? `Set-top box: ${iptv.stb}${text(iptv.stbSerial) ? ` (${iptv.stbSerial})` : ''}` : undefined,
+              text(iptv.stb) && iptv.stbQuantity !== 0 ? `Set-top box: ${iptv.stb}${text(iptv.stbSerial) ? ` (${iptv.stbSerial})` : ''}` : undefined,
               typeof iptv.extraStbs === 'number' && iptv.extraStbs > 0 ? `Additional set-top boxes: ${iptv.extraStbs}${iptv.extraStbSerials?.length ? ` (${iptv.extraStbSerials.join(', ')})` : ''}` : undefined,
             ])
           : undefined

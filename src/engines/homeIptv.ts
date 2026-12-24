@@ -27,8 +27,10 @@ export interface HomeIptvSelection {
   stb?: StbChoice;
   /** The serial number of the Premium or Lite box, captured by scanning its barcode; cleared when the box choice changes or the agent removes it. */
   stbSerial?: string;
-  /** Additional physical STBs: undefined until the agent answers, 0 for none. */
+  /** Additional physical STBs: undefined until the agent answers, 0 for none. Kept equal to `stbQuantity - 1` once a quantity is set. */
   extraStbs?: number;
+  /** How many boxes of the chosen type the agent wants in total (the bundle's own plus the additional ones). Choosing a type starts it at 0 (no box yet); undefined is the older reading, the bundle's own box plus `extraStbs`. */
+  stbQuantity?: number;
   /** The serial number of each additional box, in order (index 0 is the first additional STB), captured by scanning; only the first `extraStbs` are read. */
   extraStbSerials?: string[];
 }
@@ -37,12 +39,19 @@ export const stbLabel = (c: StbChoice) => (c === 'premium' ? 'Premium STB' : c =
 
 /** What the STB that comes with the bundle costs for the choice made (free for a free box, nothing for no box). */
 export function includedStbChargeQar(bundle: IptvBundleTerms | undefined, sel: HomeIptvSelection | undefined): number {
-  if (!bundle?.stb?.included || !sel?.stb || sel.stb === 'none') return 0;
+  if (!bundle?.stb?.included || !sel?.stb || sel.stb === 'none' || !asksAdditionalStbs(sel)) return 0;
   return sel.stb === 'premium' ? bundle.stb.premiumPriceQAR : bundle.stb.litePriceQAR;
 }
-/** Whether the customer is asked about additional boxes: only once a Premium or Lite STB is chosen (no STB, no question). */
-export const asksAdditionalStbs = (sel: HomeIptvSelection | undefined): boolean => sel?.stb === 'premium' || sel?.stb === 'lite';
-export const extraStbCount = (sel: HomeIptvSelection | undefined): number => (asksAdditionalStbs(sel) ? Math.min(MAX_EXTRA_STBS, Math.max(0, Math.floor(sel?.extraStbs ?? 0))) : 0);
+const boxTypeChosen = (sel: HomeIptvSelection | undefined): boolean => sel?.stb === 'premium' || sel?.stb === 'lite';
+/** How many boxes of the chosen type are wanted in total: 0 until the agent adds one (choosing a type starts at 0), and 0 with no type chosen. An older selection without `stbQuantity` reads as the bundle's own box plus `extraStbs`. */
+export const stbBoxCount = (sel: HomeIptvSelection | undefined): number => {
+  if (!sel || !boxTypeChosen(sel)) return 0;
+  if (sel.stbQuantity !== undefined) return Math.min(1 + MAX_EXTRA_STBS, Math.max(0, Math.floor(sel.stbQuantity)));
+  return 1 + Math.min(MAX_EXTRA_STBS, Math.max(0, Math.floor(sel.extraStbs ?? 0)));
+};
+/** Whether the order carries a Premium or Lite STB: a type is chosen and at least one box is wanted (no box, no serial, no charge). */
+export const asksAdditionalStbs = (sel: HomeIptvSelection | undefined): boolean => stbBoxCount(sel) >= 1;
+export const extraStbCount = (sel: HomeIptvSelection | undefined): number => Math.max(0, stbBoxCount(sel) - 1);
 export const extraStbChargeQar = (bundle: IptvBundleTerms | undefined, sel: HomeIptvSelection | undefined): number => extraStbCount(sel) * (bundle?.extraStbPriceQAR ?? 0);
 
 /** The one-time charges the IPTV choice adds to the order, each a line (a free STB adds none). */

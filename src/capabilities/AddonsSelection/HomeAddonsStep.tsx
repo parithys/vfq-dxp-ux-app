@@ -66,7 +66,7 @@ export function HomeAddonsStep({ planId, addonIds = [], onAddonsChange, addonBil
   useEffect(() => {
     if (!iptvRecords || !iptvActive || !onIptvChange || chosenBundleId === iptv?.bundleId) return;
     const offered = chosenBundle?.stb?.included === true;
-    onIptvChange({ ...(iptv ?? { enabled: true }), enabled: true, ...(triple ? { planIncluded: true } : {}), bundleId: chosenBundleId, stbOffered: chosenBundleId ? offered : undefined, stb: offered ? 'none' : undefined, stbSerial: undefined, extraStbs: undefined, extraStbSerials: undefined });
+    onIptvChange({ ...(iptv ?? { enabled: true }), enabled: true, ...(triple ? { planIncluded: true } : {}), bundleId: chosenBundleId, stbOffered: chosenBundleId ? offered : undefined, stb: offered ? 'none' : undefined, stbSerial: undefined, stbQuantity: undefined, extraStbs: undefined, extraStbSerials: undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosenBundleId, iptvActive, Boolean(iptvRecords)]);
   if (!planId) return <p className="muted-body">Select a plan first - its add-ons appear here.</p>;

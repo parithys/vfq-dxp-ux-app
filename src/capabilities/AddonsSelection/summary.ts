@@ -1,5 +1,5 @@
 import { at } from '../summaryKit';
-import { extraStbCount, stbLabel, type HomeIptvSelection } from '../../engines/homeIptv';
+import { asksAdditionalStbs, extraStbCount, stbLabel, type HomeIptvSelection } from '../../engines/homeIptv';
 import { extendersSummaryText, type HomeExtendersSelection } from '../../engines/homeExtenders';
 import { type SummaryField } from '@vfq-it-stack/dxp-ui';
 
@@ -23,7 +23,7 @@ export const homeAddonsSummary: SummaryField[] = [
       const iptv = v.iptv as HomeIptvSelection | undefined;
       if (!iptv?.enabled || !iptv.bundleId) return undefined;
       const extra = extraStbCount(iptv);
-      return [iptv.stb ? stbLabel(iptv.stb) : undefined, iptv.stbSerial ? `Serial ${iptv.stbSerial}` : undefined, extra > 0 ? `${extra} additional` : undefined, extra > 0 && iptv.extraStbSerials?.some(Boolean) ? `Additional serials ${iptv.extraStbSerials.slice(0, extra).filter(Boolean).join(' / ')}` : undefined].filter(Boolean).join(', ') || undefined;
+      return [iptv.stb && (iptv.stb === 'none' || asksAdditionalStbs(iptv)) ? stbLabel(iptv.stb) : undefined, iptv.stbSerial ? `Serial ${iptv.stbSerial}` : undefined, extra > 0 ? `${extra} additional` : undefined, extra > 0 && iptv.extraStbSerials?.some(Boolean) ? `Additional serials ${iptv.extraStbSerials.slice(0, extra).filter(Boolean).join(' / ')}` : undefined].filter(Boolean).join(', ') || undefined;
     },
   },
 ];

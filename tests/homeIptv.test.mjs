@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { boot, load, close } from './harness.mjs';
 
-let addonSummaryLabel, includedStbChargeQar, extraStbChargeQar, extraStbCount, iptvOneTimeLines, isIptvComplete, MAX_EXTRA_STBS;
+let addonSummaryLabel, stbBoxCount, asksAdditionalStbs, includedStbChargeQar, extraStbChargeQar, extraStbCount, iptvOneTimeLines, isIptvComplete, MAX_EXTRA_STBS;
 before(async () => {
   await boot();
   ({ addonSummaryLabel } = await load('/src/components/patterns/checkoutSummaryRows.ts'));
-  ({ includedStbChargeQar, extraStbChargeQar, extraStbCount, iptvOneTimeLines, isIptvComplete, MAX_EXTRA_STBS } = await load('/src/engines/homeIptv.ts'));
+  ({ stbBoxCount, asksAdditionalStbs, includedStbChargeQar, extraStbChargeQar, extraStbCount, iptvOneTimeLines, isIptvComplete, MAX_EXTRA_STBS } = await load('/src/engines/homeIptv.ts'));
 });
 after(close);
 
@@ -185,8 +185,8 @@ test('a new activation is offered no Migration or Upgrade IPTV bundle: the recor
 
 test('switching between Lite and Premium resets the new box type: no additional boxes, no serials carried over', () => {
   const panel = fs.readFileSync('src/capabilities/AddonsSelection/HomeIptvPanels.tsx', 'utf8');
-  assert.match(panel, /\{ \.\.\.selection, stb: key as StbChoice, stbSerial: undefined, extraStbs: 0, extraStbSerials: undefined \}/);
-  // What the reset leaves: one box (the chosen type), no additional charge.
+  assert.match(panel, /\{ \.\.\.selection, stb: key as StbChoice, stbSerial: undefined, stbQuantity: 0, extraStbs: 0, extraStbSerials: undefined \}/);
+  // What the reset leaves: no box of the new type, so no charge and no serial asked.
   const b = { stb: { included: true, litePriceQAR: 99, premiumPriceQAR: 150 }, extraStbPriceQAR: 199 };
   assert.equal(extraStbCount({ enabled: true, stb: 'premium', extraStbs: 0 }), 0);
   assert.equal(extraStbChargeQar(b, { enabled: true, stb: 'premium', extraStbs: 0 }), 0);
@@ -195,4 +195,28 @@ test('switching between Lite and Premium resets the new box type: no additional 
 test('an add-on card with its own controls (billing toggle, STB choice) has a pressable row, so a selected one can be taken off', () => {
   const picker = fs.readFileSync('src/capabilities/AddonsSelection/AddonsPicker.tsx', 'utf8');
   assert.match(picker, /\{\.\.\.\(ownControls\s*\? \{\s*role: 'button',\s*tabIndex: 0,\s*'aria-pressed': selected,\s*onClick: \(\) => press\(a\)/);
+});
+
+test('the STB quantity starts at 0 for Lite and for Premium, and switching the type puts it back to 0: no box, no charge, no serial asked', () => {
+  const b = { stb: { included: true, litePriceQAR: 99, premiumPriceQAR: 150 }, extraStbPriceQAR: 199 };
+  for (const stb of ['lite', 'premium']) {
+    const fresh = { enabled: true, bundleId: 'B', stbOffered: true, stb, stbQuantity: 0, extraStbs: 0 };
+    assert.equal(stbBoxCount(fresh), 0);
+    assert.equal(asksAdditionalStbs(fresh), false);
+    assert.equal(includedStbChargeQar(b, fresh), 0);
+    assert.deepEqual(iptvOneTimeLines(b, fresh), []);
+    assert.equal(isIptvComplete(fresh), true, 'no box wanted: nothing to scan, IPTV stays optional');
+    const one = { ...fresh, stbQuantity: 1 };
+    assert.equal(stbBoxCount(one), 1);
+    assert.equal(isIptvComplete(one), false, 'a box now needs its serial');
+    assert.equal(includedStbChargeQar(b, one), stb === 'lite' ? 99 : 150);
+    const three = { ...fresh, stbQuantity: 3, extraStbs: 2 };
+    assert.equal(extraStbCount(three), 2);
+    assert.equal(extraStbChargeQar(b, three), 398);
+  }
+  assert.equal(stbBoxCount({ enabled: true, stb: 'none', stbQuantity: 2 }), 0, 'no type chosen: no boxes');
+  assert.equal(stbBoxCount({ enabled: true, stb: 'lite', stbQuantity: 99 }), 1 + MAX_EXTRA_STBS);
+  const panel = fs.readFileSync('src/capabilities/AddonsSelection/HomeIptvPanels.tsx', 'utf8');
+  assert.match(panel, /const quantity = stbBoxCount\(selection\)/);
+  assert.match(panel, /disabled=\{quantity <= 0\} onClick/);
 });
