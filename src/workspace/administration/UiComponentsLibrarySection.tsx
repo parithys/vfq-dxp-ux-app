@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Badge, BOOK_ICON, Button, Card, CARD_ICON, Checkbox, ChoiceCards, CloseButton, type Column, CountryMarker, DataTable, DateInput, DOWNLOAD, Drawer, EmptyState, ErrorBanner, GLOBE_ICON_ALT, HELP_CIRCLE, Icon, IconButton, Input, Label, Modal, NestedTabs, OptionToggle, OverlayPortal, PageHeader, PageLevelTabs, Pagination, PanelIcon, PhoneNumberInput, Radio, SearchField, Select, SHIELD_ICON, SignaturePad, Spinner, StarStat, StatusPortal, StatusSlot, StatusSlotProvider, Switch, Tabs, TabStrip, Textarea, Tooltip, TooltipGroup, TRASH, VodafoneMark, VodafoneWordmark } from '@vfq-it-stack/dxp-ui';
+import { AbandonDialog, Badge, BOOK_ICON, Button, CameraCaptureButton, Card, CARD_ICON, Checkbox, ChoiceCards, CloseButton, type Column, CommentsField, CountryMarker, CustomerMirrorPanel, CustomerViewButton, DataTable, DateInput, DateTimeInput, DocumentCaptureActions, DocumentFileMeta, DOWNLOAD, Drawer, EmptyState, EntityMissing, ErrorBanner, FileImagePreview, FilePagesPreview, GLOBE_ICON_ALT, HELP_CIRCLE, Icon, IconButton, Input, KeyInformationPanel, Label, LeaveJourneyDialog, Modal, NestedTabs, OptionToggle, OrderConfirmationScreen, OsmEmbed, OverlayPortal, PageHeader, PageLevelTabs, Pagination, PanelIcon, PhoneNumberInput, Radio, RemoveDocumentDialog, SaveExitDialog, ScanFailureNotice, SearchField, Select, SHIELD_ICON, SignatureCapture, SignaturePad, Spinner, StandaloneStepPage, StarStat, StatusPortal, StatusSlot, StatusSlotProvider, StepSummarySection, SummaryFieldRow, type SummaryTable, SummaryTables, Switch, Tabs, TabStrip, Textarea, Tooltip, TooltipGroup, TRASH, VodafoneMark, VodafoneWordmark, WizardFooter, type WizardStep, WizardStepHeader, WizardStepPanel, WizardTitleBand } from '@vfq-it-stack/dxp-ui';
 import { ConnectionTypeTag } from '../../components/primitives/ConnectionTypeTag';
 import { CARD_HIGHLIGHT, CARD_IDLE, CARD_SELECTED, SelectedCardTexture, SelectedPlanFigure, SelectedTick } from '../../components/primitives/offerCardParts';
 import { ServiceTypeTag } from '../../components/primitives/ServiceTypeTag';
+import { SideDrawer } from '../../components/primitives/SideDrawer';
+import { sampleDocumentPage } from '../../data/synthetic/sampleDocument';
 import { EligibilityChecksList } from '../../components/domain/EligibilityRows';
 import { ValidationStatus } from '../../components/patterns/ValidationStatus';
 import { SERVICE_TYPE_TAGS, type ServiceTypeTagKey } from '../../lib/serviceTypeTag';
@@ -76,13 +78,215 @@ const SAMPLE_COLUMNS: Column<SampleRow>[] = [
 const toastDemo = (kind: 'success' | 'error' | 'warning' | 'info') => () =>
   store.dispatch(notificationActions.pushToast(kind, `${kind[0].toUpperCase()}${kind.slice(1)} notification`, { detail: 'This is how a notification of this kind looks.' }));
 
-/** `initialGroup`: the group shown first (tests render each group in turn). */
 /** The date field: typed as DD/MM/YYYY or picked from the calendar its icon opens. */
 function DateInputSpecimen() {
   const [date, setDate] = useState('2026-11-09');
   return <DateInput label="Date" format="iso" value={date} onChange={(e) => setDate(e.target.value)} />;
 }
 
+/** The date and time field: typed as DD/MM/YYYY HH:mm or picked from the calendar its icon opens (Select date beside Select time); Apply needs both. */
+function DateTimeInputSpecimen() {
+  const [value, setValue] = useState('');
+  return <DateTimeInput label="Date and Time" required value={value} onChange={(e) => setValue(e.target.value)} />;
+}
+
+const SAMPLE_STEP: WizardStep = {
+  key: 'plan',
+  label: 'Plan Selection',
+  eyebrow: 'Configure Service',
+  subheading: 'Choose the plan for this connection.',
+  render: () => <p className="body-text">Step content sits here.</p>,
+};
+const SAMPLE_TABLES: SummaryTable[] = [
+  { boldLabels: true, rows: [{ label: 'Plan', value: 'Postpaid Plus Extra' }, { label: 'Contract', value: '12 Months' }] },
+  { title: 'Due Today', rows: [{ label: 'SIM Card', value: 'QAR 0' }, { label: 'Total', value: 'QAR 145', boldLabel: true, boldValue: true }] },
+];
+const SAMPLE_PAGES = [sampleDocumentPage(1), sampleDocumentPage(2)];
+
+type SampleDialog = 'abandon' | 'save' | 'leave' | 'remove' | 'drawer';
+
+/** The confirmations a guided journey raises, and the app's side drawer: each opens from its own button. */
+function JourneyDialogSpecimens() {
+  const [open, setOpen] = useState<SampleDialog>();
+  const [comments, setComments] = useState('');
+  const close = () => setOpen(undefined);
+  const opener = (dialog: SampleDialog, label: string) => (
+    <Button variant="secondary" onClick={() => setOpen(dialog)}>
+      {label}
+    </Button>
+  );
+  return (
+    <>
+      <Specimen name="Abandon Dialog" note="a comment is required before the order can be abandoned">
+        {opener('abandon', 'Open Abandon Dialog')}
+        <AbandonDialog open={open === 'abandon'} noKeep={false} comments={comments} onCommentsChange={setComments} onClose={close} onConfirm={close} />
+      </Specimen>
+      <Specimen name="Save and Exit Dialog" note="saves the order as a draft, with an optional comment">
+        {opener('save', 'Open Save Dialog')}
+        <SaveExitDialog open={open === 'save'} comments={comments} onCommentsChange={setComments} onClose={close} onConfirm={close} />
+      </Specimen>
+      <Specimen name="Leave Journey Dialog" note="shown when the agent navigates away from an unfinished journey">
+        {opener('leave', 'Open Leave Dialog')}
+        <LeaveJourneyDialog open={open === 'leave'} busy={false} onSave={close} onAbandon={close} onStay={close} />
+      </Specimen>
+      <Specimen name="Remove Document Dialog" note="confirms before an attached document is removed">
+        {opener('remove', 'Open Remove Dialog')}
+        <RemoveDocumentDialog fileName={open === 'remove' ? 'passport.pdf' : undefined} onConfirm={close} onCancel={close} />
+      </Specimen>
+      <Specimen name="Side Drawer" note="the app's drawer: a large title with its subject as the muted line under it">
+        {opener('drawer', 'Open Side Drawer')}
+        <SideDrawer open={open === 'drawer'} onClose={close} title="Modify Plan - ORD-1001" footer={<Button onClick={close}>Done</Button>}>
+          <p className="text-secondary">The content scrolls while the title and the footer stay in place.</p>
+        </SideDrawer>
+      </Specimen>
+    </>
+  );
+}
+
+/** The parts every guided journey's page is built from. */
+function JourneySpecimens() {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [sharing, setSharing] = useState(false);
+  const [open, setOpen] = useState(true);
+  const noop = () => {};
+  const goNext = async () => {};
+  return (
+    <Group id="journey" title="Guided Journey" description="The title band, step card, action bar, summary and completion page every guided journey is built from.">
+      <Specimen name="Wizard Title Band" note="the journey's name with Save as Draft and Abandon Order" wide>
+        <div className="w-full">
+          <WizardTitleBand title="New Postpaid" onSaveExit={noop} onAbandon={noop} />
+        </div>
+      </Specimen>
+      <Specimen name="Wizard Step Header" note="the step's heading, with Customer view at its right" wide>
+        <div className="w-full">
+          <WizardStepHeader currentStep={SAMPLE_STEP} allowCustomerView viewOpen={sharing} toggleCustomerView={() => setSharing((v) => !v)} stepHeadingRef={headingRef} />
+        </div>
+      </Specimen>
+      <Specimen name="Wizard Step Panel" note="the step card, with a summary column beside it" wide>
+        <div className="w-full">
+          <WizardStepPanel bottomClass="" aside={<p className="caption-muted">Summary Column</p>}>
+            <p className="body-text">Step content sits here.</p>
+          </WizardStepPanel>
+        </div>
+      </Specimen>
+      <Specimen name="Wizard Footer" note="Back and Continue; Continue stays disabled until the step is complete" wide>
+        <div className="w-full">
+          <WizardFooter currentStep={SAMPLE_STEP} currentIndex={1} stepCount={3} values={{}} isLocked={false} canProceed submitting={false} goBack={noop} goNext={goNext} setValue={noop} onAbandonStep={noop} />
+          <WizardFooter currentStep={SAMPLE_STEP} currentIndex={0} stepCount={3} values={{}} isLocked={false} canProceed={false} submitting={false} goBack={noop} goNext={goNext} setValue={noop} onAbandonStep={noop} />
+        </div>
+      </Specimen>
+      <Specimen name="Standalone Step Page" note="the same band and step card for a screen that is not itself a journey" wide>
+        <div className="w-full">
+          <StandaloneStepPage title="Number Management" description="Reserve and release numbers" step={SAMPLE_STEP}>
+            <p className="body-text">Page content sits here.</p>
+          </StandaloneStepPage>
+        </div>
+      </Specimen>
+      <Specimen name="Step Summary Section" note="completed, milestone, in progress (half-filled disc) and pending (empty disc)">
+        <div className="w-full">
+          <StepSummarySection title="Contact" open={open} onToggle={() => setOpen((v) => !v)} onEdit={noop}>
+            <SummaryFieldRow label="Name" value={{ text: 'Ahmed Al-Sulaiti', empty: false }} />
+          </StepSummarySection>
+          <StepSummarySection title="CAF & Signature" open={false} onToggle={noop} milestone>
+            {null}
+          </StepSummarySection>
+          <StepSummarySection title="Payment" open={false} onToggle={noop} current>
+            {null}
+          </StepSummarySection>
+          <StepSummarySection title="Order Submitted" open={false} onToggle={noop} onGo={noop}>
+            {null}
+          </StepSummarySection>
+        </div>
+      </Specimen>
+      <Specimen name="Summary Field Row" note="a value, a long list that expands, and nothing entered">
+        <dl className="w-full">
+          <SummaryFieldRow label="Plan" value={{ text: 'Postpaid Plus Extra', empty: false }} />
+          <SummaryFieldRow label="Add-Ons" value={{ text: 'Roaming, Data, Voice +1 more', fullList: ['Roaming', 'Data', 'Voice', 'SMS'], empty: false }} />
+          <SummaryFieldRow label="Email" value={{ text: 'Not provided', empty: true }} />
+        </dl>
+      </Specimen>
+      <Specimen name="Customer View Button" note="click to switch between idle and sharing">
+        <CustomerViewButton viewOpen={sharing} onToggle={() => setSharing((v) => !v)} />
+      </Specimen>
+      <Specimen name="Customer Mirror Panel" note="the step as the customer sees it, without the agent's controls" wide>
+        <CustomerMirrorPanel step={SAMPLE_STEP} values={{}} interactive={false} onSetValue={noop} />
+      </Specimen>
+      <Specimen name="Key Information Panel" note="the terms shown before signing" wide>
+        <KeyInformationPanel items={['The contract runs for 12 months.', 'The first bill includes a pro-rated charge.']} />
+      </Specimen>
+      <Specimen name="Order Confirmation Screen" note="the result page after an order is submitted" wide>
+        <div className="w-full">
+          <OrderConfirmationScreen
+            heading="Order Submitted"
+            orderId="ORD-1001"
+            activityId="ACT-2001"
+            summaryLines={[
+              { label: 'Customer', value: 'Ahmed Al-Sulaiti' },
+              { label: 'Plan', value: 'Postpaid Plus Extra' },
+            ]}
+            actions={[{ label: 'View Order', onClick: noop, variant: 'primary' }, { label: 'Back to Dashboard', onClick: noop }]}
+            printActions={[{ label: 'Print Receipt', onClick: noop }]}
+          />
+        </div>
+      </Specimen>
+    </Group>
+  );
+}
+
+/** Taking a document and showing what was taken. A capture or an upload here stays in this page's memory. */
+function DocumentSpecimens() {
+  const [taken, setTaken] = useState(SAMPLE_PAGES[0]);
+  const [pages, setPages] = useState(SAMPLE_PAGES);
+  return (
+    <Group id="documents" title="Documents" description="Scanning, photographing or uploading a document, and the preview of what was taken.">
+      <Specimen name="Document Capture Actions" note="on the web: Initiate Scan, with Upload Document where the screen allows it">
+        <DocumentCaptureActions device="web" uploadOnWeb onFile={setTaken} />
+      </Specimen>
+      <Specimen name="Document Capture Actions - Tablet" note="Open Camera takes the place of the scanner">
+        <DocumentCaptureActions device="tablet" what="tablet document" onFile={setTaken} />
+      </Specimen>
+      <Specimen name="Camera Capture Button" note="secondary, primary, disabled">
+        <CameraCaptureButton onCapture={setTaken} />
+        <CameraCaptureButton onCapture={setTaken} variant="primary" />
+        <CameraCaptureButton onCapture={setTaken} disabled />
+      </Specimen>
+      <Specimen name="Document File Meta" note="a chosen file's size, with its page count when it is a PDF">
+        <p className="body-text">
+          {taken.name} <DocumentFileMeta file={taken} />
+        </p>
+      </Specimen>
+      <Specimen name="File Image Preview" note="the picture last taken by the controls above">
+        <FileImagePreview file={taken} />
+      </Specimen>
+      <Specimen name="File Pages Preview" note="a multi-page scan; deleting a page asks first" wide>
+        <FilePagesPreview files={pages} onDelete={(index) => setPages((all) => all.filter((_, i) => i !== index))} />
+      </Specimen>
+      <Specimen name="Scan Failure Notice" note="what happened, what to do next, and the condition that applies" wide>
+        <StatusSlotProvider>
+          <div className="w-full">
+            <StatusSlot />
+            <ScanFailureNotice lines={['The document could not be read.', 'Place it flat on the scanner and scan again.', 'After three attempts, enter the details by hand.']} />
+          </div>
+        </StatusSlotProvider>
+      </Specimen>
+    </Group>
+  );
+}
+
+/** The map loads from OpenStreetMap, so it is fetched only when asked for. */
+function MapSpecimen() {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="w-full stack gap-2">
+      <Button variant="secondary" aria-expanded={shown} onClick={() => setShown((v) => !v)}>
+        {shown ? 'Hide' : 'Show'} Map
+      </Button>
+      {shown && <OsmEmbed title="Sample Map" />}
+    </div>
+  );
+}
+
+/** `initialGroup`: the group shown first (tests render each group in turn). */
 export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initialGroup?: string }) {
   const [tab, setTab] = useState('open');
   const [segment, setSegment] = useState('offers');
@@ -99,6 +303,8 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
   const [panelOpen, setPanelOpen] = useState(true);
   const [signed, setSigned] = useState(false);
   const [padKey, setPadKey] = useState(0);
+  const [comment, setComment] = useState('');
+  const [saved, setSaved] = useState(false);
   const options = [
     { value: 'one', label: 'Option One' },
     { value: 'two', label: 'Option Two' },
@@ -221,6 +427,11 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
             <Input label="Time" type="time" defaultValue="10:30" />
           </div>
         </Specimen>
+        <Specimen name="Date & Time Input" note="one field for a date and a time; the time is mandatory, so Apply stays disabled until both are chosen">
+          <div className="w-full">
+            <DateTimeInputSpecimen />
+          </div>
+        </Specimen>
         <Specimen name="Input - With leading addon" note="the phone number field uses it">
           <div className="w-full">
             <PhoneNumberInput label="Mobile Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -303,6 +514,16 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
           <div className="stack gap-2">
             <SignaturePad key={padKey} onDone={() => setSigned(true)} onCancel={() => { setSigned(false); setPadKey((k) => k + 1); }} />
             {signed && <p className="caption-muted">Signature captured.</p>}
+          </div>
+        </Specimen>
+        <Specimen name="Signature Capture" note="the signing control on the CAF: a labelled pad with Clear and Save, and disabled until the terms are agreed" wide>
+          <SignatureCapture onSave={() => setSaved(true)} />
+          <SignatureCapture label="Please Sign (Disabled)" onSave={noop} disabled />
+          {saved && <p className="caption-muted">Signature saved.</p>}
+        </Specimen>
+        <Specimen name="Comments Field" note="the comments box that ends a guided flow">
+          <div className="w-full">
+            <CommentsField label="Closing Comments" value={comment} onChange={setComment} />
           </div>
         </Specimen>
       </Group>
@@ -494,6 +715,7 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
             <p className="text-secondary">Reference material is read here without leaving the list.</p>
           </Drawer>
         </Specimen>
+        <JourneyDialogSpecimens />
       </Group>
       )}
 
@@ -608,6 +830,11 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
             <DataTable columns={SAMPLE_COLUMNS} rows={[]} rowKey={(r) => r.id} emptyMessage="No orders match your filters." />
           </div>
         </Specimen>
+        <Specimen name="Summary Tables" note="the bordered label and value tables of Checkout and the CAF" wide>
+          <div className="w-full">
+            <SummaryTables tables={SAMPLE_TABLES} />
+          </div>
+        </Specimen>
       </Group>
       )}
 
@@ -689,8 +916,17 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
           <Spinner size={20} label="Loading" />
           <Spinner size={32} label="Scanning the Document" />
         </Specimen>
+        <Specimen name="Entity Missing" note="a record page while loading, when the load failed, and when there is no such record" wide>
+          <EntityMissing what="order" loading backTo="/orders" backLabel="Back to Orders" />
+          <EntityMissing what="order" loading={false} error onRetry={noop} backTo="/orders" backLabel="Back to Orders" />
+          <EntityMissing what="order" loading={false} backTo="/orders" backLabel="Back to Orders" />
+        </Specimen>
       </Group>
       )}
+
+      {group === 'journey' && <JourneySpecimens />}
+
+      {group === 'documents' && <DocumentSpecimens />}
 
       {group === 'other' && (
       <Group id="other" title="Other" description="Smaller shared pieces.">
@@ -713,6 +949,9 @@ export function UiComponentsLibrarySection({ initialGroup = 'buttons' }: { initi
         <Specimen name="Icon" note="the shared SVG icon (24px grid)">
           <Icon path={DOWNLOAD} className="size-6 text-fg" />
           <Icon path={SHIELD_ICON} className="size-6 text-accent" />
+        </Specimen>
+        <Specimen name="Map" note="an OpenStreetMap frame; with no coordinates on file it shows Doha and says so">
+          <MapSpecimen />
         </Specimen>
       </Group>
       )}

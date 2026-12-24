@@ -3325,6 +3325,39 @@
     @apply text-fg-2 line-through;
   }
   /* Ticket Detail > Workflow Log: one card per step, opening to the step's payload; a failed or retrying step has a red or amber border all round. */
+  /* The ticket's sections: the icon menu is a card level with the section's own card, so the menu drops the page margins it has in Customer 360. */
+  .ticket-tabs .tabs-layout {
+    @apply gap-4 lg:items-start;
+  }
+  .ticket-tabs .rail-start {
+    @apply lg:my-0 lg:ml-0 lg:max-h-none;
+  }
+  /* A name too long for one line wraps to a second instead of being cut; the open / collapse button is for the vertical menu only. */
+  .ticket-tabs .tab-label-wide {
+    @apply whitespace-normal text-left leading-tight;
+  }
+  .ticket-tabs .rail-toggle {
+    @apply max-lg:hidden;
+  }
+  .ticket-tabs .tabs-panel {
+    @apply rounded-[var(--radius-card)] border border-[var(--field-card-border)] bg-bg p-5;
+  }
+  /* The ticket's title and status at the left, its SLA panel at the right; the panel drops below them, full width, when there is no room beside. */
+  .ticket-head {
+    @apply mb-3 flex flex-wrap items-start justify-between gap-4;
+  }
+  .sla-panel {
+    @apply flex w-full flex-col gap-2 rounded-[var(--radius-card)] border border-border-soft bg-surface px-4 py-3 sm:w-80;
+  }
+  .sla-panel-fill {
+    @apply h-full rounded-[var(--radius-pill)] bg-success;
+  }
+  .sla-panel[data-rag='Amber'] .sla-panel-fill {
+    @apply bg-[var(--warn)];
+  }
+  .sla-panel:is([data-rag='Red'], [data-rag='Breached']) .sla-panel-fill {
+    @apply bg-[var(--danger-solid)];
+  }
   .workflow-step {
     @apply rounded-[var(--radius-card)] border border-border-soft bg-bg;
   }
@@ -3338,7 +3371,7 @@
     border-color: var(--field-focus-border);
   }
   .workflow-step-head {
-    @apply grid cursor-pointer grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[auto_1fr_auto_auto];
+    @apply grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 wrap-anywhere px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto_auto];
   }
   .workflow-step-head:focus-visible {
     @apply rounded-[var(--radius-card)] shadow-[var(--focus-ring)] outline-none;
@@ -3348,6 +3381,9 @@
   }
   .workflow-step-tags {
     @apply col-start-2 flex flex-wrap gap-1.5 md:col-start-auto;
+  }
+  .workflow-step-head > :last-child {
+    @apply col-start-2 md:col-start-auto;
   }
   .workflow-step-detail {
     @apply flex flex-col gap-3 border-t border-border-soft px-4 py-3;

@@ -368,16 +368,6 @@ export function TicketCreationStep({
               </div>
 
               <section className="stack gap-2 divider-top mt-2 pt-6">
-                <h3 className="caption-heading">Classification</h3>
-                <div className="fields-2">
-                  <Select label="Source" required value={meaningful(record.source)?.trim() ?? ''} options={pickList(choices.sources, meaningful(record.source)?.trim())} onChange={(e) => e.target.value && setClass({ source: e.target.value })} />
-                  <Select label="TT Category" required value={meaningful(record.ttCategory)?.trim() ?? ''} options={pickList(choices.ttCategories, meaningful(record.ttCategory)?.trim())} onChange={(e) => e.target.value && setClass({ ttCategory: e.target.value })} />
-                  <Select label="Area" required value={areaKey ?? ''} options={pickList(choices.areas, areaKey)} onChange={(e) => e.target.value && setClass({ area: e.target.value, subArea: classificationOptions(catalogue?.issues ?? [], e.target.value).subAreas[0] ?? '' })} />
-                  <Select label="Sub-Area" required value={subAreaKey ?? ''} options={pickList(choices.subAreas, subAreaKey)} onChange={(e) => e.target.value && setClass({ subArea: e.target.value })} />
-                </div>
-              </section>
-
-              <section className="stack gap-2 divider-top mt-2 pt-6">
                 <h3 className="caption-heading">Issue</h3>
                 <div className="fields-2">
                   <Select label="Actual Issue" value={issueNameOf(record)} options={pickList(issueNames, issueNameOf(record))} onChange={(e) => e.target.value && chooseIssue(e.target.value)} />
@@ -385,9 +375,6 @@ export function TicketCreationStep({
                   <Input label="Calling MSISDN" readOnly value={draft.msisdn ?? ''} />
                   <Select label="Ticket Template" value={record.issue} options={pickList(templateNames, record.issue)} onChange={(e) => e.target.value && setClass({ template: e.target.value })} />
                 </div>
-              </section>
-
-              <section className="stack gap-2">
                 <Textarea label="Issue Description" required rows={8} error={errors.description} value={description} onChange={(e) => patch({ description: e.target.value })} />
                 {fixed && <Textarea label="Service Location" required rows={2} error={errors.serviceLocation} value={serviceLocation} onChange={(e) => patch({ serviceLocation: e.target.value })} />}
                 {lostAttachments.length > 0 && (
@@ -400,6 +387,16 @@ export function TicketCreationStep({
                     {errors.attachments}
                   </p>
                 )}
+              </section>
+
+              <section className="stack gap-2 divider-top mt-2 pt-6">
+                <h3 className="caption-heading">Classification</h3>
+                <div className="fields-2">
+                  <Select label="Source" required value={meaningful(record.source)?.trim() ?? ''} options={pickList(choices.sources, meaningful(record.source)?.trim())} onChange={(e) => e.target.value && setClass({ source: e.target.value })} />
+                  <Select label="TT Category" required value={meaningful(record.ttCategory)?.trim() ?? ''} options={pickList(choices.ttCategories, meaningful(record.ttCategory)?.trim())} onChange={(e) => e.target.value && setClass({ ttCategory: e.target.value })} />
+                  <Select label="Area" required value={areaKey ?? ''} options={pickList(choices.areas, areaKey)} onChange={(e) => e.target.value && setClass({ area: e.target.value, subArea: classificationOptions(catalogue?.issues ?? [], e.target.value).subAreas[0] ?? '' })} />
+                  <Select label="Sub-Area" required value={subAreaKey ?? ''} options={pickList(choices.subAreas, subAreaKey)} onChange={(e) => e.target.value && setClass({ subArea: e.target.value })} />
+                </div>
               </section>
             </Card>
 

@@ -1,7 +1,9 @@
-import { Card } from '@vfq-it-stack/dxp-ui';
+import { EmptyState } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import type { Ticket } from './ticketDetailModel';
-import { evidenceSteps, parseAuditDetail } from './troubleshootingStepModel';
+import { parseAuditDetail } from './troubleshootingStepModel';
+import { GuideEvidenceTimeline } from '../../../components/patterns/GuideEvidenceTimeline';
+import { evidenceSections } from '../../../components/patterns/guideEvidenceModel';
 import { stripCountryCode, toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface Step {
@@ -28,13 +30,15 @@ interface Cpe {
  */
 export function TicketInteractionCard({ ticket, showGuide = false }: { ticket: Ticket; showGuide?: boolean }) {
   const t = ticket as unknown as { troubleshootingSteps?: Step[]; externalSystemDetails?: Capture[]; cpeDetails?: Cpe[]; serviceDetails?: { msisdn: string; plan?: string }[] };
-  const steps: Step[] = [...(t.troubleshootingSteps ?? []), ...(showGuide ? evidenceSteps(ticket.troubleshooting) : [])];
+  const steps = t.troubleshootingSteps ?? [];
+  // What the guide recorded, when it recorded anything.
+  const guide = showGuide && ticket.troubleshooting && evidenceSections(ticket.troubleshooting).some((x) => x.entries.length > 0) ? ticket.troubleshooting : undefined;
   const external = t.externalSystemDetails ?? [];
   const cpe = t.cpeDetails ?? [];
   const services = t.serviceDetails ?? [];
-  if (!steps.length && !external.length && !cpe.length && !services.length) return null;
+  if (!steps.length && !guide && !external.length && !cpe.length && !services.length) return <EmptyState compact message="No interaction details are recorded on this ticket." />;
   return (
-    <Card className="p-5" aria-label="Interaction details">
+    <section aria-label="Interaction details">
       <h2 className="title title-md mb-3">Interaction Details</h2>
       <div className="stack">
         {services.length > 0 && (
@@ -95,6 +99,12 @@ export function TicketInteractionCard({ ticket, showGuide = false }: { ticket: T
             </ol>
           </section>
         )}
+        {guide && (
+          <section>
+            <h3 className="caption-heading">Troubleshooting Information</h3>
+            <GuideEvidenceTimeline evidence={guide} />
+          </section>
+        )}
         {external.map((c) => (
           <details key={`${c.system}-${c.identifier}`}>
             <summary className="caption-heading cursor-pointer">{c.system} - {toLocalMsisdn(c.identifier)}</summary>
@@ -114,6 +124,6 @@ export function TicketInteractionCard({ ticket, showGuide = false }: { ticket: T
           </details>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }

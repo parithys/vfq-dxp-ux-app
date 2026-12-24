@@ -2,9 +2,10 @@
 
 Regenerate with: python3 reference/scripts/build_ui_component_inventory.py
 
-Everything is read from the source: component definitions (export function/const and file-local PascalCase components),
+Everything is read from the source (the application's src/ plus the design-system library's components/ in the sibling folder ../vfq-dxp-ui-library-app,
+which is listed under the src/components/... paths it had before the split): component definitions (export function/const and file-local PascalCase components),
 where each is used (<Name .../> in other files, grouped by area), variants and states (union-typed and boolean props), the
-styling approach (share of its className attributes that use a semantic class from src/ui-components.css or index.css),
+styling approach (share of its className attributes that use a semantic class from the library's styles/components.css, src/app-components.css or index.css),
 and near-duplicates (same name or file name in several places, or the same long className strings repeated across files).
 Category is assigned by name/path rules (ordered, first match wins) - see CATEGORY_RULES.
 
@@ -67,6 +68,15 @@ def read(p):
     with open(p, encoding='utf8') as f:
         return f.read()
 
+# The component stylesheets: since the design-system split the semantic classes live in the library's components.css (the sibling folder, the one
+# `npm run lib:install` packs) and the application's own in src/app-components.css; both are the styling layer a component's className may use.
+LIBRARY_CSS = os.path.join(ROOT, '..', 'vfq-dxp-ui-library-app', 'src', 'styles', 'components.css')
+APP_CSS = os.path.join(SRC, 'app-components.css')
+
+def component_css():
+    return '\n'.join(read(p) for p in (LIBRARY_CSS, APP_CSS) if os.path.exists(p))
+
+
 files = {}
 for d, _, fs in os.walk(SRC):
     for f in fs:
@@ -74,8 +84,22 @@ for d, _, fs in os.walk(SRC):
             p = os.path.join(d, f)
             files[os.path.relpath(p, ROOT).replace(os.sep, '/')] = read(p)
 
+# The design-system components live in the sibling library (the folder `npm run lib:install` packs): its components/ tree is read as if it were still
+# under src/ (src/components/primitives/..., src/components/ui/...), so the catalogue keeps listing them with the same layer and category rules. A file the
+# application defines itself wins over a library file of the same path.
+LIBRARY_SRC = os.path.join(ROOT, '..', 'vfq-dxp-ui-library-app', 'src')
+LIBRARY_PATHS = set()
+for d, _, fs in os.walk(os.path.join(LIBRARY_SRC, 'components')):
+    for f in fs:
+        if f.endswith('.tsx') and not f.endswith(('.stories.tsx', '.test.tsx')):
+            p = os.path.join(d, f)
+            virtual = 'src/' + os.path.relpath(p, LIBRARY_SRC).replace(os.sep, '/')
+            if virtual not in files:
+                files[virtual] = read(p)
+                LIBRARY_PATHS.add(virtual)
+
 # ---- semantic vocabulary: classes defined in the component stylesheet plus the shared ones from index.css
-sem = set(re.findall(r'^\s*\.([a-z][a-z0-9-]*)', read(os.path.join(SRC, 'ui-components.css')), re.M))
+sem = set(re.findall(r'^\s*\.([a-z][a-z0-9-]*)', component_css(), re.M))
 sem |= {'card', 'card-surface', 'btn', 'badge', 'login-field', 'no-print', 'agent-only', 'card-inherit-fill'}
 sem.discard('flex')
 extra = os.path.join(ROOT, 'reference', 'scripts', '_semantic_extra.txt')
@@ -264,7 +288,7 @@ for p, s in sorted(files.items()):
 
 # ---- migration metrics (added): semantic vocabulary from the stylesheet's selectors, never hardcoded
 def stylesheet_classes():
-    css = re.sub(r'/\*.*?\*/', '', read(os.path.join(SRC, 'ui-components.css')), flags=re.S)
+    css = re.sub(r'/\*.*?\*/', '', component_css(), flags=re.S)
     out = set()
     for m in re.finditer(r'([^{};]+)\{', css):
         prelude = m.group(1).strip()
@@ -328,7 +352,7 @@ UNIT_NUM = re.compile(r'(?<![\w.])-?\d*\.?\d+(?:px|rem|em|ch)')   # absolute len
 
 def stylesheet_hardcodes():
     """class -> hardcoded values in its rule body (colour literals, arbitrary spacing), parsed from src/ui-components.css."""
-    css = re.sub(r'/\*.*?\*/', '', read(os.path.join(SRC, 'ui-components.css')), flags=re.S)
+    css = re.sub(r'/\*.*?\*/', '', component_css(), flags=re.S)
     out = defaultdict(list)
     for m in re.finditer(r'([^{};]+)\{([^{}]*)\}', css):
         prelude = m.group(1).strip()
@@ -374,7 +398,7 @@ for p, s in files.items():
 
 
 # ---- v4: triage and conformance of the native <button> elements -------------------------------------------------------------------------------------
-_css_clean = re.sub(r'/\*.*?\*/', '', read(os.path.join(SRC, 'ui-components.css')), flags=re.S)
+_css_clean = re.sub(r'/\*.*?\*/', '', component_css(), flags=re.S)
 CLASS_APPLY = defaultdict(set)          # semantic class -> the utility tokens in its rule body (what @apply pulls in)
 for _m in re.finditer(r'([^{};]+)\{([^{}]*)\}', _css_clean):
     _pre = _m.group(1).strip()
@@ -539,6 +563,13 @@ def imported_names(clause):
 importers = defaultdict(lambda: defaultdict(set))   # component name -> importing file -> the module it came from
 for p, s in ALL_SRC.items():
     for clause, spec in IMPORT_STMT.findall(s):
+        if spec == '@vfq-it-stack/dxp-ui':
+            # A design-system component imported by name from the package: it resolves to the library file that defines it.
+            for n in imported_names(clause):
+                for dp, _ in defs.get(n, []):
+                    if dp in LIBRARY_PATHS:
+                        importers[n][p].add(dp[:-4])
+            continue
         if not (spec.startswith('@/') or spec.startswith('.')):
             continue
         base = os.path.normpath(os.path.join(SRC, spec[2:])) if spec.startswith('@/') else os.path.normpath(os.path.join(os.path.dirname(os.path.join(ROOT, p)), spec))
@@ -668,7 +699,7 @@ summary = [('Unique components', len(rows)), ('', '')] + [(f'Category: {k}', v) 
 sheet(ws4, ['Measure', 'Count'], summary, [90, 12])
 
 # ---- semantic class usage: how many files / sites use each class from the component stylesheet
-css_classes = sorted(set(re.findall(r'^\s*\.([a-z][a-z0-9-]*)', read(os.path.join(SRC, 'ui-components.css')), re.M)))
+css_classes = sorted(set(re.findall(r'^\s*\.([a-z][a-z0-9-]*)', component_css(), re.M)))
 usage = []
 for c in css_classes:
     pat = re.compile(r'(?<![\w-])%s(?![\w-])' % re.escape(c))

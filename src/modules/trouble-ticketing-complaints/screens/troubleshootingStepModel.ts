@@ -35,18 +35,3 @@ export function compactStepDetail(detail: string | undefined): string | undefine
   const msisdn = get('MSISDN');
   return [msisdn === 'not selected' ? 'MSISDN not selected' : msisdn && stripCountryCode(msisdn), rule && rule !== 'None' ? rule : 'No rule', status].filter(Boolean).join(' · ');
 }
-
-/** The part of a guide's evidence the ticket's history shows (troubleshootingEngine.buildEvidence writes it). */
-export interface GuideEvidence {
-  diagnostics?: { results?: { check: string; result: string; status: string }[] };
-  probes?: { question: string; answer: string }[];
-  actions?: { action: string; status: string; reason?: string }[];
-}
-
-/** What was checked, asked and done in the guide, as steps of the ticket's troubleshooting history, in order and as recorded: nothing is run or worked out again. */
-export const evidenceSteps = (e: GuideEvidence | undefined): { step: string; detail: string }[] => [
-  // A check still "Checking" never ran, so it has nothing to show.
-  ...(e?.diagnostics?.results ?? []).filter((r) => r.status !== 'Checking').map((r) => ({ step: r.check, detail: r.result ? `${r.status}: ${r.result}` : r.status })),
-  ...(e?.probes ?? []).map((p) => ({ step: p.question, detail: `Answer: ${p.answer}` })),
-  ...(e?.actions ?? []).map((a) => ({ step: a.action, detail: a.reason ? `${a.status}: ${a.reason}` : a.status })),
-];

@@ -20,6 +20,7 @@ const KEEP_IN_APP = {
   'src/components/patterns/BulkOperationPortal.tsx': 'billing-profile bulk operation: its columns are this product\'s billing fields',
   'src/components/patterns/CafPaperPanel.tsx': 'Sign on Paper for the CAF: this product\'s document and wording',
   'src/components/patterns/DiscountCard.tsx': 'a discount offer card: the offer model is this product\'s',
+  'src/components/patterns/GuideEvidenceTimeline.tsx': 'a troubleshooting guide\'s probing, system checks and guided actions: typed to this product\'s guide evidence and wording',
   'src/components/patterns/PlanGroupPanel.tsx': 'a plan group: the plan catalogue is this product\'s',
   'src/components/patterns/PlanSearchBox.tsx': 'plan search: typed to the plan catalogue and QAR',
   'src/components/patterns/PlanTabStrip.tsx': 'plan group tabs: typed to the plan catalogue',

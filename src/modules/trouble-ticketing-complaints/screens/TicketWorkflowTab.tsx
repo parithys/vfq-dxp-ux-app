@@ -40,7 +40,7 @@ export function TicketWorkflowTab({ ticket, messages, showCurrent = false }: Pro
   if (steps.length === 0) return <EmptyState compact message="No workflow steps recorded yet." />;
   return (
     <div className="stack">
-      <div className="row-between gap-3">
+      <div className="row-between flex-wrap gap-3">
         <ul className="cluster" aria-label="Steps by status">
           {(Object.keys(counts) as StepStatus[]).map((k) => (
             <li key={k}><Badge variant={STATUS_BADGE[k]}>{counts[k]} {k}</Badge></li>

@@ -136,3 +136,23 @@ test('SLA strip RAG at the configured thresholds, cycles kept across reopens, te
   assert.deepEqual(m.timeByTeam(segs).find((x) => x.team === 'A').durationMs, 8 * H);
   assert.equal(m.teamSegments(t, [], at(T0 + 3 * H))[0].team, 'A');
 });
+
+test('the SLA panel beside the ticket title: time left while running, how late once breached, and no bar when the SLA no longer applies', async () => {
+  const { TicketSlaPanel } = await load('/src/modules/trouble-ticketing-complaints/screens/TicketSlaPanel.tsx');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const H = 3600000;
+  const base = { durationHours: 24, dueAt: '2026-12-25T13:15:00Z', paused: false };
+  const html = (sla) => renderToStaticMarkup(createElement(TicketSlaPanel, { sla: { ...base, ...sla } }));
+  const running = html({ rag: 'Green', breached: false, elapsedMs: 6 * H, remainingMs: 18 * H, percent: 25 });
+  assert.match(running, /18h 0m remaining/);
+  assert.match(running, /6h 0m of 24h elapsed/);
+  assert.match(running, /aria-valuenow="25"/);
+  const late = html({ rag: 'Breached', breached: true, elapsedMs: 26 * H, remainingMs: -2 * H, overdueMs: 2 * H, percent: 108 });
+  assert.match(late, /2h 0m overdue/);
+  assert.match(late, /aria-valuenow="100"/);
+  const done = html({ rag: 'Not applicable', breached: false, elapsedMs: 5 * H, remainingMs: 19 * H, percent: 20 });
+  assert.match(done, /Not Applicable/);
+  assert.doesNotMatch(done, /progressbar|remaining|elapsed/, 'no end recorded: no time taken');
+  assert.match(html({ rag: 'Not applicable', breached: false, durationHours: undefined, dueAt: undefined }), /No SLA target/);
+});

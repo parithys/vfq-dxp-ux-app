@@ -217,7 +217,7 @@ test('disabled controls use native disabled (button, input, checkbox), leave the
 });
 
 // ---- axe on every component group --------------------------------------------------------------------------------------------------------------
-const GROUPS = ['Buttons', 'Form Controls', 'Cards', 'Tabs', 'Modals & Drawers', 'Alerts & Notifications', 'Tags & Badges', 'Tables', 'Navigation', 'Pagination', 'Tooltips', 'Empty States & Loading', 'Other'];
+const GROUPS = ['Buttons', 'Form Controls', 'Cards', 'Tabs', 'Modals & Drawers', 'Alerts & Notifications', 'Tags & Badges', 'Tables', 'Navigation', 'Pagination', 'Tooltips', 'Empty States & Loading', 'Guided Journey', 'Documents', 'Other'];
 // Violations found on the library groups (rule id : nodes) - existing issues, none in a migrated component, recorded so a migration cannot add one.
 // Empty since Phase 7 fixed the three marginal colour-contrast tokens (error text, green tag, dark danger text); add to it only with a documented reason.
 const RECORDED_AXE: Record<Theme, Record<string, string[]>> = { light: {}, dark: {} };

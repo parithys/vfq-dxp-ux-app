@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { Badge, Button, Checkbox, EmptyState, Select } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
@@ -121,18 +121,29 @@ export function TicketNetworkDetailsTab({ ticket, terminal, save, fetchLabel = '
     setFailed(false);
     setFailed(!(await runFetch()));
   };
+  const refetch = () => {
+    root.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (fetching) return;
+    if (identifier && picked.length > 0) {
+      void fetchNow();
+      return;
+    }
+    setAskService(true);
+    root.current?.querySelector<HTMLElement>('[role="combobox"], input')?.focus({ preventScroll: true });
+  };
+  // Asked for as this section opens, before the list of systems has loaded: the request waits for it.
+  const queued = useRef(false);
   useImperativeHandle(ref, () => ({
     refetch: () => {
-      root.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      if (fetching) return;
-      if (identifier && picked.length > 0) {
-        void fetchNow();
-        return;
-      }
-      setAskService(true);
-      root.current?.querySelector<HTMLElement>('[role="combobox"], input')?.focus({ preventScroll: true });
+      if (rules) refetch();
+      else queued.current = true;
     },
   }));
+  useEffect(() => {
+    if (!rules || !queued.current) return;
+    queued.current = false;
+    refetch();
+  });
 
   const keep = async () => {
     if (!fetched) return;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, Card, Icon, REFRESH, Select, Textarea } from '@vfq-it-stack/dxp-ui';
+import { EmptyState, Badge, Button, Card, Icon, REFRESH, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import { Drawer } from '../../../capabilities';
 import type { BadgeVariant } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
@@ -29,15 +29,15 @@ const Fact = ({ label, children }: { label: string; children: React.ReactNode })
 );
 
 /**
- * The ticket's technician (WFM) appointment (BRSD TT-001-WFM-01): when the visit is, who booked it, what WFM has sent back, with Book / Reschedule and a refresh from WFM. Shown on a ticket of a
- * service type that takes appointments, or one that already has one.
+ * The ticket's technician (WFM) appointment (BRSD TT-001-WFM-01): when the visit is, who booked it, what WFM has sent back, with Book / Reschedule and a refresh from WFM. A ticket of a
+ * service type that takes no appointments, and has none, says so.
  */
 export function TicketAppointmentCard({ ticket, cfg, canAct, openAppointment, cancelAppointment, refresh }: Props) {
   const a = ticket.appointment;
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [comment, setComment] = useState('');
-  if (!a && !takesAppointments(ticket, cfg)) return null;
+  if (!a && !takesAppointments(ticket, cfg)) return <EmptyState compact message="This service type does not take technician appointments." />;
   const active = isActiveAppointment(a);
   const last = a?.history.at(-1);
   return (

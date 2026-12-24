@@ -1,16 +1,18 @@
 import { Link } from '../../../lib/router';
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDateTime } from '../../../lib/format';
-import { Badge, CHECK_CIRCLE, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
+import { Badge, CLOCK, Card, Icon, TICKET, USERS, CLIPBOARD } from '@vfq-it-stack/dxp-ui';
 import type { ReactNode } from 'react';
 import { NOT_AVAILABLE } from './ticketDetailModel';
 import type { Ticket } from './ticketDetailModel';
+import { TicketSlaPanel } from './TicketSlaPanel';
+import type { SlaStrip } from '../p4/slaTeamTimeModel';
 import { surveyOf } from '../ticketDashboardModel';
 
 interface Props {
   ticket: Ticket;
-  ragVariant: 'filled-neutral' | 'danger' | 'warning' | 'success';
-  ragLabel: string;
+  /** The SLA position, shown as a panel at the right of the title. */
+  sla: SlaStrip;
   slaMessage: string | undefined;
   /** The management facts of a submitted ticket (priority, severity, team, owner, when and how it was opened) in place of the customer and queue ones, which then have their own cards. */
   management?: boolean;
@@ -28,34 +30,36 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function TicketHeaderCard({ ticket, ragVariant, ragLabel, slaMessage, management = false, footer }: Props) {
+export function TicketHeaderCard({ ticket, sla, slaMessage, management = false, footer }: Props) {
   // Read from the ticket on every render, so a rating that arrives later shows without reloading.
   const survey = surveyOf(ticket);
   return (
     <Card className="p-5">
-      <div className="row mb-3">
-        <span className="detail-icon-tile icon-tile">
-          <Icon path={TICKET} className="size-[var(--size-detail-icon)]" />
-        </span>
-        <h1 className="title title-xl">Ticket {ticket.ticketId}</h1>
-      </div>
-      <div className="wrap-loose gap-2 mb-3">
-        <Badge variant={badgeVariantFor(ticket.status)}>
-          <Icon path={CLOCK} className="icon-xs" /> {ticket.status}
-        </Badge>
-        {ticket.pending && (
-          <Badge variant="warning" title={`${ticket.pending.reason}${ticket.pending.dependency ? ` - waiting on ${ticket.pending.dependency}` : ''}`}>
-            {ticket.pending.kind}
-          </Badge>
-        )}
-        <Badge variant={ragVariant}>
-          <Icon path={CHECK_CIRCLE} className="icon-xs" /> SLA: {ragLabel}
-        </Badge>
-        {!management && (
-          <Badge variant="outlined-red">
-            <Icon path={USERS} className="icon-xs" /> {ticket.queue}
-          </Badge>
-        )}
+      <div className="ticket-head">
+        <div className="min-w-0">
+          <div className="row mb-3">
+            <span className="detail-icon-tile icon-tile">
+              <Icon path={TICKET} className="size-[var(--size-detail-icon)]" />
+            </span>
+            <h1 className="title title-xl">Ticket {ticket.ticketId}</h1>
+          </div>
+          <div className="wrap-loose gap-2">
+            <Badge variant={badgeVariantFor(ticket.status)}>
+              <Icon path={CLOCK} className="icon-xs" /> {ticket.status}
+            </Badge>
+            {ticket.pending && (
+              <Badge variant="warning" title={`${ticket.pending.reason}${ticket.pending.dependency ? ` - waiting on ${ticket.pending.dependency}` : ''}`}>
+                {ticket.pending.kind}
+              </Badge>
+            )}
+            {!management && (
+              <Badge variant="outlined-red">
+                <Icon path={USERS} className="icon-xs" /> {ticket.queue}
+              </Badge>
+            )}
+          </div>
+        </div>
+        <TicketSlaPanel sla={sla} closedAt={ticket.closedAt} />
       </div>
       <div className="detail-grid text-[length:var(--fs-body)]">
       {management ? (

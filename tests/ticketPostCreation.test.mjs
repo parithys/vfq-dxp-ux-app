@@ -3,13 +3,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { boot, load, close } from './harness.mjs';
 
-let model, steps, records, actions, dash;
+const D = '/src/modules/trouble-ticketing-complaints/';
+let model, records, actions, dash;
 before(async () => {
   await boot();
-  const D = '/src/modules/trouble-ticketing-complaints/';
-  [model, steps, records, actions, dash] = await Promise.all([load(`${D}screens/ticketDetailModel.ts`), load(`${D}screens/troubleshootingStepModel.ts`), load(`${D}ticketRecordsModel.ts`), load(`${D}screens/ticketDetailActions.ts`), load(`${D}ticketDashboardModel.ts`)]);
+  [model, records, actions, dash] = await Promise.all([load(`${D}screens/ticketDetailModel.ts`), load(`${D}ticketRecordsModel.ts`), load(`${D}screens/ticketDetailActions.ts`), load(`${D}ticketDashboardModel.ts`)]);
 });
 after(close);
 
@@ -49,12 +51,23 @@ test('nothing leaves the page: each row the Issue Details omit is in the header,
   for (const label of ['Priority', 'Severity', 'Assigned Team', 'Current Owner', 'Date Opened', 'Source']) assert.match(header, new RegExp(`<Fact label="${label}">`), label);
 });
 
-test('the guide\'s checks, answers and actions are listed as recorded, in order; a check that never ran is not', () => {
-  const e = { diagnostics: { results: [{ check: 'Barring', result: 'None', status: 'Pass' }, { check: 'Outage', result: '', status: 'Manual check' }, { check: 'Balance', result: '', status: 'Checking' }] }, probes: [{ question: 'Correct SIM?', answer: 'Yes' }], actions: [{ action: 'Restart', status: 'Completed' }, { action: 'Latch', status: 'Unable to Complete', reason: 'No signal' }] };
-  assert.deepEqual(steps.evidenceSteps(e), [
-    { step: 'Barring', detail: 'Pass: None' }, { step: 'Outage', detail: 'Manual check' }, { step: 'Correct SIM?', detail: 'Answer: Yes' }, { step: 'Restart', detail: 'Completed' }, { step: 'Latch', detail: 'Unable to Complete: No signal' },
+test('the guide\'s answers, checks and actions show on the ticket as timelines, as recorded and in order; a check that never ran is not listed', async () => {
+  const { TicketInteractionCard } = await load(`${D}screens/TicketInteractionCard.tsx`);
+  const { evidenceSections } = await load('/src/components/patterns/guideEvidenceModel.ts');
+  const e = {
+    diagnostics: { results: [{ check: 'Barring', result: 'None', status: 'Pass' }, { check: 'Outage', result: '', status: 'Manual check' }, { check: 'Balance', result: '', status: 'Checking' }] },
+    probes: [{ question: 'Correct SIM?', answer: 'Yes' }],
+    actions: [{ action: 'Restart', status: 'Completed' }, { action: 'Latch', status: 'Unable to Complete', reason: 'No signal' }],
+  };
+  assert.deepEqual(evidenceSections(e).map((x) => [x.key, x.entries.map((i) => [i.title, i.tag, i.text || undefined, i.at, i.tone])]), [
+    ['probing', [['Correct SIM?', undefined, 'Yes', undefined, 'pass']]],
+    ['checks', [['Barring', 'Pass', 'None', undefined, 'pass'], ['Outage', 'Manual check', undefined, undefined, 'pass']]],
+    ['guided', [['Restart', 'Completed', undefined, undefined, 'pass'], ['Latch', 'Unable to Complete', 'No signal', undefined, 'fail']]],
   ]);
-  assert.deepEqual(steps.evidenceSteps(undefined), []);
+  const card = (troubleshooting, showGuide = true) => renderToStaticMarkup(React.createElement(TicketInteractionCard, { ticket: { ...base, troubleshooting }, showGuide }));
+  for (const text of ['Customer Probing (1)', 'System Checks (2)', 'Guided Troubleshooting (2)']) assert.ok(card(e).includes(text), text);
+  assert.ok(!card(e, false).includes('Customer Probing'), 'not shown where the guide is not');
+  assert.ok(!card({ probes: [], actions: [] }).includes('Troubleshooting Information'), 'a guide that recorded nothing adds no section');
 });
 
 test('the current stage: waiting for an owner, then resolution once owned, none when finished; nothing to come is Completed', () => {
@@ -121,7 +134,8 @@ test('EBU tickets keep their own layout; every approved tab stays, in order', ()
   assert.match(page, /\{ebu \? \(\s*<TicketOverviewCard ticket=\{ticket\} \/>/);
   assert.match(page, /management=\{!ebu\}/);
   assert.match(page, /refetchNetwork=\{ebu \? undefined :/);
-  assert.deepEqual([...page.matchAll(/^\s+(?:\{ )?key: '[a-z]+',\s*label: '([^']+)'/gm)].map((x) => x[1]), ['Overview & Network Details', 'Attachments', 'Activities', 'Notes', 'Communication', 'ITSM', 'WFM', 'Escalation', 'Resolution & Feedback', 'SLA & Team Time', 'Audit & Logs'], 'the eleven P4 tabs, in the brief\'s order');
+  assert.deepEqual([...page.matchAll(/^\s+(?:\{ )?key: '[a-z]+',\s*label: '([^']+)'/gm)].map((x) => x[1]), ['Issue Details', 'Ticket Lifecycle', 'Interaction Details', 'Other Tickets', 'Overview & Network Details', 'Attachments', 'Activities', 'Notes', 'Communication', 'ITSM', 'WFM', 'Escalation', 'Resolution & Feedback', 'SLA & Team Time', 'Audit & Logs'], 'the four ticket sections, then the eleven P4 tabs in the brief\'s order');
+  assert.match(page, /flushSync\(\(\) => setActiveTab\('overview'\)\);\s*network\.current\?\.refetch\(\);/, 'Re-fetch Network opens the section it fetches in, whichever is open');
 });
 
 // BRSD SLA-01.4: duration, due time, elapsed and remaining time, and the breach, worked from the ticket's own times.

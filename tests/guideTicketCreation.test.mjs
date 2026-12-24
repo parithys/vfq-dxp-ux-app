@@ -91,6 +91,28 @@ test('the captured troubleshooting is listed as it goes to the ticket: probing, 
   assert.ok(!/external systems/.test(none));
 });
 
+test('probing answers and guided actions are timelines like the system checks: the time each was last recorded, its status as a badge, and no time where the log has none', async () => {
+  const { TroubleshootingCaptured } = await load('/src/modules/trouble-tickets/TicketCreationSections.tsx');
+  const { formatTime } = await load('/src/lib/format.ts');
+  const at = (m) => `2026-12-24T10:${m}:00.000Z`;
+  const evidence = {
+    probes: [{ question: 'Is it weak?', answer: 'Yes' }, { question: 'Not logged?', answer: 'No' }],
+    actions: [{ action: 'Restart', status: 'Completed' }, { action: 'Reset', status: 'Unable to Complete', reason: 'Could Not Do It' }],
+    activity: [
+      { at: at('01'), actor: 'a', event: 'Customer response recorded', value: 'Is it weak?: No' },
+      { at: at('02'), actor: 'a', event: 'Customer response changed', value: 'Is it weak?: Yes' },
+      { at: at('03'), actor: 'a', event: 'Guided action recorded', value: 'Restart: Completed' },
+    ],
+  };
+  const out = renderToStaticMarkup(wrap(React.createElement(TroubleshootingCaptured, { evidence })));
+  for (const label of ['Customer Probing', 'Guided Troubleshooting']) assert.match(out, new RegExp(`<ol class="timeline[^"]*" aria-label="${label}"`), label);
+  assert.ok(out.includes(`>${formatTime(at('02'))}<`) && out.includes(`>${formatTime(at('03'))}<`), 'the recorded times');
+  assert.ok(!out.includes(`>${formatTime(at('01'))}<`), 'not the time of a replaced answer');
+  assert.equal(out.match(/caption-secondary shrink-0/g).length, 2, 'the two unlogged rows show no time');
+  assert.match(out, />Completed<\/span>/);
+  assert.equal(out.match(/timeline-dot-fail/g).length, 1, 'only the action that could not be done');
+});
+
 // ---- CRE-07.1 priority matrix, ASG-01/02/07/12 assignment ----------------------------------------------------------------------------
 test('priority: the default matrix is the AS-IS baseline; a row may name more dimensions; an unknown value never matches a condition (CRE-07.1)', async () => {
   const { derivePriority, DEFAULT_TICKET_RULES } = await load('/src/workspace/support/createTicketModel.ts');

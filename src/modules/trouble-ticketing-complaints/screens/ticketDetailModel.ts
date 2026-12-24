@@ -2,7 +2,7 @@ import type { FollowUp } from '../followUpModel';
 import { isOffered, type PendingState, type TicketLink } from '../ticketLifecycle';
 import type { Appointment } from '../appointmentModel';
 import type { NetworkCapture } from '../networkDetailsModel';
-import type { GuideEvidence } from './troubleshootingStepModel';
+import type { GuideEvidence } from '../../../components/patterns/guideEvidenceModel';
 import { toLocalMsisdn } from '../../../components/domain/msisdnPickerModel';
 
 interface PublicNote {

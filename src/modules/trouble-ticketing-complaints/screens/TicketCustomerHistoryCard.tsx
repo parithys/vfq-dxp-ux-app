@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Badge, Card } from '@vfq-it-stack/dxp-ui';
+import { Badge } from '@vfq-it-stack/dxp-ui';
 import { badgeVariantFor } from '../../../lib/statusTone';
 import { formatDate } from '../../../lib/format';
 import { useNavigate } from '../../../lib/router';
@@ -27,7 +27,7 @@ export function TicketCustomerHistoryCard({ ticket }: Props) {
   const { numbers, others } = useMemo(() => otherTicketsOfNumbers(ticket, (all ?? []) as unknown as Ticket[], phone), [all, ticket, phone]);
 
   return (
-    <Card className="p-5" aria-label="Other tickets for this number">
+    <section aria-label="Other tickets for this number">
       <h2 className="title title-md">Other Tickets ({others.length})</h2>
       {numbers.length > 0 && <p className="caption-secondary mb-3">For {toLocalMsisdn(numbers[0])}{others.length > MAX_SHOWN ? ` · The ${MAX_SHOWN} most recent` : ''}</p>}
       {others.length === 0 ? (
@@ -53,6 +53,6 @@ export function TicketCustomerHistoryCard({ ticket }: Props) {
           ))}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }

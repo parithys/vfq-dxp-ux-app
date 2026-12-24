@@ -1,7 +1,7 @@
 
 import { useRestrictedCustomers } from '../../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../../components/patterns/RestrictedCustomerNotice';
-import { Badge, Card, EntityMissing, Tabs } from '@vfq-it-stack/dxp-ui';
+import { ACTIVITY, CALENDAR, CHAT, CHECK_CIRCLE, CLIPBOARD, CLOCK, DATABASE, EntityMissing, FILE, HEADSET, HISTORY, LAYERS, PEN_ICON, SIGNAL_TOWER, TICKET, TREND_UP, Tabs } from '@vfq-it-stack/dxp-ui';
 import { formatDateTime } from '../../../lib/format';
 import { formatSpan } from './ticketDetailModel';
 import { evaluateRule } from '../../../engines/ruleEngine';
@@ -43,6 +43,8 @@ import { useNavigate, useSearchParams } from '../../../lib/router';
 import { DraftTicketDetail } from './DraftTicketDetail';
 import type { TicketDraftRecord } from '../../../workspace/support/ticketDraftModel';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { readFollowUp } from '../followUpModel';
 import { useTicketDetailRules } from '../p4/ticketDetailRules';
 import { useP4Actions } from '../p4/useP4Actions';
 import { TicketEscalationTab, TicketItsmTab, TicketResolutionTab, TicketSlaTab } from '../p4/P4Tabs';
@@ -85,8 +87,8 @@ function TicketDetailBody() {
   const [assigning, setAssigning] = useState(false);
   const restricted = useRestrictedCustomers();
   const navigate = useNavigate();
-  // The tabbed card holds Activities, Attachments, Communication, Audit Trail and Workflow Log; Details is a card of its own above it.
-  const [activeTab, setActiveTab] = useState('overview');
+  // The section open in the ticket's menu.
+  const [activeTab, setActiveTab] = useState('details');
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [validateOpen, setValidateOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
@@ -168,8 +170,6 @@ function TicketDetailBody() {
   const terminal = ticket.status === 'Closed' || ticket.status === 'Cancelled';
   const pendingApproval = ticket.status === 'Pending Approval';
   const slaRule = evaluateRule('BR-349', { slaDueAt: ticket.slaDueAt, status: ticket.status });
-  const ragVariant = terminal || !ticket.slaDueAt ? 'filled-neutral' : !slaRule.pass ? 'danger' : slaRule.message?.includes('Amber') ? 'warning' : 'success';
-  const ragLabel = terminal || !ticket.slaDueAt ? '-' : ragVariant === 'danger' ? 'Red' : ragVariant === 'warning' ? 'Amber' : 'Green';
 
   // MPRA_001_RES-10: reopen only within the configured window (P-12 -
   // placeholder pending VFQ confirmation), with a mandatory reason, returning
@@ -183,6 +183,12 @@ function TicketDetailBody() {
     escalate, resolve, startInvestigation, returnToWork, validateResolution, setPending, resume, changePriority, linkDuplicate, closeTicket, cancel, reopen, attach, removeAttachment, scheduleFollowUp, cancelFollowUp,
     bookAppointment, rescheduleAppointment, cancelAppointment, refreshAppointment, associateActivity, sendToApproval,
   } = createTicketActions({ ticket, s, notes, activities, attachments, openActivities, terminal, withinReopenWindow, canChange, guard, noteBlockedStatuses: p4Rules.notes.blockedStatuses });
+  // The network details are fetched in their own section, so it is opened first (drawn at once, for its handle to exist).
+  const refetchNetwork = () => {
+    flushSync(() => setActiveTab('overview'));
+    network.current?.refetch();
+  };
+  const hasSide = !!readFollowUp(ticket) || (ticket.linkedTickets?.length ?? 0) > 0;
   const takeOwnership = async () => {
     setAssigning(true);
     await assignToMe();
@@ -196,8 +202,7 @@ function TicketDetailBody() {
         <div className={ebu ? 'split-pane-main' : 'split-pane-main w-full'}>
           <TicketHeaderCard
             ticket={ticket}
-            ragVariant={ragVariant}
-            ragLabel={ragLabel}
+            sla={strip}
             slaMessage={slaRule.message}
             management={!ebu}
             footer={
@@ -225,7 +230,7 @@ function TicketDetailBody() {
                 setReopenOpen={s.setReopenOpen}
                 assignToMe={() => void takeOwnership()}
                 assigning={assigning}
-                refetchNetwork={ebu ? undefined : () => network.current?.refetch()}
+                refetchNetwork={ebu ? undefined : refetchNetwork}
                 reassignQueueSubmit={reassignQueueSubmit}
                 startInvestigation={startInvestigation}
                 openValidate={() => setValidateOpen(true)}
@@ -242,67 +247,66 @@ function TicketDetailBody() {
           {ebu ? (
             <TicketOverviewCard ticket={ticket} />
           ) : (
-            <>
-              {/* The same component the ticket creation screen shows, now with what has actually happened. */}
-              <Card className="ticket-section p-5" aria-label="Ticket Lifecycle">
-                <h2 className="title title-md">Ticket Lifecycle</h2>
-                <TicketWorkflowTab ticket={ticket} messages={ticketMessages} showCurrent />
-              </Card>
-              <TicketCustomerCard ticket={ticket} customerName={customer?.name} />
-            </>
+            <TicketCustomerCard ticket={ticket} customerName={customer?.name} />
           )}
-
-          {/* Details: a container of its own, always shown. */}
-          <Card className="p-5" aria-label={ebu ? 'Details' : 'Issue details'}>
-            <h2 className="title title-md mb-3">{ebu ? 'Details' : 'Issue Details'}</h2>
-            <TicketDetailsTab ticket={ticket} issueFirst={!ebu} now={nowMs} updateRecord={updateRecord} />
-          </Card>
 
           {/* Warnings that change what the agent can do next. */}
           {banners.map((b) => (
             <p key={b} className="notice-warning p-3 body-text" role="status">{b}</p>
           ))}
 
-          {/* The SLA position at a glance; the SLA & Team Time tab has the detail. */}
-          <Card className="p-5" aria-label="SLA summary">
-            <div className="row-between">
-              <h2 className="title title-md">SLA</h2>
-              <Badge variant={strip.rag === 'Breached' || strip.rag === 'Red' ? 'danger' : strip.rag === 'Amber' ? 'warning' : strip.rag === 'Green' ? 'success' : 'filled-neutral'}>{strip.rag}</Badge>
-            </div>
-            <p className="body-text">
-              {strip.durationHours !== undefined ? `${strip.durationHours}h target` : 'No SLA target'}
-              {strip.elapsedMs !== undefined ? ` - ${formatSpan(strip.elapsedMs)} elapsed` : ''}
-              {strip.breached && strip.overdueMs !== undefined ? ` - breached ${formatSpan(strip.overdueMs)} ago` : strip.remainingMs !== undefined && strip.remainingMs >= 0 && !terminal ? ` - ${formatSpan(strip.remainingMs)} remaining` : ''}
-            </p>
-          </Card>
-
-          {/* The ticket's records, one tab each. */}
-          <Card className="p-5">
+          {/* The ticket's records, one section each, chosen from the collapsible icon menu Customer 360 uses. */}
+          <div className="ticket-tabs">
             <Tabs
+              orientation="vertical"
+              rail
               activeKey={activeTab}
               onChange={setActiveTab}
               items={[
                 {
+                  key: 'details',
+                  label: 'Issue Details', icon: CLIPBOARD,
+                  content: (
+                    <section aria-label="Issue details">
+                      <h2 className="title title-md mb-3">Issue Details</h2>
+                      <TicketDetailsTab ticket={ticket} issueFirst={!ebu} now={nowMs} updateRecord={updateRecord} />
+                    </section>
+                  ),
+                },
+                // Where the ticket has got to; an enterprise ticket has only the Workflow Log in Audit & Logs.
+                ...(ebu ? [] : [{
+                  key: 'lifecycle',
+                  label: 'Ticket Lifecycle', icon: LAYERS,
+                  content: (
+                    <section className="ticket-section" aria-label="Ticket Lifecycle">
+                      <h2 className="title title-md">Ticket Lifecycle</h2>
+                      <TicketWorkflowTab ticket={ticket} messages={ticketMessages} showCurrent />
+                    </section>
+                  ),
+                }]),
+                { key: 'interaction', label: 'Interaction Details', icon: HEADSET, content: <TicketInteractionCard ticket={ticket} showGuide={!ebu} /> },
+                { key: 'others', label: 'Other Tickets', icon: TICKET, content: <TicketCustomerHistoryCard ticket={ticket} /> },
+                {
                   key: 'overview',
-                  label: 'Overview & Network Details',
+                  label: 'Overview & Network Details', icon: SIGNAL_TOWER,
                   content: <TicketNetworkDetailsTab key={ticket.ticketId} ref={network} ticket={ticket} terminal={terminal || (!ebu && !canChange)} save={saveNetworkDetails} fetchLabel={ebu ? undefined : 'Re-fetch Network'} />,
                 },
-                { key: 'attachments', label: 'Attachments', content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} readOnly={!ebu && !canChange} attach={attach} remove={removeAttachment} /> },
+                { key: 'attachments', label: 'Attachments', icon: FILE, content: <TicketAttachmentsTab attachments={attachments} terminal={terminal} readOnly={!ebu && !canChange} attach={attach} remove={removeAttachment} /> },
                 {
                   key: 'activities',
-                  label: 'Activities',
+                  label: 'Activities', icon: ACTIVITY,
                   content: <TicketActivitiesTab ticket={ticket} messages={ticketMessages} activities={activities} addNote={addNote} closeActivity={closeActivity} associateActivity={associateActivity} addManualActivity={addManualActivity} addCallback={addCallback} setCallbackStatusOf={setCallbackStatusOf} />,
                 },
-                { key: 'notes', label: 'Notes', content: <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} blockedReason={p4Rules.notes.blockedStatuses.includes(ticket.status) ? `A note cannot be added to a ${ticket.status} ticket.` : undefined} /> },
+                { key: 'notes', label: 'Notes', icon: PEN_ICON, content: <TicketNotesCard notes={notes} noteText={noteText} setNoteText={setNoteText} addNote={addNote} blockedReason={p4Rules.notes.blockedStatuses.includes(ticket.status) ? `A note cannot be added to a ${ticket.status} ticket.` : undefined} /> },
                 {
                   key: 'communication',
-                  label: 'Communication',
+                  label: 'Communication', icon: CHAT,
                   content: <TicketCommunicationTab ticketId={ticket.ticketId} customerId={ticket.customerId} ticket={ticket} onSend={notify} />,
                 },
-                { key: 'itsm', label: 'ITSM', content: <TicketItsmTab ticket={ticket} rules={p4Rules} canAct={canChange} actions={p4} /> },
+                { key: 'itsm', label: 'ITSM', icon: DATABASE, content: <TicketItsmTab ticket={ticket} rules={p4Rules} canAct={canChange} actions={p4} /> },
                 {
                   key: 'wfm',
-                  label: 'WFM',
+                  label: 'WFM', icon: CALENDAR,
                   content: (
                     <TicketAppointmentCard
                       ticket={ticket}
@@ -314,16 +318,16 @@ function TicketDetailBody() {
                     />
                   ),
                 },
-                { key: 'escalation', label: 'Escalation', content: <TicketEscalationTab ticket={ticket} rules={p4Rules} now={new Date(nowMs)} canAct={canChange} actions={p4} /> },
+                { key: 'escalation', label: 'Escalation', icon: TREND_UP, content: <TicketEscalationTab ticket={ticket} rules={p4Rules} now={new Date(nowMs)} canAct={canChange} actions={p4} /> },
                 {
                   key: 'resolution',
-                  label: 'Resolution & Feedback',
+                  label: 'Resolution & Feedback', icon: CHECK_CIRCLE,
                   content: <TicketResolutionTab key={ticket.ticketId} ticket={ticket} rules={p4Rules} issues={actualIssues} customer={customer} canAct={canChange} actions={p4} />,
                 },
-                { key: 'sla', label: 'SLA & Team Time', content: <TicketSlaTab ticket={ticket} rules={p4Rules} now={new Date(nowMs)} auditRecords={auditRecords} /> },
+                { key: 'sla', label: 'SLA & Team Time', icon: CLOCK, content: <TicketSlaTab ticket={ticket} rules={p4Rules} now={new Date(nowMs)} auditRecords={auditRecords} /> },
                 {
                   key: 'audit',
-                  label: 'Audit & Logs',
+                  label: 'Audit & Logs', icon: HISTORY,
                   content: (
                     <div className="stack">
                       <TicketAuditTab ticket={ticket} auditRecords={auditRecords} canExport={canSeeTicketAuditTrail(activePersonaId)} />
@@ -334,19 +338,18 @@ function TicketDetailBody() {
                 },
               ]}
             />
-          </Card>
+          </div>
         </div>
 
+        {/* Only while there is something for it: without a follow-up or a linked duplicate the ticket takes the full width. */}
+        {hasSide && (
         <div className="split-pane-side split-pane-half">
           {/* The scheduled follow-up, when there is one, at the top of this column; rescheduled or cancelled from here or from the action buttons. */}
           <TicketFollowUpCard ticket={ticket} onReschedule={() => setFollowUpOpen(true)} onCancel={cancelFollowUp} />
 
-          <TicketInteractionCard ticket={ticket} showGuide={!ebu} />
-
           <TicketLinksCard ticket={ticket} />
-
-          <TicketCustomerHistoryCard ticket={ticket} />
         </div>
+        )}
       </div>
 
       {s.appointmentOpen && <TicketAppointmentDrawer ticketId={ticket.ticketId} cfg={wfmCfg} current={isActiveAppointment(ticket.appointment) ? ticket.appointment : null} contacts={appointmentContacts} open onClose={() => s.setAppointmentOpen(false)} onBook={bookAppointment} onReschedule={rescheduleAppointment} />}

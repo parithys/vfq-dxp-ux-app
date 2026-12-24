@@ -43,3 +43,7 @@ The library's `.chip` class has no component with a remove button. The Tickets d
 Also: the guided-action Check button (Troubleshoot Issue and Customer 360's "How can we help today?") is specified with a "search a list" glyph - three horizontal lines of decreasing length at the left and a magnifier at the right - that `dxp-ui` does not have. The button uses the library's plain magnifier (`SEARCH`) until the glyph is added to `assets/icons`.
 
 Also: the guided-conversation composer's send button wants a paper-plane glyph (as in a chat app) that `dxp-ui` does not have; it uses the library's right arrow (`ARROW_RIGHT`) until one is added to `assets/icons`.
+
+## Icon menu name
+
+`dxp-ui`'s vertical `Tabs` with `rail` always names its `<nav>` "Customer sections" and ignores the `label` prop, and remembers open / collapsed under one key for the whole application. The Ticket Details page uses it too, so a screen reader hears "Customer sections" there, and collapsing one menu collapses the other. Needed: use `label` for the name, and an optional storage key.

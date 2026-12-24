@@ -26,7 +26,7 @@ test('Administration lists the UI Components Library as the second tab', () => {
 });
 
 test('every component group is present, and each component name appears once', () => {
-  for (const g of ['Buttons', 'Form Controls', 'Cards', 'Tabs', 'Modals &amp; Drawers', 'Alerts &amp; Notifications', 'Tags &amp; Badges', 'Tables', 'Navigation', 'Pagination', 'Tooltips', 'Empty States &amp; Loading']) {
+  for (const g of ['Buttons', 'Form Controls', 'Cards', 'Tabs', 'Modals &amp; Drawers', 'Alerts &amp; Notifications', 'Tags &amp; Badges', 'Tables', 'Navigation', 'Pagination', 'Tooltips', 'Empty States &amp; Loading', 'Guided Journey', 'Documents']) {
     assert.match(out, new RegExp(`<h3 id="[\\w-]+-title"[^>]*>${g}</h3>`), g);
   }
   const names = [...out.matchAll(/<figcaption[^>]*><span[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]);

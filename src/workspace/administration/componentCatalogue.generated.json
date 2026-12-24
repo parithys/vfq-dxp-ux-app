@@ -11,6 +11,17 @@
   "files": 2
  },
  {
+  "name": "AppointmentEarliestChip",
+  "category": "Alerts, notifications, badges and tags",
+  "layer": "Pattern",
+  "scope": "Shared",
+  "paths": [
+   "src/components/patterns/AppointmentBookingStep.tsx"
+  ],
+  "area": "capabilities/AppointmentBooking (1)",
+  "files": 1
+ },
+ {
   "name": "Badge",
   "category": "Alerts, notifications, badges and tags",
   "layer": "Primitive",
@@ -18,19 +29,8 @@
   "paths": [
    "src/components/primitives/Badge.tsx"
   ],
-  "area": "workspace/customer360 (18), components/patterns (12), modules/trouble-ticketing-complaints (7), workspace/administration (5), components/domain (3), modules/order-management (3) +18 more",
-  "files": 72
- },
- {
-  "name": "Banner",
-  "category": "Alerts, notifications, badges and tags",
-  "layer": "Workspace",
-  "scope": "Page-specific",
-  "paths": [
-   "src/workspace/customer360/queryFlow/QueryFlowCard.tsx"
-  ],
-  "area": "(file-local)",
-  "files": 0
+  "area": "modules/trouble-ticketing-complaints (22), workspace/customer360 (20), components/patterns (13), modules/trouble-tickets (7), workspace/administration (5), components/domain (4) +21 more",
+  "files": 104
  },
  {
   "name": "BellNotificationBanner",
@@ -97,6 +97,17 @@
   ],
   "area": "capabilities/CustomerQualification (2)",
   "files": 2
+ },
+ {
+  "name": "DuplicateNotices",
+  "category": "Alerts, notifications, badges and tags",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TicketCreationSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
  },
  {
   "name": "FamilyPackageNotice",
@@ -184,8 +195,8 @@
    "src/workspace/customer360/sections/C360Kit.tsx",
    "src/workspace/customer360/telesales/TelesalesOverview.tsx"
   ],
-  "area": "workspace/customer360 (22)",
-  "files": 22
+  "area": "workspace/customer360 (19)",
+  "files": 19
  },
  {
   "name": "PortInStatusScreen",
@@ -217,19 +228,30 @@
   "paths": [
    "src/components/patterns/RestrictedCustomerNotice.tsx"
   ],
-  "area": "workspace/customer360 (3), components/patterns (2), modules/trouble-ticketing-complaints (2), workspace/tasks (1), workspace/customer-search (1), modules/order-management (1) +1 more",
-  "files": 11
+  "area": "workspace/customer360 (3), components/patterns (2), modules/trouble-ticketing-complaints (2), workspace/tasks (1), workspace/support (1), modules/trouble-tickets (1) +2 more",
+  "files": 12
  },
  {
   "name": "ScanFailureNotice",
   "category": "Alerts, notifications, badges and tags",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/ScanFailureNotice.tsx"
   ],
-  "area": "components/domain (3)",
-  "files": 3
+  "area": "components/domain (3), workspace/administration (1)",
+  "files": 4
+ },
+ {
+  "name": "ScanStatusBadge",
+  "category": "Alerts, notifications, badges and tags",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/ScanStatusBadge.tsx"
+  ],
+  "area": "components/domain (2)",
+  "files": 2
  },
  {
   "name": "SegmentBadge",
@@ -276,6 +298,17 @@
   "files": 1
  },
  {
+  "name": "SplitterWarning",
+  "category": "Alerts, notifications, badges and tags",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/check-rfs/ServiceAvailability.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "StatusBadge",
   "category": "Alerts, notifications, badges and tags",
   "layer": "Journey / module",
@@ -305,8 +338,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (10)",
-  "files": 10
+  "area": "workspace/customer360 (8)",
+  "files": 8
  },
  {
   "name": "StatusPortal",
@@ -316,7 +349,7 @@
   "paths": [
    "src/components/primitives/StatusSlot.tsx"
   ],
-  "area": "workspace/administration (1), components/patterns (1), components/domain (1)",
+  "area": "workspace/administration (1), components/patterns (1), components/primitives (1)",
   "files": 3
  },
  {
@@ -340,6 +373,17 @@
   ],
   "area": "capabilities/CustomerQualification (2), workspace/administration (1)",
   "files": 3
+ },
+ {
+  "name": "TicketNotificationHistory",
+  "category": "Alerts, notifications, badges and tags",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketNotificationHistory.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
  },
  {
   "name": "ToastBrandMark",
@@ -452,6 +496,28 @@
   "files": 0
  },
  {
+  "name": "AssignNextButton",
+  "category": "Buttons and actions",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx"
+  ],
+  "area": "workspace/support (1)",
+  "files": 1
+ },
+ {
+  "name": "BarcodeScanButton",
+  "category": "Buttons and actions",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/BarcodeScanButton.tsx"
+  ],
+  "area": "workspace/customer-search (1), modules (1)",
+  "files": 2
+ },
+ {
   "name": "Button",
   "category": "Buttons and actions",
   "layer": "Component",
@@ -459,19 +525,19 @@
   "paths": [
    "src/components/ui/button.tsx"
   ],
-  "area": "workspace/customer360 (36), components/patterns (32), components/domain (13), modules/trouble-ticketing-complaints (8), navigation (6), workspace/administration (5) +29 more",
-  "files": 155
+  "area": "workspace/customer360 (37), components/patterns (24), modules/trouble-ticketing-complaints (22), components/primitives (17), components/domain (13), modules/trouble-tickets (12) +32 more",
+  "files": 200
  },
  {
   "name": "CameraCaptureButton",
   "category": "Buttons and actions",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/CameraCaptureButton.tsx"
   ],
-  "area": "components/domain (2), components/patterns (1)",
-  "files": 3
+  "area": "workspace/administration (1), components/patterns (1), components/domain (1), components/primitives (1)",
+  "files": 4
  },
  {
   "name": "CloseButton",
@@ -481,30 +547,30 @@
   "paths": [
    "src/components/primitives/CloseButton.tsx"
   ],
-  "area": "components/primitives (2), capabilities/PlanSelection (1), capabilities/AddonsSelection (1), capabilities/NumberSelection (1), workspace/customer360 (1), workspace/administration (1)",
+  "area": "components/primitives (3), capabilities/PlanSelection (1), capabilities/AddonsSelection (1), capabilities/NumberSelection (1), workspace/administration (1)",
   "files": 7
  },
  {
   "name": "CustomerViewButton",
   "category": "Buttons and actions",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/CustomerViewButton.tsx"
   ],
-  "area": "capabilities/ActivationComplete (1), components/patterns (1)",
-  "files": 2
+  "area": "capabilities/ActivationComplete (1), workspace/administration (1), components/primitives (1)",
+  "files": 3
  },
  {
   "name": "DocumentCaptureActions",
   "category": "Buttons and actions",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/DocumentCaptureActions.tsx"
   ],
-  "area": "components/domain (3), capabilities/CustomerQualification (1), capabilities/EligibilityGate (1), capabilities/NumberSelection (1), components/patterns (1), modules/order-management (1)",
-  "files": 8
+  "area": "components/domain (2), capabilities/CustomerQualification (1), capabilities/AttachmentsDrawer (1), capabilities/AttachmentsSection (1), capabilities/AdditionalDocuments (1), workspace/administration (1) +2 more",
+  "files": 9
  },
  {
   "name": "EditButton",
@@ -526,6 +592,17 @@
    "src/components/domain/EligibilityRows.tsx"
   ],
   "area": "(unused)",
+  "files": 0
+ },
+ {
+  "name": "FollowUpsButton",
+  "category": "Buttons and actions",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/support/SupportWorkspace.tsx"
+  ],
+  "area": "(file-local)",
   "files": 0
  },
  {
@@ -558,8 +635,8 @@
   "paths": [
    "src/components/primitives/IconButton.tsx"
   ],
-  "area": "components/domain (6), components/patterns (3), workspace/customer360 (2), capabilities/CustomerQualification (1), capabilities/EligibilityGate (1), capabilities/NumberSelection (1) +2 more",
-  "files": 16
+  "area": "components/domain (5), workspace/customer360 (2), capabilities/CustomerQualification (1), workspace/administration (1), components/patterns (1), dev (1) +3 more",
+  "files": 14
  },
  {
   "name": "InertLink",
@@ -617,6 +694,28 @@
   "files": 2
  },
  {
+  "name": "NewTicketButton",
+  "category": "Buttons and actions",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketsDashboard.tsx"
+  ],
+  "area": "workspace/support (1)",
+  "files": 1
+ },
+ {
+  "name": "OptionButtons",
+  "category": "Buttons and actions",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (2)",
+  "files": 2
+ },
+ {
   "name": "PaymentActions",
   "category": "Buttons and actions",
   "layer": "Capability",
@@ -661,6 +760,17 @@
   "files": 2
  },
  {
+  "name": "RerunChecksButton",
+  "category": "Buttons and actions",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
+ },
+ {
   "name": "ReviewActions",
   "category": "Buttons and actions",
   "layer": "Pattern",
@@ -678,6 +788,17 @@
   "scope": "Page-specific",
   "paths": [
    "src/workspace/customer360/sections/C360OffersLeads.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "TimelineActions",
+  "category": "Buttons and actions",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketActivitiesTab.tsx"
   ],
   "area": "(file-local)",
   "files": 0
@@ -723,8 +844,8 @@
   "paths": [
    "src/capabilities/PlanSelection/AddDiscountAction.tsx"
   ],
-  "area": "capabilities/PlanSelection (2)",
-  "files": 2
+  "area": "capabilities/PlanSelection (3)",
+  "files": 3
  },
  {
   "name": "Addons",
@@ -778,8 +899,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360ProductsServices.tsx"
   ],
-  "area": "workspace/customer360 (1)",
-  "files": 1
+  "area": "workspace/customer360 (1), modules/trouble-tickets (1)",
+  "files": 2
  },
  {
   "name": "Card",
@@ -791,8 +912,8 @@
    "src/components/ui/card.tsx",
    "src/workspace/customer360/telesales/TelesalesOverview.tsx"
   ],
-  "area": "workspace/customer360 (23), components/patterns (8), modules/trouble-ticketing-complaints (8), workspace/administration (4), components/domain (4), modules/pre-to-post-migration (3) +17 more",
-  "files": 70
+  "area": "workspace/customer360 (23), modules/trouble-ticketing-complaints (12), modules/trouble-tickets (10), components/patterns (5), components/primitives (5), workspace/administration (4) +21 more",
+  "files": 88
  },
  {
   "name": "CardContent",
@@ -891,8 +1012,8 @@
   "paths": [
    "src/components/primitives/ChoiceCards.tsx"
   ],
-  "area": "workspace/customer360 (1), workspace/administration (1)",
-  "files": 2
+  "area": "workspace/customer360 (1), workspace/administration (1), modules/trouble-ticketing-complaints (1)",
+  "files": 3
  },
  {
   "name": "ContactCard",
@@ -924,8 +1045,8 @@
   "paths": [
    "src/capabilities/PlanSelection/CustomiseAddonsAction.tsx"
   ],
-  "area": "capabilities/PlanSelection (2)",
-  "files": 2
+  "area": "capabilities/PlanSelection (3)",
+  "files": 3
  },
  {
   "name": "DiscountCard",
@@ -983,6 +1104,50 @@
   "files": 1
  },
  {
+  "name": "HomeAddonsStep",
+  "category": "Cards",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AddonsSelection/HomeAddonsStep.tsx"
+  ],
+  "area": "capabilities/AddonsSelection (1), workspace/customer360 (1)",
+  "files": 2
+ },
+ {
+  "name": "HomeExtendersCard",
+  "category": "Cards",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AddonsSelection/HomeExtendersCard.tsx"
+  ],
+  "area": "capabilities/AddonsSelection (1)",
+  "files": 1
+ },
+ {
+  "name": "HomeFreeAddonsApplier",
+  "category": "Cards",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AddonsSelection/HomeFreeAddonsApplier.tsx"
+  ],
+  "area": "capabilities/AddonsSelection (1)",
+  "files": 1
+ },
+ {
+  "name": "HomeOfferPlanSettler",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/new-connection/steps/HomeOfferPlanSettler.tsx"
+  ],
+  "area": "modules/new-connection (1)",
+  "files": 1
+ },
+ {
   "name": "IconTile",
   "category": "Cards",
   "layer": "Workspace",
@@ -990,8 +1155,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (12)",
-  "files": 12
+  "area": "workspace/customer360 (12), modules/trouble-tickets (2)",
+  "files": 14
  },
  {
   "name": "IdentityDetailsCard",
@@ -1023,8 +1188,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (7)",
-  "files": 7
+  "area": "workspace/customer360 (6)",
+  "files": 6
  },
  {
   "name": "LinkedBusinessCard",
@@ -1036,6 +1201,17 @@
   ],
   "area": "workspace/customer360 (1)",
   "files": 1
+ },
+ {
+  "name": "MandatoryCard",
+  "category": "Cards",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AdditionalDocuments/AdditionalDocuments.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "MetricCard",
@@ -1308,7 +1484,7 @@
   "layer": "Primitive",
   "scope": "Shared",
   "paths": [
-   "src/components/primitives/offerCardParts.tsx"
+   "src/components/primitives/cardParts.tsx"
   ],
   "area": "capabilities/AddonsSelection (1), workspace/administration (1), components/patterns (1), components/domain (1)",
   "files": 4
@@ -1323,6 +1499,17 @@
   ],
   "area": "workspace/administration (1)",
   "files": 1
+ },
+ {
+  "name": "SnapshotCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketNetworkDetailsTab.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "SpecialDiscountsId",
@@ -1391,12 +1578,78 @@
   "files": 1
  },
  {
+  "name": "TicketAppointmentCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketAppointmentCard.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketCustomerCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketCustomerCard.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketCustomerHistoryCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketCustomerHistoryCard.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketFollowUpCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketFollowUpCard.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
   "name": "TicketHeaderCard",
   "category": "Cards",
   "layer": "Journey / module",
   "scope": "Shared (limited)",
   "paths": [
    "src/modules/trouble-ticketing-complaints/screens/TicketHeaderCard.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketInteractionCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketInteractionCard.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketLinksCard",
+  "category": "Cards",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketLinksCard.tsx"
   ],
   "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
@@ -1480,17 +1733,6 @@
   "files": 0
  },
  {
-  "name": "ActivityCommentsStep",
-  "category": "Containers, panels and sections",
-  "layer": "Pattern",
-  "scope": "Shared",
-  "paths": [
-   "src/components/primitives/CommentsField.tsx"
-  ],
-  "area": "capabilities/ActivityComments (1)",
-  "files": 1
- },
- {
   "name": "AddressSection",
   "category": "Containers, panels and sections",
   "layer": "Workspace",
@@ -1510,8 +1752,8 @@
   "paths": [
    "src/components/patterns/AppointmentBookingStep.tsx"
   ],
-  "area": "capabilities/AppointmentBooking (1)",
-  "files": 1
+  "area": "capabilities/AppointmentBooking (1), workspace/customer360 (1), modules/trouble-ticketing-complaints (1)",
+  "files": 3
  },
  {
   "name": "ApprovalSummary",
@@ -1547,6 +1789,28 @@
   "files": 0
  },
  {
+  "name": "AttachmentsSection",
+  "category": "Containers, panels and sections",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AttachmentsSection/AttachmentsSection.tsx"
+  ],
+  "area": "capabilities (1), workspace/support (1), components/patterns (1), modules/trouble-tickets (1), modules/trouble-ticketing-complaints (1)",
+  "files": 5
+ },
+ {
+  "name": "AttachmentsSectionDemo",
+  "category": "Containers, panels and sections",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/previewDemos.tsx"
+  ],
+  "area": "capabilities (1)",
+  "files": 1
+ },
+ {
   "name": "AuditSection",
   "category": "Containers, panels and sections",
   "layer": "Workspace",
@@ -1577,6 +1841,17 @@
    "src/components/patterns/BillingAccountStep.tsx"
   ],
   "area": "capabilities/Billing (1)",
+  "files": 1
+ },
+ {
+  "name": "BillingProfileDetails",
+  "category": "Containers, panels and sections",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/customer360/BillingAccountPage.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
   "files": 1
  },
  {
@@ -1702,6 +1977,17 @@
   "files": 2
  },
  {
+  "name": "ConnectionRequestsPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/customer360/sections/ConnectionRequestsPanel.tsx"
+  ],
+  "area": "workspace/customer360 (1)",
+  "files": 1
+ },
+ {
   "name": "ConnectionsSection",
   "category": "Containers, panels and sections",
   "layer": "Workspace",
@@ -1757,14 +2043,47 @@
   "files": 3
  },
  {
+  "name": "CustomerAccountPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/CustomerAccountPanel.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
+  "name": "CustomerDetails",
+  "category": "Containers, panels and sections",
+  "layer": "App shell",
+  "scope": "Shared",
+  "paths": [
+   "src/navigation/UniversalSearchDrawer.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "CustomerMirrorPanel",
   "category": "Containers, panels and sections",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/CustomerMirrorPanel.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1)",
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1)",
+  "files": 2
+ },
+ {
+  "name": "CustomerSnapshotPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/CustomerSnapshotPanel.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
   "files": 1
  },
  {
@@ -1804,12 +2123,23 @@
   "name": "DetailSection",
   "category": "Containers, panels and sections",
   "layer": "Journey / module",
-  "scope": "Page-specific",
+  "scope": "Shared (limited)",
   "paths": [
-   "src/modules/order-management/OrderApprovalDetail.tsx"
+   "src/modules/order-management/OrderDetailParts.tsx"
   ],
-  "area": "(file-local)",
-  "files": 0
+  "area": "modules/order-management (1)",
+  "files": 1
+ },
+ {
+  "name": "DeviceScanPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/DeviceScan.tsx"
+  ],
+  "area": "modules/fixed-line-fibre (1)",
+  "files": 1
  },
  {
   "name": "DonorAttachmentStep",
@@ -1831,6 +2161,28 @@
    "src/components/patterns/DonorDetailsStep.tsx"
   ],
   "area": "modules/mnp-fnp-porting (1)",
+  "files": 1
+ },
+ {
+  "name": "DraftPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/customer360/sections/C360TicketsSupport.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "DraftTicketDetail",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/DraftTicketDetail.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
  },
  {
@@ -1933,6 +2285,17 @@
   "files": 1
  },
  {
+  "name": "GuidedConversationPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/GuidedConversationPanel.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
   "name": "InstallationAddressStep",
   "category": "Containers, panels and sections",
   "layer": "Journey / module",
@@ -1955,15 +2318,26 @@
   "files": 1
  },
  {
+  "name": "IssueSpecificDetails",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TicketCreationSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
   "name": "KeyInformationPanel",
   "category": "Containers, panels and sections",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/KeyInformationPanel.tsx"
   ],
-  "area": "capabilities/CafSignature (1)",
-  "files": 1
+  "area": "capabilities/CafSignature (1), workspace/administration (1)",
+  "files": 2
  },
  {
   "name": "LeadDetailsView",
@@ -2076,6 +2450,17 @@
   "files": 0
  },
  {
+  "name": "OrderTasksPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/order-management/OrderTasksPanel.tsx"
+  ],
+  "area": "modules/order-management (1)",
+  "files": 1
+ },
+ {
   "name": "OrdersSection",
   "category": "Containers, panels and sections",
   "layer": "Workspace",
@@ -2116,8 +2501,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (13)",
-  "files": 13
+  "area": "workspace/customer360 (14)",
+  "files": 14
  },
  {
   "name": "PassportScanSections",
@@ -2129,6 +2514,17 @@
   ],
   "area": "components/domain (1)",
   "files": 1
+ },
+ {
+  "name": "PerformedWorkflowPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/PerformedWorkflowPanel.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
  },
  {
   "name": "PortInDetail",
@@ -2231,28 +2627,53 @@
   "files": 1
  },
  {
+  "name": "ScanReview",
+  "category": "Containers, panels and sections",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/ScanReview.tsx"
+  ],
+  "area": "capabilities/AttachmentsDrawer (1), capabilities/AttachmentsSection (1), capabilities/AdditionalDocuments (1), components/domain (1)",
+  "files": 4
+ },
+ {
   "name": "Section",
   "category": "Containers, panels and sections",
   "layer": "Capability",
   "scope": "Shared",
   "paths": [
    "src/capabilities/CrossSellOffers/OfferDetailsDrawer.tsx",
-   "src/dev/UiShowcase.tsx"
+   "src/dev/UiShowcase.tsx",
+   "src/modules/trouble-tickets/PerformedWorkflowPanel.tsx"
+  ],
+  "area": "workspace/tickets (1)",
+  "files": 1
+ },
+ {
+  "name": "SectionTitle",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx",
+   "src/workspace/customer360/sections/AuditTrailSection.tsx",
+   "src/workspace/customer360/sections/MiscSections.tsx",
+   "src/workspace/support/CreateTicketPage.tsx"
   ],
   "area": "(file-local)",
   "files": 0
  },
  {
-  "name": "SectionTitle",
+  "name": "ServiceSelectionPanel",
   "category": "Containers, panels and sections",
-  "layer": "Workspace",
-  "scope": "Page-specific",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
   "paths": [
-   "src/workspace/customer360/sections/AuditTrailSection.tsx",
-   "src/workspace/customer360/sections/MiscSections.tsx"
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx"
   ],
-  "area": "(file-local)",
-  "files": 0
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
  },
  {
   "name": "SimTypeStep",
@@ -2264,6 +2685,28 @@
   ],
   "area": "capabilities/SimType (1), capabilities/AddonsSelection (1)",
   "files": 2
+ },
+ {
+  "name": "SnapshotSection",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/CustomerSnapshotPanel.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "SourceDetails",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
  },
  {
   "name": "StatStrip",
@@ -2284,19 +2727,30 @@
   "paths": [
    "src/components/patterns/wizard/StepSummaryPanel.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1)",
-  "files": 1
+  "area": "capabilities/GuidedActivationWizard (1), modules/check-rfs (1)",
+  "files": 2
  },
  {
   "name": "StepSummarySection",
   "category": "Containers, panels and sections",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/StepSummarySection.tsx"
   ],
-  "area": "components/patterns (1)",
-  "files": 1
+  "area": "workspace/administration (1), components/patterns (1)",
+  "files": 2
+ },
+ {
+  "name": "SystemChecksPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
  },
  {
   "name": "TabsContent",
@@ -2343,6 +2797,17 @@
   "files": 1
  },
  {
+  "name": "TicketCreationStep",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TicketCreationStep.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
   "name": "TicketDetail",
   "category": "Containers, panels and sections",
   "layer": "Journey / module",
@@ -2352,6 +2817,28 @@
   ],
   "area": "(unused)",
   "files": 0
+ },
+ {
+  "name": "TicketDetailBody",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketDetail.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "TicketSlaPanel",
+  "category": "Containers, panels and sections",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketSlaPanel.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
  },
  {
   "name": "TicketsSection",
@@ -2431,6 +2918,17 @@
   "files": 1
  },
  {
+  "name": "AccountFieldsCheck",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/AccountFieldsCheck.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
   "name": "AdditionalDocumentsUpload",
   "category": "Forms and form controls",
   "layer": "Domain component",
@@ -2460,8 +2958,30 @@
   "paths": [
    "src/capabilities/AddonsSelection/AddonsPicker.tsx"
   ],
-  "area": "capabilities/AddonsSelection (3)",
-  "files": 3
+  "area": "capabilities/AddonsSelection (4)",
+  "files": 4
+ },
+ {
+  "name": "AnswerPicker",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
+  "name": "AttachmentField",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleTicketTemplateForm.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "BillFormatterWorkspace",
@@ -2524,7 +3044,8 @@
   "layer": "Primitive",
   "scope": "Shared",
   "paths": [
-   "src/components/primitives/DateInput.tsx"
+   "src/components/primitives/DateInput.tsx",
+   "src/modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx"
   ],
   "area": "(file-local)",
   "files": 0
@@ -2537,8 +3058,19 @@
   "paths": [
    "src/components/ui/checkbox.tsx"
   ],
-  "area": "components/patterns (2), components/domain (2), modules/trouble-ticketing-complaints (2), capabilities/CustomerQualification (1), capabilities/SimType (1), capabilities/AddonsSelection (1) +4 more",
-  "files": 13
+  "area": "modules/trouble-ticketing-complaints (5), components/patterns (2), components/domain (2), capabilities/CustomerQualification (1), capabilities/SimType (1), capabilities/Billing (1) +7 more",
+  "files": 19
+ },
+ {
+  "name": "CommentsField",
+  "category": "Forms and form controls",
+  "layer": "Primitive",
+  "scope": "Shared",
+  "paths": [
+   "src/components/primitives/CommentsField.tsx"
+  ],
+  "area": "capabilities/ActivityComments (1), workspace/administration (1)",
+  "files": 2
  },
  {
   "name": "CompanySearchInput",
@@ -2574,6 +3106,17 @@
   "files": 1
  },
  {
+  "name": "CreateTicketForm",
+  "category": "Forms and form controls",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/support/CreateTicketPage.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "CustomerSearchPage",
   "category": "Forms and form controls",
   "layer": "Workspace",
@@ -2603,8 +3146,8 @@
   "paths": [
    "src/components/primitives/DateInput.tsx"
   ],
-  "area": "components/patterns (5), workspace/customer360 (2), workspace/administration (2), modules/lead-management (1)",
-  "files": 10
+  "area": "components/patterns (5), workspace/customer360 (2), workspace/administration (2), modules/trouble-tickets (1), modules/trouble-ticketing-complaints (1)",
+  "files": 11
  },
  {
   "name": "DateInputSpecimen",
@@ -2613,6 +3156,39 @@
   "scope": "Page-specific",
   "paths": [
    "src/workspace/administration/UiComponentsLibrarySection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "DateTimeInput",
+  "category": "Forms and form controls",
+  "layer": "Primitive",
+  "scope": "Shared",
+  "paths": [
+   "src/components/primitives/DateInput.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (3), modules/trouble-tickets (2), workspace/administration (1), modules/lead-management (1)",
+  "files": 7
+ },
+ {
+  "name": "DateTimeInputSpecimen",
+  "category": "Forms and form controls",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/administration/UiComponentsLibrarySection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "DeviceSerialField",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/DeviceScan.tsx"
   ],
   "area": "(file-local)",
   "files": 0
@@ -2675,7 +3251,18 @@
   "paths": [
    "src/workspace/customer360/fieldAccess.tsx"
   ],
-  "area": "workspace/customer360 (1)",
+  "area": "workspace/customer360 (1), modules/trouble-tickets (1)",
+  "files": 2
+ },
+ {
+  "name": "FieldControl",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleTicketTemplateForm.tsx"
+  ],
+  "area": "components/primitives (1)",
   "files": 1
  },
  {
@@ -2693,12 +3280,23 @@
   "name": "FilterSelect",
   "category": "Forms and form controls",
   "layer": "Workspace",
-  "scope": "Shared (limited)",
+  "scope": "Shared",
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (11), workspace/orders (1)",
-  "files": 12
+  "area": "workspace/customer360 (11), workspace/tasks (1), workspace/shared (1), workspace/orders (1)",
+  "files": 14
+ },
+ {
+  "name": "FormSection",
+  "category": "Forms and form controls",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/customer360/queryFlow/CloseInteractionDrawer.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "GlobalSearch",
@@ -2764,8 +3362,8 @@
    "src/components/primitives/Input.tsx",
    "src/components/ui/input.tsx"
   ],
-  "area": "components/patterns (8), workspace/customer360 (7), workspace/administration (5), components/domain (4), components/primitives (2), modules/trouble-ticketing-complaints (2) +13 more",
-  "files": 41
+  "area": "workspace/customer360 (8), components/patterns (7), workspace/administration (5), modules/trouble-ticketing-complaints (5), components/domain (4), modules/trouble-tickets (4) +19 more",
+  "files": 57
  },
  {
   "name": "InstallationAddressForm",
@@ -2819,8 +3417,8 @@
   "paths": [
    "src/components/primitives/OptionToggle.tsx"
   ],
-  "area": "capabilities/AddonsSelection (1), workspace/customer360 (1), workspace/administration (1), components/patterns (1)",
-  "files": 4
+  "area": "capabilities/AddonsSelection (2), modules/trouble-ticketing-complaints (2), workspace/customer360 (1), workspace/administration (1), components/patterns (1)",
+  "files": 7
  },
  {
   "name": "PassportToQidWizard",
@@ -2841,8 +3439,8 @@
   "paths": [
    "src/components/primitives/PhoneNumberInput.tsx"
   ],
-  "area": "components/patterns (2), workspace/administration (1), modules/identity-customer-management (1)",
-  "files": 4
+  "area": "components/patterns (2), workspace/administration (1), modules/identity-customer-management (1), modules/trouble-ticketing-complaints (1)",
+  "files": 5
  },
  {
   "name": "PlanSearchBox",
@@ -2900,17 +3498,6 @@
   "files": 2
  },
  {
-  "name": "RadioMark",
-  "category": "Forms and form controls",
-  "layer": "Journey / module",
-  "scope": "Page-specific",
-  "paths": [
-   "src/modules/check-rfs/ServiceAvailability.tsx"
-  ],
-  "area": "(file-local)",
-  "files": 0
- },
- {
   "name": "SearchBox",
   "category": "Forms and form controls",
   "layer": "Workspace",
@@ -2918,8 +3505,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (5)",
-  "files": 5
+  "area": "workspace/customer360 (6)",
+  "files": 6
  },
  {
   "name": "SearchField",
@@ -2929,8 +3516,8 @@
   "paths": [
    "src/components/primitives/SearchField.tsx"
   ],
-  "area": "workspace/customer360 (7), components/domain (3), workspace/administration (2), modules (2), modules/trouble-ticketing-complaints (2), capabilities/AddonsSelection (1) +4 more",
-  "files": 21
+  "area": "workspace/customer360 (7), modules/trouble-ticketing-complaints (4), components/domain (3), modules/trouble-tickets (3), workspace/administration (2), navigation (2) +8 more",
+  "files": 30
  },
  {
   "name": "Select",
@@ -2940,8 +3527,30 @@
   "paths": [
    "src/components/primitives/Select.tsx"
   ],
-  "area": "workspace/customer360 (10), components/patterns (9), workspace/administration (4), modules/trouble-ticketing-complaints (4), components/domain (3), modules/sim-number-management (2) +10 more",
-  "files": 42
+  "area": "modules/trouble-ticketing-complaints (12), workspace/customer360 (11), components/patterns (9), workspace/administration (4), components/domain (3), modules/trouble-tickets (3) +15 more",
+  "files": 60
+ },
+ {
+  "name": "SerialCaptureField",
+  "category": "Forms and form controls",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AddonsSelection/SerialCaptureField.tsx"
+  ],
+  "area": "capabilities/AddonsSelection (2)",
+  "files": 2
+ },
+ {
+  "name": "ServiceAvailabilitySearch",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/check-rfs/ServiceAvailabilitySearch.tsx"
+  ],
+  "area": "workspace/customer360 (1)",
+  "files": 1
  },
  {
   "name": "ServiceLocationSearchInput",
@@ -2957,13 +3566,13 @@
  {
   "name": "SignatureCapture",
   "category": "Forms and form controls",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/SignatureCapture.tsx"
   ],
-  "area": "components/patterns (3), modules/order-management (1), modules/identity-customer-management (1)",
-  "files": 5
+  "area": "components/patterns (3), workspace/administration (1), modules/order-management (1), modules/identity-customer-management (1)",
+  "files": 6
  },
  {
   "name": "SignaturePad",
@@ -2973,7 +3582,7 @@
   "paths": [
    "src/components/primitives/SignaturePad.tsx"
   ],
-  "area": "workspace/administration (1), components/patterns (1)",
+  "area": "workspace/administration (1), components/primitives (1)",
   "files": 2
  },
  {
@@ -3001,18 +3610,18 @@
  {
   "name": "SummaryFieldRow",
   "category": "Forms and form controls",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/SummaryFieldRow.tsx"
   ],
-  "area": "components/patterns (1)",
-  "files": 1
+  "area": "workspace/administration (1), components/patterns (1)",
+  "files": 2
  },
  {
   "name": "SupportingDocumentField",
   "category": "Forms and form controls",
-  "layer": "Domain component",
+  "layer": "Capability",
   "scope": "Shared",
   "paths": [
    "src/capabilities/DocumentUpload/SupportingDocumentField.tsx"
@@ -3028,8 +3637,8 @@
   "paths": [
    "src/components/primitives/Switch.tsx"
   ],
-  "area": "workspace/administration (1), navigation (1), components/patterns (1)",
-  "files": 3
+  "area": "capabilities/AddonsSelection (1), workspace/administration (1), navigation (1), components/patterns (1)",
+  "files": 4
  },
  {
   "name": "TabletToggle",
@@ -3051,8 +3660,8 @@
    "src/components/primitives/Textarea.tsx",
    "src/components/ui/textarea.tsx"
   ],
-  "area": "components/patterns (6), workspace/administration (3), modules/trouble-ticketing-complaints (3), modules/order-management (2), workspace/customer360 (1), modules/lead-management (1) +1 more",
-  "files": 17
+  "area": "modules/trouble-ticketing-complaints (10), components/patterns (4), workspace/customer360 (3), workspace/administration (3), modules/trouble-tickets (3), modules/order-management (3) +5 more",
+  "files": 33
  },
  {
   "name": "TopicFieldsSection",
@@ -3062,8 +3671,30 @@
   "paths": [
    "src/workspace/customer360/sections/TopicFieldsSection.tsx"
   ],
-  "area": "workspace/customer360 (6)",
-  "files": 6
+  "area": "workspace/customer360 (6), modules/trouble-tickets (1)",
+  "files": 7
+ },
+ {
+  "name": "TroubleTicketTemplateForm",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleTicketTemplateForm.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
+ },
+ {
+  "name": "TroubleshootingCaptured",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TicketCreationSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
  },
  {
   "name": "UniversalSearchShortcut",
@@ -3077,6 +3708,39 @@
   "files": 1
  },
  {
+  "name": "UploadDropZone",
+  "category": "Forms and form controls",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/UploadDropZone.tsx"
+  ],
+  "area": "capabilities/AttachmentsDrawer (1), capabilities/AttachmentsSection (1), capabilities/AdditionalDocuments (1)",
+  "files": 3
+ },
+ {
+  "name": "UploadedIdFileRow",
+  "category": "Forms and form controls",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/QidImageUpload.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "ViewSwitch",
+  "category": "Forms and form controls",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/ViewSwitch.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
   "name": "WaiveOff",
   "category": "Forms and form controls",
   "layer": "Capability",
@@ -3085,6 +3749,17 @@
    "src/capabilities/NumberSelection/WaiveOff.tsx"
   ],
   "area": "capabilities/NumberSelection (1)",
+  "files": 1
+ },
+ {
+  "name": "ActivateLaterAction",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/ActivateLaterAction.tsx"
+  ],
+  "area": "modules/fixed-line-fibre (1)",
   "files": 1
  },
  {
@@ -3121,6 +3796,17 @@
   "files": 1
  },
  {
+  "name": "AllTicketAttributes",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/support/AllTicketAttributes.tsx"
+  ],
+  "area": "workspace/support (1)",
+  "files": 1
+ },
+ {
   "name": "AppFrame",
   "category": "Layout components",
   "layer": "App",
@@ -3139,8 +3825,8 @@
   "paths": [
    "src/modules/order-management/AttachmentPreview.tsx"
   ],
-  "area": "modules/order-management (1)",
-  "files": 1
+  "area": "modules/order-management (2)",
+  "files": 2
  },
  {
   "name": "Avatar",
@@ -3152,6 +3838,17 @@
   ],
   "area": "workspace/customer360 (2)",
   "files": 2
+ },
+ {
+  "name": "BackToCheckRfs",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/new-connection/steps/BackToCheckRfs.tsx"
+  ],
+  "area": "modules/new-connection (1)",
+  "files": 1
  },
  {
   "name": "BarChart",
@@ -3185,6 +3882,28 @@
   ],
   "area": "next (1)",
   "files": 1
+ },
+ {
+  "name": "BillingProfileCheck",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/BillingProfileCheck.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
+  "name": "BngBeforeAfter",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketNetworkDetailsTab.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "BulkAdjustmentPortal",
@@ -3272,8 +3991,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360ContactIdentity.tsx"
   ],
-  "area": "workspace/customer360 (1)",
-  "files": 1
+  "area": "workspace/customer360 (1), modules/trouble-tickets (1)",
+  "files": 2
  },
  {
   "name": "C360Documents",
@@ -3359,8 +4078,18 @@
   "scope": "Page-specific",
   "paths": [
    "src/workspace/customer360/sections/C360BillingPayments.tsx",
-   "src/workspace/customer360/sections/C360Overview.tsx",
    "src/workspace/customer360/sections/TopicFieldsSection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "Choices",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx"
   ],
   "area": "(file-local)",
   "files": 0
@@ -3374,6 +4103,17 @@
    "src/workspace/administration/ComponentCatalogue.tsx"
   ],
   "area": "workspace/administration (1)",
+  "files": 1
+ },
+ {
+  "name": "CreateTicketPage",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/support/CreateTicketPage.tsx"
+  ],
+  "area": "next (1)",
   "files": 1
  },
  {
@@ -3444,12 +4184,35 @@
   "files": 3
  },
  {
+  "name": "DeviceReuse",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/check-rfs/ServiceAvailability.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "DocumentSpecimens",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/administration/UiComponentsLibrarySection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "DraftOption",
   "category": "Layout components",
   "layer": "Journey / module",
   "scope": "Page-specific",
   "paths": [
-   "src/modules/new-connection/steps/DraftOrdersPrompt.tsx"
+   "src/modules/new-connection/steps/DraftOrdersPrompt.tsx",
+   "src/modules/new-connection/steps/HomeDraftOrdersPrompt.tsx"
   ],
   "area": "(file-local)",
   "files": 0
@@ -3473,8 +4236,8 @@
   "paths": [
    "src/workspace/customer360/demoValues.tsx"
   ],
-  "area": "workspace/customer360 (11)",
-  "files": 11
+  "area": "workspace/customer360 (10)",
+  "files": 10
  },
  {
   "name": "EligibilityGateStep",
@@ -3501,10 +4264,13 @@
  {
   "name": "Fact",
   "category": "Layout components",
-  "layer": "Workspace",
+  "layer": "Journey / module",
   "scope": "Page-specific",
   "paths": [
-   "src/workspace/customer360/CustomerProfileHeader.tsx"
+   "src/modules/trouble-ticketing-complaints/screens/TicketAppointmentCard.tsx",
+   "src/modules/trouble-ticketing-complaints/screens/TicketHeaderCard.tsx",
+   "src/workspace/customer360/CustomerProfileHeader.tsx",
+   "src/workspace/support/CreateTicketPage.tsx"
   ],
   "area": "(file-local)",
   "files": 0
@@ -3532,6 +4298,39 @@
   "files": 0
  },
  {
+  "name": "FinishedJourney",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-tickets/GuideRunner.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "FixedNumberAllocator",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/FixedStepViews.tsx"
+  ],
+  "area": "modules/fixed-line-fibre (1)",
+  "files": 1
+ },
+ {
+  "name": "FollowUpsPage",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/FollowUpsPage.tsx"
+  ],
+  "area": "next (1)",
+  "files": 1
+ },
+ {
   "name": "GapNote",
   "category": "Layout components",
   "layer": "Workspace",
@@ -3541,6 +4340,17 @@
   ],
   "area": "(file-local)",
   "files": 0
+ },
+ {
+  "name": "GuideRunner",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/GuideRunner.tsx"
+  ],
+  "area": "workspace/customer360 (1), modules/trouble-tickets (1)",
+  "files": 2
  },
  {
   "name": "Highlight",
@@ -3565,6 +4375,28 @@
   "files": 0
  },
  {
+  "name": "HomeDraftOrdersPrompt",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/new-connection/steps/HomeDraftOrdersPrompt.tsx"
+  ],
+  "area": "modules/new-connection (1)",
+  "files": 1
+ },
+ {
+  "name": "IndoorUnitSerial",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/FixedStepViews.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
+ },
+ {
   "name": "InertView",
   "category": "Layout components",
   "layer": "Workspace",
@@ -3574,6 +4406,28 @@
   ],
   "area": "(file-local)",
   "files": 0
+ },
+ {
+  "name": "InstallationAddressSettler",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/InstallationAddressSettler.tsx"
+  ],
+  "area": "modules/fixed-line-fibre (1)",
+  "files": 1
+ },
+ {
+  "name": "InstallationAddressView",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/fixed-line-fibre/fixedActivation/InstallationAddressView.tsx"
+  ],
+  "area": "modules/fixed-line-fibre (1)",
+  "files": 1
  },
  {
   "name": "InstallationReadiness",
@@ -3587,6 +4441,17 @@
   "files": 1
  },
  {
+  "name": "JourneySpecimens",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/administration/UiComponentsLibrarySection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "LinkAction",
   "category": "Layout components",
   "layer": "Workspace",
@@ -3594,8 +4459,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (6)",
-  "files": 6
+  "area": "workspace/customer360 (5)",
+  "files": 5
  },
  {
   "name": "LinkedBusinessLine",
@@ -3618,6 +4483,17 @@
   ],
   "area": "App.tsx (1)",
   "files": 1
+ },
+ {
+  "name": "MapSpecimen",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/administration/UiComponentsLibrarySection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "MnpValidationGate",
@@ -3686,6 +4562,28 @@
   "files": 0
  },
  {
+  "name": "OrderApprovalsWorkspace",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/order-approvals/OrderApprovalsWorkspace.tsx"
+  ],
+  "area": "next (1)",
+  "files": 1
+ },
+ {
+  "name": "OrderDocumentCompare",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/order-management/OrderDocumentCompare.tsx"
+  ],
+  "area": "modules/order-management (1)",
+  "files": 1
+ },
+ {
   "name": "OrdersWorkspace",
   "category": "Layout components",
   "layer": "Workspace",
@@ -3695,6 +4593,17 @@
   ],
   "area": "next (1)",
   "files": 1
+ },
+ {
+  "name": "PageFloatingBar",
+  "category": "Layout components",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/customer360/queryFlow/PageFloatingBar.tsx"
+  ],
+  "area": "modules/trouble-tickets (2), workspace/customer360 (1)",
+  "files": 3
  },
  {
   "name": "PageFrame",
@@ -3710,13 +4619,24 @@
  {
   "name": "PageHeader",
   "category": "Layout components",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/PageHeader.tsx"
   ],
-  "area": "workspace/customer360 (3), modules/pre-to-post-migration (3), modules/trouble-ticketing-complaints (3), workspace/tasks (2), workspace/administration (2), modules/sim-number-management (2) +14 more",
-  "files": 30
+  "area": "modules/trouble-ticketing-complaints (4), workspace/customer360 (3), modules/pre-to-post-migration (3), workspace/tasks (2), workspace/administration (2), modules/sim-number-management (2) +15 more",
+  "files": 32
+ },
+ {
+  "name": "PassThroughTimeout",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/new-connection/NewConnectionWizard.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "PassportOwnerCheck",
@@ -3776,9 +4696,10 @@
  {
   "name": "Ring",
   "category": "Layout components",
-  "layer": "Workspace",
+  "layer": "Journey / module",
   "scope": "Shared (limited)",
   "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx",
    "src/workspace/customer360/telesales/TelesalesOverview.tsx"
   ],
   "area": "workspace/customer360 (2)",
@@ -3853,13 +4774,13 @@
  {
   "name": "StandaloneStepPage",
   "category": "Layout components",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/StandaloneStepPage.tsx"
   ],
-  "area": "modules/sim-number-management (1)",
-  "files": 1
+  "area": "workspace/administration (1), modules/sim-number-management (1)",
+  "files": 2
  },
  {
   "name": "StarNumberPenaltyPolicy",
@@ -3885,6 +4806,17 @@
   "files": 0
  },
  {
+  "name": "StoredFile",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/order-management/AttachmentPreview.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "SupportWorkspace",
   "category": "Layout components",
   "layer": "Workspace",
@@ -3893,6 +4825,28 @@
    "src/workspace/support/SupportWorkspace.tsx"
   ],
   "area": "next (1)",
+  "files": 1
+ },
+ {
+  "name": "SystemData",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketNetworkDetailsTab.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "TicketDrafts",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketDrafts.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
  },
  {
@@ -3907,6 +4861,17 @@
   "files": 1
  },
  {
+  "name": "TicketsGlance",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketsGlance.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
   "name": "ToolbarShell",
   "category": "Layout components",
   "layer": "Workspace",
@@ -3915,6 +4880,39 @@
    "src/workspace/customer360/telesales/TelesalesKit.tsx"
   ],
   "area": "workspace/customer360 (1)",
+  "files": 1
+ },
+ {
+  "name": "TroubleTicketWorkflowPage",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleTicketWorkflowPage.tsx"
+  ],
+  "area": "next (1)",
+  "files": 1
+ },
+ {
+  "name": "TroubleshootingCatalogueView",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingCatalogueView.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
+  "name": "TroubleshootingWorkspace",
+  "category": "Layout components",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TroubleshootingWorkspace.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
   "files": 1
  },
  {
@@ -3975,13 +4973,13 @@
  {
   "name": "WizardTitleBand",
   "category": "Layout components",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardTitleBand.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1), components/patterns (1), modules/sim-number-management (1)",
-  "files": 3
+  "area": "workspace/support (2), capabilities/GuidedActivationWizard (1), workspace/administration (1), modules/sim-number-management (1), components/primitives (1)",
+  "files": 6
  },
  {
   "name": "ActivationComplete",
@@ -4039,17 +5037,6 @@
   "files": 2
  },
  {
-  "name": "Empty",
-  "category": "Loading, empty, error and success states",
-  "layer": "Workspace",
-  "scope": "Page-specific",
-  "paths": [
-   "src/workspace/customer360/sections/C360Overview.tsx"
-  ],
-  "area": "(file-local)",
-  "files": 0
- },
- {
   "name": "EmptyState",
   "category": "Loading, empty, error and success states",
   "layer": "Primitive",
@@ -4057,8 +5044,8 @@
   "paths": [
    "src/components/primitives/EmptyState.tsx"
   ],
-  "area": "workspace/customer360 (6), workspace/administration (4), components/patterns (3), modules/trouble-ticketing-complaints (3), capabilities (1), capabilities/AddonsSelection (1) +3 more",
-  "files": 21
+  "area": "modules/trouble-ticketing-complaints (8), workspace/customer360 (7), workspace/administration (4), components/patterns (3), capabilities (1), capabilities/AddonsSelection (1) +4 more",
+  "files": 28
  },
  {
   "name": "EmptyStateDemo",
@@ -4074,13 +5061,13 @@
  {
   "name": "EntityMissing",
   "category": "Loading, empty, error and success states",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/EntityMissing.tsx"
   ],
-  "area": "workspace/customer360 (2), modules/trouble-ticketing-complaints (2), workspace/tasks (1), modules/order-management (1), modules/lead-management (1), modules/sim-number-management (1)",
-  "files": 8
+  "area": "modules/trouble-ticketing-complaints (3), workspace/customer360 (2), workspace/tasks (1), workspace/administration (1), modules/trouble-tickets (1), modules/order-management (1) +2 more",
+  "files": 11
  },
  {
   "name": "ErrorBanner",
@@ -4090,8 +5077,8 @@
   "paths": [
    "src/components/primitives/ErrorBanner.tsx"
   ],
-  "area": "modules/order-management (2), modules/trouble-ticketing-complaints (2), workspace/tickets (1), workspace/tasks (1), workspace/customer360 (1), workspace/administration (1) +5 more",
-  "files": 13
+  "area": "modules/order-management (2), modules/trouble-ticketing-complaints (2), workspace/tickets (1), workspace/tasks (1), workspace/customer360 (1), workspace/administration (1) +6 more",
+  "files": 14
  },
  {
   "name": "MissingInformationPanel",
@@ -4129,13 +5116,13 @@
  {
   "name": "OrderConfirmationScreen",
   "category": "Loading, empty, error and success states",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/OrderConfirmationScreen.tsx"
   ],
-  "area": "components/patterns (1)",
-  "files": 1
+  "area": "workspace/administration (1), components/patterns (1)",
+  "files": 2
  },
  {
   "name": "OutcomeActions",
@@ -4167,8 +5154,8 @@
   "paths": [
    "src/components/primitives/Spinner.tsx"
   ],
-  "area": "components/domain (2), next (1), workspace/administration (1), components/patterns (1)",
-  "files": 5
+  "area": "components/domain (2), next (1), workspace/administration (1), navigation (1), components/patterns (1), modules/trouble-tickets (1)",
+  "files": 7
  },
  {
   "name": "WorkspaceNotYetBuilt",
@@ -4184,13 +5171,13 @@
  {
   "name": "AbandonDialog",
   "category": "Modals, dialogs and drawers",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardDialogs.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1)",
-  "files": 1
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1)",
+  "files": 2
  },
  {
   "name": "AccountEditDrawer",
@@ -4202,6 +5189,17 @@
   ],
   "area": "workspace/customer360 (1)",
   "files": 1
+ },
+ {
+  "name": "AccountMsisdnDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/AccountMsisdnDrawer.tsx"
+  ],
+  "area": "modules/trouble-tickets (2)",
+  "files": 2
  },
  {
   "name": "AddConnectionDialog",
@@ -4238,6 +5236,28 @@
   "files": 1
  },
  {
+  "name": "AttachmentsDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AttachmentsDrawer/AttachmentsDrawer.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
+ },
+ {
+  "name": "AttachmentsDrawerDemo",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/previewDemos.tsx"
+  ],
+  "area": "capabilities (1)",
+  "files": 1
+ },
+ {
   "name": "BillTypeEditDrawer",
   "category": "Modals, dialogs and drawers",
   "layer": "Workspace",
@@ -4247,6 +5267,28 @@
   ],
   "area": "(file-local)",
   "files": 0
+ },
+ {
+  "name": "ChangePriorityDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/LifecycleDrawers.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "CloseInteractionDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/customer360/queryFlow/CloseInteractionDrawer.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
  },
  {
   "name": "ContactEditDrawer",
@@ -4268,8 +5310,8 @@
   "paths": [
    "src/workspace/customer360/DemographicEditDrawer.tsx"
   ],
-  "area": "workspace/customer360 (1)",
-  "files": 1
+  "area": "workspace/customer360 (1), modules/trouble-tickets (1)",
+  "files": 2
  },
  {
   "name": "DevInfoOverlay",
@@ -4360,6 +5402,17 @@
   "files": 1
  },
  {
+  "name": "DocumentPreviewDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/DocumentPreviewDrawer.tsx"
+  ],
+  "area": "components/domain (1)",
+  "files": 1
+ },
+ {
   "name": "Drawer",
   "category": "Modals, dialogs and drawers",
   "layer": "Primitive",
@@ -4367,8 +5420,8 @@
   "paths": [
    "src/components/primitives/Drawer.tsx"
   ],
-  "area": "workspace/customer360 (10), components/patterns (4), components/domain (2), modules/trouble-ticketing-complaints (2), capabilities (1), capabilities/CrossSellOffers (1) +8 more",
-  "files": 28
+  "area": "workspace/customer360 (12), modules/trouble-ticketing-complaints (8), modules/trouble-tickets (5), components/patterns (4), components/domain (3), capabilities/AddonsSelection (2) +12 more",
+  "files": 48
  },
  {
   "name": "DrawerDemo",
@@ -4382,6 +5435,17 @@
   "files": 1
  },
  {
+  "name": "DuplicateDialog",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TicketCreationSections.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
   "name": "ExceptionRequestModal",
   "category": "Modals, dialogs and drawers",
   "layer": "Capability",
@@ -4391,6 +5455,39 @@
   ],
   "area": "capabilities/EligibilityGate (1), capabilities/ActualUser (1)",
   "files": 2
+ },
+ {
+  "name": "FollowUpDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/FollowUpDrawer.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "GuideDocumentDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/GuideDocumentDrawer.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
+  "name": "JourneyDialogSpecimens",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/administration/UiComponentsLibrarySection.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "LanguageEditDrawer",
@@ -4406,12 +5503,23 @@
  {
   "name": "LeaveJourneyDialog",
   "category": "Modals, dialogs and drawers",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardDialogs.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1)",
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1)",
+  "files": 2
+ },
+ {
+  "name": "LinkDuplicateDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/LifecycleDrawers.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
  },
  {
@@ -4433,8 +5541,19 @@
   "paths": [
    "src/components/primitives/Modal.tsx"
   ],
-  "area": "capabilities/EligibilityGate (2), capabilities/AddonsSelection (2), workspace/customer360 (2), workspace/administration (2), components/patterns (2), capabilities/ActivationComplete (1) +7 more",
-  "files": 18
+  "area": "modules/trouble-ticketing-complaints (4), workspace/customer360 (2), workspace/administration (2), modules/trouble-tickets (2), modules/new-connection (2), components/primitives (2) +11 more",
+  "files": 25
+ },
+ {
+  "name": "NoteDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/LifecycleDrawers.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
  },
  {
   "name": "OfferDetailsDrawer",
@@ -4446,6 +5565,17 @@
   ],
   "area": "capabilities/CrossSellOffers (1), components/patterns (1)",
   "files": 2
+ },
+ {
+  "name": "OpenAttachmentsDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AttachmentsDrawer/AttachmentsDrawer.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "OverlayPortal",
@@ -4481,6 +5611,17 @@
   "files": 0
  },
  {
+  "name": "PendingDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/LifecycleDrawers.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
   "name": "PlanDetailsDrawer",
   "category": "Modals, dialogs and drawers",
   "layer": "Pattern",
@@ -4514,15 +5655,26 @@
   "files": 1
  },
  {
+  "name": "QueryCategoriesDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Workspace",
+  "scope": "Page-specific",
+  "paths": [
+   "src/workspace/customer360/queryFlow/QueryCategoriesDrawer.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
+ },
+ {
   "name": "QueryPreviewModal",
   "category": "Modals, dialogs and drawers",
   "layer": "Workspace",
-  "scope": "Shared (limited)",
+  "scope": "Page-specific",
   "paths": [
    "src/workspace/customer360/queryFlow/QueryPreviewModal.tsx"
   ],
-  "area": "workspace/customer360 (1)",
-  "files": 1
+  "area": "(unused)",
+  "files": 0
  },
  {
   "name": "RechargeCountryDrawer",
@@ -4538,23 +5690,45 @@
  {
   "name": "RemoveDocumentDialog",
   "category": "Modals, dialogs and drawers",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/RemoveDocumentDialog.tsx"
   ],
-  "area": "components/domain (2), capabilities/CustomerQualification (1)",
-  "files": 3
+  "area": "capabilities/CustomerQualification (1), workspace/administration (1), components/domain (1), components/primitives (1)",
+  "files": 4
  },
  {
   "name": "SaveExitDialog",
   "category": "Modals, dialogs and drawers",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardDialogs.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1)",
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1)",
+  "files": 2
+ },
+ {
+  "name": "SelectMsisdnsDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Workspace",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/workspace/support/SelectMsisdnsDrawer.tsx"
+  ],
+  "area": "workspace/support (1), modules/trouble-tickets (1)",
+  "files": 2
+ },
+ {
+  "name": "SelectRecipientsDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/SelectRecipientsDrawer.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
  },
  {
@@ -4569,6 +5743,28 @@
   "files": 0
  },
  {
+  "name": "SideDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Primitive",
+  "scope": "Shared",
+  "paths": [
+   "src/components/primitives/SideDrawer.tsx"
+  ],
+  "area": "workspace/administration (1), navigation (1)",
+  "files": 2
+ },
+ {
+  "name": "TicketAppointmentDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketAppointmentDrawer.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
   "name": "TicketCreationModal",
   "category": "Modals, dialogs and drawers",
   "layer": "Pattern",
@@ -4576,8 +5772,8 @@
   "paths": [
    "src/components/patterns/TicketCreationModal.tsx"
   ],
-  "area": "workspace/customer360 (2), modules/trouble-ticketing-complaints (1)",
-  "files": 3
+  "area": "workspace/customer360 (1), modules/trouble-ticketing-complaints (1)",
+  "files": 2
  },
  {
   "name": "TicketDrawers",
@@ -4591,6 +5787,17 @@
   "files": 1
  },
  {
+  "name": "UniversalSearchDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "App shell",
+  "scope": "Shared",
+  "paths": [
+   "src/navigation/UniversalSearchDrawer.tsx"
+  ],
+  "area": "App.tsx (1)",
+  "files": 1
+ },
+ {
   "name": "UssdPushPreferenceDrawer",
   "category": "Modals, dialogs and drawers",
   "layer": "Workspace",
@@ -4600,6 +5807,17 @@
   ],
   "area": "(file-local)",
   "files": 0
+ },
+ {
+  "name": "ValidateResolutionDrawer",
+  "category": "Modals, dialogs and drawers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/LifecycleDrawers.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
  },
  {
   "name": "VatEditDrawer",
@@ -4692,24 +5910,24 @@
  {
   "name": "WizardStepHeader",
   "category": "Navigation elements",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardStepHeader.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1), components/patterns (1)",
-  "files": 2
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1), components/primitives (1)",
+  "files": 3
  },
  {
   "name": "WizardStepPanel",
   "category": "Navigation elements",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardStepPanel.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1), components/patterns (1)",
-  "files": 2
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1), components/primitives (1)",
+  "files": 3
  },
  {
   "name": "Activity",
@@ -4789,6 +6007,28 @@
   "files": 0
  },
  {
+  "name": "AdditionalDocuments",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AdditionalDocuments/AdditionalDocuments.tsx"
+  ],
+  "area": "capabilities (1)",
+  "files": 1
+ },
+ {
+  "name": "AdditionalDocumentsDemo",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/previewDemos.tsx"
+  ],
+  "area": "capabilities (1)",
+  "files": 1
+ },
+ {
   "name": "Address",
   "category": "Other reusable UI elements",
   "layer": "Capability",
@@ -4829,8 +6069,8 @@
   "paths": [
    "src/capabilities/previewDemos.tsx"
   ],
-  "area": "capabilities (1), workspace/customer360 (1)",
-  "files": 2
+  "area": "capabilities (1)",
+  "files": 1
  },
  {
   "name": "AppointmentBooking",
@@ -4842,6 +6082,17 @@
   ],
   "area": "capabilities (1), capabilities/AppointmentBooking (1)",
   "files": 2
+ },
+ {
+  "name": "AttachmentsWidget",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AttachmentsDrawer/AttachmentsDrawer.tsx"
+  ],
+  "area": "capabilities (1), capabilities/DocumentUpload (1), capabilities/EligibilityGate (1), capabilities/NumberSelection (1)",
+  "files": 4
  },
  {
   "name": "AuthorizedPerson",
@@ -4990,13 +6241,13 @@
  {
   "name": "DocumentFileMeta",
   "category": "Other reusable UI elements",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/DocumentFileMeta.tsx"
   ],
-  "area": "capabilities/CustomerQualification (1), components/domain (1)",
-  "files": 2
+  "area": "components/domain (2), capabilities/CustomerQualification (1), workspace/administration (1)",
+  "files": 4
  },
  {
   "name": "Eligibility",
@@ -5021,6 +6272,17 @@
   "files": 0
  },
  {
+  "name": "Facts",
+  "category": "Other reusable UI elements",
+  "layer": "App shell",
+  "scope": "Shared",
+  "paths": [
+   "src/navigation/UniversalSearchDrawer.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "FamilyBillingApplier",
   "category": "Other reusable UI elements",
   "layer": "Pattern",
@@ -5034,24 +6296,24 @@
  {
   "name": "FileImagePreview",
   "category": "Other reusable UI elements",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/FileImagePreview.tsx"
   ],
-  "area": "capabilities/CustomerQualification (1), components/domain (1)",
-  "files": 2
+  "area": "components/domain (2), capabilities/CustomerQualification (1), workspace/administration (1)",
+  "files": 4
  },
  {
   "name": "FilePagesPreview",
   "category": "Other reusable UI elements",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/FileImagePreview.tsx"
   ],
-  "area": "components/patterns (1), components/domain (1)",
-  "files": 2
+  "area": "components/domain (2), workspace/administration (1), components/patterns (1)",
+  "files": 4
  },
  {
   "name": "ForgotPasswordFlow",
@@ -5098,6 +6360,28 @@
   "files": 1
  },
  {
+  "name": "HeldDocumentPreview",
+  "category": "Other reusable UI elements",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/AdditionalDocumentsUpload.tsx"
+  ],
+  "area": "(unused)",
+  "files": 0
+ },
+ {
+  "name": "HomeBillingAddress",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/Billing/HomeBillingAddress.tsx"
+  ],
+  "area": "components/patterns (1)",
+  "files": 1
+ },
+ {
   "name": "Icon",
   "category": "Other reusable UI elements",
   "layer": "Primitive",
@@ -5105,8 +6389,8 @@
   "paths": [
    "src/components/primitives/Icon.tsx"
   ],
-  "area": "workspace/customer360 (35), components/patterns (18), components/domain (14), components/primitives (12), navigation (5), capabilities/CrossSellOffers (3) +20 more",
-  "files": 114
+  "area": "workspace/customer360 (35), components/primitives (18), components/domain (15), components/patterns (14), modules/trouble-ticketing-complaints (10), modules/trouble-tickets (9) +23 more",
+  "files": 144
  },
  {
   "name": "IconDisc",
@@ -5133,13 +6417,57 @@
  {
   "name": "InProgressDisc",
   "category": "Other reusable UI elements",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/StepSummarySection.tsx"
   ],
   "area": "(file-local)",
   "files": 0
+ },
+ {
+  "name": "IptvEnable",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AddonsSelection/HomeIptvPanels.tsx"
+  ],
+  "area": "capabilities/AddonsSelection (1)",
+  "files": 1
+ },
+ {
+  "name": "IptvStbChoices",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AddonsSelection/HomeIptvPanels.tsx"
+  ],
+  "area": "capabilities/AddonsSelection (1)",
+  "files": 1
+ },
+ {
+  "name": "JourneyDocuments",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/JourneyDocuments/JourneyDocuments.tsx"
+  ],
+  "area": "capabilities (1)",
+  "files": 1
+ },
+ {
+  "name": "JourneyDocumentsDemo",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/previewDemos.tsx"
+  ],
+  "area": "capabilities (1)",
+  "files": 1
  },
  {
   "name": "Label",
@@ -5150,8 +6478,8 @@
    "src/components/ui/label.tsx",
    "src/workspace/customer360/telesales/TelesalesOverview.tsx"
   ],
-  "area": "workspace/customer360 (3), components/primitives (2), capabilities/SimType (1), capabilities/AddonsSelection (1), auth (1), workspace/administration (1) +7 more",
-  "files": 16
+  "area": "workspace/customer360 (3), components/primitives (2), capabilities/SimType (1), capabilities/Billing (1), capabilities/AddonsSelection (1), auth (1) +8 more",
+  "files": 17
  },
  {
   "name": "LineSelection",
@@ -5187,6 +6515,17 @@
   "files": 1
  },
  {
+  "name": "Matched",
+  "category": "Other reusable UI elements",
+  "layer": "App shell",
+  "scope": "Shared",
+  "paths": [
+   "src/navigation/Sidebar.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "NewsCarousel",
   "category": "Other reusable UI elements",
   "layer": "App shell",
@@ -5216,19 +6555,19 @@
   "paths": [
    "src/capabilities/NumberSelection/NumberSelection.tsx"
   ],
-  "area": "capabilities/NumberSelection (1), modules/sim-number-management (1)",
-  "files": 2
+  "area": "capabilities/NumberSelection (1), modules/fixed-line-fibre (1), modules/sim-number-management (1)",
+  "files": 3
  },
  {
   "name": "OsmEmbed",
   "category": "Other reusable UI elements",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/OsmEmbed.tsx"
   ],
-  "area": "workspace/customer360 (1)",
-  "files": 1
+  "area": "workspace/customer360 (1), workspace/administration (1)",
+  "files": 2
  },
  {
   "name": "Pair",
@@ -5249,8 +6588,8 @@
   "paths": [
    "src/components/primitives/PanelIcon.tsx"
   ],
-  "area": "workspace/administration (1), navigation (1), components/patterns (1), components/primitives (1)",
-  "files": 4
+  "area": "workspace/administration (1), navigation (1), components/patterns (1), modules/trouble-tickets (1), components/primitives (1)",
+  "files": 5
  },
  {
   "name": "Parity",
@@ -5286,20 +6625,9 @@
   "files": 2
  },
  {
-  "name": "PaymentEWalletBalance",
-  "category": "Other reusable UI elements",
-  "layer": "Capability",
-  "scope": "Shared",
-  "paths": [
-   "src/capabilities/Payment/Payment.tsx"
-  ],
-  "area": "capabilities/Payment (1)",
-  "files": 1
- },
- {
   "name": "PendingDisc",
   "category": "Other reusable UI elements",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/StepSummarySection.tsx"
@@ -5374,6 +6702,28 @@
   "files": 1
  },
  {
+  "name": "Required",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/AdditionalDocuments/AdditionalDocuments.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "ScanHint",
+  "category": "Other reusable UI elements",
+  "layer": "Capability",
+  "scope": "Shared",
+  "paths": [
+   "src/capabilities/previewDemos.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
   "name": "ScannedIdPreview",
   "category": "Other reusable UI elements",
   "layer": "Domain component",
@@ -5390,10 +6740,10 @@
   "layer": "Primitive",
   "scope": "Shared",
   "paths": [
-   "src/components/primitives/offerCardParts.tsx"
+   "src/components/primitives/cardParts.tsx"
   ],
-  "area": "components/patterns (9), components/domain (2), modules/new-connection (2), capabilities (1), capabilities/CustomerType (1), capabilities/CrossSellOffers (1) +7 more",
-  "files": 23
+  "area": "components/patterns (9), modules/new-connection (3), modules/trouble-ticketing-complaints (3), capabilities/AddonsSelection (2), components/domain (2), modules/check-rfs (2) +11 more",
+  "files": 32
  },
  {
   "name": "ServiceAddress",
@@ -5453,7 +6803,7 @@
  {
   "name": "StarStat",
   "category": "Other reusable UI elements",
-  "layer": "Domain component",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/StarStat.tsx"
@@ -5480,7 +6830,7 @@
   "paths": [
    "src/components/ui/tabs.tsx"
   ],
-  "area": "components/primitives (1), dev (1)",
+  "area": "dev (1), components/primitives (1)",
   "files": 2
  },
  {
@@ -5493,6 +6843,17 @@
   ],
   "area": "capabilities/EligibilityGate (1), components/patterns (1)",
   "files": 2
+ },
+ {
+  "name": "TimeColumns",
+  "category": "Other reusable UI elements",
+  "layer": "Primitive",
+  "scope": "Shared",
+  "paths": [
+   "src/components/primitives/DateInput.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "TrimMultiSims",
@@ -5539,17 +6900,6 @@
   "files": 3
  },
  {
-  "name": "WinCashEWalletBalance",
-  "category": "Other reusable UI elements",
-  "layer": "Pattern",
-  "scope": "Shared",
-  "paths": [
-   "src/components/patterns/WinCashPaymentStep.tsx"
-  ],
-  "area": "capabilities/Payment (1)",
-  "files": 1
- },
- {
   "name": "Wizard",
   "category": "Other reusable UI elements",
   "layer": "Capability",
@@ -5563,13 +6913,13 @@
  {
   "name": "WizardFooter",
   "category": "Other reusable UI elements",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/WizardFooter.tsx"
   ],
-  "area": "capabilities/GuidedActivationWizard (1), components/patterns (1)",
-  "files": 2
+  "area": "capabilities/GuidedActivationWizard (1), workspace/administration (1), components/primitives (1)",
+  "files": 3
  },
  {
   "name": "Pager",
@@ -5590,8 +6940,8 @@
   "paths": [
    "src/components/primitives/Pagination.tsx"
   ],
-  "area": "workspace/customer360 (5), capabilities (1), workspace/administration (1), components/primitives (1), components/domain (1)",
-  "files": 9
+  "area": "workspace/customer360 (5), components/patterns (2), capabilities (1), workspace/administration (1), components/domain (1), modules/trouble-ticketing-complaints (1) +1 more",
+  "files": 12
  },
  {
   "name": "PaginationDemo",
@@ -5623,8 +6973,8 @@
   "paths": [
    "src/components/primitives/DataTable.tsx"
   ],
-  "area": "workspace/customer360 (12), workspace/administration (2), components/patterns (2), modules/order-management (1)",
-  "files": 17
+  "area": "workspace/customer360 (12), workspace/administration (2), components/patterns (2), modules/trouble-tickets (1), modules/order-management (1)",
+  "files": 18
  },
  {
   "name": "DeepDiveRow",
@@ -5641,12 +6991,12 @@
   "name": "DetailRow",
   "category": "Tables and lists",
   "layer": "Journey / module",
-  "scope": "Page-specific",
+  "scope": "Shared (limited)",
   "paths": [
-   "src/modules/order-management/OrderApprovalDetail.tsx"
+   "src/modules/order-management/OrderDetailParts.tsx"
   ],
-  "area": "(file-local)",
-  "files": 0
+  "area": "modules/order-management (2)",
+  "files": 2
  },
  {
   "name": "DetailRows",
@@ -5658,6 +7008,17 @@
   ],
   "area": "workspace/customer360 (7)",
   "files": 7
+ },
+ {
+  "name": "DocumentList",
+  "category": "Tables and lists",
+  "layer": "Domain component",
+  "scope": "Shared",
+  "paths": [
+   "src/components/domain/DocumentList.tsx"
+  ],
+  "area": "capabilities/AttachmentsDrawer (1), capabilities/JourneyDocuments (1), capabilities/AttachmentsSection (1), capabilities/AdditionalDocuments (1), components/patterns (1), components/domain (1)",
+  "files": 6
  },
  {
   "name": "DrillRow",
@@ -5693,6 +7054,17 @@
   "files": 9
  },
  {
+  "name": "GuideEvidenceTimeline",
+  "category": "Tables and lists",
+  "layer": "Pattern",
+  "scope": "Shared",
+  "paths": [
+   "src/components/patterns/GuideEvidenceTimeline.tsx"
+  ],
+  "area": "modules/trouble-tickets (1), modules/trouble-ticketing-complaints (1)",
+  "files": 2
+ },
+ {
   "name": "HistoryPreview",
   "category": "Tables and lists",
   "layer": "Journey / module",
@@ -5711,8 +7083,8 @@
   "paths": [
    "src/workspace/customer360/sections/C360Kit.tsx"
   ],
-  "area": "workspace/customer360 (6)",
-  "files": 6
+  "area": "workspace/customer360 (5)",
+  "files": 5
  },
  {
   "name": "LeadListView",
@@ -5724,6 +7096,17 @@
   ],
   "area": "next (1), workspace/sales (1), modules/lead-management (1)",
   "files": 3
+ },
+ {
+  "name": "LongRow",
+  "category": "Tables and lists",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketDetailsTab.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "MasonryGrid",
@@ -5755,7 +7138,7 @@
   "paths": [
    "src/modules/order-management/OrderApprovalQueue.tsx"
   ],
-  "area": "workspace/orders (1)",
+  "area": "workspace/order-approvals (1)",
   "files": 1
  },
  {
@@ -5788,13 +7171,30 @@
   "paths": [
    "src/components/patterns/CheckoutDefaultLayout.tsx",
    "src/components/patterns/DonorAttachmentStep.tsx",
+   "src/components/patterns/PrepaidCheckoutStep.tsx",
    "src/modules/order-management/AttachmentPreview.tsx",
+   "src/modules/order-management/OrderDocumentCompare.tsx",
+   "src/modules/trouble-ticketing-complaints/screens/DraftTicketDetail.tsx",
+   "src/modules/trouble-ticketing-complaints/screens/TicketDetailsTab.tsx",
    "src/workspace/customer360/sections/AccountHierarchySection.tsx",
    "src/workspace/customer360/sections/C360Overview.tsx",
    "src/workspace/customer360/sections/TopicFieldsSection.tsx"
   ],
-  "area": "workspace/administration (1), components/patterns (1)",
+  "area": "workspace/administration (1), modules/trouble-ticketing-complaints (1)",
   "files": 2
+ },
+ {
+  "name": "Rows",
+  "category": "Tables and lists",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/p4/P4Tabs.tsx",
+   "src/modules/trouble-tickets/CustomerSnapshotPanel.tsx",
+   "src/modules/trouble-tickets/PerformedWorkflowPanel.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
  },
  {
   "name": "RuleRow",
@@ -5832,13 +7232,13 @@
  {
   "name": "SummaryTables",
   "category": "Tables and lists",
-  "layer": "Pattern",
+  "layer": "Primitive",
   "scope": "Shared",
   "paths": [
    "src/components/primitives/CheckoutSummaryTables.tsx"
   ],
-  "area": "components/patterns (2)",
-  "files": 2
+  "area": "components/patterns (2), workspace/administration (1)",
+  "files": 3
  },
  {
   "name": "Table",
@@ -5859,7 +7259,7 @@
   "paths": [
    "src/components/ui/tabs.tsx"
   ],
-  "area": "components/primitives (1), dev (1)",
+  "area": "dev (1), components/primitives (1)",
   "files": 2
  },
  {
@@ -5885,6 +7285,28 @@
   "files": 2
  },
  {
+  "name": "WeekList",
+  "category": "Tables and lists",
+  "layer": "Journey / module",
+  "scope": "Page-specific",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx"
+  ],
+  "area": "(file-local)",
+  "files": 0
+ },
+ {
+  "name": "AllActivitiesTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/AllActivitiesTab.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
   "name": "MigrationOfferTab",
   "category": "Tabs",
   "layer": "Journey / module",
@@ -5903,7 +7325,7 @@
   "paths": [
    "src/components/primitives/TabLevel.tsx"
   ],
-  "area": "workspace/administration (1), components/primitives (1), modules/order-management (1)",
+  "area": "workspace/administration (1), modules/order-management (1), components/primitives (1)",
   "files": 3
  },
  {
@@ -5958,8 +7380,8 @@
   "paths": [
    "src/components/primitives/TabStrip.tsx"
   ],
-  "area": "workspace/customer360 (6), components/patterns (4), capabilities (1), capabilities/AddonsSelection (1), workspace/tickets (1), workspace/administration (1) +4 more",
-  "files": 18
+  "area": "workspace/customer360 (6), components/patterns (5), modules/order-management (2), modules/trouble-ticketing-complaints (2), capabilities (1), capabilities/AddonsSelection (1) +4 more",
+  "files": 21
  },
  {
   "name": "Tabs",
@@ -5970,7 +7392,7 @@
    "src/components/primitives/Tabs.tsx",
    "src/components/ui/tabs.tsx"
   ],
-  "area": "workspace/customer360 (2), workspace/administration (2), workspace/support (1), workspace/orders (1), components/primitives (1), dev (1) +1 more",
+  "area": "workspace/customer360 (2), workspace/administration (2), workspace/support (1), workspace/orders (1), dev (1), modules/trouble-ticketing-complaints (1) +1 more",
   "files": 9
  },
  {
@@ -6014,8 +7436,8 @@
   "paths": [
    "src/modules/trouble-ticketing-complaints/screens/TicketCommunicationTab.tsx"
   ],
-  "area": "modules/trouble-ticketing-complaints (1)",
-  "files": 1
+  "area": "modules/trouble-tickets (1), modules/trouble-ticketing-complaints (1)",
+  "files": 2
  },
  {
   "name": "TicketDetailsTab",
@@ -6024,6 +7446,72 @@
   "scope": "Shared (limited)",
   "paths": [
    "src/modules/trouble-ticketing-complaints/screens/TicketDetailsTab.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketEscalationTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/p4/P4Tabs.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketItsmTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/p4/P4Tabs.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketNetworkDetailsTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketNetworkDetailsTab.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketResolutionTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/p4/P4Tabs.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketSlaTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/p4/P4Tabs.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketWorkflowTab",
+  "category": "Tabs",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketWorkflowTab.tsx"
   ],
   "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
@@ -6048,6 +7536,17 @@
    "src/workspace/customer360/CustomerActionsMenu.tsx"
   ],
   "area": "workspace/customer360 (1)",
+  "files": 1
+ },
+ {
+  "name": "DatePeriodMenu",
+  "category": "Tooltips and popovers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/DatePeriodMenu.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
   "files": 1
  },
  {
@@ -6128,6 +7627,28 @@
   "files": 1
  },
  {
+  "name": "TicketExportMenu",
+  "category": "Tooltips and popovers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-ticketing-complaints/screens/TicketExportMenu.tsx"
+  ],
+  "area": "modules/trouble-ticketing-complaints (1)",
+  "files": 1
+ },
+ {
+  "name": "TicketMoreMenu",
+  "category": "Tooltips and popovers",
+  "layer": "Journey / module",
+  "scope": "Shared (limited)",
+  "paths": [
+   "src/modules/trouble-tickets/TicketMoreMenu.tsx"
+  ],
+  "area": "modules/trouble-tickets (1)",
+  "files": 1
+ },
+ {
   "name": "Tooltip",
   "category": "Tooltips and popovers",
   "layer": "Primitive",
@@ -6135,8 +7656,8 @@
   "paths": [
    "src/components/primitives/Tooltip.tsx"
   ],
-  "area": "workspace/customer360 (6), navigation (5), components/patterns (2), components/primitives (2), auth (1), workspace/administration (1) +1 more",
-  "files": 18
+  "area": "workspace/customer360 (6), navigation (5), components/primitives (3), modules/trouble-ticketing-complaints (2), auth (1), workspace/administration (1) +2 more",
+  "files": 20
  },
  {
   "name": "TooltipGroup",
