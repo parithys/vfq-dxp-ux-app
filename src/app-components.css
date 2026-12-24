@@ -245,6 +245,10 @@
   .menu-popover {
     @apply absolute right-0 mt-2 shadow-raised z-[var(--z-popover)];
   }
+  /* The same panel opened upward, for a control on the page's bottom bar. */
+  .menu-popover-up {
+    @apply bottom-full top-auto mt-0 mb-2;
+  }
   .menu-heading {
     @apply px-4 text-[length:var(--fs-caption-upper)] uppercase tracking-wide text-fg;
   }
@@ -3201,11 +3205,21 @@
   .timeline {
     @apply flex flex-col gap-5 border-l border-border-soft pl-5;
   }
+  /* The rail runs through the centre of the section icon above it (an .icon-md, 5 space units wide). */
+  .timeline-under-icon {
+    @apply ml-[calc(var(--space-unit)*2.5)];
+  }
   .timeline-item {
     @apply relative flex items-start justify-between gap-3;
   }
   .timeline-dot {
     @apply absolute -left-[1.6rem] top-1.5 size-2.5 rounded-[var(--radius-pill)] bg-accent;
+  }
+  .timeline-dot-pass {
+    @apply bg-[var(--success-solid)];
+  }
+  .timeline-dot-fail {
+    @apply bg-[var(--danger-solid)];
   }
   .timeline-body {
     @apply flex min-w-0 flex-col;

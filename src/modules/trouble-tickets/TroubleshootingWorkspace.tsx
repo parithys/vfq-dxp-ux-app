@@ -13,6 +13,7 @@ import {
   diagnosticSummary,
   logEvent,
   needsTicket,
+  progressOf,
   checksPending,
   pendingDiagnostics,
   actionOwnerOf,
@@ -39,8 +40,7 @@ import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloat
 import { CustomerSnapshotPanel } from './CustomerSnapshotPanel';
 import { TicketCreationStep } from './TicketCreationStep';
 import { useKeptState } from './useKeptState';
-import { draftSaveLabel } from './ticketCreationModel';
-import { formatTime } from '../../lib/format';
+import { nextTicketId } from './ticketCreationModel';
 import { useActionOwners, type CustomerContext } from './useTroubleshooting';
 import type { ActionRecord, DecisionOutcome, JourneyDraft, JourneyHistoryEntry, JourneyOutcome, TroubleshootingRecord } from './troubleshootingTypes';
 
@@ -257,11 +257,13 @@ export function TroubleshootingWorkspace({
     update({}, { event: 'Customer account checked', value: s.steps[i].text });
   };
 
-  const setOutcome = (outcome: JourneyOutcome) => update({ outcome }, { event: 'Outcome selected', previous: draft.outcome, value: outcome });
 
   // Create Ticket: the guide ends Not Resolved and the ticket form opens.
+  // A unique Ticket ID is generated here, once, and kept with the draft (choosing Create Ticket again, or coming back, shows the same number).
+  const takenTicketIds = useEntityRecords('trouble-tickets');
   const openTicket = () => {
-    setOutcome('Not Resolved');
+    const ticketId = draft.ticketId ?? nextTicketId(new Set((takenTicketIds ?? []).map((t) => String(t.ticketId))));
+    update({ outcome: 'Not Resolved', ticketId, ticketOpenedAt: draft.ticketOpenedAt ?? new Date().toISOString() }, { event: 'Outcome selected', previous: draft.outcome, value: 'Not Resolved' });
     onStep('ticket');
   };
 
@@ -340,9 +342,9 @@ export function TroubleshootingWorkspace({
           <Button variant="secondary" onClick={step === 'ticket' ? () => onStep('guide') : onBack}>
             {step === 'ticket' ? 'Back to Troubleshooting' : 'All Issues'}
           </Button>
-          {step === 'ticket' && (
-            <p className="caption-secondary" role="status" aria-live="polite">
-              {draftSaveLabel(draft, formatTime)}
+          {step === 'ticket' && draft.interactionId && (
+            <p className="body-text">
+              Interaction ID: <strong>{draft.interactionId}</strong>
             </p>
           )}
         </div>
@@ -404,6 +406,7 @@ export function TroubleshootingWorkspace({
                   actions={draft.actions}
                   rules={s.decisionRules}
                   focus={focus}
+                  completion={troubleshootingDone && !checksPending(draft.diagnostics) ? { done: progressOf(record, draft).done - (draft.outcome ? 1 : 0), total: progressOf(record, draft).total - 1 } : undefined}
                   redirects={redirects}
                   context={answerContext}
                   accountLines={context.lines}

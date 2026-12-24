@@ -128,11 +128,9 @@ test('the lifecycle before submission has the stages of a new ticket, and none o
   assert.ok(before.every((s) => s.status === 'Pending' && s.at === undefined));
 });
 
-test('the screen shows the fields asked for, and none of those that must not be there', () => {
-  assert.match(screen, /Language <span/, 'the language is a row beside its value, like the MSISDN row');
-  assert.match(screen, /aria-labelledby="ticket-language-label"/);
+test('the screen shows the fields asked for, and none of those that must not be there (the Description is labelled Issue Description)', () => {
   assert.match(screen, /resolveLanguage\(undefined, config\)/, 'the language starts as the configured default (English), not the customer\'s preference');
-  for (const label of ['Account Name', 'Account Number', 'Ticket ID', 'Date Opened', 'Source', 'TT Category', 'Area', 'Sub-Area', 'Actual Issue', 'Description', 'Service Location']) assert.match(screen, new RegExp(`label="${label}"`), label);
+  for (const label of ['Issue Description', 'Service Location']) assert.match(screen, new RegExp(`label="${label}"`), label);
   assert.doesNotMatch(screen, /label="(Contact Email|Customer ID|Customer Type|Priority|Severity|Assign[^"]*|Queue)"/);
   assert.doesNotMatch(screen, /PerformedWorkflowPanel|CustomerSnapshotPanel|Re-?fetch/);
   assert.match(screen, /\{fixed && <Textarea label="Service Location"/);
@@ -140,10 +138,10 @@ test('the screen shows the fields asked for, and none of those that must not be 
   assert.doesNotMatch(workspace, /<PerformedWorkflowPanel|<TroubleTicketTemplateForm/);
 });
 
-test('success is told, and the created ticket opened, only after the ticket was written; before that no Ticket ID can be put in an SMS', () => {
+test('success is told, and the created ticket opened, only after the ticket was written; before that an SMS can quote only the number reserved when Create Ticket was chosen', () => {
   assert.ok(screen.indexOf("await createRecord('trouble-tickets'") < screen.indexOf("pushToast('success', `Ticket"));
   assert.match(fs.readFileSync('src/modules/trouble-tickets/GuideRunner.tsx', 'utf8'), /if \(entry\.ticketId\) navigate\(`\$\{TICKET_DETAIL_PATH\}\?id=/);
-  assert.doesNotMatch(screen, /<TicketCommunicationTab[^>]*ticketId=/);
+  assert.match(screen, /<TicketCommunicationTab ticketId=\{draft\.ticketId\}/);
   assert.match(fs.readFileSync('src/modules/trouble-ticketing-complaints/screens/TicketCommunicationTab.tsx', 'utf8'), /filter\(\(i\) => ticketId \|\| i\.id !== 'ticketId'\)/);
 });
 

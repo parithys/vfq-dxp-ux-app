@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { startAtTop } from '../../navigation/useRouteScroll';
 import { Button, CHEVRON_LEFT, EntityMissing, Icon, PageHeader } from '@vfq-it-stack/dxp-ui';
 import { useNavigate, useSearchParams } from '../../lib/router';
+import { draftKey } from './troubleshootingStore';
 import { useEntityRecords, useKindPending } from '../../services/entityHooks';
 import { useRestrictedCustomers } from '../../hooks/useRestrictedCustomers';
 import { RestrictedCustomerNotice } from '../../components/patterns/RestrictedCustomerNotice';
@@ -39,6 +40,7 @@ export function TroubleTicketWorkflowPage() {
   const { catalogue } = useTroubleshootingCatalogue();
   const store = useTroubleshootingState();
   const { state, health } = store;
+  const ticketId = customerId && guideId ? state.drafts[draftKey(customerId, guideId)]?.ticketId : undefined;
 
   // For a customer, only the ticket step lives on this page: the guide itself (and the list of issues) is Customer 360's Overview. A link to any other state of this page - a guide, the
   // list - goes there instead, with the guide chosen so the Overview opens it where it was.
@@ -113,7 +115,7 @@ export function TroubleTicketWorkflowPage() {
       <PageHeader
         bleed
         level={1}
-        title={step === 'ticket' ? 'Create Ticket' : 'Troubleshoot Issue'}
+        title={step === 'ticket' ? (ticketId ? `Create Ticket ${ticketId}` : 'Create Ticket') : 'Troubleshoot Issue'}
         description={customer ? `${customer.name ?? customer.customerId} · ${customer.customerId}` : 'No customer selected'}
         actions={
           // The Create Ticket step has its own Back to Troubleshooting; one back button there.

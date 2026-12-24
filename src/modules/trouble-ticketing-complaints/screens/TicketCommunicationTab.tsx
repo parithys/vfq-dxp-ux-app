@@ -28,6 +28,24 @@ interface SmsTemplate {
   bodyAr?: string | null;
 }
 
+/** The ticket's own classification, as the agent has it on the Create Ticket page. */
+export interface IssueContext {
+  ttCategory?: string;
+  area?: string;
+  subArea?: string;
+}
+
+const norm = (v: string | null | undefined) => (v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+/**
+ * Whether a template is relevant to an issue. A template carries the TT Category, Area and Sub-Area it was written for; at each level where it names one it must equal the ticket's, and a level it leaves blank
+ * does not restrict it (the default templates are for any issue). A level the ticket has not set does not exclude anything.
+ */
+export function templateFitsIssue(t: { ttCategory: string | null; ttArea: string | null; ttSubArea: string | null }, issue: IssueContext | undefined): boolean {
+  if (!issue) return true;
+  const levels: [string | null, string | undefined][] = [[t.ttCategory, issue.ttCategory], [t.ttArea, issue.area], [t.ttSubArea, issue.subArea]];
+  return levels.every(([own, ticket]) => !norm(own) || !norm(ticket) || norm(own) === norm(ticket));
+}
+
 /** The sender the SMS goes out under (prototype value, the one the Send SMS design shows). */
 const SENDER_ID = 'DXP_ALERT';
 
@@ -69,7 +87,7 @@ interface Contact {
 }
 
 /** `ticketId` is absent while the ticket is still being created: a template that quotes it then cannot be sent. `initialLanguage` is the language to start in (default: the customer's own). `onSend` resolving to false means it was not sent, and the message stays. */
-export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLanguage, onSend }: { ticketId?: string; customerId: string; ticket: TicketNames; initialLanguage?: string; onSend: (smsText: string, eventKey?: string) => Promise<unknown> }) {
+export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLanguage, onSend, lean, issue }: { /** The ticket's classification: only the templates for it (or for no particular issue) are offered. */ issue?: IssueContext; /** The Create Ticket pop-up: no Template Variables block and no Ticket ID warning. */ lean?: boolean; ticketId?: string; customerId: string; ticket: TicketNames; initialLanguage?: string; onSend: (smsText: string, eventKey?: string) => Promise<unknown> }) {
   const [templates, setTemplates] = useState<SmsTemplate[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SmsTemplate | null>(null);
@@ -131,6 +149,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
 
   const q = search.trim().toLowerCase();
   const matches = templates
+    .filter((t) => templateFitsIssue(t, issue))
     .filter((t) => !q || t.keyword.toLowerCase().includes(q) || (t.ttCategory ?? '').toLowerCase().includes(q) || (t.ttArea ?? '').toLowerCase().includes(q) || (t.ttSubArea ?? '').toLowerCase().includes(q));
 
   // The values a template's merge fields take: the ticket's number, the number it was raised on (without the +974 country code) and the customer's name come from the records; the appointment is the agent's.
@@ -182,25 +201,31 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
         {t.ttArea && <Badge variant={toneOf(t.ttArea)}>{t.ttArea}</Badge>}
       </span>
     );
+  const recipientsHead = (
+    <div className="row gap-3">
+      <span className="icon-tile-soft size-12 shrink-0"><Icon path={USERS} className="icon-md" /></span>
+      <div className="fill-start">
+        <h3 className="title title-md">Recipients</h3>
+        <p className="caption-secondary">Choose one or more recipients to send to.</p>
+      </div>
+      {chosen.size > 0 && <Badge variant="info">{chosen.size} selected</Badge>}
+    </div>
+  );
+  const templatesHead = <h3 className="title title-md">SMS Templates ({matches.length})</h3>;
+  const previewHead = (
+    <div className="stack gap-1">
+      <h3 className="title title-md">Message Preview</h3>
+      <span className="caption-secondary">Sender: {SENDER_ID}</span>
+    </div>
+  );
 
   return (
     <div className="stack gap-4 comm-frame">
-      {/* Three columns: who gets it and in which language, the template to use, and the message as it will go. */}
-      {/* The three columns' headings share one row and one rule under them. */}
+      {/* Three columns: who gets it and in which language, the template to use, and the message as it will go. The three columns' headings share one row and one rule under them. */}
       <div className="comm-grid comm-head">
-        <div className="row gap-3">
-          <span className="icon-tile-soft size-12 shrink-0"><Icon path={USERS} className="icon-md" /></span>
-          <div className="fill-start">
-            <h3 className="title title-md">Recipients</h3>
-            <p className="caption-secondary">Choose one or more recipients to send to.</p>
-          </div>
-          {chosen.size > 0 && <Badge variant="info">{chosen.size} selected</Badge>}
-        </div>
-        <h3 className="title title-md">SMS Templates ({matches.length})</h3>
-        <div className="stack gap-1">
-          <h3 className="title title-md">Message Preview</h3>
-          <span className="caption-secondary">Sender: {SENDER_ID}</span>
-        </div>
+        {recipientsHead}
+        {templatesHead}
+        {previewHead}
       </div>
       <div className="comm-grid">
         <div className="stack gap-6">
@@ -243,10 +268,11 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
         </div>
 
         <section className="stack gap-3" aria-label="SMS templates">
+          {issue && [issue.ttCategory, issue.area, issue.subArea].some(Boolean) && <p className="caption-secondary">For this issue: {[issue.ttCategory, issue.area, issue.subArea].filter(Boolean).join(' › ')}</p>}
           {/* The search matches the keyword, category, area and sub area. */}
           <SearchField aria-label="Search templates" placeholder="Search by keyword, category, area…" value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} />
           <div className="template-list">
-            {matches.length === 0 && <p className="text-secondary py-3">No matching templates.</p>}
+            {matches.length === 0 && <p className="text-secondary py-3">{issue ? 'No templates are held for this issue.' : 'No matching templates.'}</p>}
             {matches.map((t) => {
               const on = selected?.templateId === t.templateId;
               return (
@@ -263,12 +289,21 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
             <EmptyState compact message="Select a template to preview." />
           ) : (
             <div className="stack gap-3">
-              <p className="row gap-2 caption-secondary">
-                <Icon path={USERS} className="icon-sm" />
-                {to.length > 0 ? `Sending to: ${to.map((c) => `${c.label} (${toLocalMsisdn(c.phone)})`).join(', ')}` : 'Choose a recipient to send to.'}
-              </p>
+              {lean ? (
+                <div className="stack gap-1 caption-secondary">
+                  <strong className="text-fg">{to.length > 0 ? 'Sending to:' : 'Choose a recipient to send to.'}</strong>
+                  {to.map((c) => (
+                    <span key={c.id}>{c.label} ({toLocalMsisdn(c.phone)})</span>
+                  ))}
+                </div>
+              ) : (
+                <p className="row gap-2 caption-secondary">
+                  <Icon path={USERS} className="icon-sm" />
+                  {to.length > 0 ? `Sending to: ${to.map((c) => `${c.label} (${toLocalMsisdn(c.phone)})`).join(', ')}` : 'Choose a recipient to send to.'}
+                </p>
+              )}
               <div className="stack gap-1">
-                <span className="text-fg font-medium">{selected.keyword}</span>
+                {!lean && <span className="text-fg font-medium">{selected.keyword}</span>}
                 {tags(selected)}
               </div>
               <div className="notice-neutral p-4" dir={lang === 'Arabic' ? 'rtl' : 'ltr'}>
@@ -278,12 +313,12 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
                   <span className="italic text-muted">{lang === 'Arabic' ? 'No Arabic text is held for this template.' : 'No English body populated in the source workbook for this template.'}</span>
                 )}
               </div>
-              {needsTicket && (
+              {!lean && needsTicket && (
                 <p className="notice-warning p-3" role="note">
                   This template quotes the Ticket ID, which exists only once the ticket is submitted. Submit the ticket, then send it from the ticket's Communication tab.
                 </p>
               )}
-              {inputs.length > 0 && (
+              {!lean && inputs.length > 0 && (
                 <div className="notice-neutral p-4 stack gap-3">
                   <h4 className="caption-heading">Template Variables</h4>
                   <div className="fields fields-2">
@@ -293,7 +328,7 @@ export function TicketCommunicationTab({ ticketId, customerId, ticket, initialLa
                   </div>
                 </div>
               )}
-              {templateBody && (
+              {!lean && templateBody && (
                 <div className="cluster gap-3 caption-secondary">
                   <span>{text.length} / {unicode ? 70 : 160} Characters · {segments} SMS {segments === 1 ? 'segment' : 'segments'}</span>
                   <span>Estimated Delivery: Instant</span>

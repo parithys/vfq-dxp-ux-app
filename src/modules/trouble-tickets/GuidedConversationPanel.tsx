@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ARROW_RIGHT, Button, Card, Icon, MONITOR_ICON, PERSON, SEARCH } from '@vfq-it-stack/dxp-ui';
+import { ARROW_RIGHT, Button, CHECK, Card, Icon, MONITOR_ICON, PERSON, SEARCH } from '@vfq-it-stack/dxp-ui';
 import { IC } from '../../workspace/customer360/sections/c360KitModel';
 import { sameNumber } from '../../workspace/support/createTicketModel';
 import { keep, readKept, useKeptState } from './useKeptState';
@@ -47,6 +47,7 @@ export function GuidedConversationPanel({
   actions,
   rules,
   focus,
+  completion,
   redirects,
   context,
   accountLines,
@@ -72,6 +73,8 @@ export function GuidedConversationPanel({
   accountLines: { identifier: string; tab: string }[];
   /** The number the customer is on (at the counter, or calling): it is the default answer to a question asking for an MSISDN. */
   presentNumber?: string;
+  /** Set once every required system check, probing question and guided action is done: the conversation ends with the completion message and these counts. */
+  completion?: { done: number; total: number };
   onAnswer: (index: number, value: string) => void;
   onAction: (index: number, value: ActionRecord | undefined) => void;
   onRedirect: (ticketType: string) => void;
@@ -345,6 +348,25 @@ export function GuidedConversationPanel({
             </div>
           );
         })}
+        {completion && (
+          <div className="row-start">
+            <span className="convo-avatar" aria-hidden="true">
+              <Icon path={CHECK} className="icon-sm" />
+            </span>
+            <div role="status" className="notice-success p-4 min-w-0">
+              <p className="title title-sm">
+                All required checks completed ({completion.done}/{completion.total})
+              </p>
+              <p className="body-text mt-1">All required system checks, probing questions, and troubleshooting steps have been completed.</p>
+              <ul className="body-text mt-2 list-disc pl-5">
+                <li>
+                  <strong>If the issue is resolved:</strong> Confirm with the customer and select Close Interaction.</li>
+                <li>
+                  <strong>If the issue persists:</strong> Select Create Ticket. All completed checks, questions, answers, and troubleshooting results will be automatically included in the ticket.</li>
+              </ul>
+            </div>
+          </div>
+        )}
       </div>
 
       {composer && (

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CHEVRON_DOWN, CHEVRON_RIGHT, Icon } from '@vfq-it-stack/dxp-ui';
+import { formatTime } from '../../lib/format';
 import { IC } from '../../workspace/customer360/sections/c360KitModel';
 import { Badge, Button, Card, DateInput, DateTimeInput, Input, Modal, Select, Textarea } from '@vfq-it-stack/dxp-ui';
 import type { ActionState, DuplicateAction } from './duplicateActionsModel';
@@ -57,7 +58,7 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
   const checks = evidence.diagnostics?.results ?? [];
   const [shown, setShown] = useState<Record<string, boolean>>({});
   // Each part is a row like the customer snapshot's: its icon, its title and a chevron that opens it on its own.
-  const row = (key: string, title: string, icon: string, count: number, empty: string, items: { q: string; a: string }[]) => (
+  const row = (key: string, title: string, icon: string, count: number, empty: string, items: { q: string; a: string; at?: string; tone?: 'pass' | 'fail' }[]) => (
     <section key={key} className="divider-bottom">
       <div className="snapshot-row px-0">
         <button type="button" className="row gap-3 text-left focus-ring snapshot-row-button" aria-expanded={!!shown[key]} aria-controls={`ticket-evidence-${key}`} onClick={() => setShown({ ...shown, [key]: !shown[key] })}>
@@ -69,15 +70,28 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
       <div id={`ticket-evidence-${key}`} className="snapshot-body px-0" hidden={!shown[key]}>
         {items.length === 0 ? (
           <p className="muted-body">{empty}</p>
-        ) : (
-          <dl className="detail-grid detail-list">
-            {items.map((i) => (
-              <div key={i.q} className="detail-row flex-col gap-1">
-                <dt className="detail-row-label">{i.q}</dt>
-                <dd className="detail-row-value text-left">{i.a}</dd>
-              </div>
-            ))}
-          </dl>
+        ) : items.some((i) => i.at) ? (
+            <ol className="timeline timeline-under-icon mt-3" aria-label={title}>
+              {items.map((i) => (
+                <li key={i.q} className="timeline-item">
+                  <span className={`timeline-dot timeline-dot-${i.tone ?? 'pass'}`} aria-hidden="true" />
+                  <div className="timeline-body">
+                    <span className="title title-sm">{i.q}</span>
+                    <span className="caption-secondary">{i.a}</span>
+                  </div>
+                  {i.at && <span className="caption-secondary shrink-0">{formatTime(i.at)}</span>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <dl className="detail-list">
+              {items.map((i) => (
+                <div key={i.q} className="detail-row flex-col gap-1">
+                  <dt className="detail-row-label">{i.q}</dt>
+                  <dd className="detail-row-value text-left">{i.a}</dd>
+                </div>
+              ))}
+            </dl>
         )}
       </div>
     </section>
@@ -88,7 +102,7 @@ export function TroubleshootingCaptured({ evidence, externalCount }: { evidence:
       <p className="caption-secondary">What was captured during the interaction goes to the ticket with it. Outcome: {evidence.outcome}.</p>
       <div>
         {row('probing', 'Customer Probing', IC.clipboard, evidence.probes.length, 'No probing answers were recorded.', evidence.probes.map((p) => ({ q: p.question, a: p.answer })))}
-        {row('checks', 'System Checks', IC.shieldCheck, checks.length, 'No system checks were run.', checks.map((c) => ({ q: c.check, a: `${c.status}: ${c.result}` })))}
+        {row('checks', 'System Checks', IC.shieldCheck, checks.length, 'No system checks were run.', checks.map((c) => ({ q: c.check, a: `${c.status}: ${c.result}`, at: evidence.diagnostics?.ranAt, tone: c.status === 'Fail' ? 'fail' : 'pass' })))}
         {row('guided', 'Guided Troubleshooting', IC.target, evidence.actions.length, 'No guided actions were recorded.', evidence.actions.map((a) => ({ q: a.action, a: a.reason ? (a.status === 'Completed' ? a.reason : `${a.status}: ${a.reason}`) : a.status })))}
       </div>
       <p className="caption-secondary">{externalCount > 0 ? `Details from external systems (AM, BNG, IN): ${externalCount} saved with the interaction.` : 'No details were retrieved from external systems (AM, BNG, IN).'}</p>

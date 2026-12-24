@@ -187,6 +187,8 @@ export interface TicketFormDraft {
   /** The workbook template's lines, filled in Issue-Specific Details (the Description itself starts as the Relevant Details). */
   details?: string;
   language?: string;
+  /** The classification the agent changed from the guide's own (what is absent is the guide's value). */
+  classification?: { source?: string; ttCategory?: string; area?: string; subArea?: string; issue?: string; template?: string };
   serviceLocation?: string;
   attachments?: { name: string; size: number; uploadedAt: string; fileId?: string; scan?: 'Passed' }[];
 }
@@ -197,6 +199,10 @@ export interface JourneyDraft {
   customerId: string;
   /** The interaction (activity) created when the customer and the issue were identified; its id is shown on the guide. */
   interactionId?: string;
+  /** The ticket number reserved when the agent chose Create Ticket: shown in the Create Ticket header and used when the ticket is submitted. */
+  ticketId?: string;
+  /** When that number was reserved (ISO): the ticket's Date Opened. */
+  ticketOpenedAt?: string;
   /** What started the interaction (a Qnomy ticket or a call), when something did: it settles the interaction's Channel. */
   startedFrom?: PresentSource;
   msisdn?: string;

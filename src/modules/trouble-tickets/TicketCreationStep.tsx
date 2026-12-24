@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Badge, Button, CLOSE, Card, IconButton, Modal, Select, Textarea, documentFileOf, forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
+import { Badge, Button, CLOSE, Card, Modal, IconButton, Input, Select, Textarea, documentFileOf, forgetDocumentFile, readFileAsDataUrl, rememberDocumentFile } from '@vfq-it-stack/dxp-ui';
 import { AttachmentsSection, Drawer } from '../../capabilities';
 import type { ListedDocument } from '../../components/domain/DocumentList';
 import { stripCountryCode, toLocalMsisdn } from '../../components/domain/msisdnPickerModel';
 import { interactionClosure } from '../../workspace/customer360/queryFlow/interactionModel';
+import { TicketMoreMenu } from './TicketMoreMenu';
 import { PageFloatingBar } from '../../workspace/customer360/queryFlow/PageFloatingBar';
 import { lineFitsServiceType, loadQueryIssueCatalogue, meaningful, useQueryIssueCatalogue } from '../../workspace/customer360/queryFlow/queryFlowModel';
 import { makePreviewResolver } from '../../workspace/customer360/queryFlow/previewFieldResolver';
@@ -12,7 +12,7 @@ import { lineDetailsOf, resolvePreviewRule } from '../../workspace/customer360/q
 import type { LineDetails } from '../../workspace/customer360/queryFlow/lineDetailsModel';
 import { queryTypeOfGuide } from './customerSnapshotModel';
 import { SelectMsisdnsDrawer } from '../../workspace/support/SelectMsisdnsDrawer';
-import { addAttachments, bulkSummary, classifyBulkNumbers, cpeForCustomer, isVisibleFor, mandatoryAttachments } from '../../workspace/support/createTicketModel';
+import { classificationOptions, addAttachments, bulkSummary, classifyBulkNumbers, cpeForCustomer, isVisibleFor, mandatoryAttachments } from '../../workspace/support/createTicketModel';
 import type { CpeRecord, ExistingTicket } from '../../workspace/support/createTicketModel';
 import { TICKET_DETAIL_PATH } from '../../workspace/support/ticketDraftModel';
 import { useTicketRules } from '../../workspace/support/ticketRules';
@@ -37,19 +37,10 @@ import { SMS_SENT, buildGuideTicket, descriptionFromTemplate, relevantDetailsTex
 import type { TicketLine } from './ticketCreationModel';
 import { actionSummary, buildEvidence, issueNameOf, logEvent, prefillFields, troubleshootingComplete } from './troubleshootingEngine';
 import type { JourneyDraft, JourneyHistoryEntry, TicketFormDraft, TroubleshootingRecord } from './troubleshootingTypes';
+import { useTroubleshootingCatalogue } from './useTroubleshooting';
 import type { CustomerContext } from './useTroubleshooting';
 
 const NONE: never[] = [];
-
-/** A value the agent reads and cannot change: shown as text in the ticket detail page's row style (the name at the left, the value in bold at the right, a thin rule between rows), never a disabled field. */
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="detail-row">
-      <dt className="detail-row-label">{label}</dt>
-      <dd className="detail-row-value">{children}</dd>
-    </div>
-  );
-}
 
 const fileDocument = (a: Attachment): ListedDocument => ({ id: a.fileId ?? `${a.name}|${a.size}`, label: 'Ticket Attachment', fileName: a.name, sizeBytes: a.size, capture: 'upload' });
 
@@ -59,7 +50,7 @@ const fileDocument = (a: Attachment): ListedDocument => ({ id: a.fileId ?? `${a.
  * goes to the ticket without being shown or asked again, and so do the priority and queue the app derives. Entries are kept with the guide's draft, so leaving or a failed submission loses nothing.
  */
 export function TicketCreationStep({
-  record,
+  record: guideRecord,
   draft,
   context,
   networkDetails,
@@ -89,8 +80,19 @@ export function TicketCreationStep({
   const assets = useEntityRecords('installed-assets') as unknown as { accountId?: string; serviceId?: string }[] | undefined;
   const services = useActiveServices(draft.customerId);
   const customer = context.data?.customer;
-  const fields = record.structured.fields;
+  const fields = guideRecord.structured.fields;
   const form: TicketFormDraft = draft.ticketForm ?? {};
+  // The classification starts as the guide's own and is the agent's to change; the rest of the screen and the ticket read this one.
+  const cls = form.classification ?? {};
+  const record: TroubleshootingRecord = {
+    ...guideRecord,
+    source: cls.source ?? guideRecord.source,
+    ttCategory: cls.ttCategory ?? guideRecord.ttCategory,
+    area: cls.area ?? guideRecord.area,
+    subArea: cls.subArea ?? guideRecord.subArea,
+    ...(cls.issue ? { subIssue: cls.issue } : {}),
+    ...(cls.template ? { issue: cls.template } : {}),
+  };
   // The latest draft, for a change that finishes after a wait (a file being read, an SMS being sent).
   const latest = useRef(draft);
   useEffect(() => {
@@ -137,6 +139,14 @@ export function TicketCreationStep({
   // in Issue-Specific Details (the steps summary goes in as it is, CRE-03.3) and join the Description on the ticket.
   const service = services.find((x) => x.identifier === draft.msisdn);
   const catalogue = useQueryIssueCatalogue();
+  const { catalogue: guideCatalogue } = useTroubleshootingCatalogue();
+  const templateNames = [...new Set((guideCatalogue?.records ?? []).map((r) => r.issue.trim().replace(/\s+/g, ' ')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const choices = classificationOptions(catalogue?.issues ?? [], meaningful(record.area)?.trim());
+  const areaKey = meaningful(record.area)?.trim();
+  const subAreaKey = meaningful(record.subArea)?.trim();
+  const issueNames = [...new Set([...(catalogue?.issues ?? []).filter((i) => (!areaKey || i.area === areaKey) && (!subAreaKey || i.subArea === subAreaKey)).map((i) => i.name), issueNameOf(record)])].sort((a, b) => a.localeCompare(b));
+  const pickList = (values: string[], current: string | undefined) => (current && !values.includes(current) ? [current, ...values] : values).map((v) => ({ value: v, label: v }));
+  const setClass = (p: NonNullable<TicketFormDraft['classification']>) => patch({ classification: { ...cls, ...p } });
   const lineDetailRecords = useEntityRecords('ticket-line-details') as unknown as LineDetails[] | undefined;
   const bellRecords = useEntityRecords('bell-notifications') as unknown as { customerId?: string }[] | undefined;
   const snapshotRule = catalogue ? resolvePreviewRule(catalogue, queryTypeOfGuide(catalogue.issues, { summary: record.summary, subSummary: record.subSummary }), draft.serviceType || record.queryServiceType || '') : undefined;
@@ -149,6 +159,7 @@ export function TicketCreationStep({
   const details = form.details ?? descriptionFromTemplate(fields, carried);
   const written = templateValuesOf(details, fields);
   const entered = fields.filter((f) => f.type !== 'attachment' && !/^summary of steps/i.test(f.label.trim()));
+  const languages = config?.languages.supported ?? [];
   const language = form.language ?? (config ? resolveLanguage(undefined, config) : '');
   const serviceLocation = form.serviceLocation ?? '';
   const attachments: Attachment[] = form.attachments ?? NONE;
@@ -177,11 +188,10 @@ export function TicketCreationStep({
   const info = (f: 'contactDetails' | 'serviceDetails' | 'cpeDetails') => rules?.additionalInformation.includes(f) ?? false;
   const cpe = cpeForCustomer(draft.customerId, accounts, (assets ?? []) as { accountId?: string | null; orderNumber?: string | null }[], cpeDevices);
   const showCpe = info('cpeDetails') && fixed && isVisibleFor(rules?.visibility.cpeDetails, { serviceType });
-  const cpeText = cpe.map((c) => [c.cpeModel, c.serialNumber && `S/N ${c.serialNumber}`].filter(Boolean).join(' ')).join('; ') || undefined;
   const troubleshootingDone = troubleshootingComplete(record, draft);
   const [attempted, setAttempted] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<'msisdns' | 'sms' | 'attachments' | 'cancel'>();
+  const [open, setOpen] = useState<'msisdns' | 'sms' | 'cancel'>();
   const [cancelReason, setCancelReason] = useState('');
   const [cancelDetails, setCancelDetails] = useState('');
   const [bulk, setBulk] = useState('');
@@ -190,8 +200,11 @@ export function TicketCreationStep({
   const errors = attempted ? found : {};
 
   const { run: create, pending: creating } = useSubmit(async () => {
-    const ticketId = nextTicketId(new Set((existingTickets ?? []).map((t) => String(t.ticketId))));
-    const at = new Date().toISOString();
+    const taken = new Set((existingTickets ?? []).map((t) => String(t.ticketId)));
+    // The number reserved when Create Ticket was chosen, unless another ticket has taken it since.
+    const ticketId = draft.ticketId && !taken.has(draft.ticketId) ? draft.ticketId : nextTicketId(taken);
+    // The ticket is created from the moment Create Ticket was chosen: that is its Date Opened, as the header showed it.
+    const at = ticketId === draft.ticketId && draft.ticketOpenedAt ? draft.ticketOpenedAt : new Date().toISOString();
     const final = logEvent({ ...latest.current, fields: templateValuesOf(details, fields) }, { at, actor, event: 'Ticket created', value: ticketId });
     // Read before the ticket is written, so an early submit has its severity too; a workbook that cannot be read never stops the ticket.
     const issues = (await loadQueryIssueCatalogue())?.issues;
@@ -271,7 +284,6 @@ export function TicketCreationStep({
     if (problems.length > 0) pushToast('warning', problems.join(' '));
   };
 
-  const languages = config?.languages.supported ?? [];
 
   return (
     <>
@@ -294,112 +306,100 @@ export function TicketCreationStep({
               The ticket was not created. Everything you entered is kept: choose Submit to try again.
             </p>
           )}
-        <div className="fields-2 items-start">
-          <Card className="ticket-section p-5">
-            <h2 className="ticket-section-title">Customer and Service Information</h2>
-            <div className="detail-list text-[length:var(--fs-body)]" role="group" aria-labelledby="ticket-msisdns">
-              <div className="detail-row">
-                <span id="ticket-msisdns" className="detail-row-label">
+
+        <div className="split-pane">
+          <div className="split-pane-main">
+            <Card className="ticket-section p-5">
+              <div className="row gap-3 flex-wrap" role="group" aria-labelledby="ticket-msisdns">
+                <span id="ticket-msisdns" className="caption-heading">
                   MSISDN
                 </span>
-                <div className="detail-row-value">
-                  <ul className="cluster justify-end" aria-label="Selected MSISDNs">
-                    {msisdns.map((m) => (
-                      <li key={m} className="chip-field">
-                        <span className="font-semibold">{toLocalMsisdn(m)}</span>
-                        {m === draft.msisdn ? <Badge variant="tag-blue">Interaction</Badge> : <IconButton icon={CLOSE} size="sm" label={`Deselect ${toLocalMsisdn(m)}`} onClick={() => setMsisdns(msisdns.filter((x) => x !== m))} />}
-                      </li>
-                    ))}
-                    <li>
-                      <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen('msisdns')}>
-                        + Add MSISDN
-                      </Button>
+                <ul className="cluster" aria-label="Selected MSISDNs">
+                  {msisdns.map((m) => (
+                    <li key={m} className="chip-field">
+                      <span className="font-semibold">{toLocalMsisdn(m)}</span>
+                      {m === draft.msisdn ? <Badge variant="tag-blue">Interaction</Badge> : <IconButton icon={CLOSE} size="sm" label={`Deselect ${toLocalMsisdn(m)}`} onClick={() => setMsisdns(msisdns.filter((x) => x !== m))} />}
                     </li>
-                  </ul>
-                  {msisdns.length === 0 && <p className="muted-body">{lines.length === 0 ? 'No active service on this account.' : 'No MSISDN selected.'}</p>}
-                  {errors.msisdns && (
-                    <p role="alert" className="field-message text-danger">
-                      {errors.msisdns}
-                    </p>
-                  )}
-                </div>
+                  ))}
+                  <li>
+                    <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setOpen('msisdns')}>
+                      + Add MSISDN
+                    </Button>
+                  </li>
+                </ul>
+                {msisdns.length === 0 && <p className="muted-body">{lines.length === 0 ? 'No active service on this account.' : 'No MSISDN selected.'}</p>}
+                {errors.msisdns && (
+                  <p role="alert" className="field-message text-danger">
+                    {errors.msisdns}
+                  </p>
+                )}
               </div>
-              <dl className="contents" aria-label="Customer and service">
-                <DetailRow label="Account Name">{customer?.name ?? '—'}</DetailRow>
-                <DetailRow label="Account Number">{accountNumber ?? '—'}</DetailRow>
-                {info('contactDetails') && <DetailRow label="Contact Number">{customer?.phone ? toLocalMsisdn(customer.phone) : '—'}</DetailRow>}
-                <DetailRow label="Service Type">{serviceType || '—'}</DetailRow>
-                {info('serviceDetails') && <DetailRow label="Service Details">{covered.length > 0 ? covered.map((l) => [toLocalMsisdn(l.identifier), l.label].filter(Boolean).join(' · ')).join('; ') : '—'}</DetailRow>}
-                {showCpe && <DetailRow label="CPE Details">{cpeText ?? '—'}</DetailRow>}
-                <div className="detail-row">
-                  <dt id="ticket-language-label" className="detail-row-label">
-                    Language <span className="text-[var(--field-border-error)]" aria-hidden="true">*</span>
-                  </dt>
-                  <dd className="detail-row-value">
-                    <Select aria-labelledby="ticket-language-label" required error={errors.language} value={language} onChange={(e) => patch({ language: e.target.value })} options={languages.map((l) => ({ value: l, label: l }))} />
-                  </dd>
+
+              <section className="stack gap-2 divider-top mt-2 pt-6">
+                <h3 className="caption-heading">Classification</h3>
+                <div className="fields-2">
+                  <Select label="Source" required value={meaningful(record.source)?.trim() ?? ''} options={pickList(choices.sources, meaningful(record.source)?.trim())} onChange={(e) => e.target.value && setClass({ source: e.target.value })} />
+                  <Select label="TT Category" required value={meaningful(record.ttCategory)?.trim() ?? ''} options={pickList(choices.ttCategories, meaningful(record.ttCategory)?.trim())} onChange={(e) => e.target.value && setClass({ ttCategory: e.target.value })} />
+                  <Select label="Area" required value={areaKey ?? ''} options={pickList(choices.areas, areaKey)} onChange={(e) => e.target.value && setClass({ area: e.target.value, subArea: classificationOptions(catalogue?.issues ?? [], e.target.value).subAreas[0] ?? '' })} />
+                  <Select label="Sub-Area" required value={subAreaKey ?? ''} options={pickList(choices.subAreas, subAreaKey)} onChange={(e) => e.target.value && setClass({ subArea: e.target.value })} />
                 </div>
-              </dl>
-            </div>
-          </Card>
+              </section>
 
-          <Card className="ticket-section p-5">
-            <h2 className="ticket-section-title">Ticket and Issue Information</h2>
-            <dl className="detail-list text-[length:var(--fs-body)]" aria-label="Ticket and issue">
-              <DetailRow label="Ticket ID">Generated on submission</DetailRow>
-              <DetailRow label="Date Opened">Recorded on submission</DetailRow>
-              <DetailRow label="Created By">{actor}</DetailRow>
-              <DetailRow label="Source">{meaningful(record.source)?.trim() || '—'}</DetailRow>
-              <DetailRow label="Ticket Type">{meaningful(record.ticketType)?.trim() || '—'}</DetailRow>
-              <DetailRow label="Interaction">{draft.interactionId ?? '—'}</DetailRow>
-              <DetailRow label="Actual Issue">{issueNameOf(record)}</DetailRow>
-              <DetailRow label="TT Category">{meaningful(record.ttCategory)?.trim() || '—'}</DetailRow>
-              <DetailRow label="Area">{meaningful(record.area)?.trim() || '—'}</DetailRow>
-              <DetailRow label="Sub-Area">{meaningful(record.subArea)?.trim() || '—'}</DetailRow>
-            </dl>
-          </Card>
+              <section className="stack gap-2 divider-top mt-2 pt-6">
+                <h3 className="caption-heading">Issue</h3>
+                <div className="fields-2">
+                  <Select label="Actual Issue" value={issueNameOf(record)} options={pickList(issueNames, issueNameOf(record))} onChange={(e) => e.target.value && setClass({ issue: e.target.value })} />
+                  <Select label="Language" required error={errors.language} value={language} onChange={(e) => patch({ language: e.target.value })} options={languages.map((l) => ({ value: l, label: l }))} />
+                  <Input label="Calling MSISDN" readOnly value={draft.msisdn ?? ''} />
+                  <Select label="Ticket Template" value={record.issue} options={pickList(templateNames, record.issue)} onChange={(e) => e.target.value && setClass({ template: e.target.value })} />
+                </div>
+              </section>
+
+              <section className="stack gap-2">
+                <Textarea label="Issue Description" required rows={8} error={errors.description} value={description} onChange={(e) => patch({ description: e.target.value })} />
+                {fixed && <Textarea label="Service Location" required rows={2} error={errors.serviceLocation} value={serviceLocation} onChange={(e) => patch({ serviceLocation: e.target.value })} />}
+                {lostAttachments.length > 0 && (
+                  <p role="status" className="notice-warning p-3 body-text">
+                    {lostAttachments.length === 1 ? 'This attachment was not kept' : 'These attachments were not kept'} with the draft and must be attached again: {lostAttachments.map((a) => a.name).join(', ')}. Add {lostAttachments.length === 1 ? 'it' : 'them'} again in the Attachments section.
+                  </p>
+                )}
+                {errors.attachments && (
+                  <p role="alert" className="field-message text-danger">
+                    {errors.attachments}
+                  </p>
+                )}
+              </section>
+            </Card>
+
+            <IssueSpecificDetails
+              fields={entered}
+              values={written}
+              errorOf={(f) => (attempted && f.required && f.id in written && !written[f.id] ? 'This field is required.' : undefined)}
+              onChange={(id, v) => patch({ details: withTemplateValue(details, fields, id, v) })}
+            />
+
+            {/* The ticket's own rule (ATT-01): any file type and size, the same file once. */}
+            <AttachmentsSection documents={attachments.map(fileDocument)} documentType="Ticket Attachment" accept="*/*" onFiles={(files) => void attach(files)} onRemove={(d) => detach(d.id)} />
+          </div>
+          <div className="split-pane-half">
+            <TroubleshootingCaptured evidence={evidence} externalCount={networkDetails.length} />
+          </div>
         </div>
-
-          <Card className="ticket-section p-5">
-            <Textarea label="Description" required rows={8} error={errors.description} value={description} onChange={(e) => patch({ description: e.target.value })} />
-            {fixed && <Textarea label="Service Location" required rows={2} error={errors.serviceLocation} value={serviceLocation} onChange={(e) => patch({ serviceLocation: e.target.value })} />}
-            {lostAttachments.length > 0 && (
-              <p role="status" className="notice-warning p-3 body-text">
-                {lostAttachments.length === 1 ? 'This attachment was not kept' : 'These attachments were not kept'} with the draft and must be attached again: {lostAttachments.map((a) => a.name).join(', ')}. Open Attachments to add {lostAttachments.length === 1 ? 'it' : 'them'}.
-              </p>
-            )}
-            {errors.attachments && (
-              <p role="alert" className="field-message text-danger">
-                {errors.attachments}
-              </p>
-            )}
-          </Card>
-
-        <IssueSpecificDetails
-          fields={entered}
-          values={written}
-          errorOf={(f) => (attempted && f.required && f.id in written && !written[f.id] ? 'This field is required.' : undefined)}
-          onChange={(id, v) => patch({ details: withTemplateValue(details, fields, id, v) })}
-        />
-        <TroubleshootingCaptured evidence={evidence} externalCount={networkDetails.length} />
 
       </div>
 
       <PageFloatingBar>
-        {!troubleshootingDone && (
-          <span className="caption-secondary mr-auto" role="status">
-            Complete Customer Probing and every Guided Action to submit the ticket.
-          </span>
-        )}
-        <Button variant="secondary" aria-haspopup="dialog" disabled={creating} onClick={() => setOpen('attachments')}>
-          {attachments.length > 0 ? `Attachments (${attachments.length})` : 'Attachments'}
-        </Button>
         <Button variant="secondary" aria-haspopup="dialog" disabled={creating || !ready || !draft.interactionId} onClick={() => setOpen('sms')}>
           Send SMS
         </Button>
-        <Button variant="secondary" aria-haspopup="dialog" disabled={creating} onClick={() => setOpen('cancel')}>
-          Cancel Ticket
-        </Button>
+        <TicketMoreMenu
+          disabled={creating}
+          onSaveExit={() => {
+            pushToast('success', 'The ticket was saved as a draft. Continue it from the same guide.');
+            navigate(-1);
+          }}
+          onCancelDraft={() => setOpen('cancel')}
+        />
         <Button disabled={!ready || !troubleshootingDone || creating || duplicated} onClick={() => void submit()}>
           {creating ? 'Submitting…' : 'Submit'}
         </Button>
@@ -419,10 +419,6 @@ export function TicketCreationStep({
         onAddBulk={addBulk}
         onRestore={setMsisdns}
       />
-      <Drawer open={open === 'attachments'} onClose={() => setOpen(undefined)} title="Attachments" footer={<Button onClick={() => setOpen(undefined)}>Done</Button>}>
-        {/* The ticket's own rule (ATT-01): any file type and size, the same file once. */}
-        <AttachmentsSection bare documents={attachments.map(fileDocument)} documentType="Ticket Attachment" accept="*/*" onFiles={(files) => void attach(files)} onRemove={(d) => detach(d.id)} />
-      </Drawer>
       <Drawer
         open={open === 'cancel'}
         onClose={() => setOpen(undefined)}
@@ -446,7 +442,7 @@ export function TicketCreationStep({
       </Drawer>
 
       <Modal open={open === 'sms'} onClose={() => setOpen(undefined)} title="Send SMS" widthClassName="max-w-6xl">
-        <TicketCommunicationTab customerId={draft.customerId} ticket={smsTicket} initialLanguage={language || undefined} onSend={sendSms} />
+        <TicketCommunicationTab ticketId={draft.ticketId} customerId={draft.customerId} ticket={smsTicket} initialLanguage={language || undefined} onSend={sendSms} lean issue={{ ttCategory: meaningful(record.ttCategory), area: meaningful(record.area), subArea: meaningful(record.subArea) }} />
       </Modal>
     </>
   );

@@ -15,6 +15,7 @@ import { draftKey } from './troubleshootingStore';
 import { TroubleshootingWorkspace, type WorkspaceStep } from './TroubleshootingWorkspace';
 import { useCustomerContext, useTroubleshootingCatalogue, type useTroubleshootingState } from './useTroubleshooting';
 import type { JourneyDraft, JourneyHistoryEntry } from './troubleshootingTypes';
+import { nextTicketId } from './ticketCreationModel';
 
 const TICKET_DETAIL_PATH = '/trouble-ticketing-complaints/ticket-detail-screen-public-notes-bell-icon-notifications';
 
@@ -68,6 +69,7 @@ export function GuideRunner({
   const kioskMobileNumber = useAppSelector((st) => st.qnomyQueue.kioskMobileNumber);
   const assignedQTicketId = useAppSelector((st) => st.qnomyQueue.assignedQTicketId);
   const ctiCalls = useEntityRecords<CtiCallRecord>('cti-calls');
+  const takenTickets = useEntityRecords('trouble-tickets');
   const present = useMemo(
     () => presentMsisdn({ kioskMobileNumber, assignedQTicketId, calls: canSeeCtiReferenceNumber(personaId) ? ctiCalls : undefined, customerId }),
     [kioskMobileNumber, assignedQTicketId, ctiCalls, personaId, customerId],
@@ -87,13 +89,14 @@ export function GuideRunner({
     // One start per guide and customer (a re-run of the effect before the draft is stored must not create a second interaction).
     if (startedFor.current === `${customerId}|${record.id}`) return;
     startedFor.current = `${customerId}|${record.id}`;
-    const started: JourneyDraft = {
-      ...newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0, context.lines.find((l) => l.identifier === defaultLine)?.tab),
-      ...(present ? { startedFrom: present.source } : {}),
-    };
+    const base = newDraft(record, customerId, defaultLine, currentAgentId(), new Date(), !!defaultLine || context.msisdns.length === 0, context.lines.find((l) => l.identifier === defaultLine)?.tab);
+    // A link straight to the ticket screen (`&step=ticket`) with no draft starts one that is ready for the ticket: the guide is recorded as Not Resolved, and the activity says it was opened directly.
+    const direct: Partial<JourneyDraft> =
+      step === 'ticket' ? { outcome: 'Not Resolved', ticketOpenedAt: new Date().toISOString(), ticketId: nextTicketId(new Set((takenTickets ?? []).map((t) => String(t.ticketId)))), activity: [...base.activity, { at: base.updatedAt, actor: currentAgentId(), event: 'Ticket screen opened directly', value: 'Not Resolved' }] } : {};
+    const started: JourneyDraft = { ...base, ...direct, ...(present ? { startedFrom: present.source } : {}) };
     putDraft(started);
     void createRecord('customer-activities', buildGuideInteraction(record, started, { accountId: context.data?.accounts[0]?.accountId, channel: present ? CHANNEL_OF_SOURCE[present.source].channel : canSeeQnomyTicketNumber(personaId) ? 'Store' : 'Call Center', agentId }));
-  }, [record, customerId, context.loading, context.data, draft, finished, defaultLine, context.msisdns.length, context.lines, putDraft, createRecord, personaId, agentId, present]);
+  }, [record, customerId, context.loading, context.data, draft, finished, defaultLine, context.msisdns.length, context.lines, putDraft, createRecord, personaId, agentId, present, step, takenTickets]);
 
   if (failed)
     return (

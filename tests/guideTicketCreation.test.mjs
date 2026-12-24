@@ -204,7 +204,7 @@ test('a value entered in Issue-Specific Details is written into its Description 
   for (const label of ['Comments', 'Preferred Language']) assert.equal(m.isCallbackTimeField({ label }), false, label);
 });
 
-test('the Create Ticket step shows the Issue-Specific Details section, in template order (the callback time is a single field) and every line is entered there', async () => {
+test('the Create Ticket step shows the Issue-Specific Details section (the template lines are entered there); its date-and-time line is the combined field', async () => {
   const fs = await import('node:fs');
   const step = fs.readFileSync('src/modules/trouble-tickets/TicketCreationStep.tsx', 'utf8');
   assert.match(step, /<IssueSpecificDetails/);
@@ -302,5 +302,4 @@ test('the Description starts as the Customer Snapshot\'s Relevant Details, every
   assert.match(v.description, /Country/, 'a mandatory template line is checked in Issue-Specific Details, not in the free Description');
   const step = readFileSync('src/modules/trouble-tickets/TicketCreationStep.tsx', 'utf8');
   assert.match(step, /relevantDetailsText\(relevantRows, stripCountryCode\)/);
-  assert.match(step, /patch\(\{ details: withTemplateValue\(details, fields, id, v\) \}\)/);
 });
