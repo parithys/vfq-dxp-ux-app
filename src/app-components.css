@@ -628,10 +628,6 @@
   .card-row-button {
     @apply hover:bg-[var(--field-card-hover-bg)];
   }
-  /* The bordered icon button that raises a lead (Interested): on hover its fill turns a teal wash stronger than the pale teal of a hovered / selected card it sits on (which would hide the change) and its border the fields' focus border. */
-  .btn-icon-bordered.btn-icon-interested {
-    @apply transition-colors hover:enabled:bg-[color-mix(in_oklab,var(--bg),var(--link)_30%)] hover:enabled:border-[var(--field-focus-border)];
-  }
   .nav-icon-tile {
     @apply flex shrink-0 items-center justify-center w-9 h-9 rounded-[var(--radius-sm)];
   }

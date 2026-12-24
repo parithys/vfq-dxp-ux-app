@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { Button, Card, Modal, type Column, Icon, Input, PhoneNumberInput, Select, Textarea, Tooltip, FILE, ARROW_RIGHT, BARCODE_ICON, BOLT, BUILDING, CHEVRON_LEFT, HASH, HOUSE, INSTALLATION_WIFI, LAYERS_ICON, PIN, SEARCH, SIGNAL_TOWER, THUMBS_UP, WARNING_ALT, WIFI } from '@vfq-it-stack/dxp-ui';
+import { Button, Card, Modal, type Column, Icon, Input, Select, Textarea, ARROW_RIGHT, BARCODE_ICON, BOLT, BUILDING, CHEVRON_LEFT, HASH, HOUSE, INSTALLATION_WIFI, LAYERS_ICON, PIN, SEARCH, SIGNAL_TOWER, WARNING_ALT, WIFI } from '@vfq-it-stack/dxp-ui';
 import { CARD_IDLE, CARD_SELECTED, SelectedTick } from '../../components/primitives/offerCardParts';
 import { AVAILABILITY_STATUS, MBB_OFFERS, type AvailabilityBuilding, type AvailabilityStatusKey, type AvailabilityUnit } from '../../data/reference/serviceAvailabilityData';
 import { Link, useLocation, useNavigate } from '../../lib/router';
@@ -12,12 +12,8 @@ import { COMMON_CONTACT_FEATURE } from '../../engines/navigationEngine';
 import { serviceStart } from './serviceJourneys';
 import { fwaServiceTypeOf, homeStartOf, offerJourneyOfRfs, rfsDraftValues } from '../new-connection/rfsStart';
 import type { RfsHandOff } from '../new-connection/rfsStart';
-import { useAction, useAppSelector } from '../../stores/hooks';
-import { notificationActions } from '../../stores/notificationSlice';
-import { store } from '../../stores/store';
-import { useEntityOps } from '../../services/entityHooks';
+import { useAppSelector } from '../../stores/hooks';
 import { useEntityRecords } from '../../services/entityHooks';
-import { isValidAltPhone } from '../../components/patterns/guidedContactModel';
 import { kidInUseOf, orderInProgressForKid } from '../../engines/kidInUse';
 import {
   SEARCH_MODES, DEMO_SCENARIOS, scanSample, availabilityAreas, demoScenarioValues, deviceReuseOf, deviceReuseTags, splitterWarningOf, buildingNames, unitNames, areaNameOf, buildingNameOf, fieldError, isSearchValid, lookupAvailability, modeById,
@@ -73,7 +69,7 @@ function DeviceReuse({ unit }: { unit: AvailabilityUnit }) {
   return tags.length ? <span className="cluster gap-1.5">{tags.map((t) => <span key={t.label} className={`badge ${TAG_CLASS[t.tone]}`}>{t.label}</span>)}</span> : null;
 }
 
-function UnitBody({ unit, selectable, selected, onInterested, busy }: { unit: AvailabilityUnit; selectable: boolean; selected: boolean; onInterested?: () => void; busy?: boolean }) {
+function UnitBody({ unit, selectable, selected }: { unit: AvailabilityUnit; selectable: boolean; selected: boolean }) {
   const label = /villa/i.test(unit.unit) ? unit.unit : `Unit ${unit.unit}`;
   return (
     <>
@@ -81,16 +77,6 @@ function UnitBody({ unit, selectable, selected, onInterested, busy }: { unit: Av
         <Icon path={HOUSE} className="icon-md text-fg-2" />
         <span className="value-text-lg font-bold">{label}</span>
         <span className="caption-muted">Floor {unit.floor}</span>
-        {onInterested && (
-          // Raises a lead for the unit's location; a bordered icon button in the header. The card is a control of its own (it selects the unit), so this must not also select it.
-          <span className="ml-auto">
-            <Tooltip content="Create Lead" placement="top">
-              <Button variant="secondary" size="icon" className="btn-icon-bordered btn-icon-interested text-fg size-9" aria-label={`Create Lead: interested in ${label}`} disabled={busy} onClick={(e) => { e.stopPropagation(); onInterested(); }} onKeyDown={(e) => e.stopPropagation()}>
-                <Icon path={THUMBS_UP} className="icon-md" />
-              </Button>
-            </Tooltip>
-          </span>
-        )}
       </div>
       <dl className="avail-kv">
         <dt className="caption-muted">KID</dt>
@@ -263,51 +249,6 @@ export function ServiceAvailability() {
   const startTarget = startTargetFor('field');
   // The way forward for the outcome sits in the floating bar at the bottom of the screen (Back, where the agent came from another page, on its left): Start New Home Connection for a sellable
   // location, Continue to Mobile Postpaid Activation where neither fibre nor 5G Home is sold (RFA, not found, an EBU building).
-  // Interested on a unit card: a lead for that unit's location (what is on offer there is the service the check found), as Interested on a Recommended Offer raises one for the offer.
-  const createRecord = useEntityOps().createRecord;
-  const pushToast = useAction(notificationActions.pushToast);
-  const [leadBusy, setLeadBusy] = useState<string | null>(null);
-  // Interested opens a dialog for the customer's Name and Mobile Number; the lead is created only once both are entered.
-  const [interestedUnit, setInterestedUnit] = useState<AvailabilityUnit | null>(null);
-  const [leadName, setLeadName] = useState('');
-  const [leadMobile, setLeadMobile] = useState('');
-  const [leadTouched, setLeadTouched] = useState(false);
-  const leadNameOk = leadName.trim().length > 0;
-  const leadMobileOk = isValidAltPhone(leadMobile);
-  const closeInterested = () => {
-    setInterestedUnit(null);
-    setLeadName('');
-    setLeadMobile('');
-    setLeadTouched(false);
-  };
-  const createLead = async () => {
-    const u = interestedUnit;
-    setLeadTouched(true);
-    if (!u || !result || !b || leadBusy || !leadNameOk || !leadMobileOk) return;
-    setLeadBusy(u.kid);
-    try {
-      const leadId = `LEAD-${Date.now().toString().slice(-6)}`;
-      await createRecord('leads', {
-        leadId,
-        serviceNeeded: 'Home',
-        status: 'New',
-        ownerId: store.getState().auth.profile?.userId ?? null,
-        createdVia: 'Check RFS - Interested',
-        customerName: leadName.trim(),
-        mobileNumber: leadMobile,
-        service: proceed === 'fibre' ? 'Fibre' : proceed === 'fwa' ? '5G Home' : undefined,
-        rfsStatus: status?.label,
-        buildingName: buildingNameOf(b, u.unit) || undefined,
-        address: { zone: b.zone, streetNo: b.street, buildingNo: b.building, aptFlatUnit: u.unit, city: areaNameOf(b) },
-        kid: u.kid,
-        vfid: u.vfid,
-      });
-      pushToast('success', `Lead ${leadId} has been created`, { key: `lead-${leadId}` });
-      closeInterested();
-    } finally {
-      setLeadBusy(null);
-    }
-  };
   // Abandon Order from the KID In Use dialog: nothing has been started, so the result is dropped and the agent goes back to the dashboard (Agent 360).
   const abandonOrder = () => {
     clearResult();
@@ -572,7 +513,7 @@ export function ServiceAvailability() {
                       className={`option-card ${selectedUnit === u.kid ? CARD_SELECTED : CARD_IDLE} p-5 text-left`}
                     >
                       {selectedUnit === u.kid && <SelectedTick />}
-                      <UnitBody unit={u} selectable selected={selectedUnit === u.kid} onInterested={() => setInterestedUnit(u)} busy={leadBusy === u.kid} />
+                      <UnitBody unit={u} selectable selected={selectedUnit === u.kid} />
                     </div>
                   ))}
                 </div>
@@ -615,42 +556,6 @@ export function ServiceAvailability() {
         )}
       </div>
     </Card>
-    <Modal
-      open={Boolean(interestedUnit)}
-      onClose={closeInterested}
-      title="Customer Details"
-      subtitle={interestedUnit?.kid}
-      icon={FILE}
-      widthClassName="max-w-md"
-      footer={
-        <>
-          <Button variant="secondary" onClick={closeInterested} disabled={Boolean(leadBusy)}>Cancel</Button>
-          <Button onClick={() => void createLead()} disabled={Boolean(leadBusy)}>{leadBusy ? 'Creating…' : 'Create Lead'}</Button>
-        </>
-      }
-    >
-      <div className="stack gap-4">
-        <Input
-          label="Name"
-          required
-          autoComplete="off"
-          value={leadName}
-          error={leadTouched && !leadNameOk ? 'Enter the customer’s name.' : undefined}
-          onChange={(e) => setLeadName(e.target.value)}
-        />
-        <PhoneNumberInput
-          label="Mobile Number"
-          required
-          fixedIso="QA"
-          maxNationalDigits={8}
-          noAutoFocus
-          value={leadMobile}
-          placeholder="55667766"
-          error={leadTouched && !leadMobileOk ? 'Enter a valid Qatar mobile number.' : undefined}
-          onChange={(e) => setLeadMobile(e.target.value)}
-        />
-      </div>
-    </Modal>
     <Modal
       open={Boolean(inUse && currentUnit && startTarget && dismissedKid !== currentUnit.kid)}
       // The X (and Escape) only close the dialog; the journey is left through Abandon Order.

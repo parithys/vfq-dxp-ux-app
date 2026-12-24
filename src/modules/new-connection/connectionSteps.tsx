@@ -1,4 +1,5 @@
-import { billingStep, customerQualificationStep, isRepresentativeOrder, representativeContactStep, representativeHeaderAction, representativeIdentityStep, serviceAddressStep } from '../../capabilities';
+import { cloneElement, isValidElement } from 'react';
+import { PaymentActions, billingStep, customerQualificationStep, isRepresentativeOrder, representativeContactStep, representativeHeaderAction, representativeIdentityStep, serviceAddressStep } from '../../capabilities';
 import type { GuidedContactValue } from '../../components/patterns/guidedContactModel';
 import type { QualificationContext } from '../../capabilities';
 import type { DeviceType } from '@vfq-it-stack/dxp-ui';
@@ -25,6 +26,22 @@ import { IdTypeApprovalNotice } from './steps/IdTypeApprovalNotice';
 import { homeKindStep } from './steps/HomeKindStep';
 import type { ProductStepContext } from './steps/ProductSelection';
 import { type WizardStep } from '@vfq-it-stack/dxp-ui';
+
+/**
+ * New Connection does not offer "Proceed Without WinCash" on Payment, for any product: the payment actions of the floating bar are drawn without it (the shared Payment step still passes it,
+ * so the other journeys that use the Payment capability keep it). Continue in WinCash, Pay with eWallet and Complete are unchanged.
+ */
+const withoutProceedWithoutWinCash = (step: WizardStep): WizardStep => {
+  const { primaryAction } = step;
+  if (step.key !== 'payment' || !primaryAction) return step;
+  return {
+    ...step,
+    primaryAction: (c) => {
+      const node = primaryAction(c);
+      return isValidElement(node) && node.type === PaymentActions ? cloneElement(node as React.ReactElement<{ onProceedWithout?: () => void }>, { onProceedWithout: undefined }) : node;
+    },
+  };
+};
 
 /**
  * Lets the page after a Recommended Offer carry the ID type's approval notice (see IdTypeApprovalNotice): every product step can be that page, and only the first to
@@ -124,7 +141,7 @@ export function buildConnectionSteps(ctx: ConnectionStepContext): WizardStep[] {
   const postpaid = shared(postpaidSteps(ctx));
   const billingIndex = postpaid.findIndex((s) => s.key === 'checkout');
   const postpaidInOrder = billingIndex === -1 ? postpaid : [...postpaid.slice(0, billingIndex), postpaidBilling, ...postpaid.slice(billingIndex)];
-  return [
+  const steps: WizardStep[] = [
     // Identification is the same for every product: scan, MOI, the eligibility checks common to all, special discounts.
     ...contactPages(customerQualificationStep({ ...ctx, productAgnostic: true, journeyChosenLater: true }), representativeContactStep({ ...ctx, productAgnostic: true, journeyChosenLater: true })),
     {
@@ -152,4 +169,5 @@ export function buildConnectionSteps(ctx: ConnectionStepContext): WizardStep[] {
     ...forProduct('fixed-line', withIdTypeNotice([homeKindStep(ctx), ...installation])),
     ...forProduct('mnp', withIdTypeNotice(shared(mnpSteps(ctx)))),
   ];
+  return steps.map(withoutProceedWithoutWinCash);
 }

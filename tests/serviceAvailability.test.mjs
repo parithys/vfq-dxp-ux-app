@@ -147,16 +147,10 @@ test('the splitter warnings the feasibility response gives are shown as they com
   assert.equal(model.splitterWarningOf(look('kid', { kid: 'KID-66840240-1402' }).units[0]), 'Splitter Not Mapped');
 });
 
-test('the unit cards carry a Create Lead icon button (no text Interested button) that raises a lead for the unit\'s location without selecting the unit', async () => {
+test('the unit cards carry no lead button and are not themselves buttons', async () => {
   const fs = await import('node:fs');
   const sa = fs.readFileSync('src/modules/check-rfs/ServiceAvailability.tsx', 'utf8');
-  assert.match(sa, /createRecord\('leads', \{[\s\S]*createdVia: 'Check RFS - Interested'[\s\S]*customerName: leadName\.trim\(\)[\s\S]*mobileNumber: leadMobile[\s\S]*kid: u\.kid[\s\S]*vfid: u\.vfid/);
-  // Both details are mandatory: nothing is created until the name is entered and the mobile number is a valid Qatar mobile.
-  assert.match(sa, /if \(!u \|\| !result \|\| !b \|\| leadBusy \|\| !leadNameOk \|\| !leadMobileOk\) return;/);
-  assert.match(sa, /title="Customer Details"[\s\S]*label="Name"\s+required[\s\S]*label="Mobile Number"\s+required/);
-  assert.match(sa, /e\.stopPropagation\(\); onInterested\(\);/, 'the click is the button\'s own, not the card\'s selection');
-  assert.doesNotMatch(sa, /^\s*Interested\s*$/m, 'no text Interested button on the unit card');
-  // The card holds a button, so it is not itself a button (no nested buttons).
+  assert.doesNotMatch(sa, /onInterested|Create Lead|createRecord\('leads'/, 'no lead is raised from a unit card');
   assert.match(sa, /<div\s+key=\{u\.kid\}\s+role="radio"/);
 });
 
@@ -203,4 +197,13 @@ test('GTM (synthetic): the Area Name is derived from the Zone Number; the Buildi
   assert.equal(model.buildingNameOf({ zone: '12', street: '345', building: '6' }), '');
   // A flat's record never changes another building's name, and every GTM record points at an inventory building.
   for (const g of gtm.GTM_ADDRESSES) assert.ok(data.AVAILABILITY_BUILDINGS.some((x) => x.zone === g.zone && x.street === g.street && x.building === g.building), JSON.stringify(g));
+});
+
+test('New Connection draws no Proceed Without WinCash on Payment, while the shared Payment step still offers it to the other journeys', async () => {
+  const fs = await import('node:fs');
+  const cs = fs.readFileSync('src/modules/new-connection/connectionSteps.tsx', 'utf8');
+  assert.match(cs, /onProceedWithout: undefined/);
+  assert.match(cs, /return steps\.map\(withoutProceedWithoutWinCash\)/);
+  const step = fs.readFileSync('src/capabilities/Payment/step.tsx', 'utf8');
+  assert.match(step, /onProceedWithout=\{onProceedWithout\(setValue\)\}/, 'the shared step is unchanged');
 });
