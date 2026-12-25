@@ -12,6 +12,8 @@ import { boot, load, close } from './harness.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/config/troubleshooting-catalogue.json'), 'utf8'));
 const HANDOFF = path.join(ROOT, 'reference/troubleshooting');
+// The source workbooks are not committed (.gitignore: *.xlsx), so a test that reads one is skipped where the file is absent.
+const withoutWorkbook = (name) => !fs.existsSync(path.join(HANDOFF, name)) && `reference/troubleshooting/${name} is not present (it is not committed)`;
 
 function parseCsv(text) {
   const rows = [];
@@ -157,8 +159,11 @@ test('every decision rule is a proposed rule with a fallback, pointing at a ques
   }
 });
 
-test('the source catalogue is the Trouble Ticket Guide workbook: every row, every column, and a Query Service Type on every guide', () => {
+test('the source catalogue is the Trouble Ticket Guide workbook: every row, every column', { skip: withoutWorkbook('Synthetic_Trouble_Ticket_Guide_Data.xlsx') }, () => {
   execFileSync('python3', ['reference/scripts/import_troubleshooting_workbook.py', '--check'], { cwd: ROOT, stdio: 'pipe' });
+});
+
+test('the catalogue holds all 404 guides, with a Query Service Type on every guide and no column the workbook does not have', () => {
   assert.equal(catalogue.records.length, 404);
   const types = new Set(['Mobile Complaints', 'Mobile Requests', 'Fixed/5G Complaints', 'Any']);
   for (const r of catalogue.records) assert.ok(types.has(r.queryServiceType), `${r.id}: ${r.queryServiceType}`);
@@ -369,7 +374,7 @@ test('a guide gets its Query Type from the query issue its Summary and Sub-Summa
   assert.ok(!grouped.some((g) => g.title === 'Limits & Balance'), 'a fixed rule lists no limits');
 });
 
-test('the Auto-Fetch rules the snapshot reads are the rules of Auto-Fetch-Requirements.xlsx', () => {
+test('the Auto-Fetch rules the snapshot reads are the rules of Auto-Fetch-Requirements.xlsx', { skip: withoutWorkbook('Auto-Fetch-Requirements.xlsx') }, () => {
   execFileSync('python3', ['reference/scripts/check_autofetch_rules.py'], { cwd: ROOT, stdio: 'pipe' });
 });
 
